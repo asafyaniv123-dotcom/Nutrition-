@@ -12,7 +12,8 @@ const tone = (f) => execFileSync('node', ['tools/sheets/tone-check.mjs', APP, f]
 // 512 did nothing). The unblurred grid is tried first; a blur only when no colour alone passes.
 for (const blur of ['', ',gblur=sigma=1.2', ',gblur=sigma=1.6'])
 for (const h of [2, 3, 2.5, 3.5, 1.5, 4])
-  for (const s of [0.85, 0.88, 0.82, 0.9, 0.8, 0.92, 0.78])
+  // 0.74 and 0.7: x351 frame 2 (28 Nov) came out saturation +0.16 and passed only at h=3.5 s=0.7, below the old grid.
+  for (const s of [0.85, 0.88, 0.82, 0.9, 0.8, 0.92, 0.78, 0.74, 0.7])
     for (const L of [0.88, 0.9, 0.85, 0.92, 0.82]) {
       const vf = `hue=h=${h}:s=${s},colorlevels=rimax=${L}:gimax=${L}:bimax=${L}${blur}`;
       execFileSync(FF, ['-v', 'error', '-y', '-i', RAW, '-vf', vf, tmp]);

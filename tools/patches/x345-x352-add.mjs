@@ -1,3 +1,4 @@
+// (x349 was cancelled by Asaf on 28 Nov and is not added.)
 // node tools/patches/x345-x352-add.mjs <built-exercises.json> <exercises.json> [--undo] - adds Asaf's 28 Nov exercises x345-x352 to the
 //   library exactly as build-exercises.mjs makes them, plus their steps and mistakes in the nine languages the build cannot carry, each
 //   written from the English; and gives x161 Single Leg Hip Thrust the band above the knees he asked for (steps 1 and 3 and a fourth
@@ -6,7 +7,7 @@
 //   back the original file byte for byte.
 import fs from 'node:fs';
 const [BUILT, F] = process.argv.slice(2), undo = process.argv.includes('--undo');
-const IDS = ['x345', 'x346', 'x347', 'x348', 'x349', 'x350', 'x351', 'x352'];
+const IDS = ['x345', 'x346', 'x347', 'x348', 'x350', 'x351', 'x352'];
 const BEFORE = new URL('./x161-before.json', import.meta.url);
 const J = JSON.parse(fs.readFileSync(F, 'utf8'));
 const i161 = J.exercises.findIndex((e) => e.id === 'x161');
@@ -98,26 +99,6 @@ const L = {
           k: ['臀部抬高，背部沒有保持平直。', '憋氣。', '膝蓋前後移動。'] },
     ar: { s: ['اتخذ وضع الأربع: اليدان تحت الكتفين، والركبتان تحت الحوض، وأصابع القدمين على الأرض.', 'شدّ عضلات البطن وارفع الركبتين قليلاً عن الحصيرة.', 'اثبت والظهر مستقيم والتنفس هادئ، والركبتان معلقتان.', 'في النهاية أنزل الركبتين برفق إلى الحصيرة.'],
           k: ['رفع الحوض عالياً بدل إبقاء الظهر مستقيماً.', 'حبس النفس.', 'تحريك الركبتين إلى الأمام أو الخلف.'] },
-  },
-  x349: {
-    de: { s: ['Stell dich mit dem Gesicht zur Wand und leg die Unterarme daran ab.', 'Heb ein Knie auf Hüfthöhe und klemm einen Gymnastikball zwischen Knie und Wand.', 'Drück das Knie in den Ball und halte, aufrecht auf dem anderen Bein.', 'Atme während des Haltens ruhig weiter, senk dann das Bein langsam ab und wechsle die Seite.'],
-          k: ['Nach hinten lehnen, statt aufrecht zu stehen.', 'Den Ball rutschen lassen, weil das Knie nicht mehr drückt.', 'Den unteren Rücken rund machen, um das Knie höher zu heben.'] },
-    es: { s: ['Colócate de frente a una pared y apoya en ella los antebrazos.', 'Sube una rodilla a la altura de la cadera y sujeta un fitball entre la rodilla y la pared.', 'Empuja la rodilla contra el balón y mantén, erguido sobre la otra pierna.', 'Respira con calma durante todo el aguante; luego baja la pierna despacio y cambia de lado.'],
-          k: ['Inclinarse hacia atrás en lugar de mantenerse erguido.', 'Dejar que el balón resbale porque la rodilla deja de empujar.', 'Redondear la zona lumbar para subir más la rodilla.'] },
-    fr: { s: ['Place-toi face à un mur et pose les avant-bras dessus.', 'Monte un genou à hauteur de hanche et coince un ballon de gym entre le genou et le mur.', 'Pousse le genou dans le ballon et tiens, bien droit sur l’autre jambe.', 'Respire calmement pendant tout le maintien, puis redescends la jambe lentement et change de côté.'],
-          k: ['Se pencher en arrière au lieu de rester droit.', 'Laisser glisser le ballon parce que le genou ne pousse plus.', 'Arrondir le bas du dos pour monter le genou plus haut.'] },
-    it: { s: ['Mettiti di fronte a un muro e appoggiaci gli avambracci.', 'Solleva un ginocchio all’altezza del bacino e blocca una fitball tra il ginocchio e il muro.', 'Spingi il ginocchio nella palla e mantieni, dritto sull’altra gamba.', 'Respira con calma per tutta la tenuta, poi abbassa piano la gamba e cambia lato.'],
-          k: ['Inclinarsi all’indietro invece di stare dritto.', 'Lasciar scivolare la palla perché il ginocchio smette di spingere.', 'Arrotondare la zona lombare per alzare di più il ginocchio.'] },
-    pt: { s: ['Fique de frente para uma parede e apoie nela os antebraços.', 'Suba um joelho à altura do quadril e prenda uma bola suíça entre o joelho e a parede.', 'Empurre o joelho contra a bola e segure, ereto sobre a outra perna.', 'Respire com calma durante toda a sustentação; depois desça a perna devagar e troque de lado.'],
-          k: ['Inclinar-se para trás em vez de ficar ereto.', 'Deixar a bola escorregar porque o joelho parou de empurrar.', 'Arredondar a lombar para subir mais o joelho.'] },
-    ja: { s: ['壁に向かって立ち、前腕を壁につけます。', '片膝を腰の高さまで上げ、膝と壁のあいだにバランスボールをはさみます。', '膝でボールを押し続け、反対の脚でまっすぐ立ったままキープします。', 'キープ中は呼吸を止めず、最後に脚をゆっくり下ろして反対側も行います。'],
-          k: ['まっすぐ立たずに後ろへもたれてしまう。', '膝で押すのをやめてボールが滑り落ちる。', '膝を高く上げようとして腰が丸まる。'] },
-    'zh-Hans': { s: ['面对墙站立，前臂贴在墙上。', '一侧膝盖抬到髋部高度，把瑞士球夹在膝盖和墙之间。', '膝盖持续向球施压并保持，另一条腿站直。', '保持过程中平稳呼吸，然后慢慢放下腿，换另一侧。'],
-          k: ['身体后仰，没有站直。', '膝盖停止发力，球滑落下来。', '为了把膝盖抬得更高而弓起下背。'] },
-    'zh-Hant': { s: ['面對牆站立，前臂貼在牆上。', '一側膝蓋抬到髖部高度，把瑞士球夾在膝蓋和牆之間。', '膝蓋持續向球施壓並保持，另一條腿站直。', '保持過程中平穩呼吸，然後慢慢放下腿，換另一側。'],
-          k: ['身體後仰，沒有站直。', '膝蓋停止發力，球滑落下來。', '為了把膝蓋抬得更高而弓起下背。'] },
-    ar: { s: ['قف مواجهاً الحائط وضع ساعديك عليه.', 'ارفع ركبة واحدة إلى مستوى الورك وثبّت كرة التوازن بين الركبة والحائط.', 'ادفع الركبة نحو الكرة واثبت، منتصباً على الرجل الأخرى.', 'تنفس بهدوء طوال الثبات، ثم أنزل الرجل ببطء وبدّل الجهة.'],
-          k: ['الميل إلى الخلف بدل الوقوف منتصباً.', 'انزلاق الكرة لأن الركبة توقفت عن الدفع.', 'تقويس أسفل الظهر لرفع الركبة أعلى.'] },
   },
   x350: {
     de: { s: ['Geh in den Ausfallschritt, die Zehen des vorderen Fußes auf einem Keil und die Ferse am Boden.', 'Senk das hintere Knie, bis es knapp über dem Boden schwebt, und lass das vordere Knie über die Zehen nach vorn wandern.', 'Halte die untere Position mit aufrechtem Oberkörper und dem Gewicht auf dem vorderen Fuß.', 'Atme ruhig weiter, drück dich dann über den vorderen Fuß hoch und wechsle die Seite.'],

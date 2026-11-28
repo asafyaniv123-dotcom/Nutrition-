@@ -2871,14 +2871,6 @@ export const EN = {
   m: ['Lifting the hips high instead of keeping the back flat.',
       'Holding your breath.',
       'Letting the knees drift forward or back.'] },
-  'החזקת כפיפת ירך עם כדור מול קיר': {
-  s: ['Stand facing a wall and rest your forearms on it.',
-      'Lift one knee to hip height and pin a stability ball between the knee and the wall.',
-      'Drive the knee into the ball and hold, standing tall on the other leg.',
-      'Breathe steadily through the hold, then lower the leg slowly and switch sides.'],
-  m: ['Leaning back instead of standing tall.',
-      'Letting the ball slip because the knee stops pushing.',
-      'Rounding the lower back to lift the knee higher.'] },
   'החזקת סקוואט מפוסק על טריז': {
   s: ['Stand in a split stance with the toes of your front foot up on a wedge and the heel on the floor.',
       'Lower your back knee until it hovers just above the floor, the front knee travelling forward over the toes.',
