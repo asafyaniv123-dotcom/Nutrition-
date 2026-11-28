@@ -2023,7 +2023,7 @@ body:has(.wtr) #dev-badge{display:none!important}
 .fw2-sub{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px}
 .fw2-more{flex:none;width:40px;height:40px;border:none;border-radius:13px;background:var(--card);box-shadow:-3px -3px 7px var(--nu-lit),4px 5px 10px var(--nu-shade-soft);font-size:20px;font-weight:800;color:var(--ink);cursor:pointer;font-family:inherit;padding:0}
 .fw2-note{font-size:12px;color:var(--muted);margin:0 2px 8px;white-space:pre-wrap}
-.fw2-adv{font-size:12px;font-weight:700;color:var(--ink-soft);margin:2px 2px 6px}
+.fw2-adv{display:block;font-size:11px;font-weight:700;color:var(--ink-soft);margin-top:4px;text-align:center}
 .fw2-pane{margin-bottom:12px}
 .fw2-ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:13.5px;color:var(--ink)}
 .fw2-pc{border:none;background:none;font:inherit;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;padding:4px}
@@ -5528,6 +5528,14 @@ html body.mod-fitness .fr-c{display:none}
    hole in the trough beside it */
 html body.mod-fitness .fr-list .fr:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;
   align-items:center;gap:12px;min-height:64px}
+/* THE TOOLS, ONE ROW (28 Nov): three small doors under the day's card, not three tiles beside it */
+html body.mod-fitness .fr-list.ftl{grid-template-columns:repeat(3,1fr);padding:8px;gap:7px}
+html body.mod-fitness .ftl .fr,html body.mod-fitness .ftl .fr:last-child:nth-child(odd){grid-column:auto;flex-direction:column;
+  align-items:center;gap:6px;min-height:0;padding:10px 4px;text-align:center}
+html body.mod-fitness .ftl .fr-ic{width:32px;height:32px;border-radius:11px}
+html body.mod-fitness .ftl .fr-ic svg{width:17px;height:17px}
+html body.mod-fitness .ftl .fr-t{font-size:11px}
+html body.mod-fitness .ftl .fr-s{display:none}
 
 /* ── THE GOAL ── a setting, so it is pressed rather than raised */
 html body.mod-fitness .fg{background:var(--nu-ground);border-radius:20px;padding:13px 15px;
@@ -25632,6 +25640,17 @@ function progWeekNum(prog){
 /* The whole week, in the shape the programme screen already speaks - so what
    comes out is an ordinary programme you can rename, reorder and edit, never
    a locked prescription. */
+/* REPS BY KIND OF EXERCISE (28 Nov, after Hevy): for mass a squat is 8, a fly 12, a calf raise 15. One
+   number for every exercise was the middle of the goal's range for all of them. The number written is
+   the bar: every set at it, and the weight goes up next time. */
+var GEN_REPS={strength:[5,8,12],size:[8,12,15],endure:[15,15,20],general:[10,12,15]};
+function genRepsFor(goalV,m,name){
+  var R=GEN_REPS[goalV]||GEN_REPS.size,e=exByName(name)||{},mm=(e.m||[])[0]||'';
+  if(m==='שוקיים'||m==='ליבה'||mm==='בטן')return R[2];   // i18n-exempt: library muscle keys, compared
+  /* a big movement works more than one other muscle, or is a bar on anything but the arms (the hip thrust) */
+  var arm=(m==='יד קדמית'||m==='יד אחורית'),bar=(e.q||[]).indexOf('מוט')>=0;   // i18n-exempt: library keys, compared
+  return ((e.m2||[]).length>=2||(bar&&!arm))?R[0]:R[1];
+}
 function genProgram(opt){
   opt=opt||{};
   var days=Math.max(1,Math.min(6,+opt.days||3));
@@ -25663,7 +25682,7 @@ function genProgram(opt){
          than written in as an empty row - the generator screen is where
          "nothing with this equipment" is worth saying, not a saved plan */
       if(rows[j].none||!rows[j].name)continue;
-      day.push({name:rows[j].name,sets:rows[j].sets,targetReps:reps,
+      day.push({name:rows[j].name,sets:rows[j].sets,targetReps:genRepsFor(goalV,rows[j].m,rows[j].name),
                 baseWeight:0,rest:g.rest||90,note:'',day:dayName});
       dm.push(rows[j].m);
     }
@@ -26678,13 +26697,26 @@ function fitHeroHTML(a){
     :last.days===2?_t('האחרון: לפני יומיים')
     :_t('האחרון: לפני {n} ימים',{n:last.days});
   if(last&&last.name)when+=' \u00b7 '+esc(last.name);
-  var tp=fitTodayPlan(),tg=fitTodayProg(),go='fitStartSheet()',title=a.t;
-  /* TODAY'S IS DONE (wave 2): after finishing it, the card still said "today's workout - start". A strength
-     session logged today answers it, so the card falls back to "last: today" and the ordinary start. */
-  if(tp&&workoutsOn(todayStr()).some(function(w){return (!w.type||w.type==='strength')&&(w.exercises||[]).length;})){tp=null;tg=null;}
+  var tp=fitTodayPlan(),tg=fitTodayProg(),go='fitStartSheet()',title=a.t,btn=_t('להתחיל');
+  /* THE CARD KNOWS WHAT TODAY IS (28 Nov, the simpler כושר): a strength day, a sport day, a rest day, or
+     today's already done - each said in words, each with one button. */
+  var _str=workoutsOn(todayStr()).some(function(w){return (!w.type||w.type==='strength')&&(w.exercises||[]).length;});
+  var _nx=fitNextPlan(),_nxs=_nx?_t('הבא: {name}, {day}',{name:fitPlanName(_nx.e),day:_nx.k===1?_t('מחר'):dfmt(_nx.d+'T12:00:00',{weekday:'long'})}):'';
+  if(tp&&_str){
+    var _L=loadWorkoutLog(),_li=-1,_i;
+    for(_i=_L.length-1;_i>=0;_i--)if(_L[_i].date&&appDayOf(_L[_i].date)===todayStr()&&(_L[_i].exercises||[]).length){_li=_i;break;}
+    title=_t('האימון של היום בוצע');when=esc(_nxs||_t('האחרון: היום'));btn=_t('הסיכום');
+    if(_li>=0)go='fitOpenSummary('+_li+')';
+    tp=null;tg=null;
+  }else if(!tp&&!_str&&_nx){title=_t('היום מנוחה');when=esc(_nxs);btn=_t('להתאמן בכל זאת');}
   if(tp)when=esc(_t('היום לפי הלוז: {name}',{name:fitPlanName(tp)}));
-  /* a plan day starts in one tap: its exercises, straight into the guided workout */
-  if(tg){title=_t('האימון של היום');when=esc(fitPlanName(tp))+' \u00b7 '+_t('{n} תרגילים',{n:tg.n});go='fitProgStart('+tg.pi+','+tg.di+')';}
+  /* a plan day starts in one tap: its exercises, straight into the guided workout, and about how long */
+  if(tg){title=_t('האימון של היום');
+    var _P=loadPrograms()[tg.pi],_ds=[],_m=0;
+    _P.exercises.forEach(function(x){if(_ds.indexOf(x.day||'')<0)_ds.push(x.day||'');});
+    _P.exercises.forEach(function(x){if((x.day||'')===_ds[tg.di])_m+=(+x.sets||3)*((+x.rest||90)+45)/60;});
+    when=esc(fitPlanName(tp))+' \u00b7 '+_t('{n} תרגילים',{n:tg.n})+' \u00b7 '+_t('{n} דקות',{n:Math.max(10,Math.round((_m+5)/5)*5)});
+    go='fitProgStart('+tg.pi+','+tg.di+')';}
   /* a day of other training is not started here, it is done somewhere else: "I did it", two taps (28 Nov) */
   var did=0,ic=a.ic;
   if(tp&&!tg&&tp.type!=='strength'&&!workoutsOn(todayStr()).some(function(w){return w.type===tp.type;})){
@@ -26693,7 +26725,7 @@ function fitHeroHTML(a){
     '<div class="fh-ic"><svg viewBox="0 0 24 24" style="stroke:'+gr[1]+'">'+ic+'</svg></div>'+
     '<div class="fh-t">'+title+'</div>'+
     '<div class="fh-s">'+when+'</div>'+
-    '<div class="fh-go" style="background:'+gr[1]+'">'+(did?_t('עשיתי'):_t('להתחיל'))+'</div>'+
+    '<div class="fh-go" style="background:'+gr[1]+'">'+(did?_t('עשיתי'):btn)+'</div>'+
     '</button>';
 }
 /* And the five you open afterwards. */
@@ -26715,6 +26747,13 @@ function fitPlanName(e){
     return progDayLabel(e.pday||'')||(P0?progLabel(P0.name):'')||wtLabel('strength');}
   return wtLabel(e.type);
 }
+/* the next day the plan has something on, and how many days away it is */
+function fitNextPlan(){
+  var dow=appNow().getDay(),P=loadWeekPlan(),k,d,e;
+  for(k=1;k<=7;k++){d=dayShift(k);e=fitMoved(d)||P['w0d'+((dow+k)%7)];
+    if(e&&e.type&&e.type!=='rest')return {e:e,k:k,d:d};}
+  return null;
+}
 function fitTodayPlan(){
   var e=fitMoved(todayStr())||loadWeekPlan()['w0d'+appNow().getDay()];
   return (e&&e.type&&e.type!=='rest')?e:null;
@@ -26728,13 +26767,13 @@ function fitStartSheet(){
   fitSheetClose();
   var ov=document.createElement('div');ov.className='cf-ov fss-ov';ov.id='fss-ov';
   h='<div class="cf-card fss"><div class="cf-q" style="margin-bottom:12px">'+esc(_t('אימון חדש'))+'</div><div class="fss-l">';
-  h+='<button onclick="fitDidOpen(\'\')"><b>'+esc(_t('אימון שכבר עשיתי'))+'</b><span>'+esc(_t('בלי תרגילים: כמה זמן ואיך היה'))+'</span></button>';
   /* first the plan, then nothing planned, then one built for you. A program
      the schedule names for today starts straight away; otherwise the list. */
   h+='<button onclick="fitSheetClose();'+(ti>=0?'startWorkout('+ti+')':'_fitView=\'start\';renderFitness()')+'"><b>'+esc(_t('מהתוכניות שלי'))+'</b><span>'+
      (tp&&tp.type==='strength'?esc(_t('היום לפי הלוז: {name}',{name:fitPlanName(tp)})):(tpls.length?esc(tpls.slice(0,3).map(function(t){return t.name;}).join(' · ')):''))+'</span></button>';
   h+='<button onclick="fitSheetClose();startEmptyWorkout()"><b>'+esc(_t('אימון ריק'))+'</b><span>'+esc(_t('מוסיפים תרגילים תוך כדי'))+'</span></button>';
-  h+='<button onclick="fitSheetClose();_gen=null;_fitView=\'build\';renderFitness()"><b>'+esc(_t('אימון בקליק'))+'</b><span>'+esc(_t('כמה זמן יש לך, במה להתרכז, ואיזה ציוד'))+'</span></button>';
+  /* one plan, so no second generator here (28 Nov); a workout already done is the last way in */
+  h+='<button onclick="fitDidOpen(\'\')"><b>'+esc(_t('אימון שכבר עשיתי'))+'</b><span>'+esc(_t('בלי תרגילים: כמה זמן ואיך היה'))+'</span></button>';
   /* planning ahead is not a workout: it lives in "my programs", under "+ new program" (28 Nov) */
   h+='</div><button class="cf-no" style="width:100%;margin-top:12px" onclick="fitSheetClose()">'+esc(_t('ביטול'))+'</button></div>';
   ov.innerHTML=h;document.body.appendChild(ov);
@@ -26835,7 +26874,7 @@ function fitAreaGridHTML(){
      "built for you" became a way to start, and weights, the numbers, history
      and steps became the four tabs of one tracking screen - so of the nine
      doors two are left, and the card under them shows what tracking holds. */
-  h+='<div class="fr-list">';
+  h+='<div class="fr-list ftl">';
   for(i=1;i<FIT_AREAS.length;i++)if(FIT_AREAS[i].id==='timer'||FIT_AREAS[i].id==='videos'||FIT_AREAS[i].id==='stretch')h+=fitRowHTML(FIT_AREAS[i]);
   return h+'</div>'+fitTrackCardHTML();
 }
@@ -28667,7 +28706,15 @@ function renderFitHome(){
   /* 4. the goal, at the bottom. It is a setting - it decides how the advice
         above reads, but it is answered once and then left alone, and it was
         taking the top of the screen from the workouts. */
-  var fg=fitGoal(),fo=fitMe().out||[];
+  h+=fitGoalCardHTML(true);
+  h+='</div>';
+  document.getElementById('content').innerHTML=h;
+}
+/* THE GOAL LIVES WITH THE PLAN (28 Nov): it decides the plan's reps, so it is shown on the schedule;
+   the hub asks for it only while the questions were never answered */
+function fitGoalCardHTML(hub){
+  var h='',fg=fitGoal(),fo=fitMe().out||[];
+  if(hub&&fo.length)return '';
   if(fitNoStrength()){/* no strength plan: a rep range would be advice for nothing she does */}
   else if(fo.length&&!_fitGoalOpen){
     h+='<div class="fg"><div class="fg-hd"><span class="fg-k">'+_t('המטרה שלי')+'</span>'+
@@ -28693,9 +28740,7 @@ function renderFitHome(){
   }
   h+='</div><div class="fg-n">'+esc(fg.n)+'</div></div>';
   }
-
-  h+='</div>';
-  document.getElementById('content').innerHTML=h;
+  return h;
 }
 
 /* A workout that does not come from a saved routine. Hevy calls it an empty
@@ -31155,6 +31200,7 @@ function renderWeeklyPlan(){
   }
 
   /* (the copy to a week two went with week two) */
+  h+='<div style="margin-top:14px">'+fitGoalCardHTML(false)+'</div>';
   h+='</div>';
   document.getElementById('content').innerHTML=h;
 }
@@ -34424,7 +34470,7 @@ function fitHi(entry){
 function nextAdvice(exName,sets,target){
   var g=fitGoal();
   /* THE PLAN'S NUMBER IS THE BAR (wave 2): a plan of 3x9 waited for 12 here, so following it never went up */
-  var hi=(+target>0&&+target<g.hi)?+target:g.hi;
+  var hi=+target>0?+target:g.hi;   /* the plan's own number, above the goal's range too (a calf raise at 15) */
   if(!sets||!sets.length)return null;
   var done=sets.filter(function(s){return (s.reps||0)>0;});
   if(!done.length)return null;
@@ -34617,10 +34663,10 @@ function renderFitWorkout(){
             :((pf.w===''||pf.w===undefined)?'':edWeightVal(pf.w));
     var _boxR=(_fitTyped&&_fitTyped.r!==undefined)?_fitTyped.r:pf.r;
     /* why the box says what it says, when it is not simply last time's number */
-    if(pf.adv&&!(_fitTyped&&_fitTyped.w!==undefined))h+='<div class="fw2-adv">'+esc(pf.adv)+'</div>';
+    var _adv=(pf.adv&&!(_fitTyped&&_fitTyped.w!==undefined))?pf.adv:'';
     if(_fitWarm)h+='<button class="fw-wt on fw2-warm" onclick="toggleWarm()">'+_t('חימום')+' &times;</button>';
     h+='<div class="fw-fields fw2-in">';
-    h+='<label class="fx-in"><span class="fw-fl">'+_t('משקל')+' ('+weightUnit()+')'+'</span><input id="fit-w" class="fx-inn" type="number" inputmode="decimal" step="0.5" placeholder="&ndash;" value="'+esc(_boxW)+'" oninput="fitTyped();plateHint()"></label>';
+    h+='<label class="fx-in"><span class="fw-fl">'+_t('משקל')+' ('+weightUnit()+')'+'</span><input id="fit-w" class="fx-inn" type="number" inputmode="decimal" step="0.5" placeholder="&ndash;" value="'+esc(_boxW)+'" oninput="fitTyped();plateHint()">'+(_adv?'<span class="fw2-adv">'+esc(_adv)+'</span>':'')+'</label>';
     h+='<div class="fx-in"><span class="fw-fl">'+_t('חזרות')+'</span><input id="fit-r" class="fx-inn" type="number" inputmode="numeric" placeholder="'+nfmt(ex.targetReps)+'" value="'+esc(_boxR)+'" oninput="fitTyped()">'+
        '<div class="fx-pm"><button onclick="fxRepStep(-1)" aria-label="&minus;">&minus;</button><button onclick="fxRepStep(1)" aria-label="+">+</button></div></div>';
     h+='</div>';
