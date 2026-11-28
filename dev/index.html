@@ -1998,6 +1998,14 @@ body:has(.wtr) #dev-badge{display:none!important}
 .fw-rest{position:fixed;inset-inline-end:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));z-index:200;display:flex;align-items:center;gap:12px;background:rgba(74,67,64,.94);color:var(--white);border-radius:18px;padding:10px 14px;box-shadow:0 8px 26px rgba(74,67,64,.34)}
 .fw-rest-n{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;min-width:52px;text-align:center}
 .fw-rest-x{border:none;background:rgba(255,255,255,.16);color:var(--white);border-radius:10px;padding:6px 11px;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer}
+.fsp{margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--nu-ground);box-shadow:inset 2px 3px 6px var(--nu-shade-soft),inset -2px -2px 5px var(--nu-lit);font-size:12.5px;line-height:1.5;color:var(--ink)}
+.fsp-t{font-size:12px;font-weight:800;color:var(--muted);margin-bottom:4px}
+.fsp ul{margin:0;padding-inline-start:18px}
+.fsp li{margin:3px 0}
+.fsp-n{color:var(--muted);margin-top:6px}
+.fsp-w .fsp-n{color:var(--ink);margin-top:0}
+.fsp-b{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.fsp-b button{flex:1;min-width:0;border:none;border-radius:12px;padding:10px;font:inherit;font-size:12.5px;font-weight:800;background:var(--card);color:var(--ink);cursor:pointer;box-shadow:-3px -3px 7px var(--nu-lit),4px 5px 10px var(--nu-shade-soft)}
 .fw2-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .fw2-x{flex:none;width:38px;height:38px;border:none;border-radius:50%;background:var(--card);box-shadow:-3px -3px 7px var(--nu-lit),4px 5px 10px var(--nu-shade-soft);font-size:21px;line-height:1;color:var(--ink);cursor:pointer;font-family:inherit;padding:0}
 .fw2-of{flex:1;min-width:0;border:none;background:none;font:inherit;font-size:12.5px;font-weight:800;color:var(--ink-soft);cursor:pointer;text-align:center;padding:8px 4px}
@@ -25624,7 +25632,8 @@ function genProgram(opt){
     /* the session's budget spread over that day's muscles, floor two - the
        notebook's "at least two sets of every exercise" */
     var per=Math.max(2,Math.round(budget/ms.length)),sets={};
-    for(j=0;j<ms.length;j++)sets[ms[j]]=per;
+    /* her other sports already work some of these muscles: fewer sets for them, never under two */
+    for(j=0;j<ms.length;j++)sets[ms[j]]=Math.max(2,Math.round(per*((opt.cut&&opt.cut[ms[j]])||1)));
     var rows=genPick({muscles:ms,equip:equip,sets:sets,maxPerMuscle:sp.perMuscle,avoid:opt.avoid}),day=[];
     for(j=0;j<rows.length;j++){
       /* a muscle with nothing available is dropped from the programme rather
@@ -25928,7 +25937,74 @@ function fitWdLbls(){
 function fitWeekKey(){return dayShift(-appNow().getDay());}
 function fitWkAns(){try{return JSON.parse(localStorage.getItem('fit_wk_ans')||'null');}catch(e){return null;}}
 function fitVaryTypes(me){me=me||fitMe();var m=me.oMode||{};return (me.other||[]).filter(function(x){return m[x]==='v';});}
-function fitWeekPlace(free,R,taken){
+/* ── WHAT HER OTHER TRAINING DOES TO THE PLAN (28 Nov) ──
+   h: a hard session (rated 7+ by default), g: a game - jumping and sprints. z: the body it loads,
+   in the plan's own three regions. From the research report: climbing is the week's pulling,
+   swimming the shoulders and back, running and games the legs; Pilates, yoga and walking load
+   nothing worth moving a session for. "other" is unknown, so it is hard and loads nothing named. */
+var FIT_SPORT={cardio:{h:0,z:['legs']},hiit:{h:1,z:['legs']},football:{h:1,g:1,z:['legs']},basketball:{h:1,g:1,z:['legs']},   // i18n-exempt: WORKOUT_TYPES ids and region keys
+  volley:{h:1,g:1,z:['legs']},tennis:{h:0,z:['legs']},padel:{h:0,z:['legs']},climb:{h:1,z:['pull']},swim:{h:0,z:['push','pull']},   // i18n-exempt: same
+  row:{h:1,z:['pull','legs']},boxing:{h:1,z:['push']},martial:{h:1,z:[]},cycle:{h:0,z:['legs']},ski:{h:1,z:['legs']},   // i18n-exempt: same
+  dance:{h:0,z:['legs']},surf:{h:0,z:['pull','push']},skate:{h:0,z:['legs']},iceskate:{h:0,z:['legs']},other:{h:1,z:[]}};   // i18n-exempt: same
+var FIT_ZONE={legs:['ארבע ראשי','ירך אחורית','ישבן','שוקיים'],pull:['גב','יד קדמית'],push:['כתפיים']};   // i18n-exempt: library muscle keys
+/* how much a strength day on d clashes with the days after it: the next day most, a game two days on too */
+function fitWeekPen(wk){
+  var pen=[],d,s,a,b;
+  for(d=0;d<7;d++){pen.push(0);
+    a=wk[(d+1)%7];b=wk[(d+2)%7];
+    s=a&&FIT_SPORT[a.type];
+    if(s){if(s.z.indexOf('legs')>=0)pen[d]+=s.g?40:s.h?30:15;if(s.z.indexOf('pull')>=0)pen[d]+=s.h?20:10;if(s.z.indexOf('push')>=0)pen[d]+=10;}
+    s=b&&FIT_SPORT[b.type];if(s&&s.g)pen[d]+=20;}
+  return pen;
+}
+/* which of the plan's days goes where: the rotation whose legs and pulling clash least with tomorrow */
+function fitWeekRot(wk,days,p){
+  if(!p||days.length<2)return 0;
+  var sp=PROG_SPLITS[p.splitType]||{days:[]},zs={},best=0,bs=1e9,r,i,si,c,dn,s,t;
+  sp.days.forEach(function(x){zs[x[0]]=Object.keys(FIT_ZONE).filter(function(z){return x[1].some(function(m){return FIT_ZONE[z].indexOf(m)>=0;});});});
+  for(r=0;r<days.length;r++){c=0;si=0;
+    for(i=0;i<7;i++)if(wk[i]&&wk[i].type==='strength'&&!wk[i].pday){dn=days[(r+si++)%days.length];
+      t=wk[(i+1)%7];s=t&&FIT_SPORT[t.type];
+      if(s)(zs[dn]||[]).forEach(function(z){if(s.z.indexOf(z)>=0)c+=(s.g||s.h)?2:1;});}
+    if(c<bs){bs=c;best=r;}}
+  return best;
+}
+/* her other training, counted against the muscles it works: a hard session one, an easy one half */
+function fitSportLoad(me){
+  me=me||fitMe();if(!(me.other||[]).filter(function(x){return x!=='none';}).length)return {};   // i18n-exempt: a stored key
+  var wk=fitWeekFor(null,me,(_fitW&&_fitW.hand)||me.hand),k={},by={},i,s;
+  for(i=0;i<7;i++){s=wk[i]&&FIT_SPORT[wk[i].type];if(!s)continue;
+    s.z.forEach(function(z){k[z]=(k[z]||0)+(s.h?1:0.5);(by[z]=by[z]||[]);if(by[z].indexOf(wk[i].type)<0)by[z].push(wk[i].type);});}
+  var out={};for(var z in k)if(k.hasOwnProperty(z))out[z]={n:k[z],f:k[z]>=2.5?0.5:k[z]>=1.5?0.67:0.8,by:by[z]};
+  return out;
+}
+/* weights stay, sets go: the factor each muscle's sets are multiplied by */
+function fitSportCut(me){
+  var L=fitSportLoad(me),c={},z;
+  for(z in L)if(L.hasOwnProperty(z))FIT_ZONE[z].forEach(function(m){c[m]=L[z].f;});
+  return c;
+}
+/* said back on the plan: what changed, and which of her sports it was for */
+function fitSportHTML(me){
+  var L=fitSportLoad(me),h='';
+  ['legs','pull','push'].forEach(function(z){if(!L[z])return;var n={names:ppnList(L[z].by.map(wtLabel))};   // i18n-exempt: region keys
+    h+='<li>'+esc(z==='legs'?_t('{names}: פחות סטים לרגליים',n)   // i18n-exempt: a region key
+      :z==='pull'?_t('{names}: פחות סטים לגב וליד קדמית',n):_t('{names}: פחות סטים לכתפיים',n))+'</li>';});   // i18n-exempt: a region key
+  if(!h)return '';
+  return '<div class="fsp"><div class="fsp-t">'+_t('מה התאמתי לספורט שלך')+'</div><ul>'+h+'</ul>'+
+    '<div class="fsp-n">'+_t('אותם משקלים, פחות סטים, וימי הכוח רחוקים ככל האפשר מהספורט שעובד על אותם שרירים. כך נשאר כוח גם לספורט.')+'</div></div>';
+}
+/* no day off in the week: one reason, two choices, and the choice is hers */
+function fitRestHTML(wk){
+  if(!wk||(_fitW&&_fitW.restOk)||wk.some(function(e){return !e||e.type==='rest';}))return '';
+  var S=fitStrengthDays();
+  return '<div class="fsp fsp-w"><div class="fsp-n">'+_t('אין בשבוע הזה יום מנוחה. ההמלצה הכי עקבית בתחום: יום מנוחה מלא אחד בשבוע.')+'</div><div class="fsp-b">'+
+    (S>2?'<button onclick="fitWFewer()">'+_t('אימון כוח אחד פחות')+'</button>':'<button onclick="fitWAnswers()">'+_t('לשנות את התשובות')+'</button>')+
+    '<button onclick="_fitW.restOk=1;renderFitness()">'+_t('להשאיר ככה')+'</button></div></div>';
+}
+function fitWFewer(){var me=fitMe();me.days=Math.max(1,(+me.days||3)-1);try{localStorage.setItem(FIT_ME_KEY,JSON.stringify(me));}catch(e){}
+  if(_fitW){_fitW.plan=null;_fitW.week=null;_fitW.hand={};}renderFitness();}
+function fitWeekPlace(free,R,taken,pen){
   var best=null,bs=1e9,mask,i,pos,adj,gap,sc;
   for(mask=0;mask<128;mask++){
     pos=[];for(i=0;i<7;i++)if(mask&(1<<i)){if(free.indexOf(i)<0){pos=null;break;}pos.push(i);}
@@ -25937,6 +26013,7 @@ function fitWeekPlace(free,R,taken){
     adj=0;gap=7;
     for(i=0;i<all.length;i++){if(set[(all[i]+1)%7])adj++;if(all.length>1)gap=Math.min(gap,(all[(i+1)%all.length]-all[i]+7)%7||7);}
     sc=adj*100-gap*10+(set[6]?1:0);
+    if(pen)for(i=0;i<pos.length;i++)sc+=pen[pos[i]]||0;
     if(sc<bs){bs=sc;best=pos;}
   }
   return best||[];
@@ -25952,14 +26029,14 @@ function fitWeekFor(p,me,hand){
   oth.forEach(function(x){if(m[x]==='v')(ans[x]||[]).forEach(function(d){wk[d]={type:x,label:''};});});
   var taken=[],placedO=0,free=[];
   for(i=0;i<7;i++){if(!wk[i])free.push(i);else if(wk[i].type==='strength')taken.push(i);else if(wk[i].type!=='rest')placedO++;}
-  var put=days.length?fitWeekPlace(free,Math.min(free.length,Math.max(0,S-taken.length)),taken):[];
+  var pen=fitWeekPen(wk),put=days.length?fitWeekPlace(free,Math.min(free.length,Math.max(0,S-taken.length)),taken,pen):[];
   put.forEach(function(d){wk[d]={type:'strength',label:'',prog:p.id,pday:''};});
   /* a week the other training fills: strength shares a day with it rather than vanish */
   var more=days.length?Math.max(0,S-taken.length-put.length):0;
   if(more){var oDays=[],st=taken.concat(put);for(i=0;i<7;i++)if(wk[i]&&wk[i].type!=='strength'&&wk[i].type!=='rest')oDays.push(i);
-    fitWeekPlace(oDays,Math.min(more,oDays.length),st).forEach(function(d){wk[d]={type:'strength',label:'',prog:p.id,pday:'',with:wk[d].type};});}
+    fitWeekPlace(oDays,Math.min(more,oDays.length),st,pen).forEach(function(d){wk[d]={type:'strength',label:'',prog:p.id,pday:'',with:wk[d].type};});}
   /* the plan's days in order across the week */
-  var si=0;for(i=0;i<7;i++)if(wk[i]&&wk[i].type==='strength'&&!wk[i].pday&&days.length)wk[i].pday=days[si++%days.length];
+  var si=0,rot=fitWeekRot(wk,days,p);for(i=0;i<7;i++)if(wk[i]&&wk[i].type==='strength'&&!wk[i].pday&&days.length)wk[i].pday=days[(rot+si++)%days.length];
   /* changing training she has not placed yet, and anything older without an answer */
   var wait=oth.filter(function(x){return m[x]!=='f'&&!(m[x]==='v'&&ans[x]);}),left=[];
   for(i=0;i<7;i++)if(!wk[i])left.push(i);
@@ -26102,7 +26179,7 @@ function fitWAnswers(){asetOpen('fitness',{steps:['other','oMode','oDays','other
 function fitWPlan(){
   if(_fitW&&_fitW.plan)return _fitW.plan;
   var me=fitMe();
-  var p=genProgram({avoid:(_fitW&&_fitW.avoid)||[],days:fitStrengthDays(me),exp:me.exp||'new',minutes:+me.minutes||60,
+  var p=genProgram({cut:fitSportCut(me),avoid:(_fitW&&_fitW.avoid)||[],days:fitStrengthDays(me),exp:me.exp||'new',minutes:+me.minutes||60,
                     goal:fitGoal().v,equip:GEN_EQUIP[genEquip()]||GEN_EQUIP.gym});
   if(_fitW){_fitW.plan=p;_fitW.week=fitWeekFor(p,me,_fitW.hand);}
   return p;
@@ -26123,7 +26200,7 @@ function fitWSave(){
   /* the one that was DRAWN, not a fresh one - genPick's order is stable but
      saving a second build would still be saving something she did not see */
   var p=(_fitW&&_fitW.plan)||null;
-  if(!p){var me=fitMe();p=genProgram({days:fitStrengthDays(me),exp:me.exp||'new',
+  if(!p){var me=fitMe();p=genProgram({cut:fitSportCut(me),days:fitStrengthDays(me),exp:me.exp||'new',
       minutes:+me.minutes||60,goal:fitGoal().v,
       equip:GEN_EQUIP[genEquip()]||GEN_EQUIP.gym});}
   if(!p.exercises.length){showToast(''+_t('לא מצאתי תרגילים עם הציוד שסימנת')+'');return;}
@@ -26139,6 +26216,8 @@ function fitWSave(){
    paragraph - the sets per muscle a week, from the plan itself, under the band's floor */
 function fitWThin(){
   var me=fitMe(),out=me.out||[];if(out.indexOf('mass')<0)return false;   // i18n-exempt: a stored key
+  /* sets cut on purpose for her sport are not "too thin": the sport is doing the rest */
+  if(Object.keys(fitSportLoad(me)).length)return false;
   var p=fitWPlan(),nDays={},dn=0,k,tot=0,z;
   for(z=0;z<p.exercises.length;z++){nDays[p.exercises[z].day]=1;tot+=p.exercises[z].sets;}
   for(k in nDays)if(nDays.hasOwnProperty(k))dn++;
@@ -26202,7 +26281,7 @@ function renderFitWelcome(){
   /* NO STRENGTH AT ALL (27 Nov): the other training is the week, and there is no plan to build */
   if(!fitStrengthDays(me)){
     _fitW.week=_fitW.week||fitWeekFor(null,me,_fitW.hand);
-    h+='<div class="gn-c"><div class="fw-sum-t">'+_t('השבוע שלך')+'</div>'+fitWeekRowHTML(_fitW.week,1)+'</div>';
+    h+='<div class="gn-c"><div class="fw-sum-t">'+_t('השבוע שלך')+'</div>'+fitWeekRowHTML(_fitW.week,1)+fitRestHTML(_fitW.week)+'</div>';
     h+='<button class="gn-go" onclick="fitWSaveWeek()">'+_t('שמור את השבוע')+'</button>';
     h+='<button class="fq-later" onclick="fitWSkip()">'+_t('אימון בלי תוכנית')+'</button>';
     h+='<button class="fq-later" onclick="fitWAnswers()">'+_t('לשנות את התשובות')+'</button>';
@@ -26217,6 +26296,7 @@ function renderFitWelcome(){
     fitWPlan();
     h+=fitWeekRowHTML(_fitW.week,1);
     h+=fitWRows();
+    h+=fitSportHTML(me)+fitRestHTML(_fitW.week);
     if(fitWThin())h+='<button class="fq-later fw-more" onclick="fitWAddStrength()">'+_t('להוסיף אימון כוח בשבוע')+'</button>';
     h+='</div>';
     /* what she told it, said back - the limits and the free line */
@@ -26254,6 +26334,7 @@ function renderFitWelcome(){
   h+='<div class="gn-c"><div class="gn-h">'+_t('התוכנית שלך')+'</div>';
   h+='<div style="font-size:19px;font-weight:800;color:var(--ink);margin-top:6px">'+esc(names.join(' \u00b7 '))+'</div>';
   h+=fitWeekRowHTML(_fitW.week||fitWeekFor(P),1);
+  h+=fitSportHTML(me)+fitRestHTML(_fitW.week);
   h+='</div>';
   for(i=0;i<order.length;i++){
     var day=byDay[order[i]],dsets=0;
@@ -26310,7 +26391,7 @@ function genProgSave(){
   if(!_genProg)return;
   var me0=fitMe(),g0=_genProg;
   me0.days=g0.days;me0.other=g0.other.slice();me0.otherN=g0.other.length&&g0.days>1?Math.max(1,Math.min(g0.otherN||1,g0.days-1)):0;me0.otherDone=1;
-  var p=genProgram({days:fitStrengthDays(me0),exp:_genProg.exp,minutes:_genProg.minutes,
+  var p=genProgram({cut:fitSportCut(me0),days:fitStrengthDays(me0),exp:_genProg.exp,minutes:_genProg.minutes,
                     goal:fitGoal().v,equip:GEN_EQUIP[genEquip()]||GEN_EQUIP.gym});
   /* A programme with nothing in it is not saved. It happens when the kit
      answers "none" and every muscle comes back empty, and a saved empty
