@@ -2023,6 +2023,7 @@ body:has(.wtr) #dev-badge{display:none!important}
 .fw2-sub{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px}
 .fw2-more{flex:none;width:40px;height:40px;border:none;border-radius:13px;background:var(--card);box-shadow:-3px -3px 7px var(--nu-lit),4px 5px 10px var(--nu-shade-soft);font-size:20px;font-weight:800;color:var(--ink);cursor:pointer;font-family:inherit;padding:0}
 .fw2-note{font-size:12px;color:var(--muted);margin:0 2px 8px;white-space:pre-wrap}
+.fw2-adv{font-size:12px;font-weight:700;color:var(--ink-soft);margin:2px 2px 6px}
 .fw2-pane{margin-bottom:12px}
 .fw2-ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:13.5px;color:var(--ink)}
 .fw2-pc{border:none;background:none;font:inherit;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;padding:4px}
@@ -26663,6 +26664,9 @@ function fitHeroHTML(a){
     :_t('האחרון: לפני {n} ימים',{n:last.days});
   if(last&&last.name)when+=' \u00b7 '+esc(last.name);
   var tp=fitTodayPlan(),tg=fitTodayProg(),go='fitStartSheet()',title=a.t;
+  /* TODAY'S IS DONE (wave 2): after finishing it, the card still said "today's workout - start". A strength
+     session logged today answers it, so the card falls back to "last: today" and the ordinary start. */
+  if(tp&&workoutsOn(todayStr()).some(function(w){return (!w.type||w.type==='strength')&&(w.exercises||[]).length;})){tp=null;tg=null;}
   if(tp)when=esc(_t('היום לפי הלוז: {name}',{name:fitPlanName(tp)}));
   /* a plan day starts in one tap: its exercises, straight into the guided workout */
   if(tg){title=_t('האימון של היום');when=esc(fitPlanName(tp))+' \u00b7 '+_t('{n} תרגילים',{n:tg.n});go='fitProgStart('+tg.pi+','+tg.di+')';}
@@ -31795,7 +31799,7 @@ function exLastTime(name){
     var exs=log[i].exercises||[];
     for(j=0;j<exs.length;j++){
       if(exs[j].name===name&&exs[j].sets&&exs[j].sets.length)
-        return {date:log[i].date,sets:exs[j].sets,workout:log[i].name};
+        return {date:log[i].date,sets:exs[j].sets,workout:log[i].name,feel:log[i].feel,target:exs[j].targetReps};
     }
   }
   return null;
@@ -32153,6 +32157,12 @@ function exPrefill(ex){
      is the one at the end. */
   if(n>0&&ex.sets[n-1])return {w:ex.sets[n-1].weight,r:ex.sets[n-1].reps};
   var prev=exLastTime(ex.name);
+  /* WHAT LAST TIME SAYS TO DO (wave 2): the summary said "go up to 22.5" and this box opened on 20.
+     The first set opens on that advice, by the same rule, and not after a workout that felt too hard. */
+  if(prev&&n===0&&prev.feel!==1){
+    var _a=nextAdvice(ex.name,prev.sets,+ex.targetReps||prev.target);
+    if(_a&&_a.dir!=='hold'&&_a.w>0)return {w:_a.w,r:+ex.targetReps||prev.sets[0].reps,adv:_a.t};
+  }
   if(prev&&prev.sets[n])return {w:prev.sets[n].weight,r:prev.sets[n].reps};
   if(prev&&prev.sets.length)return {w:prev.sets[prev.sets.length-1].weight,r:prev.sets[prev.sets.length-1].reps};
   return {w:'',r:''};
@@ -34396,15 +34406,17 @@ function fitHi(entry){
   }
   return '';
 }
-function nextAdvice(exName,sets){
+function nextAdvice(exName,sets,target){
   var g=fitGoal();
+  /* THE PLAN'S NUMBER IS THE BAR (wave 2): a plan of 3x9 waited for 12 here, so following it never went up */
+  var hi=(+target>0&&+target<g.hi)?+target:g.hi;
   if(!sets||!sets.length)return null;
   var done=sets.filter(function(s){return (s.reps||0)>0;});
   if(!done.length)return null;
   var top=done[0],i,allOver=true,allUnder=true;
   for(i=0;i<done.length;i++){
     var r=done[i].reps||0;
-    if(r<g.hi)allOver=false;
+    if(r<hi)allOver=false;
     if(r>=g.lo)allUnder=false;
     if((done[i].weight||0)>(top.weight||0))top=done[i];
   }
@@ -34415,7 +34427,7 @@ function nextAdvice(exName,sets){
   if(allOver&&w>0)
     return {dir:'up',w:w+step,
       t:_t('העלה ל־{w}',{w:fmtWeight(w+step)}),
-      why:''+_t('השלמת {hi}+ חזרות בכל הסטים במשקל {w}.',{hi:g.hi,w:fmtWeight(w)})};
+      why:''+_t('השלמת {hi}+ חזרות בכל הסטים במשקל {w}.',{hi:hi,w:fmtWeight(w)})};
   if(allOver)
     return {dir:'up',w:0,t:''+_t('הוסף חזרות או משקל')+'',
       why:''+_t('עברת את הטווח בכל הסטים במשקל הגוף.')+''};
@@ -34589,6 +34601,8 @@ function renderFitWorkout(){
     var _boxW=(_fitTyped&&_fitTyped.w!==undefined)?_fitTyped.w
             :((pf.w===''||pf.w===undefined)?'':edWeightVal(pf.w));
     var _boxR=(_fitTyped&&_fitTyped.r!==undefined)?_fitTyped.r:pf.r;
+    /* why the box says what it says, when it is not simply last time's number */
+    if(pf.adv&&!(_fitTyped&&_fitTyped.w!==undefined))h+='<div class="fw2-adv">'+esc(pf.adv)+'</div>';
     if(_fitWarm)h+='<button class="fw-wt on fw2-warm" onclick="toggleWarm()">'+_t('חימום')+' &times;</button>';
     h+='<div class="fw-fields fw2-in">';
     h+='<label class="fx-in"><span class="fw-fl">'+_t('משקל')+' ('+weightUnit()+')'+'</span><input id="fit-w" class="fx-inn" type="number" inputmode="decimal" step="0.5" placeholder="&ndash;" value="'+esc(_boxW)+'" oninput="fitTyped();plateHint()"></label>';
@@ -35354,7 +35368,7 @@ function renderFitSummary(){
   h+=fitFeelHTML(entry.date);
   /* what goes up next time - not when it felt too hard */
   var _nx=[];
-  if(entry.feel!==1)(entry.exercises||[]).forEach(function(e){var a=nextAdvice(e.name,e.sets);
+  if(entry.feel!==1)(entry.exercises||[]).forEach(function(e){var a=nextAdvice(e.name,e.sets,e.targetReps);
     if(a&&a.dir==='up'&&a.w>0&&_nx.length<2)_nx.push('<div class="fdn-nx"><b>'+esc(exLabel(e.name))+'</b><span>'+esc(a.t)+'</span></div>');});
   if(_nx.length)h+='<div class="fdn-nxh">'+_t('בפעם הבאה')+'</div>'+_nx.join('');
   if(_fresh)h+='<button class="gn-go" onclick="_fitView=\'home\';renderFitness()">'+_t('סיימתי')+'</button>';
