@@ -45818,6 +45818,28 @@ var BACKUP_MERGE={
     var ids={};a.forEach(function(p){if(p&&p.id)ids[p.id]=1;});
     return a.concat(b.filter(function(p){return p&&p.id&&!ids[p.id];}));}
 };
+/* everything else merges by its shape (29 Nov): an object field by field, a list by its records, the
+   device winning every tie - "adds only what is missing" taken literally. These stay whole: each is a set
+   of choices, and half of one plus half of another is something she never chose. */
+var BACKUP_WHOLE={fit_me:1,fit_week_plan:1,fit_wtplan:1,fit_active:1,fit_goal:1,home_areas:1,home_layout:1,
+  plan_profile:1,plan_secs:1,sum_sections:1,app_lang:1,app_units:1,app_gender:1};
+function bkMerge(a,b,inner){
+  var isO=function(x){return x&&typeof x==='object'&&!Array.isArray(x);};
+  if(isO(a)&&isO(b)){var o=Object.assign({},a);
+    Object.keys(b).forEach(function(k){o[k]=(k in a)?bkMerge(a[k],b[k],1):b[k];});return o;}
+  if(Array.isArray(a)&&Array.isArray(b)){
+    var rec=function(x){return x&&typeof x==='object';};
+    /* a list of plain values inside an object is a choice, not a history */
+    if(inner&&!a.concat(b).some(rec))return a;
+    var id=function(x){if(!rec(x))return 'v:'+JSON.stringify(x);
+      var f=['id','date','at','ts','name'],i;for(i=0;i<f.length;i++)if(x[f[i]]!=null&&x[f[i]]!=='')return f[i]+':'+x[f[i]];
+      return 'j:'+JSON.stringify(x);};
+    var seen={},out=a.slice();a.forEach(function(x){seen[id(x)]=1;});
+    b.forEach(function(x){var k=id(x);if(!seen[k]){seen[k]=1;out.push(x);}});
+    return out;
+  }
+  return a;
+}
 function applyImport(mode){
   var o=_pendingImport;if(!o)return;
   var data=o.data,keys=Object.keys(data),i,k,n=0;
@@ -45831,7 +45853,7 @@ function applyImport(mode){
     if(BACKUP_SKIP[k])continue;
     if(typeof data[k]!=='string')continue;
     if(mode==='merge'&&localStorage.getItem(k)!==null){
-      var _mg=BACKUP_MERGE[k],_mine,_theirs;
+      var _mg=BACKUP_MERGE[k]||(BACKUP_WHOLE[k]||/^fit_day_/.test(k)?null:bkMerge),_mine,_theirs;
       if(!_mg)continue;
       try{_mine=JSON.parse(localStorage.getItem(k));_theirs=JSON.parse(data[k]);}catch(e){continue;}
       try{localStorage.setItem(k,JSON.stringify(_mg(_mine,_theirs)));n++;}catch(e){}
