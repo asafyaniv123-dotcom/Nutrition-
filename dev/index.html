@@ -23758,7 +23758,16 @@ function renderComingSoon(mod){
 function loadTemplates(){try{var x=localStorage.getItem('fit_templates');return x?JSON.parse(x):[];}catch(e){return[];}}
 function saveTemplates(arr){try{localStorage.setItem('fit_templates',JSON.stringify(arr));}catch(e){}}
 function loadWorkoutLog(){try{var x=localStorage.getItem('fit_log');return x?JSON.parse(x):[];}catch(e){return[];}}
-function saveWorkoutLog(arr){try{localStorage.setItem('fit_log',JSON.stringify(arr));}catch(e){}}
+function saveWorkoutLog(arr){try{localStorage.setItem('fit_log',JSON.stringify(arr));}catch(e){}prsRebuild();}
+/* THE RECORDS ARE READ FROM WHAT WAS LIFTED (29 Nov): the heaviest working set of each exercise in the log
+   and in the workout that is open. Written only as sets were logged, a corrected typo or a deleted
+   workout kept its record for ever. */
+function prsRebuild(){
+  var P={},add=function(ex){(ex.sets||[]).forEach(function(s){var w=+s.weight||0;if(w>0&&w>(P[ex.name]||0))P[ex.name]=w;});};
+  loadWorkoutLog().forEach(function(e){(e.exercises||[]).forEach(add);});
+  if(typeof _fitWorkout!=='undefined'&&_fitWorkout)(_fitWorkout.exercises||[]).forEach(add);
+  savePRs(P);
+}
 function loadPRs(){try{var x=localStorage.getItem('fit_prs');return x?JSON.parse(x):{};}catch(e){return{};}}
 function savePRs(obj){try{localStorage.setItem('fit_prs',JSON.stringify(obj));}catch(e){}}
 
@@ -23806,6 +23815,7 @@ function saveEditSet(){
   var w=document.getElementById('ed-w'),r=document.getElementById('ed-r');
   var reps=parseInt(r?r.value:0,10)||0;
   if(!reps){cancelEditSet();return;}          // a set with no reps is not a set
+  setTimeout(prsRebuild,0);                     /* after the corrected numbers are in */
   /* The box shows the display unit, so convert back before storing. */
   st.weight=fromDisplayWeight(parseFloat(w?w.value:0)||0);
   st.reps=reps;
@@ -24894,7 +24904,7 @@ function fitwSave(){
     }));
   }catch(e){}
 }
-function fitwClear(){ _fitWorkout=null; _fitTgtOpen=-1; try{localStorage.removeItem(FITW_KEY);}catch(e){} }
+function fitwClear(){ _fitWorkout=null; _fitTgtOpen=-1; try{localStorage.removeItem(FITW_KEY);}catch(e){} prsRebuild(); }
 /* ── LEAVING A WORKOUT WITHOUT ENDING IT ──
    There was no way out of a live workout except to finish it, and leaving
    כושר did not help: enterModule restores an active workout and puts you
@@ -26719,6 +26729,8 @@ function fitHeroHTML(a){
     go='fitProgStart('+tg.pi+','+tg.di+')';}
   /* a day of other training is not started here, it is done somewhere else: "I did it", two taps (28 Nov) */
   var did=0,ic=a.ic;
+  if(tp&&!tg&&tp.type!=='strength'&&workoutsOn(todayStr()).some(function(w){return w.type===tp.type;})){
+    title=_t('האימון של היום בוצע');when=esc(_nxs||_t('האחרון: היום'));btn=_t('להתאמן בכל זאת');tp=null;}
   if(tp&&!tg&&tp.type!=='strength'&&!workoutsOn(todayStr()).some(function(w){return w.type===tp.type;})){
     did=1;title=esc(fitPlanName(tp));when=esc(_t('היום לפי הלוז'));go='fitDidOpen(\''+tp.type+'\')';ic='<path d="M20 6 9 17l-5-5"/>';}
   return '<button class="fh" onclick="'+go+'" style="background:'+gr[0]+'">'+
@@ -34946,15 +34958,17 @@ function logSet(){
   // Update PR
   if(weight>0){
     var prs=loadPRs();var key=ex.name;
-    if(weight>(prs[key]||0)){var _beat=(prs[key]||0)>0;prs[key]=weight;savePRs(prs);showToast('★ '+_t('PR חדש! {w} ב{name}',{w:fmtWeight(weight),name:key}));
-      if(_beat)beemPR('★ '+_t('PR חדש! {w} ב{name}',{w:fmtWeight(weight),name:key}));}
+    if(weight>(prs[key]||0)){var _beat=(prs[key]||0)>0;prs[key]=weight;savePRs(prs);
+      /* a first set is not a record: nothing was beaten */
+      if(_beat){showToast('★ '+_t('PR חדש! {w} ב{name}',{w:fmtWeight(weight),name:exLabel(key)}));
+        beemPR('★ '+_t('PR חדש! {w} ב{name}',{w:fmtWeight(weight),name:exLabel(key)}));}}
   }
   renderFitness();
 }
 
 function removeSet(idx){
   if(!_fitWorkout)return;
-  _fitWorkout.exercises[_fitWorkout.currentEx].sets.splice(idx,1);
+  _fitWorkout.exercises[_fitWorkout.currentEx].sets.splice(idx,1);prsRebuild();
   /* every index after idx just moved; a selection held across that points at
      a different set than the one that was on screen */
   _setSel=null;_editSet=-1;
@@ -34979,7 +34993,15 @@ function finishWorkout(){
                     people:(_tgRoom&&_tgRoom.members)||[]};
     tgSync(tgMe(w,true,entry.duration),w.tg);
   }
-  log.push(entry);saveWorkoutLog(log);
+  /* a reopened workout goes back to its own day and place, with what it carried; its minutes are its
+     own unless it is today's, which is the accidental "finish" this was made for */
+  if(w.reopen&&w.reopen.e&&w.reopen.e.date){
+    var _o=w.reopen.e,_today=appDayOf(_o.date)===todayStr();
+    entry=Object.assign({},_o,{name:w.name,exercises:entry.exercises,duration:_today?entry.duration:(_o.duration||0)});
+    if(w.photo)entry.photo=w.photo;
+    log.splice(Math.min(w.reopen.at,log.length),0,entry);
+  }else log.push(entry);
+  saveWorkoutLog(log);
   restStop();
   fitwClear();
   _fitView='summary';_fitSumMore=false;
@@ -35279,7 +35301,9 @@ function fitReopenWorkout(i){
       return {name:ex.name,targetSets:ex.targetSets,targetReps:ex.targetReps,
               plan:[],sets:(ex.sets||[]).slice(),warm:(ex.warm||[]).slice(),ss:null};
     }),
-    currentEx:0
+    currentEx:0,
+    /* where it came from and everything else it carried, so finishing puts it back (29 Nov) */
+    reopen:{at:i,e:Object.keys(e).reduce(function(o,k){if(k!=='exercises')o[k]=e[k];return o;},{})}
   };
   _fitSummaryEntry=null;
   _fitView='workout';
@@ -35722,7 +35746,7 @@ function renderFitProgress(){
   h+='<div style="display:flex;flex-wrap:wrap;gap:6px">';
   for(var pi=0;pi<prKeys.length;pi++){
     h+='<div style="background:linear-gradient(135deg,#fef9e7,#fef3c7);border-radius:10px;padding:5px 10px;font-size:11px;font-weight:700;color:#b45309">';
-    h+='&#9733; '+esc(prKeys[pi])+' &mdash; '+fmtWeight(prs[prKeys[pi]])+'</div>';
+    h+='&#9733; '+esc(exLabel(prKeys[pi]))+' &mdash; '+fmtWeight(prs[prKeys[pi]])+'</div>';
   }
   h+='</div></div>';
 
