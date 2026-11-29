@@ -4,6 +4,10 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 
+function killWrangler(tag, port) {
+  if (process.platform !== 'win32') return;
+  spawn('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match '" + tag + "' -or ($_.Name -eq 'workerd.exe' -and $_.CommandLine -match '" + port + "') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"]);
+}
 const PORT = 8799, B = `http://127.0.0.1:${PORT}`;
 const kp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
 const pub = await crypto.subtle.exportKey('jwk', kp.publicKey);
@@ -68,5 +72,5 @@ try {
   ok((await call('GET', '/backup/list', { s: s3.session })).j.items.length === 0, 'with nothing in it');
 } catch (e) { console.log('ERROR', e.stack); fails++; console.log(log.slice(-2000)); }
 console.log(fails + ' FAIL');
-wr.kill(); if (process.platform === 'win32') spawn('taskkill', ['/F', '/T', '/PID', String(wr.pid)]);
+wr.kill(); killWrangler(path.basename(dir), PORT);
 setTimeout(() => process.exit(fails ? 1 : 0), 500);
