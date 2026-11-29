@@ -1,3 +1,4 @@
+import { backupRoute } from './backup.js';
 /* Daily reflection push server.
  *
  * Sends one payload-less Web Push per subscription per day, at the local time
@@ -1299,6 +1300,10 @@ export { signJWT, localNow, toMin, subKey, b64url,
 async function routeRequest(req, env, ctx, M) {
     const fetch = (u, init) => meterFetch(u, init, M);
     const url = new URL(req.url);
+
+    /* the automatic backup lives in its own module, with its own methods (PUT, DELETE) */
+    const bk = await backupRoute(req, env, url);
+    if (bk) return bk;
 
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 

@@ -21,10 +21,17 @@ const src = fs.readFileSync(W, 'utf8');
    the real bytes, not a paraphrase of them. */
 const asScript = src
   .replace(/^export default/m, 'const __default =')
-  .replace(/^export \{[^}]*\};?/m, '');
+  .replace(/^export \{[^}]*\};?/m, '')
+  /* a local module (29 Nov: ./backup.js) is compiled on its own below, so its import line goes */
+  .replace(/^import \{[^}]*\} from '\.\/[^']+';$/mg, '');
+const locals = [...src.matchAll(/^import \{[^}]*\} from '\.\/([^']+)';$/mg)].map((m) => 'push-server/src/' + m[1]);
 try {
   new vm.Script(asScript, { filename: W });
-  console.log('worker compiles');
+  for (const f of locals) {
+    if (!fs.existsSync(f)) throw new Error('imported module missing: ' + f);
+    new vm.Script(fs.readFileSync(f, 'utf8').replace(/^export (async function|function|const)/mg, '$1'), { filename: f });
+  }
+  console.log('worker compiles' + (locals.length ? ' (with ' + locals.join(', ') + ')' : ''));
 } catch (e) {
   console.log('WORKER DOES NOT COMPILE: ' + e.message);
   process.exit(1);
