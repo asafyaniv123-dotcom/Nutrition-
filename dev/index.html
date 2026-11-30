@@ -5587,6 +5587,26 @@ html body.mod-fitness .ftl .fr-ic svg{width:24px;height:24px;stroke:var(--nu-amb
 html body.mod-fitness .ftl .fr-ic.fr-im{overflow:hidden;padding:0;
   box-shadow:-3px -3px 7px var(--nu-lit),3px 4px 9px var(--nu-shade-soft)}
 html body.mod-fitness .fr-im img{display:block;width:100%;height:100%;border-radius:50%}
+/* THE BOARD (30 Nov): the tools as the evening's questions board draws its cards */
+html body.mod-fitness .fr-list.ftl.ftb{grid-template-columns:1fr 1fr;gap:14px;padding:0;margin:16px 0;background:none;box-shadow:none}
+html body.mod-fitness .ftb .fr,html body.mod-fitness .ftb .fr:last-child:nth-child(odd){gap:10px;padding:18px 8px 16px;border-radius:20px;
+  box-shadow:-4px -4px 10px var(--nu-lit),5px 6px 14px var(--nu-shade-soft)}
+html body.mod-fitness .ftb .fr-x{display:flex;flex-direction:column;align-items:center;min-width:0;max-width:100%}
+html body.mod-fitness .ftb .fr-ic{width:70px;height:70px}
+html body.mod-fitness .ftb .fr-ic svg{width:28px;height:28px}
+html body.mod-fitness .ftb .fr-t{font-size:15px;font-weight:800;line-height:1.25}
+html body.mod-fitness .ftb .fr-s{display:block;font-size:11.5px;line-height:1.35;margin-top:3px}
+/* your week: a list card, a row a number */
+html body.mod-fitness .ftk-l{padding:16px 18px 8px}
+html body.mod-fitness .ftk-l .ftk-h b{font-size:17px}
+html body.mod-fitness .ftk-l .ftk-g{display:flex;flex-direction:column;gap:0;margin-top:8px}
+html body.mod-fitness .ftk-l .ftk-g>span{flex-direction:row-reverse;justify-content:space-between;align-items:center;
+  padding:11px 0;border-radius:0;box-shadow:none;border-top:1px solid var(--nu-shade-soft)}
+html body.mod-fitness .ftk-l .ftk-g b{font-size:15px}
+html body.mod-fitness .ftk-l .ftk-g i{font-size:14px;font-weight:600;color:var(--nu-ink);text-align:start}
+/* the week: what happened is a short amber line; today keeps its amber dot */
+html body.mod-fitness .fwk-d.done .fwk-o{width:16px;height:3px;border-radius:2px;background:var(--nu-amber);box-shadow:0 0 6px 1px rgba(240,169,46,.45)}
+html body.mod-fitness .fwk-d.now.done .fwk-o{width:7px;height:7px;border-radius:50%}
 
 /* ── THE GOAL ── a setting, so it is pressed rather than raised */
 html body.mod-fitness .fg{background:var(--nu-ground);border-radius:20px;padding:13px 15px;
@@ -26922,8 +26942,8 @@ function fitLastPR(){
 function fitTrackCardHTML(){
   var dow=appNow().getDay(),sun=dayShift(-dow),log=loadWorkoutLog(),n=0,i,pr=fitLastPR(),st=stepsOf(todayStr());
   for(i=0;i<log.length;i++)if(log[i].date&&appDayOf(log[i].date)>=sun)n++;
-  return '<button class="ftk" onclick="_fitView=\'weights\';renderFitness()">'+
-    '<span class="ftk-h"><b>'+_t('מעקב')+'</b><em>'+_t('הכול')+' &#8249;</em></span>'+
+  return '<button class="ftk ftk-l" onclick="_fitView=\'weights\';renderFitness()">'+
+    '<span class="ftk-h"><b>'+_t('השבוע שלך')+'</b><em>'+_t('הכול')+' &#8249;</em></span>'+
     '<span class="ftk-g">'+
       '<span><b>'+nfmt(n)+'</b><i>'+_t('אימונים השבוע')+'</i></span>'+
       '<span><b>'+(st?nfmt(st):'&ndash;')+'</b><i>'+_t('צעדים היום')+'</i></span>'+
@@ -26957,8 +26977,13 @@ function fitAreaGridHTML(){
      "built for you" became a way to start, and weights, the numbers, history
      and steps became the four tabs of one tracking screen - so of the nine
      doors two are left, and the card under them shows what tracking holds. */
-  h+='<div class="fr-list ftl">';
-  for(i=1;i<FIT_AREAS.length;i++)if(FIT_AREAS[i].id==='timer'||FIT_AREAS[i].id==='videos'||FIT_AREAS[i].id==='stretch')h+=fitRowHTML(FIT_AREAS[i]);
+  /* THE BOARD (30 Nov): four raised cards, two to a row, as on the evening's questions board */
+  var by={};for(i=1;i<FIT_AREAS.length;i++)by[FIT_AREAS[i].id]=FIT_AREAS[i];
+  h+='<div class="fr-list ftl ftb">'+(by.timer?fitRowHTML(by.timer):'')+(by.stretch?fitRowHTML(by.stretch):'')+
+    '<button class="fr" onclick="_fitView=\'weights\';renderFitness()"><span class="fr-ic">'+
+    '<svg viewBox="0 0 24 24"><path d="M6 19v-5"/><path d="M12 19V9"/><path d="M18 19V5"/></svg></span>'+
+    '<span class="fr-x"><span class="fr-t">'+_t('מעקב')+'</span><span class="fr-s">'+_t('ההתקדמות שלי')+'</span></span></button>'+
+    (by.videos?fitRowHTML(by.videos):'');
   return h+'</div>'+fitTrackCardHTML();
 }
 
@@ -28739,7 +28764,7 @@ function fitResumeHTML(){
 function fitWeekStripHTML(){
   var dow=appNow().getDay(), sun=dayShift(-dow);
   var log=loadWorkoutLog(), plan=loadWeekPlan(), on={}, i;
-  for(i=0;i<log.length;i++)if(log[i].date)on[appDayOf(log[i].date)]=1;
+  for(i=0;i<log.length;i++)if(log[i].date)on[appDayOf(log[i].date)]=log[i];
   var h='<div class="fwk">', done=0, planned=0;   // the heading is built after the loop, once the counts are known
   for(i=0;i<7;i++){
     var d=dayShift(i-dow), e=plan['w0d'+i];
@@ -28750,7 +28775,7 @@ function fitWeekStripHTML(){
        '<span class="fwk-l">'+esc(dfmt(d+'T12:00:00',{weekday:'narrow'}))+'</span>'+
        /* WHAT THE PLAN SAYS FOR THE DAY (24 Oct): the strip is the schedule
           now, so a planned day names its workout under its letter */
-       '<span class="fwk-t">'+(isPlan?esc(fitPlanName(e)):'&middot;')+'</span>'+
+       '<span class="fwk-t">'+(isPlan?esc(fitPlanName(e)):isDone?esc(on[d].type?wtLabel(on[d].type):(on[d].name||'')):'&middot;')+'</span>'+
        '<span class="fwk-o"></span></span>';
   }
   h+='</div>';
