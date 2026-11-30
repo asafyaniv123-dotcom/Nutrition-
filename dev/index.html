@@ -3345,6 +3345,12 @@ body.night .sr-srctag{background:rgba(143,199,158,.16);color:#9ed3ad}
 .fh-ic svg{width:26px;height:26px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .fh-t{font-size:19px;font-weight:800;color:var(--ink)}
 .fh-s{font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.4}
+.fh-today{margin-bottom:12px}
+html body.mod-fitness .fr.fh-today{flex-direction:row;align-items:center;gap:12px;min-height:0;padding:10px 12px;width:100%}
+html body.mod-fitness .fr.fh-today .fr-x{flex:1;text-align:start}
+html body.mod-fitness .fr.fh-today .fr-t{font-size:14px;font-weight:800}
+html body.mod-fitness .fr.fh-today .fr-s{font-size:11.5px}
+.fh-today-go{flex-shrink:0;font-size:13px;font-weight:800;color:var(--ink);padding:8px 14px;border-radius:12px;background:var(--bg,transparent);box-shadow:inset 2px 2px 5px var(--nu-shade,rgba(0,0,0,.08)),inset -2px -2px 5px var(--nu-lit,rgba(255,255,255,.7))}
 .fh-go{display:inline-block;margin-top:15px;border-radius:14px;padding:11px 30px;
   font-size:14px;font-weight:800;color:var(--white)}
 .fr-list{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
@@ -26747,6 +26753,7 @@ function fitHeroHTML(a){
     :last.days===2?_t('האחרון: לפני יומיים')
     :_t('האחרון: לפני {n} ימים',{n:last.days});
   if(last&&last.name)when+=' \u00b7 '+esc(last.name);
+  var _lastLine=when;
   var tp=fitTodayPlan(),tg=fitTodayProg(),go='fitStartSheet()',title=a.t,btn=_t('להתחיל');
   /* THE CARD KNOWS WHAT TODAY IS (28 Nov, the simpler כושר): a strength day, a sport day, a rest day, or
      today's already done - each said in words, each with one button. */
@@ -26773,11 +26780,24 @@ function fitHeroHTML(a){
     title=_t('האימון של היום בוצע');when=esc(_nxs||_t('האחרון: היום'));btn=_t('להתאמן בכל זאת');tp=null;}
   if(tp&&!tg&&tp.type!=='strength'&&!workoutsOn(todayStr()).some(function(w){return w.type===tp.type;})){
     did=1;title=esc(fitPlanName(tp));when=esc(_t('היום לפי הלוז'));go='fitDidOpen(\''+tp.type+'\')';ic='<path d="M20 6 9 17l-5-5"/>';}
-  return '<button class="fh" onclick="'+go+'" style="background:'+gr[0]+'">'+
-    '<div class="fh-ic"><svg viewBox="0 0 24 24" style="stroke:'+gr[1]+'">'+ic+'</svg></div>'+
-    '<div class="fh-t">'+title+'</div>'+
-    '<div class="fh-s">'+when+'</div>'+
-    '<div class="fh-go" style="background:'+gr[1]+'">'+(did?_t('עשיתי'):btn)+'</div>'+
+  /* today, said small: what the schedule meant for today, with its own small action (30 Nov) */
+  /* a status, not a way in: an other-training day, a finished day, a rest day */
+  var row='',hgo=go,hs=when;
+  if(did||(!tg&&title!==a.t)){
+    /* the row's own action only when it has one the big card does not: "I did it", the summary */
+    var own=go!=='fitStartSheet()';
+    row='<'+(own?'button':'div')+' class="fr fh-today"'+(own?' onclick="'+go+'"':'')+'>'+
+      '<span class="fr-ic" style="background:'+gr[0]+'"><svg viewBox="0 0 24 24" style="stroke:'+gr[1]+'">'+ic+'</svg></span>'+
+      '<span class="fr-x"><span class="fr-t">'+title+'</span><span class="fr-s">'+when+'</span></span>'+
+      (own?'<span class="fh-today-go">'+(did?_t('עשיתי'):btn)+'</span></button>':'</div>');
+    hgo='fitStartSheet()';hs=_lastLine;
+  }
+  /* the big card is always a way in: today's plan if there is one, else the choice of how to start */
+  return row+'<button class="fh" onclick="'+hgo+'" style="background:'+gr[0]+'">'+
+    '<div class="fh-ic"><svg viewBox="0 0 24 24" style="stroke:'+gr[1]+'">'+a.ic+'</svg></div>'+
+    '<div class="fh-t">'+_t('לבצע אימון')+'</div>'+
+    '<div class="fh-s">'+hs+'</div>'+
+    '<div class="fh-go" style="background:'+gr[1]+'">'+_t('להתחיל')+'</div>'+
     '</button>';
 }
 /* And the five you open afterwards. */
