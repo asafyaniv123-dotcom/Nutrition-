@@ -24879,7 +24879,7 @@ function effortWheelPaint(sc){
   }
   if(!best)return;
   if(box.getAttribute('data-for')==='rest'){   // i18n-exempt: a stored key
-    try{localStorage.setItem(REST_KEY,best.getAttribute('data-v'));}catch(e){}
+    if(+best.getAttribute('data-v')!==restLen())try{localStorage.setItem(REST_KEY,best.getAttribute('data-v'));}catch(e){}
     return;
   }
   var raw=best.getAttribute('data-v'),v=(raw==='')?null:+raw;
@@ -25814,6 +25814,8 @@ function genProgram(opt){
     var tot=0;for(j=0;j<day.length;j++)tot+=day[j].sets;
     for(j=day.length-1;j>=0&&tot>budget;j--)
       while(day[j].sets>2&&tot>budget){day[j].sets--;tot--;}
+    /* HEALTH IN THE BUILDER (30 Nov): the conditions she switched on adjust a built PROGRAM too */
+    if(typeof hlAdjust==='function'){day=hlAdjust(day).exs;if(hlHas('mg'))day.forEach(function(x){x.sets=Math.min(2,x.sets);});}
     for(j=0;j<day.length;j++)out.push(day[j]);
     usedA=usedA.concat(day.map(function(x){return x.name;}));
   }
@@ -27437,7 +27439,8 @@ function fitProgStart(pi,day,gt){
   if(gt){gtOpen(progLabel(p.name)+(d?' · '+progDayLabel(d):''),exs.map(function(x){return {name:x.name,sets:+x.sets||3};}));return;}
   fitwReplaceAsk(function(){
     _fitWorkout={templateIdx:-1,name:progLabel(p.name)+(d?' · '+progDayLabel(d):''),startTime:Date.now(),
-      exercises:exs.map(function(x){return {name:x.name,targetSets:+x.sets||3,targetReps:+x.targetReps||10,plan:[],sets:[],warm:[],ss:null};}),
+      progWeeks:progWeekNum(p),restAt:restLenRaw(),
+      exercises:exs.map(function(x){return {name:x.name,targetSets:+x.sets||3,targetReps:+x.targetReps||10,rest:+x.rest||0,plan:[],sets:[],warm:[],ss:null};}),
       currentEx:0};
     _fitView='workout';renderFitness();
   });
@@ -33054,7 +33057,7 @@ function restWheelPaint(sc){
      the stop back out of the slot the scroller stopped on. */
   var k=rwSlot(Math.round(at));
   if(k>=0&&k<REST_STOPS.length){
-    try{localStorage.setItem(REST_KEY,String(REST_STOPS[k]));}catch(e){}
+    if(REST_STOPS[k]!==restLen())try{localStorage.setItem(REST_KEY,String(REST_STOPS[k]));}catch(e){}
   }
 }
 /* Opens on the stored value, and only once the node is in the document. */
@@ -33067,9 +33070,14 @@ function restWheelSync(){
     restWheelPaint(sc);
   }
 }
-function restLen(){
-  if(typeof hlHas==='function'&&hlHas('mg')){var r0=restLenRaw();return r0&&r0<150?150:r0;}
-  return restLenRaw();
+function restLen(ex0){
+  var r0=restLenRaw(),w=(typeof _fitWorkout!=='undefined')?_fitWorkout:null;
+  var ex=ex0||(w&&w.exercises&&w.exercises[w.currentEx]);
+  /* THE PLAN'S REST (30 Nov): the row's own rest, while the stored length is still the one the
+     workout started with - turning the wheel changes it, and then her choice wins. Zero is off. */
+  if(r0&&w&&ex&&+ex.rest>0&&w.restAt===r0)r0=+ex.rest;
+  if(typeof hlHas==='function'&&hlHas('mg'))return r0&&r0<150?150:r0;
+  return r0;
 }
 function restLenRaw(){
   try{var v=parseInt(localStorage.getItem(REST_KEY),10);if(v>=0&&v<=600)return v;}catch(e){}
@@ -33296,8 +33304,8 @@ function restGo(){
   if(!n){showToast(''+_t('זמן המנוחה מכובה. בחר אורך כדי להפעיל.')+'');return;}
   restStart();
 }
-function restStart(){
-  var n=restLen();
+function restStart(ex0){
+  var n=restLen(ex0);
   if(!n)return;                       // set to zero means the user turned it off
   _restEnd=Date.now()+n*1000;_restTot=n;
   /* drawn afresh each time: what comes next has changed since the last one */
@@ -34717,7 +34725,10 @@ function fitCasePaint(){
 }
 function renderFitWorkoutHl(){
   var c=document.getElementById('content');if(!c||!_fitWorkout)return;
-  var h=hlNotesHTML(_fitWorkout);if(h&&!document.getElementById('hl-wn-once'))c.insertAdjacentHTML('afterbegin','<div id="hl-wn-once">'+h+'</div>');
+  var h=hlNotesHTML(_fitWorkout);
+  /* THE SIXTH WEEK (30 Nov): the deload the advice always carried, now that the workout knows its week */
+  if(+_fitWorkout.progWeeks>=6)h+='<div class="hl-wn"><div><i></i>'+esc(_t('שבוע {n} בתוכנית — זמן לשבוע הקלה, ולהחליף תוכנית תוך שבועיים.',{n:+_fitWorkout.progWeeks}))+'</div></div>';
+  if(h&&!document.getElementById('hl-wn-once'))c.insertAdjacentHTML('afterbegin','<div id="hl-wn-once">'+h+'</div>');
 }
 function renderFitWorkout(){
   if(!_fitWorkout){_fitView='home';renderFitness();return;}
@@ -34867,7 +34878,7 @@ function fw2PaneHTML(ex){
   if(k==='tgt'){
     if(_fitTgtOpen!==w.currentEx)_fitTgtOpen=w.currentEx;
     h+=fitTgtHTML(ex)+progAdviceHTML(w.exercises.map(function(x){
-      return {name:x.name,sets:(+x.targetSets||(x.sets&&x.sets.length)||0),reps:+x.targetReps||0};}));
+      return {name:x.name,sets:(+x.targetSets||(x.sets&&x.sets.length)||0),reps:+x.targetReps||0};}),'',{weeks:+w.progWeeks||0});
   }
   else if(k==='gear')h+=exGearBoxHTML(ex);
   else if(k==='rest')h+=restWheelVHTML()+'<button class="fw-rb go fx-go" onclick="restGo()">'+_t('התחל')+'</button>';
@@ -35056,7 +35067,7 @@ function logSet(){
     if(!ex.warm)ex.warm=[];
     ex.warm.push({weight:weight,reps:reps});
     _fitWarm=false;_fitRpe=null;
-    restStart();
+    restStart(ex);
     renderFitness();
     return;
   }
@@ -35075,7 +35086,7 @@ function logSet(){
   } else {
     /* the last set of a lone exercise: on to the next one, so the rest shows what is coming */
     if(ssGroup(_i).length<2&&+ex.targetSets>0&&ex.sets.length>=+ex.targetSets)fw2Advance();
-    restStart();   // rest begins the moment the set ends, not when you remember
+    restStart(ex);   // rest begins the moment the set ends - and it is THIS exercise's rest
     var _g=ssGroup(_i);
     /* ...unless you chose this exercise yourself. Walking back to the top of
        the pair is the sequence doing its job; doing it over a tap is the app
