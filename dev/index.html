@@ -5604,6 +5604,34 @@ html body.mod-fitness .ftk-l .ftk-g>span{flex-direction:row-reverse;justify-cont
   padding:11px 0;border-radius:0;box-shadow:none;border-top:1px solid var(--nu-shade-soft)}
 html body.mod-fitness .ftk-l .ftk-g b{font-size:15px}
 html body.mod-fitness .ftk-l .ftk-g i{font-size:14px;font-weight:600;color:var(--nu-ink);text-align:start}
+/* THE COMP (30 Nov) */
+/* the cards: the stopwatch and the figure in their dishes, the bars and the screen standing free */
+html body.mod-fitness .ftb .fr-ic.fr-free{width:104px;height:84px;border-radius:0;background:none!important;box-shadow:none;margin:-6px 0 -2px}
+html body.mod-fitness .ftb .fr-ic.fr-free img{border-radius:0;object-fit:contain}
+html body.mod-fitness .ftb .fr-ic{width:76px;height:76px}
+/* the week: seven raised squares, the letter on top and the day's workout inside */
+html body.mod-fitness .fwk{gap:6px}
+html body.mod-fitness .fwk-d{min-height:74px;border-radius:14px;gap:6px;padding:9px 2px 8px;
+  box-shadow:-3px -3px 7px var(--nu-lit),3px 4px 9px var(--nu-shade-soft)}
+html body.mod-fitness .fwk-l{font-size:13px;color:var(--nu-ink)}
+html body.mod-fitness .fwk-t{font-size:10.5px}
+/* today's row: one line and its pill */
+html body.mod-fitness .fr.fh-today{padding:12px 16px;border-radius:16px}
+html body.mod-fitness .fr.fh-today .fr-x{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:baseline;gap:6px;min-width:0}
+html body.mod-fitness .fr.fh-today .fr-t,html body.mod-fitness .fr.fh-today .fr-s{display:block;font-size:14px;font-weight:700;color:var(--nu-ink);margin:0;white-space:nowrap}
+html body.mod-fitness .fr.fh-today .fr-t{flex:none}
+html body.mod-fitness .fr.fh-today .fr-s{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+html body.mod-fitness .fr.fh-today .fr-s::before{content:"\00b7";margin-inline-end:6px}
+html body.mod-fitness .fh-today-go{border-radius:99px;padding:7px 16px;background:var(--nu-ground);
+  box-shadow:-3px -3px 7px var(--nu-lit),3px 4px 8px var(--nu-shade-soft)}
+/* your week: the labels start with a capital where the script has one; the goal is the last row */
+html body.mod-fitness .ftk-l .ftk-g i{display:block}
+html body.mod-fitness .ftk-l .ftk-g i::first-letter{text-transform:uppercase}
+html body.mod-fitness .ftk-goal{display:flex;justify-content:space-between;align-items:center;padding:12px 0 10px;border-top:1px solid var(--nu-shade-soft)}
+html body.mod-fitness .ftk-goal i{font-style:normal;font-size:14px;font-weight:800;color:var(--nu-ink)}
+html body.mod-fitness .ftk-goal em{display:flex;align-items:center;gap:8px;font-style:normal;font-size:14px;font-weight:700;color:var(--nu-ink)}
+html body.mod-fitness .ftk-goal em b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:17px;
+  background:var(--nu-ground);box-shadow:-2px -2px 5px var(--nu-lit),2px 3px 6px var(--nu-shade-soft)}
 /* the week: what happened is a short amber line; today keeps its amber dot */
 html body.mod-fitness .fwk-d.done .fwk-o{width:16px;height:3px;border-radius:2px;background:var(--nu-amber);box-shadow:0 0 6px 1px rgba(240,169,46,.45)}
 html body.mod-fitness .fwk-d.now.done .fwk-o{width:7px;height:7px;border-radius:50%}
@@ -26949,7 +26977,9 @@ function fitTrackCardHTML(){
       '<span><b>'+(st?nfmt(st):'&ndash;')+'</b><i>'+_t('צעדים היום')+'</i></span>'+
       (fitNoStrength()?'<span><b>'+nfmt(fitWeekMinutes())+'/'+nfmt(150)+'</b><i>'+_t('דקות תנועה השבוע')+'</i></span>':
       '<span><b>'+(pr?esc(fmtWeight(pr.weight)):'&ndash;')+'</b><i>'+(pr?esc(exLabel(pr.name)):_t('שיא אחרון'))+'</i></span>')+
-    '</span></button>';
+    '</span>'+((fitMe().out||[]).length||fitNoStrength()?'':
+      '<span class="ftk-goal" onclick="event.stopPropagation();_fitView=\'weekly-plan\';renderFitness()">'+
+      '<i>'+_t('המטרה שלי')+'</i><em><b>+</b>'+_t('להוסיף')+'</em></span>')+'</button>';
 }
 /* ── ONE TRACKING SCREEN ──
    The four views stay as they were; what joins them is this strip on top of
@@ -26978,12 +27008,14 @@ function fitAreaGridHTML(){
      and steps became the four tabs of one tracking screen - so of the nine
      doors two are left, and the card under them shows what tracking holds. */
   /* THE BOARD (30 Nov): four raised cards, two to a row, as on the evening's questions board */
-  var by={};for(i=1;i<FIT_AREAS.length;i++)by[FIT_AREAS[i].id]=FIT_AREAS[i];
-  h+='<div class="fr-list ftl ftb">'+(by.timer?fitRowHTML(by.timer):'')+(by.stretch?fitRowHTML(by.stretch):'')+
-    '<button class="fr" onclick="_fitView=\'weights\';renderFitness()"><span class="fr-ic">'+
-    '<svg viewBox="0 0 24 24"><path d="M6 19v-5"/><path d="M12 19V9"/><path d="M18 19V5"/></svg></span>'+
-    '<span class="fr-x"><span class="fr-t">'+_t('מעקב')+'</span><span class="fr-s">'+_t('ההתקדמות שלי')+'</span></span></button>'+
-    (by.videos?fitRowHTML(by.videos):'');
+  var card=function(v,im,free,t,s){return '<button class="fr" onclick="_fitView=\''+v+'\';renderFitness()">'+
+    '<span class="fr-ic fr-im'+(free?' fr-free':'')+'"><img src="'+liveBase()+'assets/fit/'+im+'.webp" alt=""></span>'+
+    '<span class="fr-x"><span class="fr-t">'+t+'</span><span class="fr-s">'+s+'</span></span></button>';};
+  h+='<div class="fr-list ftl ftb">'+
+    card('timer','stopwatch',0,_t('טיימר'),_t('תזמון אימונים'))+
+    card('stretch','stretch',0,_t('מתיחות'),_t('שחרור וגמישות'))+
+    card('weights','bars',1,_t('מעקב'),_t('ההתקדמות שלי'))+
+    card('videos','screen',1,_t('אימונים שאהבתי'),_t('האימונים המועדפים שלי'));
   return h+'</div>'+fitTrackCardHTML();
 }
 
@@ -28813,8 +28845,8 @@ function renderFitHome(){
   h+=fitAreaGridHTML();
   /* 4. the goal, at the bottom. It is a setting - it decides how the advice
         above reads, but it is answered once and then left alone, and it was
-        taking the top of the screen from the workouts. */
-  h+=fitGoalCardHTML(true);
+        taking the top of the screen from the workouts. Since 30 Nov an unchosen goal is the last row
+        of "your week" instead, and the choosing happens on the schedule. */
   h+='</div>';
   document.getElementById('content').innerHTML=h;
 }
