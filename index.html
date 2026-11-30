@@ -45826,7 +45826,7 @@ function renderReflectBoard(){
   h+='<div class="rf-board">';
   for(i=0;i<bank.length;i++){
     var q=bank[i],g=RF_GRAD[q.g]||RF_GRAD.lav,ok=rfAnswered(q);
-    if(ok)continue;
+    if(ok||rfNightlyOn(q.id))continue;
     h+='<button class="rf-card'+(ok?' done':'')+'" style="background:'+g[0]+'" onclick="rfOpenCard('+i+')">';
     if(ok)h+='<div class="rf-card-v">&#10003;</div>';
     h+=RF_PZ[q.ic]!=null?'<div class="rf-card-ic rf-card-pz" style="'+rfPzStyle(q.ic)+'"></div>'
@@ -45848,10 +45848,10 @@ function renderReflectBoard(){
    question; when it is done the person lands back here, not further along. */
 var _rfEditBack=false;
 function rfDidHTML(){
-  var r=rfRec(_rfDate)||{},rows='',n=0,i,q,v;
+  var r=rfRec(_rfDate)||{},rows='',n=0,i,q,v,seen={};
   var st=_rfStage;_rfStage=1;var one=rfSteps();_rfStage=st;
   for(i=0;i<one.length;i++){
-    q=one[i];
+    q=one[i];seen[q.id]=1;
     if(rfAnsweredIn(r,q))v=rfAnsShort(r,q);
     else if(q.kind==='photo'&&r.dayColor&&dayColorOf(r.dayColor))v='<span class="rf-did-c" style="--dc:'+dayColorOf(r.dayColor)+'"></span>';
     /* not answered yet: it stays here, so a skipped question can still be reached */
@@ -45860,7 +45860,7 @@ function rfDidHTML(){
   }
   var bank=rfBank();
   for(i=0;i<bank.length;i++){
-    q=bank[i];if(!rfAnsweredIn(r,q))continue;
+    q=bank[i];if(seen[q.id]||!rfAnsweredIn(r,q))continue;
     rows+='<button class="rf-did-r" onclick="rfEditAns(2,'+i+')"><span class="rf-did-l">'+q.t+'</span><span class="rf-did-v">'+rfAnsShort(r,q)+'</span></button>';n++;
   }
   if(!n)return '';
