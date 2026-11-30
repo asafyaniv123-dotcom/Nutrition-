@@ -101,6 +101,21 @@ export async function backupRoute(req, env, url) {
   const p = url.pathname;
   if (!p.startsWith('/backup/')) return null;
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: BK_CORS });
+
+  /* POST /backup/apple-return: Sign in with Apple on the web, asked for the name, can only answer by a
+     form POST to a server. This hands the answer straight back to the app in the URL's fragment, which
+     never reaches a server log. Only to our own two copies: the state's first letter says which. */
+  if (p === '/backup/apple-return' && req.method === 'POST') {
+    let f; try { f = await req.formData(); } catch { return out({ error: 'bad form' }, 400); }
+    const st = String(f.get('state') || '');
+    const q = new URLSearchParams({ p: 'apple', state: st });
+    const t = f.get('id_token'), e = f.get('error');
+    if (t) q.set('id_token', String(t));
+    if (e) q.set('error', String(e));
+    try { const n = JSON.parse(String(f.get('user') || '{}')).name; if (n && n.firstName) q.set('name', String(n.firstName).slice(0, 24)); } catch {}
+    const base = 'https://asafyaniv123-dotcom.github.io/Nutrition-/' + (st[0] === 'd' ? 'dev/' : '');
+    return new Response(null, { status: 303, headers: { Location: base + '#' + q.toString(), 'Cache-Control': 'no-store' } });
+  }
   if (!env.BACKUP) return out({ error: 'storage not set up' }, 503);
 
   /* POST /backup/auth {provider, token} -> {session, key}: sign in, creating the account the first time */

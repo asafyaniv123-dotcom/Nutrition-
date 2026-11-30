@@ -70,6 +70,16 @@ try {
   const s3 = (await call('POST', '/backup/auth', { body: { provider: 'apple', token: await apple('dana') } })).j;
   ok(s3.fresh && s3.key !== s1.key, 'signing in again starts a new account with a new key');
   ok((await call('GET', '/backup/list', { s: s3.session })).j.items.length === 0, 'with nothing in it');
+
+  const fd = new URLSearchParams({ state: 'dAbc123', id_token: 'h.p.s', user: JSON.stringify({ name: { firstName: 'Dana', lastName: 'L' } }) });
+  const ar = await fetch(B + '/backup/apple-return', { method: 'POST', body: fd, redirect: 'manual' });
+  const loc = ar.headers.get('location') || '';
+  ok(ar.status === 303 && loc.startsWith('https://asafyaniv123-dotcom.github.io/Nutrition-/dev/#'), 'Apple answer goes back to dev: ' + loc.slice(0, 60));
+  const fq = new URLSearchParams(loc.split('#')[1]);
+  ok(fq.get('id_token') === 'h.p.s' && fq.get('state') === 'dAbc123' && fq.get('name') === 'Dana' && fq.get('p') === 'apple', 'with the token, state and first name in the fragment');
+  const ar2 = await fetch(B + '/backup/apple-return', { method: 'POST', body: new URLSearchParams({ state: 'sX', error: 'user_cancelled_authorize' }), redirect: 'manual' });
+  const l2 = ar2.headers.get('location') || '';
+  ok(/Nutrition-\/#/.test(l2) && new URLSearchParams(l2.split('#')[1]).get('error') === 'user_cancelled_authorize', 'a cancel goes back to the stable copy with the error');
 } catch (e) { console.log('ERROR', e.stack); fails++; console.log(log.slice(-2000)); }
 console.log(fails + ' FAIL');
 wr.kill(); killWrangler(path.basename(dir), PORT);

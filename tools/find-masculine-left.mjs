@@ -213,6 +213,12 @@ const ALLOW = new Set([
   'אבל זה לא מסתדר עם ספרת הביקורת. תקן מה שצריך ולחץ חפש.',
   /* and אוכל here is food, which the word list cannot tell from "you eat" */
   'לא זיהיתי אוכל בתמונה. נסה מקרוב יותר, או כתוב מה אכלת.',
+  /* the automatic backup (30 Nov): צריך impersonal, and לוקח whose subject is the restore */
+  'אין חיבור לאינטרנט. צריך אותו רק לכניסה הראשונה.',            /* צריך: the connection is needed */
+  'מאז {date} שום דבר לא נשמר. צריך להתחבר שוב, וכל מה שחסר יעלה.', /* צריך: impersonal */
+  'צריך להתחבר שוב, וכל מה שחסר יעלה.',                          /* צריך: impersonal */
+  'להתנתק? הגיבוי נשאר בענן, וכדי להמשיך להשתמש באפליקציה צריך להתחבר שוב.', /* צריך: impersonal */
+  'אפשר להשאיר את הטלפון פתוח. זה לוקח כמה דקות.',                /* לוקח: "it takes", the restore */
 ]);
 
 function keysOf(src) {
