@@ -151,7 +151,7 @@ export const FAMILIES = [
     'Cycling', 'Radfahren', 'Ciclismo', 'Vélo', 'Ciclismo', 'Ciclismo', 'サイクリング', '骑行', '騎行', 'ركوب الدراجة'],
   ['מכשירי סיבולת', 'אירובי', [], '215 216 217 218',
     'Cardio Machines', 'Ausdauergeräte', 'Máquinas de cardio', 'Machines cardio', 'Macchine cardio', 'Aparelhos de cardio', '有酸素マシン', '有氧器械', '有氧器材', 'أجهزة الكارديو'],
-  ['אימון מטבולי', 'אירובי', [], '219 220 221 222 223',
+  ['אימון מטבולי', 'אירובי', [], '219 220 221 222 223 353 354 355 356 357',
     'Conditioning', 'Konditionstraining', 'Acondicionamiento', 'Conditionnement', 'Condizionamento', 'Condicionamento', 'コンディショニング', '体能训练', '體能訓練', 'تمارين اللياقة'],
   ['שחייה', 'אירובי', ['רחב גבי', 'כתפיים'], '224',
     'Swimming', 'Schwimmen', 'Natación', 'Natation', 'Nuoto', 'Natação', '水泳', '游泳', '游泳', 'السباحة'],
@@ -203,7 +203,7 @@ export const EQT = ['משקל גוף', 'משקולות יד', 'מוט', 'מכו�
    Nordic curl share the tag - so those are named one by one. */
 export const LV = ['מתחיל', 'בינוני', 'מתקדם'];
 const nums = s => s.split(' ').map(n => 'x' + n);
-const EASY = nums('18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224');
+const EASY = nums('353 354 355 18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224');
 const MID = nums('221 222 311 317');
 const HARD = nums('225 226 227 228 93 156 157 191 188 201 147 172 302 316 323 324 325 327 329 31 23 57 129 194 248 198 264');
 export function levelOf(id, eqt) {

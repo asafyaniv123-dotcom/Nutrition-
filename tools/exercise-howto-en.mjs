@@ -2894,5 +2894,45 @@ export const EN = {
       'Drive up into a jump, land softly into a squat, and kneel back down with control.'],
   m: ['A load you cannot land with control.',
       'The bar bouncing on your neck as you land.',
-      'Knees caving in on the landing.'] }
+      'Knees caving in on the landing.'] },
+  'קפיצות פיסוק': {
+  s: ['Stand tall with your feet together and your arms by your sides.',
+      'Jump your feet out wide as you swing your arms out to the sides and up over your head.',
+      'Jump your feet back together as your arms come back down to your sides.',
+      'Keep a steady rhythm and land softly on the balls of your feet.'],
+  m: ['Landing on straight, locked knees.',
+      'Arms stopping at shoulder height instead of going all the way up.',
+      'Landing heavily on your heels.'] },
+  'ברכיים גבוהות': {
+  s: ['Stand tall with your feet hip-width apart and your hands held out in front of you at waist height.',
+      'Drive one knee up to hip height, towards your hand, as you push off the floor with the other foot.',
+      'Switch legs quickly, as if running in place, landing on the balls of your feet.',
+      'Keep your chest up and your core tight the whole time.'],
+  m: ['Knees that stop well below hip height.',
+      'Leaning back to get the knees higher.',
+      'Landing heavily on flat feet.'] },
+  'בעיטות עקב לישבן': {
+  s: ['Stand tall with your feet hip-width apart and your elbows bent at your sides.',
+      'Jog in place, kicking one heel up behind you towards your seat.',
+      'Switch legs quickly, landing softly on the balls of your feet.',
+      'Swing your arms as you would when running, and keep your knees pointing down.'],
+  m: ['The knee drifting forward instead of staying under your body.',
+      'Leaning the upper body forward.',
+      'Landing heavily on your heels.'] },
+  'קפיצות מחליק': {
+  s: ['Stand on your right leg with the knee slightly bent and your left foot just off the floor behind it.',
+      'Push off to the left and leap sideways, landing softly on your left foot.',
+      'Let your right leg sweep behind your left one and swing your arms across your body, like a speed skater.',
+      'Push straight back to the right and keep going from side to side.'],
+  m: ['Landing on a straight, locked knee.',
+      'The landing knee caving inwards.',
+      'Small hops instead of a real push sideways.'] },
+  'סקוואט קפיצה': {
+  s: ['Stand with your feet shoulder-width apart.',
+      'Squat down until your thighs are about level with the floor, arms reaching forward.',
+      'Swing your arms down and back and jump straight up as high as you can.',
+      'Land softly back into the squat and go straight into the next jump.'],
+  m: ['Landing on straight, locked knees.',
+      'Knees caving inwards in the squat or on the landing.',
+      'A shallow squat that turns into a small hop.'] }
 };

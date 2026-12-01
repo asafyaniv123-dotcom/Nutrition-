@@ -461,7 +461,13 @@ const RAW=[
 ['פלאנק דוב מרחף',[M.abs,M.shoulders],[Q.mat],'Bear Plank Hover',['בר פלאנק','דוב מרחף','ברכיים מרחפות'],'x348'],
 ['החזקת סקוואט מפוסק על טריז',[M.quads,M.glutes],[Q.bw],'Wedge Split Squat Hold',['ספליט סקוואט איזומטרי','החזקה בעמידה מפוסקת'],'x350'],
 ['קפיצה מהברכיים לסקוואט',[M.quads,M.glutes],[Q.mat],'Knee Jump to Squat',['קפיצת ברכיים','ניי ג׳אמפ'],'x351'],
-['קפיצה מהברכיים לסקוואט עם מוט',[M.quads,M.glutes],[Q.bar],'Barbell Knee Jump to Squat',['קפיצת ברכיים עם מוט'],'x352']
+['קפיצה מהברכיים לסקוואט עם מוט',[M.quads,M.glutes],[Q.bar],'Barbell Knee Jump to Squat',['קפיצת ברכיים עם מוט'],'x352'],
+/* x353-x357, wave 1 of the follow-along timed workout (Asaf, 1 Dec): the warm-up and cardio moves a trainer video is made of. */
+['קפיצות פיסוק',[M.cardio,M.shoulders,M.calves],[Q.bw],'Jumping Jacks',['ג׳אמפינג ג׳קס','גאמפינג גקס','קפיצות כוכב'],'x353'],
+['ברכיים גבוהות',[M.cardio,M.quads,M.abs],[Q.bw],'High Knees',['היי ניז','ריצה במקום עם ברכיים גבוהות'],'x354'],
+['בעיטות עקב לישבן',[M.cardio,M.hams,M.calves],[Q.bw],'Butt Kicks',['באט קיקס','עקבים לישבן'],'x355'],
+['קפיצות מחליק',[M.cardio,M.glutes,M.quads],[Q.bw],'Skaters',['סקייטרים','סקייטר','קפיצות צד'],'x356'],
+['סקוואט קפיצה',[M.cardio,M.quads,M.glutes],[Q.bw],'Squat Jumps',['ג׳אמפ סקוואט','קפיצות סקוואט','סקוואט עם קפיצה'],'x357']
 ];
 
 const list=RAW.map(function(r,i){
