@@ -9583,6 +9583,11 @@ html body.mod-journal .tb-j{background:var(--nu-ground);color:var(--nu-muted);bo
 .hdr-home{background:linear-gradient(135deg,var(--violet-100),var(--violet-200));border:none;
   border-radius:20px;padding:5px 12px;font-size:11px;font-weight:700;color:var(--violet-700);
   cursor:pointer;font-family:inherit}
+/* the same pill is the way back on a fitness screen: "בית" stays in the markup, where the language pass
+   finds it, and only gives way to the name of the place it goes back to */
+.hdr-up{display:none}
+.hdr-home.up .hdr-hm{display:none}
+.hdr-home.up .hdr-up{display:inline}
 html body.mod-nutrition .hdr-home,
 html body.mod-fitness .hdr-home,
 html body.mod-closet .hdr-home,
@@ -12012,7 +12017,7 @@ html body .toast{inset-inline-end:auto;left:50%;transform:translateX(-50%);botto
 <div class="app">
   <div class="hdr">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-      <button class="hdr-home" onclick="goHome()">&#8962; <span data-t="בית">בית</span></button>
+      <button class="hdr-home" onclick="hdrHomeTap()"><span class="hdr-hm">&#8962; <span data-t="בית">בית</span></span><span class="hdr-up"></span></button>
       <div class="hdr-date" id="hdr-date"></div>
       <div style="width:40px"></div>
     </div>
@@ -23767,6 +23772,7 @@ function goRoute(){
 }
 function enterModule(mod){
   if(olpBlocks(mod))return;
+  _fitUpTo=null;setTimeout(hdrHomePaint,0);   // the header's pill is "בית" again until fitness says otherwise
   /* (the first-visit card is gone: each area explains itself) */
   if(mod==='nutrition'||mod==='fitness')setTimeout(function(){asetMaybe(mod);},350);
   setTimeout(function(){areaTourMaybe(mod);},550);
@@ -25148,6 +25154,7 @@ function renderFitness(){
      lands, and returns at once once ready, so this asks exactly once. */
   if(typeof _exState!=='undefined'&&_exState==='idle')exLoad(function(){});
   document.getElementById('hdr-title').textContent=''+_t('כושר')+'';
+  _fitUpTo=null;
   /* FIRST ENTRY TAKES OVER THE AREA. Not a card inside the hub: the point of
      these questions is that the area knows who it is talking to before it
      shows her anything, and a card she can scroll past is not that. Put off
@@ -25181,7 +25188,31 @@ function renderFitness(){
     var _c=document.getElementById('content');
     if(_c)_c.insertAdjacentHTML('afterbegin',fitTrackTabsHTML());
     document.getElementById('hdr-title').textContent=''+_t('מעקב')+'';
+    if(!_fitUpTo)fitUp('home');
   }
+  hdrHomePaint();
+}
+/* ── ONE HEADER (1 Dec, header-comp.png) ──
+   The pill at the top of the header is the way back, named for where it goes; the large title is the
+   screen, once. A view calls fitUp(view) - or fitUp(view, go) when going back is more than a view change -
+   and the router paints the pill after the view has had its say. Outside fitness it is always "בית". */
+var _fitUpTo=null;
+function fitUp(to,go){_fitUpTo={to:to,go:go||function(){_fitView=to;renderFitness();window.scrollTo(0,0);}};}
+function fitUpName(v){
+  return v==='library'?_t('מאגר האימונים'):v==='weights'?_t('מעקב'):v==='timer'?_t('סטופר וטיימרים'):
+    v==='weekly-plan'?_t('לוז האימונים'):v==='steps'?_t('צעדים'):v==='start'?_t('התוכניות שלי'):
+    v==='view-program'?_t('התוכנית שלי'):_t('כושר');
+}
+function hdrHomePaint(){
+  var el=document.querySelector('.hdr-home'),b=currentModule==='fitness'&&_fitUpTo,up;
+  if(!el)return;
+  el.classList.toggle('up',!!b);
+  up=el.querySelector('.hdr-up');
+  if(up&&b)up.textContent='‹ '+fitUpName(b.to);
+}
+function hdrHomeTap(){
+  var b=currentModule==='fitness'&&_fitUpTo;
+  if(b)b.go();else goHome();
 }
 
 /* ── THE WORKOUT LIBRARY (30 Nov) ──
@@ -25207,8 +25238,9 @@ function renderFitLibrary(){
   if(!_fwLib){c.innerHTML='';fwlLoad(function(){if(_fitView==='library')renderFitness();});return;}
   if(!exAll().length){c.innerHTML='';return;}   // exLoad repaints when the library lands
   var w=_fwlOpen?_fwLib.filter(function(x){return x.id===_fwlOpen;})[0]:null,rows,i;
-  var h='<div class="fwl" style="padding-bottom:24px"><div class="fwl-top"><div class="fv-h">'+esc(w?fwlText(w.t):_t('מאגר האימונים'))+'</div>'+
-    '<button class="fit-back" onclick="'+(w?'_fwlOpen=\'\'':'_fitView=\'home\'')+';renderFitness();window.scrollTo(0,0)">&#8249; '+_t('חזרה')+'</button></div>';
+  var h='<div class="fwl" style="padding-bottom:24px">';
+  document.getElementById('hdr-title').textContent=w?fwlText(w.t):_t('מאגר האימונים');
+  if(w)fitUp('library',function(){_fwlOpen='';renderFitness();window.scrollTo(0,0);});else fitUp('home');
   if(w){
     rows=fwlRows(w);
     h+='<div class="fwl-hd"><span class="fwl-d">'+esc(fwlText(w.d))+'</span>'+
@@ -25313,9 +25345,7 @@ function fvNote(id){
 function renderFitVideos(){
   document.getElementById('hdr-title').textContent=''+_t('אימונים שאהבתי')+'';
   var a=fvLoad(),i,v,h='<div class="fv" style="padding-bottom:24px">';
-  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">';
-  h+='<div class="fv-h">'+_t('אימונים שאהבתי')+'</div>';
-  h+='<button class="fit-back" onclick="_fitView=\'home\';renderFitness()">&#8249; '+_t('חזרה')+'</button></div>';
+  fitUp('home');
   h+='<div class="fv-add">';
   h+='<div class="fv-row"><input id="fv-url" class="fv-in" type="url" inputmode="url" autocomplete="off" placeholder="'+_t('קישור לסרטון — יוטיוב או כל אתר אחר')+'">'+
      '<button class="fv-paste" onclick="fvPaste()">'+_t('הדבקה')+'</button></div>';
@@ -26396,7 +26426,7 @@ function renderFitWelcome(){
   }
 
   /* came here on purpose, from a button: the way back is a button too */
-  if(_fitW.back)h+='<div style="margin-bottom:12px"><button class="fit-back" onclick="_fitW=null;_fitView=\'home\';renderFitness()">&#8249; '+_t('חזרה')+'</button></div>';
+  if(_fitW.back)fitUp('home',function(){_fitW=null;_fitView='home';renderFitness();});
   /* NO STRENGTH AT ALL (27 Nov): the other training is the week, and there is no plan to build */
   if(!fitStrengthDays(me)){
     _fitW.week=_fitW.week||fitWeekFor(null,me,_fitW.hand);
@@ -27011,10 +27041,7 @@ function renderFitWeights(){
   });
 
   var h='<div style="padding-bottom:24px">';
-  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">';
-  h+='<div style="font-size:15px;font-weight:800;color:var(--ink)">'+_t('מעקב משקלים')+'</div>';
-  h+='<button class="fit-back" onclick="_fitView=\'home\';renderFitness()">&#8249; '+_t('חזרה')+'</button>';
-  h+='</div>';
+  // one header (1 Dec): the tab says which - weights
 
   if(!list.length){
     h+='<div style="background:var(--card);border-radius:20px;padding:24px 18px;text-align:center;box-shadow:-4px -4px 9px var(--nu-lit),5px 6px 13px var(--nu-shade-soft)">'+
@@ -27083,10 +27110,7 @@ function renderFitStats(){
      doors rather than a place to read anything */
   var bodyCard=weightCardHTML();
   var h='<div style="padding-bottom:24px">';
-  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">';
-  h+='<div style="font-size:15px;font-weight:800;color:var(--ink)">'+_t('המספרים שלי')+'</div>';
-  h+='<button class="fit-back" onclick="_fitView=\'home\';renderFitness()">&#8249; '+_t('חזרה')+'</button>';
-  h+='</div>';
+  // one header (1 Dec): the tab says which - stats
   h+=prgEntryHTML('fitness');
   h+=bodyCard;
 
@@ -27200,7 +27224,7 @@ function renderFitSteps(){
   var src=loadStepsSrc(),today=todayStr(),rec=loadSteps(today),v=rec?rec.v:0;
   var linked=src.kind!=='manual';
   var h='<div style="padding-bottom:20px">';
-  h+='<div style="display:flex;justify-content:flex-end;margin-bottom:14px"><button class="fit-back" onclick="_fitView=\'home\';renderFitness()">&#8249; '+_t('חזרה')+'</button></div>';
+  // one header (1 Dec): the tab says which - steps
 
   h+='<div style="background:var(--card);border-radius:22px;padding:22px 18px;margin-bottom:12px;box-shadow:-4px -4px 9px var(--nu-lit),5px 6px 13px var(--nu-shade-soft);text-align:center">';
   h+='<div style="font-size:10px;color:var(--muted);letter-spacing:.1em;font-weight:700;margin-bottom:12px">'+_t('היום')+'</div>';
@@ -27274,6 +27298,7 @@ function saveStepsManual(){
 
 function renderFitStepsSetup(){
   document.getElementById('hdr-title').textContent=''+_t('מקורות צעדים')+'';
+  fitUp('steps');
   var src=loadStepsSrc(),native=!!nativeHealth();
   var connected=src.kind==='health';
   var h='<div style="padding-bottom:20px">';
@@ -28483,8 +28508,8 @@ function tmzEq(k){
 function renderFitTimed(){
   document.getElementById('hdr-title').textContent=_t('אימון על זמן');
   var s=tmzLoad(),h,m,i;
-  h='<div class="tmz"><div class="fwl-top"><span></span>'+
-    '<button class="fit-back" onclick="_fitView=\'home\';renderFitness();window.scrollTo(0,0)">&#8249; '+_t('חזרה')+'</button></div>';
+  h='<div class="tmz">';
+  fitUp('home');
   h+='<div class="tmz-row"><div class="tmz-card tmz-wc"><div class="tmz-drum" style="background-image:url('+liveBase()+'assets/fit/drum.webp)"><div class="tmz-wheel" id="tmz-wheel" role="listbox" aria-label="'+esc(_t('דקות'))+'">'+
      '<div class="tmz-pad"></div>';
   for(m=10;m<=90;m+=5)h+='<div data-m="'+m+'" role="option"'+(m===s.min?' class="on" aria-selected="true"':'')+'>'+nfmt(m)+'</div>';
@@ -28607,7 +28632,7 @@ function stBrowse(){_exPick=null;exOpen();_exKind='st';_exShow=true;_exPaintBody
 function renderFitStretch(){
   document.getElementById('hdr-title').textContent=_t('מתיחות וגמישות');
   var c=document.getElementById('content'),h='<div style="padding-bottom:20px">',i,r;
-  h+='<button class="fit-back" style="margin-bottom:14px" onclick="_fitView=\'home\';renderFitness()">&#8249; '+_t('חזרה')+'</button>';
+  fitUp('home');
   if(_exState!=='ready'){
     exLoad(function(){if(_fitView==='stretch')renderFitness();});
     c.innerHTML=h+'<div class="tm-card"><div class="tm-what">'+_t('טוען')+'&hellip;</div></div></div>';
@@ -28631,7 +28656,8 @@ function renderFitStretch(){
 }
 function renderFitTimer(){
   var n=wtNums(),h='<div style="padding-bottom:20px">';
-  h+='<button class="fit-back" style="margin-bottom:14px" onclick="fitTimerBack()">&#8249; '+_t('חזרה')+'</button>';
+  document.getElementById('hdr-title').textContent=_t('סטופר וטיימרים');
+  fitUp(_wtBackView||'home',fitTimerBack);
   h+=wtSavedHTML();
 
   /* the two that need nothing set up */
@@ -28747,7 +28773,8 @@ function ckWheelsTo(t){
 }
 function renderFitClock(){
   var h='<div class="ck" style="padding-bottom:20px">';
-  h+='<button class="fit-back" style="margin-bottom:14px" onclick="_fitView=_ckBack||\'timer\';renderFitness()">&#8249; '+_t('חזרה')+'</button>';
+  document.getElementById('hdr-title').textContent=_t('סטופר וטיימרים');
+  fitUp(_ckBack||'timer');
   h+='<div class="ck-seg"><button class="'+(_ckTab==='sw'?'on':'')+'" onclick="ckTabPick(\'sw\')">'+_t('שעון עצר')+'</button>'+
      '<button class="'+(_ckTab==='cd'?'on':'')+'" onclick="ckTabPick(\'cd\')">'+_t('ספירה לאחור')+'</button></div>';
   if(_ckTab==='sw'){
@@ -31403,10 +31430,7 @@ function renderWeeklyPlan(){
   var weekPlan=loadWeekPlan();
   var DAY_NAMES=[''+_t('ראשון')+'',''+_t('שני')+'',''+_t('שלישי')+'',''+_t('רביעי')+'',''+_t('חמישי')+'',''+_t('שישי')+'',''+_t('שבת')+''];
   var h='<div style="padding-bottom:20px">';
-  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">';
-  h+='<div style="font-size:15px;font-weight:800;color:var(--ink)">'+_t('השבוע')+'</div>';
-  h+='<button class="fit-back" onclick="_fitView=\'home\';renderFitness()">&#8249; '+_t('חזרה')+'</button>';
-  h+='</div>';
+  fitUp('home');   // the week
 
   /* ONE LINE A DAY (24 Oct). Each day used to be a card with an emoji and a
      coloured word; a week of them was the crowd. The workout is chosen in a
@@ -31464,6 +31488,7 @@ function renderEditWeekDay(){
   var DAY_NAMES=[''+_t('ראשון')+'',''+_t('שני')+'',''+_t('שלישי')+'',''+_t('רביעי')+'',''+_t('חמישי')+'',''+_t('שישי')+'',''+_t('שבת')+''];
   var title=DAY_NAMES[dayIdx]+' '+_t('(שבוע {n})',{n:weekIdx+1});
   document.getElementById('hdr-title').textContent=title;
+  fitUp('weekly-plan');
 
   var h='<div style="padding-bottom:20px">';
   h+='<div style="font-size:16px;font-weight:800;color:var(--ink);margin-bottom:16px">'+title+'</div>';
@@ -31808,7 +31833,7 @@ function renderViewProgram(){
      asked "what do I do now?". Each day is a card now - which weekdays it falls on, its
      exercises, and one button that starts it. The sets are logged in the workout. */
   var h='<div style="padding-bottom:20px">',order=[],by={},i,j,ex,d,k,e;
-  h+='<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="fit-back" onclick="_fitView=\'home\';renderFitness()">&#8249; '+_t('חזרה')+'</button></div>';
+  fitUp('home');
   for(i=0;i<prog.exercises.length;i++){ex=prog.exercises[i];d=ex.day||'';if(!by.hasOwnProperty(d)){by[d]=[];order.push(d);}by[d].push(ex);}
   var wk=loadWeekPlan(),when={};
   for(k=0;k<7;k++){e=wk['w0d'+k];if(e&&e.prog===prog.id)(when[e.pday||'']=when[e.pday||'']||[]).push(k);}
@@ -32012,9 +32037,8 @@ function tplCancel(){_tpl=null;_fitEditProg=-1;_fitView='start';renderFitness();
 function renderFitEditTemplate(){
   if(!_tpl)tplLoad();
   var h='<div style="padding-bottom:30px">';
-  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">'+
-     '<div class="tpl-t" style="margin:0">'+((_fitEditIdx>=0||_fitEditProg>=0)?_t('עריכת תוכנית'):_t('תוכנית חדשה'))+'</div>'+
-     '<button class="fit-back" onclick="tplCancel()">&#8249; '+_t('חזרה')+'</button></div>';
+  document.getElementById('hdr-title').textContent=(_fitEditIdx>=0||_fitEditProg>=0)?_t('עריכת תוכנית'):_t('תוכנית חדשה');
+  fitUp('start',tplCancel);
   h+='<input class="tpl-name" value="'+esc(_tpl.name)+'" placeholder="'+_t("שם התבנית — למשל דחיפה")+'" oninput="tplName(this.value)">';
   /* ONE DAY OR SEVERAL: the strip appears as days do; one day is a workout */
   h+='<div class="tpl-days">';
@@ -35875,10 +35899,7 @@ function fitRhythmHTML(log){
 function renderFitHistory(){
   var log=loadWorkoutLog();
   var h='<div style="padding-bottom:20px">';
-  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">';
-  h+='<div style="font-size:15px;font-weight:800;color:var(--ink)">'+_t('היסטוריית אימונים')+'</div>';
-  h+='<button class="fit-back" onclick="_fitView=\'home\';renderFitness()">&#8249; '+_t('חזרה')+'</button>';
-  h+='</div>';
+  // one header (1 Dec): the tab says which - history
   /* ALWAYS, including with nothing logged. The panel answers "have I been
      showing up", and "not yet" is an answer - the one worth seeing most. It
      used to be replaced by a line of grey text, so the first thing a new
@@ -35949,10 +35970,8 @@ function renderFitProgress(){
   if(!_fitProgressEx&&exList.length>0)_fitProgressEx=exList[0];
 
   var h='<div style="padding-bottom:20px">';
-  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">';
-  h+='<div style="font-size:15px;font-weight:800;color:var(--ink)">'+_t('גרף התקדמות')+'</div>';
-  h+='<button class="fit-back" onclick="_fitView=\'weights\';renderFitness()">&#8249; '+_t('חזרה')+'</button>';
-  h+='</div>';
+  document.getElementById('hdr-title').textContent=_t('גרף התקדמות');
+  fitUp('weights');
 
   if(exList.length===0){
     h+='<div style="text-align:center;padding:60px 20px;color:var(--muted-soft);font-size:13px">'+_t('עדיין לא ביצעת אימון')+'</div>';
