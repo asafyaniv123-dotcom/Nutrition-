@@ -25123,7 +25123,7 @@ function renderFitness(){
   else if(_fitView==='start')document.getElementById('content').innerHTML=renderFitStart();
   else if(_fitView==='weights')document.getElementById('content').innerHTML=renderFitWeights();
   else if(_fitView==='stats')document.getElementById('content').innerHTML=renderFitStats();
-  else if(_fitView==='build')renderFitBuild();
+  else if(_fitView==='build'){_fitView='home';renderFitHome();}   /* the single-workout generator is gone (1 Dec) */
   else if(_fitView==='genprog'){_fitView='welcome';_fitW=_fitW||{built:false,back:1};renderFitWelcome();}   /* one builder (28 Nov) */
   else if(_fitView==='welcome')renderFitWelcome();
   else if(_fitView==='timer')renderFitTimer();
@@ -25977,191 +25977,11 @@ function genExpSub(v){
   if(v==='mid')return ''+_t('מתאמן באופן קבוע, פחות משנתיים')+'';
   return ''+_t('מתאמן באופן קבוע כבר כמה שנים')+'';
 }
-function genMinSet(v){
-  if(_gen)_gen.min=v;
-  try{localStorage.setItem('gen_min',String(v));}catch(e){}
-  renderFitness();
-}
-function genStep(d){
-  if(!_gen)return;
-  var last=genSteps()-1;
-  if(d<0&&_gen.step===0&&_gen.mode){_gen.mode='';renderFitness();return;}
-  if(d<0&&_gen.step===0){_gen=null;_fitView='home';renderFitness();return;}
-  _gen.step=Math.max(0,Math.min(last,_gen.step+d));
-  renderFitness();
-}
-/* the emphasis is asked only when there is more than one muscle to lean on */
-/* THE FIRST QUESTION: logged, or on the clock. 'log' | 'gt' */
-function genMode(m){if(!_gen)return;_gen.mode=m;_gen.step=0;renderFitness();}
-function genSteps(){
-  var n=0,k;for(k in _gen.on)if(_gen.on.hasOwnProperty(k))n++;
-  return 3;
-}
 function genEquipSet(v){
   if(_gen)_gen.equip=v;
   /* Remembered, so the question is asked once rather than every session. */
   try{localStorage.setItem(GEN_EQUIP_KEY,v);}catch(e){}
   renderFitness();
-}
-function genOpen(){
-  var d=fitDeficit(),on={},i,n=0;
-  /* Chosen for you: the THREE furthest behind, not all of them. fitDeficit is
-     already sorted that way, and the rest are one tap away. */
-  /* NOTHING PRESELECTED (24 Oct): the question is what you want to focus on
-     now, not what a tally thinks is behind */
-  var mn=30;try{mn=+localStorage.getItem('gen_min')||30;}catch(e){}
-  _gen={def:d,on:on,equip:genEquip(),emphasis:'',min:mn,step:0,mode:''};
-  _fitView='build';renderFitness();
-}
-function genToggle(m){
-  if(!_gen)return;
-  if(_gen.on[m]!==undefined){
-    delete _gen.on[m];
-    if(_gen.emphasis===m)_gen.emphasis='';
-  }else{
-    var i,sh=SETS_BAND.lo;
-    for(i=0;i<_gen.def.length;i++)if(_gen.def[i].m===m)sh=_gen.def[i].short;
-    /* A muscle you add by hand that is already full still gets a session's
-       worth - you asked for it on purpose. */
-    _gen.on[m]=sh>0?sh:GEN_SETS_PER_EX;
-  }
-  renderFitness();
-}
-/* the three quick answers to "what to focus on" */
-var GEN_UP=['חזה','גב','כתפיים','יד קדמית','יד אחורית','אמה'],GEN_LOW=['ארבע ראשי','ירך אחורית','ישבן','שוקיים'];   // i18n-exempt: muscle keys compared with fitDeficit's, shown through _t at the button
-function genGroupMs(k){
-  if(!_gen)return [];
-  return _gen.def.map(function(x){return x.m;}).filter(function(m){
-    return k==='all'||(k==='up'?GEN_UP:GEN_LOW).indexOf(m)>=0;});
-}
-function genGroupOn(k){
-  var ms=genGroupMs(k),on=Object.keys(_gen.on);
-  return ms.length>0&&ms.length===on.length&&ms.every(function(m){return _gen.on[m]!==undefined;});
-}
-function genGroup(k){
-  if(!_gen)return;
-  var was=genGroupOn(k);_gen.on={};_gen.emphasis='';
-  if(!was)genGroupMs(k).forEach(function(m){_gen.on[m]=GEN_SETS_PER_EX;});
-  renderFitness();
-}
-function genEmph(m){
-  if(!_gen)return;
-  _gen.emphasis=(_gen.emphasis===m)?'':m;
-  renderFitness();
-}
-function genBuild(gt){
-  if(!_gen)return;
-  var ms=[],k;
-  for(k in _gen.on)if(_gen.on.hasOwnProperty(k))ms.push(k);
-  if(!ms.length){showToast(''+_t('בחר שריר אחד לפחות')+'');return;}
-  /* THE TIME CAPS THE SETS: about three minutes a set with its rest. Shared
-     out in proportion, two at least each, and if that is still too many the
-     muscles chosen last are the ones that wait for next time. */
-  var cap=Math.max(4,Math.floor((_gen.min||30)/3)),tot=0,sets={},m2;
-  for(k=0;k<ms.length;k++)tot+=_gen.on[ms[k]];
-  for(k=0;k<ms.length;k++)sets[ms[k]]=tot>cap?Math.max(2,Math.round(_gen.on[ms[k]]*cap/tot)):_gen.on[ms[k]];
-  for(tot=0,k=0;k<ms.length;k++)tot+=sets[ms[k]];
-  while(tot>cap&&ms.length>1){m2=ms.pop();tot-=sets[m2];delete sets[m2];}
-  var rows=genPick({muscles:ms,equip:GEN_EQUIP[_gen.equip]||GEN_EQUIP.gym,
-                    sets:sets,emphasis:(sets[_gen.emphasis]?_gen.emphasis:'')});
-  var exs=genToWorkout(rows,fitGoal().v);
-  if(!exs.length){showToast(''+_t('אין תרגילים מתאימים לציוד שבחרת')+'');return;}
-  /* ON THE CLOCK: the same workout, followed rather than logged. _gen stays,
-     so going back from the page before it returns to these answers. */
-  if(gt){gtOpen(_t('אימון בקליק'),exs.map(function(x){return {name:x.name,sets:x.targetSets};}));return;}
-  fitwReplaceAsk(function(){
-    /* An ordinary workout from here on. Nothing marks it as generated,
-       because nothing about it is different once it exists. */
-    var adj=hlAdjust(exs);
-    _fitWorkout={templateIdx:-1,name:''+_t('אימון בקליק')+'',startTime:Date.now(),
-                 exercises:adj.exs,currentEx:0,hlNotes:adj.notes};
-    _gen=null;_fitPinned=false;
-    _fitView='workout';renderFitness();
-  });
-}
-function renderFitBuild(){
-  if(!_gen)genOpen();
-  if(!_gen)return;
-  var g=_gen,h='<div style="padding-bottom:24px">',ns=genSteps();
-  /* the muscles come from the library; opened before it landed, read them now -
-     or when it lands. Never hold on to an empty list. */
-  if(!g.def.length){
-    if(exAll().length)g.def=fitDeficit();
-    /* a failed fetch also calls back, with nothing: say so once, and wait for her to ask again */
-    else if(!g.libFail)exLoad(function(){if(!_gen||_gen.def.length)return;if(exAll().length)_gen.def=fitDeficit();else _gen.libFail=1;if(_fitView==='build')renderFitness();});
-  }
-  if(g.step>=ns)g.step=ns-1;
-  if(!g.mode){
-    h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">';
-    h+='<div class="gn-st">'+_t('שאלה {a} מתוך {b}',{a:1,b:ns+1})+'</div>';
-    h+='<button class="fit-back" onclick="genStep(-1)">&#8249; '+_t('חזרה')+'</button></div>';
-    h+='<div class="gn-c"><div class="gn-q">'+_t('איך להתאמן הפעם?')+'</div><div class="gn-two">'+
-       '<button class="gn-go" onclick="genMode(\'log\')"><b>'+_t('אימון מתועד')+'</b>'+
-       '<span>'+_t('סטים, משקל וחזרות, כל סט בתורו')+'</span></button>'+
-       '<button class="gn-go" onclick="genMode(\'gt\')"><b>'+_t('אימון על זמן')+'</b>'+
-       '<span>'+_t('עבודה ומנוחה על שעון, עם ההדגמה')+'</span></button></div></div>';
-    return void(document.getElementById('content').innerHTML=h+'</div>');
-  }
-  /* A QUESTIONNAIRE (24 Oct): one question a screen, as the door to כושר
-     already asks its own - time, place, muscles, and an emphasis when there
-     is more than one. The back pill steps back; on the first it leaves. */
-  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">';
-  h+='<div class="gn-st">'+_t('שאלה {a} מתוך {b}',{a:g.step+2,b:ns+1})+'</div>';
-  h+='<button class="fit-back" onclick="genStep(-1)">&#8249; '+_t('חזרה')+'</button>';
-  h+='</div>';
-
-  if(g.step===0){
-    h+='<div class="gn-c"><div class="gn-q">'+_t('כמה זמן יש לך?')+'</div><div class="gn-w">';
-    [20,30,45,60].forEach(function(m){
-      h+='<button class="gn-e'+(g.min===m?' on':'')+'" onclick="genMinSet('+m+')">'+_t('{n} דקות',{n:m})+'</button>';});
-    h+='</div></div>';
-  }
-  if(g.step===2){
-    h+='<div class="gn-c"><div class="gn-q">'+_t('איפה אתה מתאמן')+'</div><div class="gn-w">';
-    for(var e=0;e<GEN_EQUIP_ORDER.length;e++)
-      h+='<button class="gn-e'+(g.equip===GEN_EQUIP_ORDER[e]?' on':'')+'" onclick="genEquipSet(\''+GEN_EQUIP_ORDER[e]+'\')">'+genEquipLabel(GEN_EQUIP_ORDER[e])+'</button>';
-    h+='</div></div>';
-  }
-  if(g.step===1){
-  /* ── what to focus on: three quick answers, then the muscles ── */
-  h+='<div class="gn-c"><div class="gn-q">'+_t('במה תרצה להתרכז?')+'</div><div class="gn-w" style="margin-bottom:14px">';
-  if(!g.def.length)h+=g.libFail?'<div class="gn-s">'+_t('לא הצלחתי לטעון את המאגר. בדוק חיבור ונסה שוב.')+'</div>'+
-      '<div class="gn-w"><button class="gn-e" onclick="_gen.libFail=0;renderFitness()">'+_t('נסה שוב')+'</button></div>'
-    :'<div class="gn-s">'+_t('טוען את המאגר…')+'</div>';
-  else ['all','up','low'].forEach(function(k){
-    h+='<button class="gn-e'+(genGroupOn(k)?' on':'')+'" onclick="genGroup(\''+k+'\')">'+
-       (k==='all'?_t('כל הגוף'):k==='up'?_t('פלג גוף עליון'):_t('פלג גוף תחתון'))+'</button>';});
-  h+='</div>';
-  h+='<div class="gn-w">';
-  for(var i=0;i<g.def.length;i++){
-    var d=g.def[i],on=g.on[d.m]!==undefined;
-    h+='<button class="gn-m'+(on?' on':'')+'" onclick="genToggle(\''+d.m+'\')">'+esc(_t(d.m))+'</button>';
-  }
-  h+='</div></div>';
-  }
-
-  /* ── one muscle to lean on, optional ── */
-  var chosen=[];
-  for(var k in g.on)if(g.on.hasOwnProperty(k))chosen.push(k);
-  if(false){
-    h+='<div class="gn-c"><div class="gn-q">'+_t('דגש')+'</div>';
-    h+='<div class="gn-s">'+_t('שריר אחד שיקבל קצת יותר. לא חובה.')+'</div>';
-    h+='<div class="gn-w">';
-    for(var c=0;c<chosen.length;c++)
-      h+='<button class="gn-e'+(g.emphasis===chosen[c]?' on':'')+'" onclick="genEmph(\''+chosen[c]+'\')">'+esc(_t(chosen[c]))+'</button>';
-    h+='</div></div>';
-  }
-
-  /* The goal is not asked for - it already has a screen, and a second place
-     to answer one question is two answers that can disagree. */
-  if(g.step===ns-1){
-    h+='<div class="gn-g">'+_t('לפי המטרה שלך: {g}',{g:fitGoal().t})+'</div>';
-    /* the one button that builds what the first question chose */
-    h+='<div class="gn-two">'+(g.mode==='gt'
-       ?'<button class="gn-go" onclick="genBuild(1)"><b>'+_t('אימון על זמן')+'</b><span>'+_t('עבודה ומנוחה על שעון, עם ההדגמה')+'</span></button>'
-       :'<button class="gn-go" onclick="genBuild()"><b>'+_t('אימון מתועד')+'</b><span>'+_t('סטים, משקל וחזרות, כל סט בתורו')+'</span></button>')+'</div>';
-  } else h+='<button class="gn-go" onclick="'+(g.step===1?'if(!Object.keys(_gen.on).length){showToast(_t(\'בחר שריר אחד לפחות\'));return;}':'')+'genStep(1)">'+_t('המשך')+'</button>';
-  return void(document.getElementById('content').innerHTML=h+'</div>');
 }
 
 /* ── THE WEEK, NOT A DAY (Asaf, 27 Nov) ──
@@ -26858,9 +26678,6 @@ function exWeightCommit(name){
    once changes here too. */
 var FIT_AREAS;langOn(function(){FIT_AREAS=[
   {id:'start',t:''+_t('אימון חדש')+'',s:''+_t('להתחיל עכשיו')+'',g:'ter',ic:'<path d="M6.5 9v6"/><path d="M17.5 9v6"/><path d="M3.5 10.5v3"/><path d="M20.5 10.5v3"/><path d="M6.5 12h11"/>'},
-  /* Right under "new workout", because it is the same intention with the
-     thinking already done. */
-  {id:'build',t:''+_t('אימון שנבנה לך')+'',s:''+_t('לפי מה שחסר לך השבוע')+'',g:'grn',ic:'<path d="M12 3.5v17"/><path d="M5 8.5l7-5 7 5"/><path d="M5 15.5l7 5 7-5"/>'},
   /* Then, because it is the other thing you reach for while standing in a
      gym - and the only one of these you open DURING a set rather than around
      it. A stopwatch face for an icon: a ring and a hand. */
@@ -26947,17 +26764,6 @@ function fitHeroHTML(a){
     '<img class="fh-dish" src="'+liveBase()+'assets/fit/dumbbell.webp" alt="">'+
     '<span class="fh-do">'+_t('לבצע אימון')+'</span>'+
     '</button>';
-}
-/* And the five you open afterwards. */
-function fitRowHTML(a){
-  var gr=RF_GRAD[a.g]||RF_GRAD.gry;
-  var im=a.id==='timer'?'stopwatch':a.id==='stretch'?'stretch':'';
-  return '<button class="fr" onclick="_fitView=\''+a.id+'\';renderFitness()">'+
-    '<span class="fr-ic'+(im?' fr-im':'')+'" style="background:'+gr[0]+'">'+
-    (im?'<img src="'+liveBase()+'assets/fit/'+im+'.webp" alt="">':'<svg viewBox="0 0 24 24" style="stroke:'+gr[1]+'">'+a.ic+'</svg>')+'</span>'+
-    '<span class="fr-x"><span class="fr-t">'+a.t+'</span>'+
-    '<span class="fr-s">'+a.s+'</span></span>'+
-    '<span class="fr-c">&#8250;</span></button>';
 }
 /* ── THE PLAN, READ ── */
 function fitPlanName(e){
