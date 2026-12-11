@@ -85,13 +85,26 @@ export async function verifyIdToken(provider, token, env, host) {
   return { sub: String(p.sub) };
 }
 
+/* Accounts and sessions, in R2 under _acct/ (11 Dec): KV's daily writes are shared with every counter in
+   the worker, and once they ran out nobody could sign in. A record still only in KV is read there and copied. */
+const AK = (k) => '_acct/' + k;
+async function recGet(env, k) {
+  const o = await env.BACKUP.get(AK(k));
+  if (o) { try { return await o.json(); } catch { return null; } }
+  const v = await env.SUBS.get(k, 'json');
+  if (v) { try { await env.BACKUP.put(AK(k), JSON.stringify(v)); } catch {} }
+  return v;
+}
+const recPut = (env, k, v) => env.BACKUP.put(AK(k), JSON.stringify(v));
+async function recDel(env, k) { await env.BACKUP.delete(AK(k)); try { await env.SUBS.delete(k); } catch {} }
+
 async function sessionUser(req, env) {
   const m = /^Bearer ([A-Za-z0-9+/=_-]{20,})$/.exec(req.headers.get('Authorization') || '');
   if (!m) return null;
   const sk = 'bk:s:' + (await sha(m[1]));
-  const s = await env.SUBS.get(sk, 'json');
-  if (!s) return null;
-  const u = await env.SUBS.get(s.u, 'json');
+  const s = await recGet(env, sk);
+  if (!s || (s.exp && s.exp < Date.now())) return null;
+  const u = await recGet(env, s.u);
   /* an account deleted and made again has a new id and a new key: a session from before must not reach it */
   if (!u || (s.id && s.id !== u.id)) return null;
   return { ...u, kvKey: s.u, sk };
@@ -126,10 +139,10 @@ export async function backupRoute(req, env, url) {
     if (v && v.error) return out({ error: v.error }, v.status);
     if (!v) return out({ error: 'bad token' }, 401);
     const kvKey = 'bk:u:' + b.provider + ':' + (await sha(v.sub));
-    let u = await env.SUBS.get(kvKey, 'json'), fresh = false;
-    if (!u) { u = { id: hex(rand(12)), key: b64(rand(32)), at: Date.now() }; fresh = true; await env.SUBS.put(kvKey, JSON.stringify(u)); }
+    let u = await recGet(env, kvKey), fresh = false;
+    if (!u) { u = { id: hex(rand(12)), key: b64(rand(32)), at: Date.now() }; fresh = true; await recPut(env, kvKey, u); }
     const token = b64(rand(32)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    await env.SUBS.put('bk:s:' + (await sha(token)), JSON.stringify({ u: kvKey, id: u.id }), { expirationTtl: SESSION_TTL });
+    await recPut(env, 'bk:s:' + (await sha(token)), { u: kvKey, id: u.id, exp: Date.now() + SESSION_TTL * 1000 });
     return out({ ok: true, session: token, key: u.key, fresh });
   }
 
@@ -169,7 +182,7 @@ export async function backupRoute(req, env, url) {
   }
 
   /* DELETE /backup/session: sign out on this phone. The backup stays. */
-  if (p === '/backup/session' && req.method === 'DELETE') { await env.SUBS.delete(u.sk); return out({ ok: true }); }
+  if (p === '/backup/session' && req.method === 'DELETE') { await recDel(env, u.sk); return out({ ok: true }); }
 
   /* DELETE /backup/all: the account and everything in it */
   if (p === '/backup/all' && req.method === 'DELETE') {
@@ -179,8 +192,8 @@ export async function backupRoute(req, env, url) {
       if (r.objects.length) await env.BACKUP.delete(r.objects.map((o) => o.key));
       cursor = r.truncated ? r.cursor : null;
     } while (cursor);
-    await env.SUBS.delete(u.kvKey);
-    await env.SUBS.delete(u.sk);
+    await recDel(env, u.kvKey);
+    await recDel(env, u.sk);
     return out({ ok: true });
   }
 

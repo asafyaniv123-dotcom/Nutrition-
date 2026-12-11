@@ -677,8 +677,10 @@ async function meterSave(env, M) {
 }
 
 /* A put the day's quota refused is dropped, any other failure still throws. */
-function kvSoft(kv) {
+/* quiet: a test call of mine, which must not spend the day's writes at all */
+function kvSoft(kv, quiet) {
   return new Proxy(kv, { get(t, k) {
+    if (k === 'put' && quiet) return async () => {};
     if (k === 'put') return (...a) => t.put(...a).catch((e) => { if (/limit|10048|429|quota/i.test(String(e && e.message))) return; throw e; });
     const v = t[k]; return typeof v === 'function' ? v.bind(t) : v;
   } });
@@ -690,7 +692,7 @@ export default {
      stopped mid-word. */
   async fetch(req, env, ctx) {
     const M = meterStart(req);
-    const soft = new URL(req.url).pathname.startsWith('/backup/') ? env : Object.assign(Object.create(env), { SUBS: kvSoft(env.SUBS) });
+    const soft = new URL(req.url).pathname.startsWith('/backup/') ? env : Object.assign(Object.create(env), { SUBS: kvSoft(env.SUBS, !!req.headers.get('X-Beem-Test') || adminOk(req, env)) });
     try { return await routeRequest(req, soft, ctx, M); }
     finally { if (M.calls.length && !req.headers.get('X-Beem-Test')) ctx.waitUntil(meterSave(soft, M)); }
   },
