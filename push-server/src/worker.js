@@ -676,6 +676,13 @@ async function meterSave(env, M) {
   await env.SUBS.put(key, JSON.stringify(rec), { expirationTtl: 120 * 86400 });
 }
 
+/* A put the day's quota refused is dropped, any other failure still throws. */
+function kvSoft(kv) {
+  return new Proxy(kv, { get(t, k) {
+    if (k === 'put') return (...a) => t.put(...a).catch((e) => { if (/limit|10048|429|quota/i.test(String(e && e.message))) return; throw e; });
+    const v = t[k]; return typeof v === 'function' ? v.bind(t) : v;
+  } });
+}
 export default {
   /* ctx is here for one reason: a streaming response returns while its writer
      is still running, and the runtime cancels pending work once the request is
@@ -683,8 +690,9 @@ export default {
      stopped mid-word. */
   async fetch(req, env, ctx) {
     const M = meterStart(req);
-    try { return await routeRequest(req, env, ctx, M); }
-    finally { if (M.calls.length) ctx.waitUntil(meterSave(env, M)); }
+    const soft = new URL(req.url).pathname.startsWith('/backup/') ? env : Object.assign(Object.create(env), { SUBS: kvSoft(env.SUBS) });
+    try { return await routeRequest(req, soft, ctx, M); }
+    finally { if (M.calls.length && !req.headers.get('X-Beem-Test')) ctx.waitUntil(meterSave(soft, M)); }
   },
 
   async scheduled(event, env, ctx) {
@@ -704,12 +712,13 @@ export default {
         if (bdayDue(rec, now)) {
           const late = toMin(now.hhmm) - toMin(rec.bdayTime || '09:00');
           if (late >= 0) {
+            /* marked first: a mark KV refuses must not become a push every minute */
+            rec.bdayLast = now.date;
+            try { await env.SUBS.put(k.name, JSON.stringify(rec)); } catch { continue; }
             if (late <= LATE_WINDOW_MIN) {
               const res = await sendPush(rec.endpoint, env);
               if (res.status === 404 || res.status === 410) { await env.SUBS.delete(k.name); continue; }
             }
-            rec.bdayLast = now.date;
-            await env.SUBS.put(k.name, JSON.stringify(rec));
           }
         }
 
@@ -723,15 +732,15 @@ export default {
           continue;
         }
 
+        // Mark sent BEFORE sending, and send nothing if the mark is refused - better a missed day than a retry storm.
+        rec.last = now.date;
+        try { await env.SUBS.put(k.name, JSON.stringify(rec)); } catch { continue; }
         const res = await sendPush(rec.endpoint, env);
         if (res.status === 404 || res.status === 410) {
           await env.SUBS.delete(k.name);                   // subscription is gone for good
           continue;
         }
-        // Mark sent even on a transient failure - better a missed day than a retry storm.
-        rec.last = now.date;
-        rec.lastStatus = res.status;
-        await env.SUBS.put(k.name, JSON.stringify(rec));
+        if (res.status !== rec.lastStatus) { rec.lastStatus = res.status; try { await env.SUBS.put(k.name, JSON.stringify(rec)); } catch {} }
       }
       cursor = page.list_complete ? null : page.cursor;
     } while (cursor);
