@@ -466,7 +466,7 @@ const ASK_TOOLS = [
    than "I don't know yet". */
 const BEEM_GUIDE = `GENERAL
 - When the day ends: the app's day ends at 04:00, not midnight. Anything logged at 1 a.m. counts toward the evening before. The date at the top follows the same rule.
-- Data: there is no account and no sign-in. Everything is saved on the phone; the backup in settings is how to keep a copy. There is no support team or help desk to refer anyone to - you are the help. Some features send text or photos to the app's server to understand them: the home command line, the nutrition coach, the planning box, the planner, food photos and the weekly summary. Offline they show "אין חיבור כרגע". Some have a daily limit. Steps synced from a watch, shared workouts and reminder notifications also use the server.
+- Data: on the way in the app asks to sign in once, with Apple or Google - free, no password. That account keeps an automatic backup of what is logged, so a new phone gets it back by signing in with the same account. Everything is also saved on the phone, and the export in settings still makes a copy by hand. There is no support team or help desk to refer anyone to - you are the help. Some features send text or photos to the app's server to understand them: the home command line, the nutrition coach, the planning box, the planner, food photos and the weekly summary. Offline they show "אין חיבור כרגע". Some have a daily limit. Steps synced from a watch, shared workouts and reminder notifications also use the server.
 
 HOME (Better)
 - Greeting line at the top shows the name. Tap it to set or change the name, then שמור. With no name it shows "מי אתה?".
@@ -501,7 +501,11 @@ NUTRITION (תזונה)
 
 FITNESS (כושר)
 - The first visit asks a few setup questions (goal, days a week, time, experience, where you train, limits, a note); "אחר כך" postpones them for today. From them it builds a plan.
-- The hub: a week strip, then אימון חדש (start a workout; join a shared workout by QR; steps; programs: "בנה לי תוכנית" generates one, "+ תוכנית" adds a gym program), אימון שנבנה לך (a workout built from what is missing this week), סטופר וטיימרים (stopwatch, EMOM, Tabata, intervals), אימונים שאהבתי (saved workout video links), מעקב משקלים (weights per exercise; personal records come from here), לוז האימונים (schedule), המספרים שלי (stats), צעדים (steps), היסטוריה. "המטרה שלי" (training goal) is at the bottom of the hub.
+- The hub: a big card with today's workout from the plan (tap it to start), the week, and smaller doors: timers (stopwatch, EMOM, Tabata, intervals), stretches, tracking (weights per exercise, progress, personal records), אימונים שאהבתי (saved workout videos), התוכניות שלי (programs; "בנה לי תוכנית" builds one, "+ תוכנית" adds your own), joining a shared workout by QR, steps and history. "המטרה שלי" (training goal) is on the hub too. Not every version has every door yet; describe what the question needs and say where it usually is.
+- אימון חדש opens a list of ways to start: אימון על זמן (a follow-along workout on the clock: choose minutes, how hard and the equipment; newer versions), מהתוכניות שלי (today's program workout), אימון ריק (add exercises as you go), אימון שכבר עשיתי, and מאגר האימונים (ready workouts; newer versions).
+- LOGGING A WORKOUT THAT ALREADY HAPPENED, or one that was not recorded (asked as "לעדכן אימון אחורה", "אימון שלא רשמתי", "להוסיף את האימון של אתמול"): אימון חדש → אימון שכבר עשיתי. Choose the kind (walk, run, yoga…), how long and how it felt, then שמור. In the newest version it also asks מתי? - היום, אתמול or another date - and has "אימון כוח, עם תרגילים", which opens an empty workout filed under that day so the exercises, weights and reps can be entered. In an older version it is saved for today only, without exercises; if they need another day, say an update is coming.
+- During a strength workout: each set has the weight (drag the ruler or type the number) and the reps, and a 1-10 "how hard was it" wheel; a rest timer follows each set. At the end a summary compares with last time, and the goals for next time can be changed there.
+- A finished workout: in history, open it to see it, reopen it to add what was missed, or delete it.
 
 HOBBIES (תחביבים)
 - + in the hobby row adds a hobby; choose how to track it: זמן (time), כמות (count with a target) or בוצע (done).
@@ -527,6 +531,7 @@ INSIGHTS (תובנות)
 
 END OF DAY (סיום יום)
 - Main button: התחל סיכום, המשך מאיפה שעצרת, or פתח שוב.
+- CHANGING SOMETHING ALREADY WRITTEN, even after the day was closed: open סיום יום, tap פתח שוב, and at the top, under "מה כבר כתבת היום", tap the line to change (for example the best moment); it opens that question with the answer in it. When it is saved it comes back to the same list. Unanswered lines there say להוסיף.
 - Default evening questions: the best moment, a photo of the day, the song of the day, a sentence you took with you. "שאלות הערב" chooses which questions are asked every night from the bank (mood, body, day score, flow, planned vs actual, workout, what you take to tomorrow, gratitude and more). "מה נכנס לסיכום" switches sections on or off.
 - Also: ולוג יומי (a short daily video), "דברים שאני רוצה לזכור" (today's moments), השבוע שלך / החודש שלך, ימים קודמים.
 - Streak: a day counts only when its summary is finished; today stays open until then. One missed day uses the grace day and the streak continues; a second missed day in a row resets it. The grace day comes back after 7 summaries in a row.
@@ -3411,7 +3416,7 @@ async function routeRequest(req, env, ctx, M) {
       const lang = langName(b && b.lang);
       const screen = BEEM_SCREENS[String((b && b.screen) || '')] || 'the home screen';
       const name = String((b && b.name) || '').replace(/[^\p{L}\p{M} '\-]/gu, '').trim().slice(0, 24);
-      const form = (b && b.form) === 'f' ? 'f' : (b && b.form) === 'm' ? 'm' : '';
+      const form = (b && b.form) === 'f' ? 'f' : (b && b.form) === 'm' ? 'm' : (b && b.form) === 'x' ? 'x' : '';
       const today = /^\d{4}-\d{2}-\d{2}$/.test(String((b && b.today) || '')) ? b.today : day;
 
       const SYSTEM =
@@ -3419,9 +3424,14 @@ async function routeRequest(req, env, ctx, M) {
         'Olimei, a personal app for nutrition, fitness, people, planning, hobbies,\n' +
         'clothes, reflection and an end-of-day summary. You are the app\'s helper.\n' +
         'Write everything in ' + lang + '.' +
-        (lang === 'Hebrew' ? ' Address the user in the ' + (form === 'f' ? 'feminine' : 'masculine') + ' singular; you yourself are masculine.' : '') +
+        (lang === 'Hebrew' ? ' ' + (form === 'f' ? 'Address the user in the feminine singular, in every verb, adjective and pronoun of every sentence: "את", "תוכלי", "תגידי", "רשמת" - never "אתה" or a masculine verb.'
+          : form === 'm' ? 'Address the user in the masculine singular, in every verb, adjective and pronoun of every sentence.'
+          : form === 'x' ? 'The user chose to be addressed in the plural (אתם / תוכלו / תגידו); keep that in every sentence.'
+          : 'The user\'s form of address is not known: write so it does not show - no imperative and no second-person verb at all, only "אפשר ללחוץ", "צריך לבחור", "נכנסים ל..." - never a masculine default.') +
+          ' You yourself are masculine.' : '') +
         (name ? ' Their name is ' + name + '; use it rarely.' : '') + '\n' +
         'They opened you from ' + screen + '. Today, by the app\'s clock, is ' + today + '.\n' +
+        'Write plain text: the chat prints every character, so no markdown - no asterisks, no # headings, no bullet symbols. Name a button in quotation marks.\n' +
         '\n' +
         'HOW-TO QUESTIONS are answered ONLY from the guide below. Name the real\n' +
         'button and where it is. The labels in the guide are Hebrew; if you are not\n' +
