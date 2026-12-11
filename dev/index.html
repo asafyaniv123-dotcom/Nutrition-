@@ -6315,6 +6315,11 @@ html body.mod-endofday .rf-hero-t{color:var(--nu-ink);font-size:17px;font-weight
 .rf-did-r+.rf-did-r{box-shadow:0 -1px 0 var(--nu-shade-soft)}
 .rf-did-l{flex:0 0 36%;font-size:12.5px;font-weight:700;color:var(--nu-muted);line-height:1.35}
 .rf-did-v{flex:1;min-width:0;font-size:14px;font-weight:600;line-height:1.45;unicode-bidi:plaintext;overflow-wrap:anywhere}
+/* an answer sits in the channel it was written in (.rf-in), shallower because it is small: what can be
+   pressed looks pressable, with no word and no arrow (11 Dec) */
+.rf-did-v.w{background:var(--nu-ground);border-radius:14px;padding:7px 12px;
+  box-shadow:inset 2px 3px 6px var(--nu-shade-soft),inset -2px -2px 5px var(--nu-lit);transition:box-shadow .15s}
+.rf-did-r:active .rf-did-v.w{box-shadow:inset 3px 4px 8px var(--nu-shade),inset -3px -3px 7px var(--nu-lit)}
 .rf-did-v .sm2-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px;vertical-align:middle}
 .rf-did-ph img{width:44px;height:44px;border-radius:10px;object-fit:cover;display:block}
 .rf-did-add{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--nu-muted)}
@@ -47916,17 +47921,17 @@ function rfDidHTML(){
   var r=rfRec(_rfDate)||{},rows='',n=0,i,q,v,seen={};
   var st=_rfStage;_rfStage=1;var one=rfSteps();_rfStage=st;
   for(i=0;i<one.length;i++){
-    q=one[i];seen[q.id]=1;
+    q=one[i];seen[q.id]=1;var wl=' w';
     if(rfAnsweredIn(r,q))v=rfAnsShort(r,q);
     else if(q.kind==='photo'&&r.dayColor&&dayColorOf(r.dayColor))v='<span class="rf-did-c" style="--dc:'+dayColorOf(r.dayColor)+'"></span>';
     /* not answered yet: it stays here, so a skipped question can still be reached */
-    else v='<span class="rf-did-add">'+_t('להוסיף')+'</span>';
-    rows+='<button class="rf-did-r" onclick="rfEditAns(1,'+i+')"><span class="rf-did-l">'+(sumLabelFor(q.id)||q.t||q.q)+'</span><span class="rf-did-v">'+v+'</span></button>';n++;
+    else{v='<span class="rf-did-add">'+_t('להוסיף')+'</span>';wl='';}
+    rows+='<button class="rf-did-r" onclick="rfEditAns(1,'+i+')"><span class="rf-did-l">'+(sumLabelFor(q.id)||q.t||q.q)+'</span><span class="rf-did-v'+wl+'">'+v+'</span></button>';n++;
   }
   var bank=rfBank();
   for(i=0;i<bank.length;i++){
     q=bank[i];if(seen[q.id]||!rfAnsweredIn(r,q))continue;
-    rows+='<button class="rf-did-r" onclick="rfEditAns(2,'+i+')"><span class="rf-did-l">'+q.t+'</span><span class="rf-did-v">'+rfAnsShort(r,q)+'</span></button>';n++;
+    rows+='<button class="rf-did-r" onclick="rfEditAns(2,'+i+')"><span class="rf-did-l">'+q.t+'</span><span class="rf-did-v w">'+rfAnsShort(r,q)+'</span></button>';n++;
   }
   if(!n)return '';
   return '<div class="rf-did"><div class="rf-did-h">'+_t('מה כבר כתבת היום')+'</div>'+rows+'</div>';
