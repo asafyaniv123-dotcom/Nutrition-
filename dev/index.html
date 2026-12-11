@@ -8395,6 +8395,33 @@ html body.mod-home .hcmd-it-w,html body.mod-home .hcmd-it-del{color:var(--nu-mut
 html body.mod-home .hcmd-it-t{color:var(--nu-ink)}
 html body.mod-home .hcmd-meta,html body.mod-home .hcmd-busy i{color:var(--nu-muted)}
 html body.mod-home .hcmd-busy i{background:var(--nu-muted)}
+/* the dev badge steps aside while a command card is open: it sat on "cancel", and two taps on it reseed dev */
+body:has(#fcb .hcmd-card) #dev-badge{display:none!important}
+/* THE FITNESS COMMAND LINE (11 Dec; Asaf chose version 2 of the review page: "in place of the Better / Me
+   bar", fitness only). The home line's own material, pinned where the tab bar was; its card rises above it. */
+#fcb{display:none}
+html body.mod-fitness.fit-hub #fcb{display:block;position:fixed;left:0;right:0;bottom:var(--fcb-kb,0px);z-index:140;
+  padding:10px 16px max(24px,calc(env(safe-area-inset-bottom) + 10px));background:var(--nu-ground);
+  box-shadow:0 -10px 24px -14px var(--nu-shade-soft)}
+html body.mod-fitness.fit-hub .tabbar{display:none!important}
+html body.mod-fitness.fit-hub #content{padding-bottom:110px}
+#fcb .hcmd-card{margin:0 0 12px;max-height:min(56vh,460px);overflow-y:auto;overscroll-behavior:contain}
+html body.mod-fitness .hcmd-in,html body.mod-fitness .hcmd-edit{background:var(--nu-ground);color:var(--nu-ink);
+  box-shadow:inset 3px 4px 8px var(--nu-shade),inset -3px -3px 7px var(--nu-lit)}
+html body.mod-fitness .hcmd-in::placeholder{color:var(--nu-muted)}
+html body.mod-fitness .hcmd-go,html body.mod-fitness .hcmd-b{background:var(--nu-ground);color:var(--nu-ink);
+  box-shadow:-3px -3px 7px var(--nu-lit),3px 4px 9px var(--nu-shade-soft)}
+html body.mod-fitness .hcmd-go:active,html body.mod-fitness .hcmd-b:active{box-shadow:inset 3px 4px 8px var(--nu-shade),inset -3px -3px 7px var(--nu-lit)}
+html body.mod-fitness .hcmd-b.ghost{background:none;box-shadow:none;color:var(--nu-muted)}
+html body.mod-fitness .hcmd-card{background:var(--nu-ground);box-shadow:-5px -5px 12px var(--nu-lit),6px 8px 18px var(--nu-shade-soft)}
+html body.mod-fitness .hcmd-q{color:var(--nu-ink)}
+html body.mod-fitness .hcmd-meta{color:var(--nu-muted)}
+.fcm-l{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.fcm-l>div,.fcm-l>button{display:flex;justify-content:space-between;gap:10px;align-items:baseline;border:0;width:100%;font-family:inherit;text-align:start;
+  border-radius:12px;padding:8px 11px;font-size:13px;font-weight:700;color:var(--nu-ink);background:var(--nu-ground);
+  box-shadow:inset 2px 3px 6px var(--nu-shade),inset -2px -2px 5px var(--nu-lit)}
+.fcm-l small{font-size:12px;font-weight:700;color:var(--nu-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.fcm-l>button{cursor:pointer}
 html body.mod-home .greet-wrap{max-width:none;margin-bottom:4px}
 /* ── HOME, DIRECTION ב (19 Oct) ── the greeting is the one headline, the
    date its second line; the name and slogan are gone from this screen. */
@@ -25327,6 +25354,7 @@ function renderFitness(){
   if(typeof _exState!=='undefined'&&_exState==='idle')exLoad(function(){});
   document.getElementById('hdr-title').textContent=''+_t('כושר')+'';
   document.body.classList.toggle('fit-sumv',_fitView==='summary');   /* the summary stands on its render's own ground */
+  document.body.classList.toggle('fit-hub',_fitView==='home');fcmdMount();   /* the command line stands where the tab bar was */
   _fitUpTo=null;
   /* FIRST ENTRY TAKES OVER THE AREA. Not a card inside the hub: the point of
      these questions is that the area knows who it is talking to before it
@@ -25807,7 +25835,10 @@ function genPick(opt){
     for(j=0;j<all.length;j++)
       if(!used[all[j].n]&&!all[j].st&&muscleGroupOf(all[j].n)===m&&doable(all[j]))cands.push(all[j]);
     var av=opt.avoid||[],lim=genLimitSet();
-    cands.sort(function(a,b){return (lim[a.id]?1:0)-(lim[b.id]?1:0)||(av.indexOf(a.n)>=0)-(av.indexOf(b.n)>=0)||pos(a)-pos(b);});
+    /* what they said they have goes first (the fitness command line: "legs, with a 16 kg kettlebell" is a
+       kettlebell session, not bodyweight with one swing in it); a caller that passes no prefer is unchanged */
+    var pf=opt.prefer||[],pref=function(e){return pf.length&&(e.q||[]).some(function(t){return pf.indexOf(t)>=0;})?0:1;};
+    cands.sort(function(a,b){return (lim[a.id]?1:0)-(lim[b.id]?1:0)||pref(a)-pref(b)||(av.indexOf(a.n)>=0)-(av.indexOf(b.n)>=0)||pos(a)-pos(b);});
     var n=Math.min(perMuscleCap,Math.max(1,Math.ceil(want/GEN_SETS_PER_EX)));
     /* TWO OF A MUSCLE ARE TWO MOVEMENTS (wave 1, 28 Nov): the order by id put the pull-up beside the
        chin-up and the squat beside the front squat. The same movement only when nothing else is left. */
@@ -28857,6 +28888,7 @@ function tmzBuild(s){
   for(i=0;i<TMZ_WARM.length&&warm.length<W;i++){e=all.filter(function(x){return x.id===TMZ_WARM[i];})[0];if(e&&!lim[e.id]){warm.push(e);seen[exDemoId(e)]=1;}}
   /* the main block: groups taken in turn so a round is the whole body, the marked joints last */
   var by={},order=s.lvl==='easy'?['leg','push','core','pull']:['leg','push','core','pull','cardio'];
+  if(s.grp&&s.grp.length)order=s.grp.slice();   /* the fitness command line can ask for part of the body */
   tmzShuffle(pool.slice()).forEach(function(e){if(seen[exDemoId(e)])return;var g=TMZ_GRP[e.m[0]];(by[g]=by[g]||[]).push(e);});
   for(var g in by)by[g].sort(function(a,b){return (lim[a.id]?1:0)-(lim[b.id]?1:0);});
   var cool=[],C=s.min<=15?2:s.min<=30?3:4;
@@ -53254,6 +53286,173 @@ function hcmdMount(){
   hcmdPaint();ppmPaint();
 }
 langOn(hcmdMount);
+/* ── THE FITNESS COMMAND LINE (11 Dec) ──
+   Asaf: "a user writes 'I want a full-body workout now, I only have a 5 kg dumbbell', and a workout made
+   exactly for that opens - he only presses start". /fitcmd reads the sentence into a spec; the workout is
+   built HERE, from the library, by the two builders the app already trusts: tmzBuild for a follow-along
+   circuit and genPick for sets and reps. So nothing the model says can name an exercise that is not there.
+   It also logs what was already done, finds an exercise, and takes steps; anything else goes to the home
+   line, which knows every area. */
+var _fc={busy:false,q:'',msg:'',card:null};
+function fcmdMount(){
+  var b=document.getElementById('fcb');
+  if(!b){b=document.createElement('div');b.id='fcb';document.body.appendChild(b);fcmdKb();}
+  var old=document.getElementById('fcmd-in'),v=old?old.value:'';
+  b.innerHTML='<div id="fcmd-out"></div><div class="hcmd-row">'+
+    '<textarea id="fcmd-in" class="hcmd-in" rows="1" maxlength="600" enterkeyhint="send" autocomplete="off"'+
+    ' placeholder="'+esc(_t('מה עשית, או מה בא לך לעשות…'))+'" oninput="rfmGrow(this)"'+
+    ' onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();fcmdGo();}"></textarea>'+
+    (micCan()?'<button class="hcmd-go hcmd-mic mic-btn" id="fcmd-mic" data-base="hcmd-go hcmd-mic mic-btn" onclick="micToggle(\'fcmd-in\',\'fcmd-mic\',fcmdGo)" aria-label="'+esc(_t('דיבור'))+'">'+
+      '<svg viewBox="0 0 24 24"><path d="M12 3.5a2.8 2.8 0 0 1 2.8 2.8v5a2.8 2.8 0 0 1-5.6 0v-5A2.8 2.8 0 0 1 12 3.5z"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3.5"/></svg></button>':'')+
+    '<button class="hcmd-go" onclick="fcmdGo()" aria-label="'+esc(_t('שלח'))+'"><svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg></button></div>';
+  var i=document.getElementById('fcmd-in');if(i&&v){i.value=v;rfmGrow(i);}
+  fcmdPaint();
+}
+langOn(function(){if(document.getElementById('fcb'))fcmdMount();});
+/* a pinned bar stays above the keyboard where the browser lets the page know how much it covers */
+function fcmdKb(){
+  var vv=window.visualViewport;if(!vv)return;
+  var f=function(){var k=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);document.documentElement.style.setProperty('--fcb-kb',(k>80?k:0)+'px');};
+  vv.addEventListener('resize',f);vv.addEventListener('scroll',f);
+}
+function fcmdReset(){_fc={busy:false,q:'',msg:'',card:null};fcmdPaint();}
+function fcmdClear(){var e=document.getElementById('fcmd-in');if(e){e.value='';rfmGrow(e);}}
+function fcmdGo(){
+  var el=document.getElementById('fcmd-in'),q=el?String(el.value).trim():'';
+  if(q.length<2||_fc.busy)return;
+  _fc={busy:true,q:q,msg:'',card:null};
+  if(!SYNC_SERVER){_fc.busy=false;_fc.msg=_t('אין חיבור כרגע.');fcmdPaint();return;}
+  fcmdPaint();
+  fetch(SYNC_SERVER+'/fitcmd'+meterQ(),{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({q:q,lang:appLang(),today:todayStr()})}).then(function(r){
+    return r.json().then(function(j){return {s:r.status,j:j};},function(){return {s:r.status,j:null};});
+  }).then(function(x){
+    _fc.busy=false;
+    if(x.s===429){_fc.msg=_t('הגעת למגבלה של היום.');fcmdPaint();return;}
+    if(!x.j||!x.j.ok||!x.j.cmd){_fc.msg=_t('משהו השתבש. אפשר לנסות שוב.');fcmdPaint();return;}
+    exLoad(function(){fcmdLand(x.j.cmd);});
+  },function(){_fc.busy=false;_fc.msg=_t('אין חיבור כרגע.');fcmdPaint();});
+}
+function fcmdLand(c){
+  if(c.kind==='steps'){_fc.card={k:'steps',n:c.steps};fcmdPaint();return;}
+  if(c.kind==='log'){
+    var day=dayShift(-Math.min(30,c.days_ago||0));
+    /* how long is the one thing a record cannot do without: unsaid, the sheet asks it on its drum */
+    if(!c.minutes){fcmdReset();fcmdClear();fitDidOpen(c.activity);_fitDid.day=day;if(c.feel)_fitDid.feel=c.feel;fitDidPaint();return;}
+    _fc.card={k:'log',type:c.activity,day:day,min:c.minutes,feel:c.feel};fcmdPaint();return;
+  }
+  if(c.kind==='find'){_fc.card={k:'find',list:fcmdFind(_fc.q,c)};fcmdPaint();return;}
+  if(c.kind==='start'){_fc.card=fcmdBuild(c);fcmdPaint();return;}
+  _fc.card={k:'other',area:c.area};fcmdPaint();
+}
+/* the exercise asked for: the person's own words first, then each word the reader gave, then the muscles */
+function fcmdFind(q,c){
+  var all=exShown(),out=[],seen={},i;
+  function add(e){if(e&&!seen[e.id]&&out.length<8){seen[e.id]=1;out.push(e);}}
+  all.filter(function(e){return exMatch(e,q);}).forEach(add);
+  String(c.query||'').split(/\s+/).filter(function(w){return w.length>2;}).forEach(function(w){all.filter(function(e){return exMatch(e,w);}).forEach(add);});
+  (c.muscles||[]).forEach(function(m){all.filter(function(e){return !e.st&&muscleGroupOf(e.n)===m;}).forEach(add);});
+  return out.map(function(e){return e.id;});
+}
+function fcmdEx(id){
+  var e=exAll().filter(function(x){return x.id===id;})[0];if(!e)return;
+  exOpen();_exPick=null;_exShow=true;_exDetail=e;_exPaintBody();
+}
+/* THE WORKOUT, built from what was asked: a follow-along circuit, or sets and reps for the muscles named */
+function fcmdBuild(c){
+  var min=c.minutes||0,eq=c.equipment||[],gym=eq.indexOf('gym')>=0,w=c.weight_kg||0;
+  if(c.style!=='sets'&&!(c.muscles||[]).length){
+    var s={min:Math.max(10,Math.min(90,Math.round((min||30)/5)*5)),lvl:c.level||'mid',
+      eq:gym?TMZ_EQ.map(function(x){return x[0];}):['mat'].concat(eq.filter(function(k){return k!=='mat'&&TMZ_EQ.some(function(x){return x[0]===k;});})),grp:c.groups||[]};
+    var b=tmzBuild(s);if(!b)return {k:'none'};
+    var main=[];b.gt.part.forEach(function(p,i){if(p==='m'&&b.gt.setn[i]===1)main.push(b.names[i]);});
+    return {k:'clock',s:s,b:b,c:c,w:w,main:main};
+  }
+  var mus=(c.muscles||[]).length?c.muscles:PROG_SPLITS.full.days[0][1];
+  var list=gym?GEN_EQUIP.gym:(eq.length?['משקל גוף','מזרן'].concat([].concat.apply([],TMZ_EQ.filter(function(x){return eq.indexOf(x[0])>=0;}).map(function(x){return x[1];}))):GEN_EQUIP[genEquip()]);   // i18n-exempt: the library's equipment tags, compared
+  if(list!==GEN_EQUIP.gym&&eq.length){GEN_EQUIP.cmd=list;}
+  var mm=min||45,total=Math.max(6,Math.min(30,Math.round(mm/2.5))),per=Math.max(2,Math.round(total/mus.length)),sets={};
+  mus.forEach(function(m){sets[m]=per;});
+  var held=gym?[]:list.filter(function(t){return t!=='משקל גוף'&&t!=='מזרן';});   // i18n-exempt: the library's equipment tags, compared
+  var rows=genPick({muscles:mus,equip:list,sets:sets,maxPerMuscle:mus.length>=5?1:2,prefer:held});
+  delete GEN_EQUIP.cmd;
+  var goal=c.goal||(w&&w<=8?'endure':fitGoal().v),ex=genToWorkout(rows,goal);
+  if(!ex.length)return {k:'none'};
+  /* the weight they named goes only on the exercises that hold it: a bodyweight squat is not done at 16 kg */
+  if(w&&!gym)ex.forEach(function(x){var e=exByName(x.name);if(!e||!(e.q||[]).some(function(t){return held.indexOf(t)>=0;}))return;
+    x.plan=[];for(var i=0;i<x.targetSets;i++)x.plan.push({w:w,r:x.targetReps});});
+  var name=(c.muscles||[]).length?mus.map(function(m){return _t(m);}).join(' · '):_t('כל הגוף');
+  return {k:'sets',ex:ex,name:name,min:mm,w:w,c:c};
+}
+/* another draw of the same request: the circuit shuffles its pool on every build */
+function fcmdAgain(){var k=_fc.card;if(k&&k.c){_fc.card=fcmdBuild(k.c);fcmdPaint();}}
+function fcmdStart(){
+  var k=_fc.card;if(!k)return;
+  if(k.k==='clock'){
+    var b=k.b;fcmdReset();fcmdClear();
+    _fitView='home';document.getElementById('hdr-title').textContent=_t('כושר');
+    _wtFull=true;wtPlanStart('follow',b.work,b.rest,1,GT_PREP,b.names,[],b.gt);return;
+  }
+  if(k.k==='sets'){
+    fcmdReset();fcmdClear();
+    fitwReplaceAsk(function(){
+      _fitWorkout={templateIdx:-1,name:k.name,startTime:Date.now(),restAt:restLenRaw(),exercises:k.ex,currentEx:0};
+      _fitView='workout';renderFitness();
+    });
+  }
+}
+function fcmdApply(){
+  var k=_fc.card;if(!k)return;
+  if(k.k==='steps'){saveSteps(todayStr(),k.n,'manual');}
+  else if(k.k==='log'){
+    var log=loadWorkoutLog(),e={date:fitDidTs(k.day),name:wtLabel(k.type),type:k.type,duration:k.min,exercises:[]};
+    if(k.feel)e.feel=k.feel;
+    log.push(e);saveWorkoutLog(log);_stkWorkoutDays=null;
+    try{beemReact('workout');}catch(x){}
+  }
+  fcmdReset();fcmdClear();showToast('✓ '+_t('נשמר'));renderFitness();
+}
+/* not fitness: the home line knows every area, so the sentence goes there as it was typed */
+function fcmdElsewhere(){
+  var q=_fc.q;fcmdReset();fcmdClear();goHome();
+  setTimeout(function(){var i=document.getElementById('hcmd-in');if(i){i.value=q;rfmGrow(i);hcmdGo();}},60);
+}
+function fcmdPaint(){
+  var out=document.getElementById('fcmd-out');if(!out)return;
+  var k=_fc.card,h,btn=function(on,t,ghost){return '<button class="hcmd-b'+(ghost?' ghost':'')+'" onclick="'+on+'">'+esc(t)+'</button>';};
+  if(_fc.busy){out.innerHTML='<div class="hcmd-card">'+mipWaitHTML(_t('חושב…'),'hcmd-mip')+'</div>';return;}
+  if(_fc.msg){out.innerHTML='<div class="hcmd-card"><div class="hcmd-q">'+esc(_fc.msg)+'</div><div class="hcmd-btns">'+btn('fcmdReset()',_t('סגור'),1)+'</div></div>';return;}
+  if(!k){out.innerHTML='';return;}
+  h='<div class="hcmd-card">';
+  if(k.k==='steps')h+='<div class="hcmd-q">'+esc(_t('לרשום {n} צעדים להיום?',{n:k.n}))+'</div><div class="hcmd-btns">'+btn('fcmdApply()',_t('לרשום'))+btn('fcmdReset()',_t('ביטול'),1)+'</div>';
+  else if(k.k==='log')h+='<div class="hcmd-q">'+esc(_t('לרשום {name}?',{name:wtLabel(k.type)}))+'</div>'+
+    '<div class="hcmd-meta">'+esc(_t('{n} דקות',{n:k.min}))+' · '+esc(fitDidDayLabel(k.day))+(k.feel?' · '+esc(fitFeelWord(k.feel)):'')+'</div>'+
+    '<div class="hcmd-btns">'+btn('fcmdApply()',_t('לרשום'))+btn('fcmdReset()',_t('ביטול'),1)+'</div>';
+  else if(k.k==='find'){
+    h+='<div class="hcmd-q">'+esc(k.list.length?_t('תרגילים מתאימים'):_t('לא מצאתי תרגיל כזה.'))+'</div>';
+    if(k.list.length){h+='<div class="fcm-l">';k.list.forEach(function(id){var e=exAll().filter(function(x){return x.id===id;})[0];if(e)h+='<button onclick="fcmdEx(\''+id+'\')"><span>'+esc(exTitle(e))+'</span><small>'+esc(_t(muscleGroupOf(e.n)))+'</small></button>';});h+='</div>';}
+    h+='<div class="hcmd-btns">'+btn('fcmdReset()',_t('סגור'),1)+'</div>';
+  }
+  else if(k.k==='clock'){
+    var g=k.b.gt,eqs=k.s.eq.filter(function(x){return x!=='mat';}).map(function(x){return tmzLabel(x);});
+    h+='<div class="hcmd-meta" style="margin:0 0 4px">'+esc(_t('אימון על זמן'))+'</div><div class="hcmd-q">'+esc(k.s.grp.length?k.s.grp.map(fcmdGrpLabel).join(' · '):_t('כל הגוף'))+'</div>'+
+      '<div class="hcmd-meta">'+esc(_t('{n} דקות',{n:k.s.min}))+' · '+esc(_t('{n} תרגילים',{n:g.exn}))+' · '+esc(_t('{n} סבבים',{n:g.sets}))+
+      (eqs.length?' · '+esc(eqs.join(', '))+(k.w?' '+esc(fmtWeight(k.w)):''):'')+'</div><div class="fcm-l">';
+    k.main.forEach(function(n){h+='<div><span>'+esc(exLabel(n))+'</span><small>'+esc(_t('{n} שניות',{n:k.b.work}))+'</small></div>';});
+    h+='</div><div class="hcmd-btns">'+btn('fcmdStart()',_t('להתחיל'))+btn('fcmdAgain()',_t('אחר|אימון'),1)+btn('fcmdReset()',_t('ביטול'),1)+'</div>';
+  }
+  else if(k.k==='sets'){
+    var ns=0;k.ex.forEach(function(x){ns+=x.targetSets;});
+    h+='<div class="hcmd-q">'+esc(k.name)+'</div><div class="hcmd-meta">'+esc(_t('{n} תרגילים',{n:k.ex.length}))+' · '+esc(_t('{n} סטים',{n:ns}))+' · '+esc(_t('{n} דקות',{n:k.min}))+
+      (k.w?' · '+esc(fmtWeight(k.w)):'')+'</div><div class="fcm-l">';
+    k.ex.forEach(function(x){h+='<div><span>'+esc(exLabel(x.name))+'</span><small>'+nfmt(x.targetSets)+' × '+nfmt(x.targetReps)+'</small></div>';});
+    h+='</div><div class="hcmd-btns">'+btn('fcmdStart()',_t('להתחיל'))+btn('fcmdReset()',_t('ביטול'),1)+'</div>';
+  }
+  else if(k.k==='none')h+='<div class="hcmd-q">'+esc(_t('אין תרגילים מתאימים לציוד שבחרת'))+'</div><div class="hcmd-btns">'+btn('fcmdReset()',_t('סגור'),1)+'</div>';
+  else h+='<div class="hcmd-q">'+esc(_t('זה לא שייך לכושר. לשלוח לשורה של מסך הבית?'))+'</div><div class="hcmd-btns">'+btn('fcmdElsewhere()',_t('לשלוח'))+btn('fcmdReset()',_t('ביטול'),1)+'</div>';
+  out.innerHTML=h+'</div>';
+}
+function fcmdGrpLabel(g){return g==='leg'?_t('רגליים'):g==='push'?_t('דחיפה'):g==='pull'?_t('משיכה'):g==='core'?_t('ליבה'):_t('אירובי');}
 function hcmdTwo(n){return (n<10?'0':'')+n;}
 function hcmdBody(q){
   var book=loadBook(),people=[],pl=loadPeople(),i,n=new Date();
