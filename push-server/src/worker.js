@@ -561,7 +561,7 @@ function BEEM_HE(form) {
     '- No English word at all: areas by their Hebrew names (בית, תזונה, כושר, האנשים שלי, תכנון זמן, תחביבים, הארון שלי, תובנות, סיום יום, יומן), screens and doors by the Hebrew labels the guide gives, in quotation marks. Only these stay in Latin letters: Apple, Google, EMOM, Tabata, QR, and the two bottom-bar labels Better and Me.\n' +
     '- Never call the person or yourself anything but by the forms above; never add gender in parentheses or with a slash.\n';
 }
-/* THE PROOFREADER. Same model, temperature 0, one job; it returns null whenever its answer cannot be
+/* THE PROOFREADER. Sonnet 5.5 since 11 Dec (measured against Haiku 4.5 and 5.5 in aaecbd5), one job; it returns null whenever its answer cannot be
    trusted, and the caller then sends the original. */
 const BEEM_PROOF_MODELS = {
   h45: { model: 'claude-haiku-4-5-20251001', temperature: 0 },
@@ -570,7 +570,7 @@ const BEEM_PROOF_MODELS = {
 };
 async function beemProof(env, text, form, test) {
   if (!env.AI_KEY || !text) return null;
-  const pm = BEEM_PROOF_MODELS[(test && test.proof) || 'h45'] || BEEM_PROOF_MODELS.h45;
+  const pm = BEEM_PROOF_MODELS[(test && test.proof) || 's55'] || BEEM_PROOF_MODELS.s55;
   const F = {
     f: ['a woman: feminine singular ("את", "לחצי", "תוכלי", "שמרי")', '"אתה", masculine verbs ("לחץ", "תוכל"), plurals ("תשנו", "לחצו")'],
     m: ['a man: masculine singular ("אתה", "לחץ", "תוכל", "שמור")', 'feminine ("לחצי", "תוכלי") and plural ("תשנו", "לחצו") verbs'],
@@ -3471,7 +3471,7 @@ async function routeRequest(req, env, ctx, M) {
       if (JSON.stringify(messages).length > 60000) return json({ error: 'too long' }, 400);
 
       const test = env.BEEM_TEST_KEY && req.headers.get('X-Beem-Test') === env.BEEM_TEST_KEY
-        ? { proof: String((b && b.proof) || 'h45') } : null;
+        ? { proof: String((b && b.proof) || 's55') } : null;
       const cap = Number(env.BEEM_DAILY_CAP || 80);
       const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
       const day = new Date().toISOString().slice(0, 10);
