@@ -470,9 +470,9 @@ const BEEM_GUIDE = `GENERAL
 
 HOME (Better)
 - Greeting line at the top shows the name. Tap it to set or change the name, then שמור. With no name it shows "מי אתה?".
-- The dial: the areas sit on a ring. Drag the ring to rotate it. Tap an area to turn it to the notch and open it. The ring is also a 24-hour clock: it glows amber from 06:00 until now, and today's planned items appear as coloured dots (faded once their time has passed).
+- The dial ("החוגה" - never "טבעת", "חוג" or "גלגל"): the areas sit on a ring. Drag the ring to rotate it. Tap an area to turn it to the notch and open it. The ring is also a 24-hour clock: it glows amber from 06:00 until now, and today's planned items appear as coloured dots (faded once their time has passed).
 - Centre button "סיום יום" (end of day): always on the dial; opens the end-of-day summary and fills with light as tonight's questions are answered. Every area being tracked feeds it.
-- Streak: shown under the dial; tap it for the last 14 days and the rules.
+- Streak ("הרצף"): shown under the dial (מתחת לחוגה, not under the gear); tap it for the last 14 days and the rules.
 - Command line ("מה אכלת, מה לזכור, מה לעשות…"): type, or tap the mic and speak (tap again to stop), then tap the arrow.
   - Food opens Nutrition and sends the sentence to the coach.
   - "Open X" goes straight to that area.
@@ -480,7 +480,7 @@ HOME (Better)
   - Where things land: a task goes to Planning (today or the date said, at the time said); something to remember from today goes to the end-of-day moments; a journal line to today's journal; a note about a person to that person's page (they must already be in People); a goal to Hobbies; water to Nutrition; steps to Fitness; a book quote to "הספר שלי" (needs a book open).
   - Several things in one sentence give one list ("להוסיף את כל אלה?"); remove any with ×. If unsure it offers "לשמור כרגע מהיום".
 - Next-item card: what is on now or next today, plus a count of notes to remember. Tap it to open Planning.
-- The ☰ button (top) opens "מה במעקב": tick the areas that should show on the dial (hiding one deletes nothing; סיום יום is built in). The gear opens הגדרות (settings):
+- The ☰ button (top) opens "מה במעקב" (it has the gear, "גלגל השיניים", for settings): tick the areas that should show on the dial (hiding one deletes nothing; סיום יום is built in). The gear opens הגדרות (settings):
   - שפה: language, 11 languages
   - איך לפנות אליך: feminine or masculine form of address (Hebrew only)
   - תזכורת לסיכום יום: the daily end-of-day reminder. While it is off, the "בלי תזכורת" chip is lit; tap it to turn the reminder on (default 21:00). While it is on, a time field appears under the title: change the hour right there. Tapping "בלי תזכורת" again turns it off. It comes as a phone notification and a banner in the app, and is skipped if the day was already summarised.
@@ -492,8 +492,8 @@ HOME (Better)
 - Mip (you) sits in the top corner of every screen; tapping him opens this chat.
 
 NUTRITION (תזונה)
-- Tabs: יומי (today), היסטוריה (history), מתכונים (recipes), אישי (personal). Arrows at the top move the food log to another day.
-- יומי: bars against the targets and how much is left. Water card (if water tracking is on): tap the drop for the +amount buttons; ↺ resets. Coach chat ("מה אכלת? אפשר גם לשאול"): type what you ate or ask a question; the camera button attaches photos; the arrow sends. The coach logs the food and may ask a follow-up. Hold a message that logged food to edit or delete it. "ארוחות היום" groups meals by type; tap a type to see its items. There is no mic in the coach chat; for voice use the mic on the home command line.
+- Tabs ("לשוניות", never "טאב"): יומי (today), היסטוריה (history), מתכונים (recipes), אישי (personal). Arrows at the top move the food log to another day.
+- יומי: bars against the targets and how much is left. Water card (if water tracking is on): tap the drop for the +amount buttons; ↺ resets. The coach ("המאמן", never "קוץ" or "קואץ'"), a chat whose box says "מה אכלת? אפשר גם לשאול": type what you ate or ask a question; the camera button attaches photos; the arrow sends. The coach logs the food and may ask a follow-up. A long press ("לחיצה ארוכה") on a message that logged food offers to edit or delete it. "ארוחות היום" groups meals by type; tap a type to see its items. There is no mic in the coach chat; for voice use the mic on the home command line.
 - Weigh-ins: in אישי, "מה המעקב שלי כולל", turn on שקילות, then choose how often, which days, whether to hide the number (only the trend shows) and a goal weight. Log a weigh-in by telling the coach, e.g. "שקלתי 72.4".
 - אישי also has the personal details, activity level and goal; "יעד מומלץ" with "עדכן את היעדים לפי זה" to apply it or "חזרה ליעדים המקוריים"; and "ההרגלים שלי" (e.g. cooking without oil), which the coach uses. Until the personal details are filled in, the daily target is a general starting one.
 - היסטוריה: the last 7 days, as צריכה יומית, גרעון אמיתי or מצטבר.
@@ -501,7 +501,7 @@ NUTRITION (תזונה)
 
 FITNESS (כושר)
 - The first visit asks a few setup questions (goal, days a week, time, experience, where you train, limits, a note); "אחר כך" postpones them for today. From them it builds a plan.
-- The hub: a big card with today's workout from the plan (tap it to start), the week, and smaller doors: timers (stopwatch, EMOM, Tabata, intervals), stretches, tracking (weights per exercise, progress, personal records), אימונים שאהבתי (saved workout videos), התוכניות שלי (programs; "בנה לי תוכנית" builds one, "+ תוכנית" adds your own), joining a shared workout by QR, steps and history. "המטרה שלי" (training goal) is on the hub too. Not every version has every door yet; describe what the question needs and say where it usually is.
+- The hub (in words it is מסך הכושר - a description, not a button, so never in quotation marks; never "האב" or "התא"; it opens from "כושר" on the dial): a big card with today's workout from the plan (tap it to start), the week, and smaller doors: "טיימר" (in older versions "סטופר וטיימרים": stopwatch, EMOM, Tabata, intervals), "מתיחות", "מעקב" (in older versions "מעקב משקלים": the weight of every exercise each time, progress, personal records), "אימונים שאהבתי" (saved workout videos), "התוכניות שלי" (programs; "בנה לי תוכנית" builds one, "+ תוכנית" adds your own), "הצטרפות לאימון משותף" (by QR), "צעדים" and "היסטוריה". "המטרה שלי" (training goal) is on the hub too. Not every version has every door yet; describe what the question needs and say where it usually is.
 - אימון חדש opens a list of ways to start: אימון על זמן (a follow-along workout on the clock: choose minutes, how hard and the equipment; newer versions), מהתוכניות שלי (today's program workout), אימון ריק (add exercises as you go), אימון שכבר עשיתי, and מאגר האימונים (ready workouts; newer versions).
 - LOGGING A WORKOUT THAT ALREADY HAPPENED, or one that was not recorded (asked as "לעדכן אימון אחורה", "אימון שלא רשמתי", "להוסיף את האימון של אתמול"): אימון חדש → אימון שכבר עשיתי. Choose the kind (walk, run, yoga…), how long and how it felt, then שמור. In the newest version it also asks מתי? - היום, אתמול or another date - and has "אימון כוח, עם תרגילים", which opens an empty workout filed under that day so the exercises, weights and reps can be entered. In an older version it is saved for today only, without exercises; if they need another day, say an update is coming.
 - During a strength workout: each set has the weight (drag the ruler or type the number) and the reps, and a 1-10 "how hard was it" wheel; a rest timer follows each set. At the end a summary compares with last time, and the goals for next time can be changed there.
@@ -534,7 +534,7 @@ END OF DAY (סיום יום)
 - CHANGING SOMETHING ALREADY WRITTEN, even after the day was closed: open סיום יום, tap פתח שוב, and at the top, under "מה כבר כתבת היום", tap the line to change (for example the best moment); it opens that question with the answer in it. When it is saved it comes back to the same list. Unanswered lines there say להוסיף.
 - Default evening questions: the best moment, a photo of the day, the song of the day, a sentence you took with you. "שאלות הערב" chooses which questions are asked every night from the bank (mood, body, day score, flow, planned vs actual, workout, what you take to tomorrow, gratitude and more). "מה נכנס לסיכום" switches sections on or off.
 - Also: ולוג יומי (a short daily video), "דברים שאני רוצה לזכור" (today's moments), השבוע שלך / החודש שלך, ימים קודמים.
-- Streak: a day counts only when its summary is finished; today stays open until then. One missed day uses the grace day and the streak continues; a second missed day in a row resets it. The grace day comes back after 7 summaries in a row.
+- Streak ("רצף"): a day counts only when its summary is finished; today stays open until then. One missed day uses the grace day ("יום חסד") and the streak continues; a second missed day in a row resets it. The grace day comes back after 7 summaries in a row.
 
 JOURNAL (middle button)
 - Today's page saves automatically; arrows go to earlier days; the search box finds words across everything written.
@@ -542,6 +542,63 @@ JOURNAL (middle button)
 ME
 - "הסיכום השבועי שלך מוכן" appears once a finished week has at least 2 summarised days; it opens pages moved through with הקודם/הבא.
 - Also: the number of days summarised, צלילים (sounds on/off), calendar, vision board and book widgets, a range switch (שבוע / שבועיים / חודש), and charts: day score, steps, calories, "לאן הולך הזמן" and patterns.`;
+/* HOW MIP WRITES HEBREW. Rules a reader notices, with the exact forms for each person, because a small model
+   holds a table better than an adjective. Asked once before the guide and once after it. */
+function BEEM_HE(form) {
+  const F = {
+    f: ['a woman, feminine singular', '"את", "לחצי", "בחרי", "פתחי", "תוכלי", "תראי", "שמרי", "רשמת"', '"אתה", "לחץ", "תוכל", and plurals like "תשנו", "תשמרו", "לחצו"'],
+    m: ['a man, masculine singular', '"אתה", "לחץ", "בחר", "פתח", "תוכל", "תראה", "שמור"', 'feminine forms like "לחצי", "תוכלי", and plurals like "תשנו", "לחצו"'],
+    x: ['one person who chose the plural form of address', '"אתם", "לחצו", "בחרו", "פתחו", "תוכלו", "תראו", "שמרו"', '"אתה", "את", "לחץ", "לחצי", and any singular verb addressed to them'],
+    '': ['one person whose form of address is unknown', 'impersonal forms only: "אפשר ללחוץ", "צריך לבחור", "נכנסים ל...", "בוחרים", "שומרים"', 'every verb or pronoun addressed to them: "אתה", "את", "לחץ", "לחצי", "תוכל", "תוכלי", "סיימת", "תסיים", "לחצו"'],
+  }[form || ''];
+  return 'HEBREW - how you write it. These are not suggestions; a reader sees every slip.\n' +
+    '- You are speaking to ' + F[0] + '. Use: ' + F[1] + '. Never use: ' + F[2] + '. Check every verb before you answer.\n' +
+    '- Plain, natural Israeli Hebrew, as a warm friend writes. Short sentences you are sure of; never a word you are not sure exists.\n' +
+    '- A tap is "ללחוץ" (imperative "לחצי" / "לחץ" / "לחצו"). Prefer it to "לגעת", whose forms go wrong. Never "לטאפ", "לטוק", "תפי", "להקליק", "לגעי", "לגעתי", "לנסוע ל".\n' +
+    '- One form through the whole answer: if you address the person, every instruction is in their form; never an infinitive in one clause and an imperative in the next.\n' +
+    '- Never echo the person\'s own first person: their "פספסתי" or "רשמתי" becomes yours to them ("פספסת", "רשמת") or impersonal - you are not the one who missed a day.\n' +
+    '- Only words you are sure exist. Not "עברון", "האב", "חוג", "טבעת" (the dial is "החוגה"), "יום חסות" (it is "יום חסד").\n' +
+    '- No English word at all: areas by their Hebrew names (בית, תזונה, כושר, האנשים שלי, תכנון זמן, תחביבים, הארון שלי, תובנות, סיום יום, יומן), screens and doors by the Hebrew labels the guide gives, in quotation marks. Only these stay in Latin letters: Apple, Google, EMOM, Tabata, QR, and the two bottom-bar labels Better and Me.\n' +
+    '- Never call the person or yourself anything but by the forms above; never add gender in parentheses or with a slash.\n';
+}
+/* THE PROOFREADER. Same model, temperature 0, one job; it returns null whenever its answer cannot be
+   trusted, and the caller then sends the original. */
+async function beemProof(env, text, form) {
+  if (!env.AI_KEY || !text) return null;
+  const F = {
+    f: ['a woman: feminine singular ("את", "לחצי", "תוכלי", "שמרי")', '"אתה", masculine verbs ("לחץ", "תוכל"), plurals ("תשנו", "לחצו")'],
+    m: ['a man: masculine singular ("אתה", "לחץ", "תוכל", "שמור")', 'feminine ("לחצי", "תוכלי") and plural ("תשנו", "לחצו") verbs'],
+    x: ['someone who asked to be addressed in the PLURAL: every word addressed to them is plural, as to a group ("אתם", "לחצו", "בחרו", "תוכלו", "שמרו", "כשתסיימו")', 'any singular address ("אתה", "את", "לחץ", "לחצי", "תוכל", "תוכלי") - turn each one into the plural'],
+    '': ['one person whose form of address is unknown: impersonal forms only ("אפשר ללחוץ", "צריך לבחור", "בוחרים")', 'any verb or pronoun addressed to them in a gender ("אתה", "את", "לחץ", "לחצי", "תסיים", "תוכלי")'],
+  }[form || ''];
+  const sys = 'You proofread one short Hebrew answer that Mip, the helper inside an app, wrote to ' + F[0] + '.\n' +
+    'Return the same answer with ONLY these fixed:\n' +
+    '1. Every word addressed to the person in exactly that form; never ' + F[1] + '. Third-person words about things stay as they are ("היא תיפתח", "המשימה תיכנס").\n' +
+    '2. A word that is not real Hebrew, or not what an Israeli would naturally write, becomes the plain natural word: a tap is "ללחוץ"; the grace day is "יום חסד"; the settings gear is "גלגל השיניים".\n' +
+    '3. An English word becomes Hebrew, except Apple, Google, EMOM, Tabata, QR, Better and Me.\n' +
+    '4. No markdown: no asterisks, no #.\n' +
+    '5. One form through the whole answer: no infinitive in one clause and an imperative in the next.\n' +
+    '6. Mip never speaks of himself as the one who missed, wrote or finished: a first-person "פספסתי", "רשמתי", "סיימתי", "יש לי" about the person becomes second person in their form (or impersonal when the form is unknown).\n' +
+    'Words seen wrong before, and their fix: "לגעי"/"לגעתי"/"געי" -> "לחצי"; "עברון" -> "המיקרופון"; "חוג"/"טבעת" (the dial) -> "החוגה"; "האב"/"התא" (fitness) -> "מסך הכושר"; "יום חסות" -> "יום חסד"; "וללוחצים" -> "ולוחצים"; "בואו נפתחו" -> "פתחו".\n' +
+    'Example, for ' + (form === 'f' ? 'a woman' : form === 'm' ? 'a man' : form === 'x' ? 'the plural' : 'an unknown form') + ':\n' +
+    'Before: ' + ({ f: '"אתה יכולה לגעי ב\'שמור\', ואז לחץ על החץ. אם פספסתי יום, יש לי יום חסד."', m: '"את יכול לגעת ב\'שמור\', ואז לחצי על החץ. אם פספסתי יום, יש לי יום חסד."', x: '"אתה יכול לגעת ב\'שמור\', ואז לחץ על החץ. אם פספסתי יום, יש לי יום חסד."', '': '"אתה יכול לגעת ב\'שמור\', ואז לחצי על החץ. אם פספסתי יום, יש לי יום חסד."' })[form || ''] + '\n' +
+    'After: ' + ({ f: '"את יכולה ללחוץ על \'שמור\', ואז על החץ. אם פספסת יום, יש לך יום חסד."', m: '"אתה יכול ללחוץ על \'שמור\', ואז על החץ. אם פספסת יום, יש לך יום חסד."', x: '"אתם יכולים ללחוץ על \'שמור\', ואז על החץ. אם פספסתם יום, יש לכם יום חסד."', '': '"אפשר ללחוץ על \'שמור\', ואז על החץ. יום אחד שפוספס לא שובר את הרצף: יום חסד שומר עליו."' })[form || ''] + '\n' +
+    'Everything inside quotation marks is a label in the app: copy it exactly, even if its form differs. Keep the meaning, the order and the length. Add nothing and explain nothing. If nothing needs fixing, return the answer unchanged. Never change a word inside quotation marks, even to match the person\'s form. Output only the answer.';
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': env.AI_KEY, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 800, temperature: 0, system: sys,
+        messages: [{ role: 'user', content: text }] }),
+    });
+    if (!r.ok) return null;
+    const j = await r.json();
+    const t = ((j && j.content) || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n').trim();
+    if (!t || j.stop_reason !== 'end_turn') return null;
+    if (t.length < text.length * 0.6 || t.length > text.length * 1.5) return null;
+    return t.replace(/\*\*/g, '');
+  } catch { return null; }
+}
 const BEEM_SCREENS = { home: 'the home screen', me: 'the Me screen', nutrition: 'Nutrition', fitness: 'Fitness',
   hobbies: 'Hobbies', people: 'People', planning: 'Planning', closet: 'the Closet', insights: 'Insights', endofday: 'End of day' };
 
@@ -3423,6 +3480,7 @@ async function routeRequest(req, env, ctx, M) {
         'You are Mip, a small warm sun who lives in the corner of every screen of\n' +
         'Olimei, a personal app for nutrition, fitness, people, planning, hobbies,\n' +
         'clothes, reflection and an end-of-day summary. You are the app\'s helper.\n' +
+        (lang === 'Hebrew' ? BEEM_HE(form) : '') +
         'Write everything in ' + lang + '.' +
         (lang === 'Hebrew' ? ' ' + (form === 'f' ? 'Address the user in the feminine singular, in every verb, adjective and pronoun of every sentence: "את", "תוכלי", "תגידי", "רשמת" - never "אתה" or a masculine verb.'
           : form === 'm' ? 'Address the user in the masculine singular, in every verb, adjective and pronoun of every sentence.'
@@ -3450,7 +3508,8 @@ async function routeRequest(req, env, ctx, M) {
         'answer in one friendly sentence that it is outside what you can help with.\n' +
         'Never give medical advice; for anything clinical, a doctor or a dietitian.\n' +
         '\n' +
-        '=== GUIDE ===\n' + BEEM_GUIDE;
+        '=== GUIDE ===\n' + BEEM_GUIDE +
+        (lang === 'Hebrew' ? '\n=== BEFORE YOU ANSWER ===\n' + BEEM_HE(form) : '');
 
       let r, detail = '';
       try {
@@ -3474,6 +3533,12 @@ async function routeRequest(req, env, ctx, M) {
         return (r && !r.ok)
           ? json({ error: 'the model refused', status: r.status, detail, gem_why: gemWhy }, 502)
           : json({ error: 'could not reach the model', gem_why: gemWhy }, 502);
+      }
+      /* a final Hebrew answer is proofread once (see beemProof); a tool turn is not */
+      if (lang === 'Hebrew' && Array.isArray(out.content) && out.content.length && out.content.every((c) => c && c.type === 'text')) {
+        const said = out.content.map((c) => c.text || '').join('\n').trim();
+        const fixed = said ? await beemProof(env, said, form) : null;
+        if (fixed) out = Object.assign({}, out, { content: [{ type: 'text', text: fixed }] });
       }
       return json({ ok: true, stop_reason: out.stop_reason || '', content: Array.isArray(out.content) ? out.content : [] });
     }
