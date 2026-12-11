@@ -563,8 +563,14 @@ function BEEM_HE(form) {
 }
 /* THE PROOFREADER. Same model, temperature 0, one job; it returns null whenever its answer cannot be
    trusted, and the caller then sends the original. */
-async function beemProof(env, text, form) {
+const BEEM_PROOF_MODELS = {
+  h45: { model: 'claude-haiku-4-5-20251001', temperature: 0 },
+  h55: { model: 'claude-haiku-5-5', thinking: { type: 'disabled' }, output_config: { effort: 'low' } },
+  s55: { model: 'claude-sonnet-5-5', thinking: { type: 'between_tools' }, output_config: { effort: 'low' } },
+};
+async function beemProof(env, text, form, test) {
   if (!env.AI_KEY || !text) return null;
+  const pm = BEEM_PROOF_MODELS[(test && test.proof) || 'h45'] || BEEM_PROOF_MODELS.h45;
   const F = {
     f: ['a woman: feminine singular ("את", "לחצי", "תוכלי", "שמרי")', '"אתה", masculine verbs ("לחץ", "תוכל"), plurals ("תשנו", "לחצו")'],
     m: ['a man: masculine singular ("אתה", "לחץ", "תוכל", "שמור")', 'feminine ("לחצי", "תוכלי") and plural ("תשנו", "לחצו") verbs'],
@@ -574,11 +580,12 @@ async function beemProof(env, text, form) {
   const sys = 'You proofread one short Hebrew answer that Mip, the helper inside an app, wrote to ' + F[0] + '.\n' +
     'Return the same answer with ONLY these fixed:\n' +
     '1. Every word addressed to the person in exactly that form; never ' + F[1] + '. Third-person words about things stay as they are ("היא תיפתח", "המשימה תיכנס").\n' +
-    '2. A word that is not real Hebrew, or not what an Israeli would naturally write, becomes the plain natural word: a tap is "ללחוץ"; the grace day is "יום חסד"; the settings gear is "גלגל השיניים".\n' +
+    '2. A word that is not real Hebrew, or not what an Israeli would naturally write, becomes the plain natural word: a tap is "ללחוץ"; the grace day is "יום חסד".\n' +
+    '   Never move the person somewhere else: every place and every button the answer names stays exactly the one it names ("החוגה" stays "החוגה", the gear stays the gear). You fix how it is said, never where it points.\n' +
     '3. An English word becomes Hebrew, except Apple, Google, EMOM, Tabata, QR, Better and Me.\n' +
     '4. No markdown: no asterisks, no #.\n' +
     '5. One form through the whole answer: no infinitive in one clause and an imperative in the next.\n' +
-    '6. Mip never speaks of himself as the one who missed, wrote or finished: a first-person "פספסתי", "רשמתי", "סיימתי", "יש לי" about the person becomes second person in their form (or impersonal when the form is unknown).\n' +
+    '6. Mip never speaks of himself as the one who missed, wrote or finished: a first-person "פספסתי", "רשמתי", "סיימתי", "יש לי" about the person becomes second person in their form (or impersonal when the form is unknown). Mip speaking about himself as the helper ("אני עוזר לך", "אני לא יודע") stays as it is.\n' +
     'Words seen wrong before, and their fix: "לגעי"/"לגעתי"/"געי" -> "לחצי"; "עברון" -> "המיקרופון"; "חוג"/"טבעת" (the dial) -> "החוגה"; "האב"/"התא" (fitness) -> "מסך הכושר"; "יום חסות" -> "יום חסד"; "וללוחצים" -> "ולוחצים"; "בואו נפתחו" -> "פתחו".\n' +
     'Example, for ' + (form === 'f' ? 'a woman' : form === 'm' ? 'a man' : form === 'x' ? 'the plural' : 'an unknown form') + ':\n' +
     'Before: ' + ({ f: '"אתה יכולה לגעי ב\'שמור\', ואז לחץ על החץ. אם פספסתי יום, יש לי יום חסד."', m: '"את יכול לגעת ב\'שמור\', ואז לחצי על החץ. אם פספסתי יום, יש לי יום חסד."', x: '"אתה יכול לגעת ב\'שמור\', ואז לחץ על החץ. אם פספסתי יום, יש לי יום חסד."', '': '"אתה יכול לגעת ב\'שמור\', ואז לחצי על החץ. אם פספסתי יום, יש לי יום חסד."' })[form || ''] + '\n' +
@@ -588,11 +595,12 @@ async function beemProof(env, text, form) {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': env.AI_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 800, temperature: 0, system: sys,
-        messages: [{ role: 'user', content: text }] }),
+      body: JSON.stringify(Object.assign({ max_tokens: 800 }, pm, { system: sys,
+        messages: [{ role: 'user', content: text }] })),
     });
-    if (!r.ok) return null;
+    if (!r.ok) { if (test) test.proof_error = r.status + ' ' + (await r.text()).slice(0, 300); return null; }
     const j = await r.json();
+    if (test) { test.proof_usage = j.usage || null; test.proof_stop = j.stop_reason || ''; }
     const t = ((j && j.content) || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n').trim();
     if (!t || j.stop_reason !== 'end_turn') return null;
     if (t.length < text.length * 0.6 || t.length > text.length * 1.5) return null;
@@ -3462,13 +3470,15 @@ async function routeRequest(req, env, ctx, M) {
       if (messages.length > 40) return json({ error: 'too long' }, 400);
       if (JSON.stringify(messages).length > 60000) return json({ error: 'too long' }, 400);
 
+      const test = env.BEEM_TEST_KEY && req.headers.get('X-Beem-Test') === env.BEEM_TEST_KEY
+        ? { proof: String((b && b.proof) || 'h45') } : null;
       const cap = Number(env.BEEM_DAILY_CAP || 80);
       const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
       const day = new Date().toISOString().slice(0, 10);
       const ipKey = 'bq:' + day + ':' + ip;
       const used = Number((await env.SUBS.get(ipKey)) || 0);
-      if (used >= cap) return json({ error: 'too many for today' }, 429);
-      await env.SUBS.put(ipKey, String(used + 1), { expirationTtl: 172800 });
+      if (!test && used >= cap) return json({ error: 'too many for today' }, 429);
+      if (!test) await env.SUBS.put(ipKey, String(used + 1), { expirationTtl: 172800 });
 
       const lang = langName(b && b.lang);
       const screen = BEEM_SCREENS[String((b && b.screen) || '')] || 'the home screen';
@@ -3511,6 +3521,10 @@ async function routeRequest(req, env, ctx, M) {
         '=== GUIDE ===\n' + BEEM_GUIDE +
         (lang === 'Hebrew' ? '\n=== BEFORE YOU ANSWER ===\n' + BEEM_HE(form) : '');
 
+      if (test && typeof b.draft === 'string' && b.draft) {
+        const fixed = test.proof === 'none' ? null : await beemProof(env, b.draft, form, test);
+        return json({ ok: true, content: [{ type: 'text', text: fixed || b.draft }], test });
+      }
       let r, detail = '';
       try {
         r = await fetch('https://api.anthropic.com/v1/messages', {
@@ -3537,10 +3551,11 @@ async function routeRequest(req, env, ctx, M) {
       /* a final Hebrew answer is proofread once (see beemProof); a tool turn is not */
       if (lang === 'Hebrew' && Array.isArray(out.content) && out.content.length && out.content.every((c) => c && c.type === 'text')) {
         const said = out.content.map((c) => c.text || '').join('\n').trim();
-        const fixed = said ? await beemProof(env, said, form) : null;
+        if (test) { test.raw = said; test.usage = out.usage || null; }
+        const fixed = said && !(test && test.proof === 'none') ? await beemProof(env, said, form, test) : null;
         if (fixed) out = Object.assign({}, out, { content: [{ type: 'text', text: fixed }] });
       }
-      return json({ ok: true, stop_reason: out.stop_reason || '', content: Array.isArray(out.content) ? out.content : [] });
+      return json(Object.assign({ ok: true, stop_reason: out.stop_reason || '', content: Array.isArray(out.content) ? out.content : [] }, test ? { test } : {}));
     }
 
     /* the chat that does: see ACT_READS / ACT_WRITES */
