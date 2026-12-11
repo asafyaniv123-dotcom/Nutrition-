@@ -8,6 +8,7 @@ let s = fs.readFileSync(F, 'utf8');
 const add = (k, v) => { if (s.includes('<key>' + k + '</key>')) return; s = s.replace(/<\/dict>\s*<\/plist>\s*$/, `\t<key>${k}</key>\n\t${v}\n</dict>\n</plist>\n`); };
 add('NSCameraUsageDescription', '<string>Better Me uses the camera to photograph your meals, scan barcodes and add clothes to your closet.</string>');
 add('NSMicrophoneUsageDescription', '<string>Better Me uses the microphone when you speak instead of typing - a meal, a task, a thought for the day.</string>');
+add('NSSpeechRecognitionUsageDescription', '<string>Olimei turns what you say into text on your phone, so you can speak instead of typing.</string>');
 add('NSPhotoLibraryUsageDescription', '<string>Better Me lets you pick photos for your meals, your day and your closet.</string>');
 add('NSPhotoLibraryAddUsageDescription', '<string>Better Me can save your day cards and backups to your photos.</string>');
 add('ITSAppUsesNonExemptEncryption', '<false/>');

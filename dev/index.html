@@ -4387,6 +4387,20 @@ body:has(.ws-dish) .bhelp{display:none}
 .ws-fin:after{content:"";position:absolute;bottom:-5px;left:50%;width:130px;margin-left:-65px;height:2.5px;border-radius:2px;background:#f0a92e;box-shadow:0 0 9px rgba(240,169,46,.6)}
 .ws-act{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px;margin-top:18px}
 .wsm .ws-act button{min-height:44px;padding:8px;font-size:14px;font-weight:700;color:var(--nu-muted)}
+/* the microphone in a writing field's corner (dctScan): the field's own material, raised; while it
+   listens, pressed in with a soft amber light, and "listening" beside it inside the field */
+.dct{position:absolute;z-index:2;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;padding:0;border:0;margin:0;cursor:pointer;
+  background:var(--nu-ground,#e9e7e3);box-shadow:-4px -4px 9px var(--nu-lit,rgba(255,255,255,.95)),4px 5px 11px var(--nu-shade,rgba(176,168,156,.44));-webkit-tap-highlight-color:transparent}
+.dct.s{width:38px;height:38px}
+.dct svg{width:22px;height:22px;fill:none;stroke:var(--nu-muted,#6d675e);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.dct.s svg{width:19px;height:19px}
+.dct.on{box-shadow:inset 3px 4px 8px var(--nu-shade,rgba(176,168,156,.44)),inset -3px -3px 7px var(--nu-lit,rgba(255,255,255,.95)),0 0 0 2px rgba(240,169,46,.5),0 0 18px 3px rgba(240,169,46,.35)}
+.dct.on svg{stroke:#7a4e14}
+.dct-say{position:absolute;inset-inline-end:calc(100% + 10px);top:50%;transform:translateY(-50%);white-space:nowrap;font-size:13.5px;font-weight:700;color:#7a4e14;pointer-events:none}
+.dct-say i{display:inline-block;width:4px;height:4px;border-radius:50%;background:#f0a92e;margin-inline-start:4px;vertical-align:middle;box-shadow:0 0 5px rgba(240,169,46,.7);animation:dctb 1.2s ease-in-out infinite}
+.dct-say i:nth-child(2){animation-delay:.2s}.dct-say i:nth-child(3){animation-delay:.4s}
+@keyframes dctb{0%,100%{opacity:.35}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.dct-say i{animation:none}}
 .fdn{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
 .fdn-h{font-size:24px;font-weight:800;line-height:1.2;color:var(--nu-ink,#4a453f)}
 .fdn-s{font-size:12.5px;color:var(--nu-muted,#6d675e);margin-top:-6px}
@@ -14366,6 +14380,131 @@ function fmtClock(hhmm){
      American English printing 05:32 PM, which nobody writes. */
   return dfmt(new Date(2000,0,1,h,m),{timeStyle:'short'});
 }
+/* ── SPEAK INSTEAD OF TYPING (12 Dec; Asaf approved option A on https://claude.ai/artifact/GhFDJjFCqmmWE6K7NJCKiE) ──
+   A small microphone sits in the inline-end corner of every free-writing field. Tap, speak, and the words
+   arrive in the field as they are recognised, punctuated, after whatever was already written. On the
+   iPhone it is Apple's own recogniser on the phone (the Dictation plugin in native/ios/App/App/
+   SceneDelegate.swift): nothing goes to our server, which matters because what is written in סיום יום
+   is never collected. In a browser it is the browser's own SpeechRecognition; where there is neither,
+   no button is drawn.
+
+   It is added from outside, not written into forty templates: a scan finds every visible textarea big
+   enough to write in, and puts the button BESIDE it - a sibling, absolutely placed over the field's
+   corner from its offsets - so no template, selector or handler that knows the field's surroundings
+   changes. A field that already has its own microphone (.mic-btn) keeps only that one. The text goes in through the field's own 'input' event, so whatever saves it already
+   (fsNote, the reflection's draft) saves it. A field opts out with data-nomic. */
+var DCT_MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.2" width="6" height="11" rx="3"/><path d="M5.8 11.2a6.2 6.2 0 0 0 12.4 0"/><path d="M12 17.4v3.4"/></svg>';
+var _dct=null,_dctT=0;
+function dctNative(){
+  try{var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())return (C.Plugins&&C.Plugins.Dictation)||false;}catch(e){}
+  return null;   // not in the shell
+}
+function dctWeb(){return window.SpeechRecognition||window.webkitSpeechRecognition||null;}
+function dctCan(){var P=dctNative();return P===null?!!dctWeb():!!P;}
+function dctPlace(b){
+  var ta=b._ta,r,s,w,h;
+  if(!ta||!ta.isConnected){if(_dct&&_dct.btn===b)dctStop();b.remove();return;}
+  if(!ta.offsetWidth||!ta.offsetHeight||ta.offsetParent!==b.offsetParent&&b.offsetParent){b.style.display='none';return;}
+  b.style.display='';
+  s=ta.offsetHeight<96;b.classList.toggle('s',s);
+  w=s?38:46;h=s?8:12;
+  r=getComputedStyle(ta).direction==='rtl';
+  b.style.top=(ta.offsetTop+ta.offsetHeight-w-h)+'px';
+  b.style.left=(r?ta.offsetLeft+h:ta.offsetLeft+ta.offsetWidth-w-h)+'px';
+}
+function dctScan(){
+  var T=document.querySelectorAll('textarea'),i,ta,b;
+  if(dctCan())for(i=0;i<T.length;i++){
+    ta=T[i];
+    if(ta._dct||ta.readOnly||ta.disabled||ta.hasAttribute('data-nomic'))continue;
+    if(ta.offsetWidth<200||ta.offsetHeight<64)continue;   // a one-line box (a chat line) has its own buttons
+    /* the food box, the home line and the journal had a microphone of their own before this one */
+    if(ta.parentElement&&(ta.parentElement.querySelector('.mic-btn')||ta.parentElement.parentElement&&ta.parentElement.parentElement.querySelector('.mic-btn')))continue;
+    b=document.createElement('button');b.type='button';b.className='dct';b._ta=ta;ta._dct=b;
+    b.innerHTML=DCT_MIC;b.setAttribute('aria-label',_t('לדבר במקום לכתוב'));
+    b.onclick=function(e){e.preventDefault();dctToggle(this);};
+    ta.insertAdjacentElement('afterend',b);
+  }
+  b=document.querySelectorAll('.dct');for(i=0;i<b.length;i++)dctPlace(b[i]);
+}
+function dctPaint(){
+  var B=document.querySelectorAll('.dct'),i,on,y;
+  for(i=0;i<B.length;i++){
+    on=!!(_dct&&_dct.btn===B[i]);B[i].classList.toggle('on',on);
+    B[i].setAttribute('aria-label',on?_t('לעצור את ההקלטה'):_t('לדבר במקום לכתוב'));
+    y=B[i].querySelector('.dct-say');
+    if(on&&!y)B[i].insertAdjacentHTML('beforeend','<span class="dct-say">'+esc(_t('מקשיב'))+'<i></i><i></i><i></i></span>');
+    if(!on&&y)y.remove();
+  }
+}
+function dctToggle(b){
+  var same=_dct&&_dct.btn===b;
+  if(_dct)dctStop();
+  if(!same)dctStart(b);
+}
+/* silence ends it: 4 s after the last words, 8 s if nothing was said at all */
+function dctIdle(s,ms){clearTimeout(s.t);s.t=setTimeout(function(){if(_dct===s)dctStop();},ms);}
+function dctPut(s,txt){
+  if(s.done)return;
+  var ta=s.ta;
+  ta.value=s.base+txt;
+  ta.dispatchEvent(new Event('input',{bubbles:true}));
+  ta.scrollTop=ta.scrollHeight;
+  if(_dct===s)dctIdle(s,4000);
+}
+function dctDone(s){
+  if(s.done)return;
+  s.done=true;clearTimeout(s.t);
+  (s.h||[]).forEach(function(h){try{h.remove();}catch(e){}});
+  if(_dct===s)_dct=null;
+  dctPaint();
+  try{s.ta.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}
+}
+function dctFail(s,denied){
+  dctDone(s);
+  if(denied)showToast(_t('אין גישה למיקרופון. אפשר לאשר אותה בהגדרות.'));
+  else showToast(_t('זיהוי הדיבור לא זמין כרגע.'));
+}
+function dctStart(b){
+  var ta=b._ta,P=dctNative(),W=dctWeb(),v=ta.value,s,R;
+  s={ta:ta,btn:b,base:v+(v&&!/\s$/.test(v)?' ':''),h:[]};
+  _dct=s;dctPaint();dctIdle(s,8000);
+  if(P){
+    P.addListener('result',function(d){dctPut(s,(d&&d.text)||'');}).then(function(h){s.h.push(h);if(s.done)h.remove();});
+    P.addListener('end',function(){dctDone(s);}).then(function(h){s.h.push(h);if(s.done)h.remove();});
+    P.start({locale:APP_LOCALE}).catch(function(e){dctFail(s,/denied/i.test(String(e&&(e.code||e.message))));});
+    return;
+  }
+  try{
+    R=new W();s.rec=R;
+    R.lang=APP_LOCALE;R.interimResults=true;R.continuous=true;
+    R.onresult=function(e){var t=[],i;for(i=0;i<e.results.length;i++)t.push(e.results[i][0].transcript.trim());dctPut(s,t.join(' '));};
+    R.onerror=function(e){var x=e&&e.error;if(x==='not-allowed'||x==='service-not-allowed')dctFail(s,true);else if(x!=='no-speech'&&x!=='aborted')dctFail(s,false);else dctDone(s);};
+    R.onend=function(){dctDone(s);};
+    R.start();
+  }catch(e){dctFail(s,false);}
+}
+/* Stopping is not the end: the recogniser hands over its last, punctuated words a moment after it is
+   told to stop. So the button goes quiet at once, and the session keeps taking words until it ends. */
+function dctStop(){
+  var s=_dct,P;
+  if(!s)return;
+  _dct=null;dctPaint();clearTimeout(s.t);
+  if(s.rec){try{s.rec.stop();}catch(e){dctDone(s);}}
+  else{P=dctNative();if(P)P.stop().catch(function(){});}
+  s.t=setTimeout(function(){dctDone(s);},1500);
+}
+(function(){
+  var go=function(){
+    try{new MutationObserver(function(){if(!_dctT)_dctT=requestAnimationFrame(function(){_dctT=0;dctScan();});}).observe(document.body,{childList:true,subtree:true});}catch(e){}
+    /* a step slid into view or a field that grew changes no child list, so the places are also kept fresh */
+    setInterval(function(){if(!document.hidden)dctScan();},700);
+    addEventListener('resize',dctScan);
+    document.addEventListener('visibilitychange',function(){if(document.hidden&&_dct)dctStop();});
+    dctScan();
+  };
+  if(document.body)go();else document.addEventListener('DOMContentLoaded',go);
+})();
 function showToast(msg){
   var old=document.querySelector('.toast');if(old)old.remove();
   var t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);
