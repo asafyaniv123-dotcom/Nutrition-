@@ -11819,11 +11819,30 @@ button.fwk-d{cursor:pointer}
 .as-oml{font-size:15px;font-weight:800;color:var(--nu-ink,#4a453f);margin:14px 0 6px}
 .as-om{grid-template-columns:1fr 1fr}
 .as-sp{margin-top:14px}
-.fdid .gn-w{margin:0 0 16px}
-/* the date chip is a chip; the phone's own picker sits invisibly over it */
-.fdid-dt{position:relative;overflow:hidden;cursor:pointer}
-.fdid-dt input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0;margin:0}
-.fdid-str{font-weight:800}
+/* "a workout I already did" (11 Dec): the render's drum and door, the faces in a deep channel */
+.fdd{max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.fdd::-webkit-scrollbar{display:none}
+.fdd-drums{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:12px 8px 10px;margin-bottom:12px}
+.fdd-dc{text-align:center;min-width:0}
+.fdd .tmz-drum{width:min(116px,100%)}
+#fdd-day>div{font-size:15px;white-space:nowrap}
+#fdd-min>div{font-size:28px}
+.fdd .tmz-u{margin-top:4px;font-size:14px}
+.fdd .tmz-u::first-letter{text-transform:uppercase}   /* "When" beside "minutes", a unit key */
+.fdd-door{display:flex;align-items:center;width:100%;aspect-ratio:622/172;border:0;border-radius:22px;padding:0 6%;margin:0 0 12px;
+  background:center/100% 100% no-repeat;font-family:inherit;color:var(--nu-ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fdd-door span{margin-right:auto;display:flex;flex-direction:column;align-items:flex-start;gap:3px;max-width:60%;text-align:start}
+.fdd-door b{font-size:18px;font-weight:800;line-height:1.2}
+.fdd-door small{font-size:11.5px;font-weight:600;color:var(--nu-muted);line-height:1.3}
+.fdd-door.open{box-shadow:inset 3px 4px 9px var(--nu-shade-soft),inset -3px -3px 7px var(--nu-lit)}
+.fdd-l{margin:-2px 0 14px}
+.fdd-g{font-size:12px;font-weight:800;color:var(--nu-muted);margin:10px 4px 6px}
+.fdd-l .gn-w{margin:0}
+.fdd-fc{display:flex;justify-content:space-between;gap:4px;padding:12px 8px;margin:0 0 14px;border-radius:22px;background:var(--nu-ground);
+  box-shadow:inset 3px 4px 9px var(--nu-shade-soft),inset -3px -3px 8px var(--nu-lit)}
+.fdd-fc .ws-f{flex:1;display:flex;justify-content:center;border:0;background:transparent;padding:0;cursor:pointer;min-width:0}
+.fdd-fc .ws-f>i{display:block;border-radius:50%}
+.fdd-fc .rfq-f{width:50px;height:50px;background-size:250px 175px;background-position:calc(var(--fi) * -50px) -125px}
 #as-ov .as-oname{margin:12px 0 0;text-align:start}
 .as-rise{animation:asRise .38s cubic-bezier(.2,.8,.2,1) both}
 @keyframes asRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -27044,59 +27063,132 @@ function fitSheetClose(){var e=document.getElementById('fss-ov');if(e&&e.parentN
    Pilates, a run, a swim: a session with no sets in it, recorded after the fact. How long and how
    it felt, nothing else - and it is a fit_log entry like any other, so the week strip, the streak,
    the evening's "did you train" and the history all count it without being told. */
-var FIT_DID_MINS=[20,30,45,60,90];
+/* 11 Dec, rebuilt from the approved render (.impeccable/mocks/decision/did-comp2.png): two drums - the
+   day, back a month, and the minutes - then one door, "what did you do?", which opens on everything the app
+   calls a workout: strength with exercises, my programs, the library, on the clock, and every sport, hers
+   first. The faces sit in a deep channel. A choice with exercises opens the ordinary workout filed under
+   that day (finishWorkout's reopen path), so no reader of the log meets a new shape. */
 var _fitDid=null;
+var FIT_DID_COMMON=['walk','cardio','cycle','swim','yoga','pilates'];   // i18n-exempt: WORKOUT_TYPES ids, drawn through wtLabel
 function fitNoStrength(){var me=fitMe();return !!(me.otherDone&&(me.other||[]).filter(function(x){return x!=='none';}).length&&fitStrengthDays(me)===0);}   // i18n-exempt: a stored key
-function fitDidTypes(){var o=(fitMe().other||[]).filter(function(x){return x!=='none';});   // i18n-exempt: a stored key
-  return o.length?o:['cardio','walk','yoga','pilates','swim','cycle','other'];}   // i18n-exempt: stored keys
-function fitDidOpen(type){_fitDid={type:type||'',min:0,feel:0,ask:!type,day:todayStr()};fitDidPaint();}
+function fitDidOpen(type){_fitDid={day:type?todayStr():dayShift(-1),min:30,feel:0,open:false,more:false,pick:type?{k:'type',id:type}:null};fitDidPaint();}
 /* the moment a past day is filed at: local noon, which every day reader takes as that day */
 function fitDidTs(day){
   if(!day||day===todayStr())return Date.now();
   var p=day.split('-');return new Date(+p[0],+p[1]-1,+p[2],12).getTime();
 }
-function fitDidDay(v){if(!_fitDid||!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return;_fitDid.day=v>todayStr()?todayStr():v;fitDidPaint();}
-function fitDidDayHTML(d){
-  var t=todayStr(),y=dayShift(-1),other=d.day!==t&&d.day!==y,p=d.day.split('-');
-  return '<div class="fdn-q">'+_t('מתי?')+'</div><div class="gn-w fdid-w">'+
-    '<button class="gn-e'+(d.day===t?' on':'')+'" onclick="_fitDid.day=\''+t+'\';fitDidPaint()">'+esc(_t('היום'))+'</button>'+
-    '<button class="gn-e'+(d.day===y?' on':'')+'" onclick="_fitDid.day=\''+y+'\';fitDidPaint()">'+esc(_t('אתמול'))+'</button>'+
-    '<label class="gn-e fdid-dt'+(other?' on':'')+'">'+(other?esc(dfmt(new Date(+p[0],+p[1]-1,+p[2],12),{day:'numeric',month:'long'})):esc(_t('תאריך אחר')))+
-    '<input type="date" max="'+t+'" value="'+d.day+'" onchange="fitDidDay(this.value)"></label></div>';
+function fitDidDayLabel(day){
+  if(day===todayStr())return _t('היום');
+  if(day===dayShift(-1))return _t('אתמול');
+  var p=day.split('-');return dfmt(new Date(+p[0],+p[1]-1,+p[2],12),{weekday:'short',day:'numeric',month:'numeric'});
 }
-/* strength, with its exercises: the ordinary empty workout, filed under the chosen day when it is not today */
-function fitDidStrength(){
-  var d=_fitDid;if(!d)return;
-  var day=d.day||todayStr(),mins=d.min||0;
-  _fitDid=null;fitSheetClose();
-  fitwReplaceAsk(function(){
-    _fitWorkout={templateIdx:-1,name:''+_t('אימון חדש')+'',startTime:Date.now(),exercises:[],currentEx:0};
-    if(day!==todayStr())_fitWorkout.reopen={e:{date:fitDidTs(day),duration:mins},at:1e9};
-    _fitView='workout';renderFitness();
-    workoutAddExercise();
-  });
+function fitDidPickLabel(p){
+  if(!p)return '';
+  if(p.k==='type')return wtLabel(p.id);
+  if(p.k==='empty')return _t('אימון כוח, עם תרגילים');
+  if(p.k==='timed')return _t('אימון על זמן');
+  if(p.k==='tpl'){var t=loadTemplates()[p.id];return t?t.name:'';}
+  if(p.k==='lib'){var w=(_fwLib||[]).filter(function(x){return x.id===p.id;})[0];return w?fwlText(w.t):'';}
+  return '';
 }
+/* the drum of "on the clock" (assets/fit/drum.webp), holding days or minutes */
+function fitDidDrum(id,cells,label){
+  return '<div class="fdd-dc"><div class="tmz-drum" style="background-image:url('+liveBase()+'assets/fit/drum.webp)">'+
+    '<div class="tmz-wheel" id="'+id+'" role="listbox" aria-label="'+esc(label)+'"><div class="tmz-pad"></div>'+cells+'<div class="tmz-pad"></div></div></div>'+
+    '<div class="tmz-u">'+esc(label)+'</div></div>';
+}
+/* the same wheel as tmzWheelOn, reading data-v and handing it to set() */
+function fitDidWheelOn(id,set){
+  var w=document.getElementById(id);if(!w)return;
+  var cells=[].slice.call(w.querySelectorAll('[data-v]')),cur=w.querySelector('.on')||cells[0],raf=0,pads=w.querySelectorAll('.tmz-pad'),k;
+  function centre(el){return el.offsetTop+el.offsetHeight/2-w.clientHeight/2;}
+  for(k=0;k<pads.length;k++)pads[k].style.height=Math.max(0,(w.clientHeight-36)/2)+'px';
+  w.scrollTop=centre(cur);
+  function turn(c){
+    cells.forEach(function(el){
+      var a=Math.max(-3,Math.min(3,(el.offsetTop+el.offsetHeight/2-c)/36));
+      el.style.transform='rotateX('+(-a*28)+'deg) scale('+(1-Math.abs(a)*.2)+')';
+      el.style.opacity=Math.max(0,1-Math.abs(a)*.24);
+    });
+  }
+  turn(w.scrollTop+w.clientHeight/2);
+  function mark(){
+    raf=0;
+    var c=w.scrollTop+w.clientHeight/2,best=cells[0],d=1e9;
+    turn(c);
+    cells.forEach(function(el){var dd=Math.abs(el.offsetTop+el.offsetHeight/2-c);if(dd<d){d=dd;best=el;}});
+    if(best===cur)return;
+    cur.classList.remove('on');cur.removeAttribute('aria-selected');
+    best.classList.add('on');best.setAttribute('aria-selected','true');cur=best;
+    set(best.getAttribute('data-v'));
+  }
+  w.addEventListener('scroll',function(){if(!raf)raf=requestAnimationFrame(mark);},{passive:true});
+  cells.forEach(function(el){el.addEventListener('click',function(){w.scrollTo({top:centre(el),behavior:'smooth'});});});
+}
+/* everything the door opens on, in four groups */
+function fitDidList(d){
+  var h='<div class="fdd-l">',tp=loadTemplates(),sp=[],i,lib='';
+  var her=(fitMe().other||[]).filter(function(x){return x&&x!=='none';});   // i18n-exempt: a stored key
+  function chip(k,id,label){
+    var on=d.pick&&d.pick.k===k&&String(d.pick.id)===String(id);
+    return '<button class="gn-e'+(on?' on':'')+'" onclick="fitDidPick(\''+k+'\',\''+esc(String(id))+'\')">'+esc(label)+'</button>';
+  }
+  h+='<div class="fdd-g">'+esc(_t('כוח'))+'</div><div class="gn-w">'+chip('empty','',_t('אימון כוח, עם תרגילים'));
+  for(i=0;i<tp.length;i++)if(tp[i]&&tp[i].name)h+=chip('tpl',i,tp[i].name);
+  h+='</div>';
+  if(_fwLib&&exAll().length)_fwLib.forEach(function(w){if(fwlRows(w).length)lib+=chip('lib',w.id,fwlText(w.t));});
+  else if(!d.libAsked){d.libAsked=1;fwlLoad(function(){exLoad(function(){if(_fitDid&&_fitDid.open)fitDidPaint();});});}
+  if(lib)h+='<div class="fdd-g">'+esc(_t('מהמאגר'))+'</div><div class="gn-w">'+lib+'</div>';
+  h+='<div class="fdd-g">'+esc(_t('על זמן'))+'</div><div class="gn-w">'+chip('timed','',_t('אימון על זמן'))+'</div>';
+  her.concat(FIT_DID_COMMON).forEach(function(x){if(sp.indexOf(x)<0)sp.push(x);});
+  if(d.more)FIT_OTHER.forEach(function(x){if(sp.indexOf(x)<0)sp.push(x);});
+  h+='<div class="fdd-g">'+esc(_t('ספורט ותנועה'))+'</div><div class="gn-w">';
+  sp.forEach(function(x){h+=chip('type',x,wtLabel(x));});
+  if(!d.more)h+='<button class="gn-e" onclick="_fitDid.more=1;fitDidPaint()">'+esc(_t('עוד…'))+'</button>';
+  return h+'</div></div>';
+}
+function fitDidPick(k,id){var d=_fitDid;if(!d)return;d.pick={k:k,id:k==='tpl'?+id:id};d.open=false;fitDidPaint();}
 function fitDidPaint(){
-  fitSheetClose();var d=_fitDid,h,i;if(!d)return;
+  var d=_fitDid,was=document.querySelector('#fss-ov .fdd'),sc=was?was.scrollTop:0,h,i,dy,days='',mins='';
+  fitSheetClose();if(!d)return;
   var ov=document.createElement('div');ov.className='cf-ov fss-ov';ov.id='fss-ov';
-  h='<div class="cf-card fss fdid"><div class="cf-q" style="margin-bottom:12px">'+esc(d.ask?_t('אימון שכבר עשיתי'):_t('עשיתי {name}',{name:wtLabel(d.type)}))+'</div>';
-  h+=fitDidDayHTML(d);
-  if(d.ask){h+='<div class="gn-w fdid-w"><button class="gn-e fdid-str" onclick="fitDidStrength()">'+esc(_t('אימון כוח, עם תרגילים'))+'</button>';fitDidTypes().forEach(function(x){
-    h+='<button class="gn-e'+(d.type===x?' on':'')+'" onclick="_fitDid.type=\''+x+'\';fitDidPaint()">'+esc(wtLabel(x))+'</button>';});h+='</div>';}
-  h+='<div class="fdn-q">'+_t('כמה זמן?')+'</div><div class="gn-w fdid-w">';
-  FIT_DID_MINS.forEach(function(m){h+='<button class="gn-e'+(d.min===m?' on':'')+'" onclick="_fitDid.min='+m+';fitDidPaint()">'+_t('{n} דקות',{n:m})+'</button>';});
-  h+='</div><div class="fdn-q">'+_t('איך זה הרגיש?')+'</div><div class="fdn-fs">';
-  for(i=1;i<=5;i++)h+='<button class="fdn-f'+(d.feel===i?' on':'')+'" onclick="_fitDid.feel='+i+';fitDidPaint()">'+
-    rfFace(i-1,RF_MOODS[i-1].c,!d.feel||d.feel===i)+'<span>'+esc(fitFeelWord(i))+'</span></button>';
-  h+='</div><button class="gn-go" style="margin-top:16px"'+(d.type&&d.min?'':' disabled')+' onclick="fitDidSave()">'+esc(_t('שמור'))+'</button>'+
+  for(i=0;i<=30;i++){dy=dayShift(-i);days+='<div data-v="'+dy+'" role="option"'+(dy===d.day?' class="on" aria-selected="true"':'')+'>'+esc(fitDidDayLabel(dy))+'</div>';}
+  for(i=5;i<=180;i+=5)mins+='<div data-v="'+i+'" role="option"'+(i===d.min?' class="on" aria-selected="true"':'')+'>'+nfmt(i)+'</div>';
+  var pl=fitDidPickLabel(d.pick),ex=!!(d.pick&&/^(empty|tpl|lib)$/.test(d.pick.k));
+  h='<div class="cf-card fss fdd"><div class="cf-q" style="margin-bottom:12px">'+esc(_t('אימון שכבר עשיתי'))+'</div>';
+  h+='<div class="tmz-card fdd-drums">'+fitDidDrum('fdd-day',days,_t('מתי'))+fitDidDrum('fdd-min',mins,_t('דקות'))+'</div>';
+  h+='<button class="fdd-door'+(d.open?' open':'')+'" style="background-image:url('+liveBase()+'assets/fit/did-door.webp)" aria-expanded="'+!!d.open+'" onclick="_fitDid.open=!_fitDid.open;fitDidPaint()">'+
+     '<span><b>'+esc(pl||_t('מה עשית?'))+'</b><small>'+esc(pl?_t('לשנות'):_t('כוח, מהמאגר, על זמן או ספורט'))+'</small></span></button>';
+  if(d.open)h+=fitDidList(d);
+  h+='<div class="fdd-fc">';
+  for(i=1;i<=5;i++)h+='<button class="ws-f'+(d.feel===i?' on':'')+'" aria-pressed="'+(d.feel===i)+'" aria-label="'+esc(fitFeelWord(i))+'" onclick="_fitDid.feel='+i+';fitDidPaint()"><i>'+rfqFace(i-1)+'</i></button>';
+  h+='</div><button class="gn-go fdd-go"'+(d.pick?'':' disabled')+' onclick="fitDidSave()">'+esc(ex?_t('המשך'):_t('שמור'))+'</button>'+
     '<button class="cf-no" style="width:100%;margin-top:10px" onclick="_fitDid=null;fitSheetClose()">'+esc(_t('ביטול'))+'</button></div>';
   ov.innerHTML=h;document.body.appendChild(ov);
   ov.onclick=function(ev){if(ev.target===ov){_fitDid=null;fitSheetClose();}};
+  fitDidWheelOn('fdd-day',function(v){if(_fitDid)_fitDid.day=v;});
+  fitDidWheelOn('fdd-min',function(v){if(_fitDid)_fitDid.min=+v;});
+  var c=ov.querySelector('.fdd');if(c)c.scrollTop=sc;
 }
 function fitDidSave(){
-  var d=_fitDid;if(!d||!d.type||!d.min)return;
-  var log=loadWorkoutLog(),e={date:fitDidTs(d.day),name:wtLabel(d.type),type:d.type,duration:d.min,exercises:[]};
-  if(d.feel)e.feel=d.feel;
+  var d=_fitDid;if(!d||!d.pick)return;
+  var p=d.pick,ts=fitDidTs(d.day),today=d.day===todayStr(),min=d.min||0,feel=d.feel;
+  /* with exercises: the ordinary workout, started the ordinary way, then told which day it belongs to */
+  if(/^(empty|tpl|lib)$/.test(p.k)){
+    _fitDid=null;fitSheetClose();
+    fitwReplaceAsk(function(){
+      fitwClear();
+      if(p.k==='tpl')startWorkout(p.id);else if(p.k==='lib')fwlStart(p.id);else startEmptyWorkout();
+      var w=_fitWorkout;if(!w)return;
+      if(!today){w.reopen={e:{date:ts,duration:min},at:1e9};if(feel)w.reopen.e.feel=feel;}
+      else w.startTime=Date.now()-min*60000;
+      fitwSave();
+    });
+    return;
+  }
+  var log=loadWorkoutLog(),e=p.k==='timed'?{date:ts,name:_t('אימון על זמן'),duration:min,exercises:[]}
+    :{date:ts,name:wtLabel(p.id),type:p.id,duration:min,exercises:[]};
+  if(feel)e.feel=feel;
   log.push(e);saveWorkoutLog(log);_stkWorkoutDays=null;
   _fitDid=null;fitSheetClose();showToast('✓ '+_t('נרשם: {name}',{name:e.name}));renderFitness();
   try{beemReact('workout');}catch(x){}
