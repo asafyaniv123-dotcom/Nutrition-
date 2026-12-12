@@ -27,7 +27,8 @@ for (const id of IDS) {
   const r = (res[id] = {});
   // 1. tone
   const approved = STRETCH.has(id) ? D + 'character/CANONICAL-STRETCH-x267.png' : D + 'character/EARLY-stand.jpg';
-  if (STRETCH.has(id)) {
+  if (process.env.NOTONE) r.tone = "kept (NOTONE: start.png already toned and checked)";
+  else if (STRETCH.has(id)) {
     // tone-fit's search grid is built around amber and never converges on teal (12 Dec: ran for minutes on x374) - the stretch
     // profile is pulled to the anchor's measured target by color-sync with PROFILE=stretch (SKILL: two colour profiles), then checked
     const tmp = process.env.TEMP + '/v12-sync-' + id;
