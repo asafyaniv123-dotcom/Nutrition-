@@ -1,0 +1,14 @@
+# דף מפרט: סרטון Aip3tSCO96c, אצווה 3 (7 תרגילים)
+
+> לא הגיע דף מפרט מצ'אט הניתוח לאצווה הזו, וההוראה היא לא לעצור בין אצוות - לכן Claude Code כתב אותו מהגיליונות (`sheets/`, החותמת = זמן המקור)
+> ומפריימים מלאים (`cand.mjs`). נחתך בדיוק בשניות האלה (`crop-batch3.mjs`). מקור אחד לדף הזה ולפרומפטים: `batch3.mjs`.
+
+| # | תרגיל | שוט | התחלה | סוף | לולאה |
+|---|---|---|---|---|---|
+| 1 | שכיבת סמיכה מהלכת עם משקולת (x364) | shot A 18:40-18:47, straight side view, head to the right of the picture | **00:18:46.48** high plank, a dumbbell on the floor just behind the near hand | **00:18:45.48** bottom of the push-up, the chest just above the floor | one-side loop: high plank → push-up bottom → high plank |
+| 2 | חתירת רנגייד (x366) | one shot 25:37-25:50, straight side view, head to the left of the picture | **00:25:39.48** high plank on two dumbbells, feet wide | **00:25:40.48** the near (LEFT) dumbbell rowed up to the hip, the elbow high, the hips square | one-side loop (the other arm is the far one; "Alt." = the far side) |
+| 3 | גרירת משקולת בפלאנק (x367) | shot B 27:52-27:59, front three-quarter view from high, head to the right of the picture | **00:27:54.48** high plank, feet wide, one dumbbell on the floor under the chest on the far side | **00:27:56.48** the near (RIGHT) hand has dragged the dumbbell under the body out to the near side | one-side loop: the near hand drags the dumbbell out and it is set back (the other side is a flip) |
+| 4 | V-אפ אלכסוני (x369) | one shot 33:26-33:35, front view of a figure lying back, head to the left of the picture | **00:33:28.48** leaning back on the RIGHT hand, legs long and hovering, the LEFT arm straight up | **00:33:31.48** both straight legs lifted high, the LEFT hand reaching up to the feet | one-side loop (OPP is its own side in the video, later) |
+| 5 | מעבר פלאנק צד (x370) | one shot 34:37-34:43, straight side view, head to the right of the picture | **00:34:38.48** high plank, feet together | **00:34:40.48** side plank on the near (RIGHT) hand, the back to the camera, the LEFT arm straight up and the LEFT leg lifted | one-side loop (the other side is a flip) |
+| 6 | משיכת ברך מוצלבת (x371) | one shot 35:13-35:21, straight side view, head to the right of the picture | **00:35:16.48** high plank, feet together | **00:35:15.48** the near (RIGHT) knee driven forward and across under the body toward the far (LEFT) elbow, the hips turned | one-side loop (the other knee is the far one) |
+| 7 | מתיחת ספה (x379) | one shot 37:50-37:58, front three-quarter view, the figure faces the left of the picture, the back shin up a wall | **00:37:51.48** low lunge, the back knee on the floor at the wall and the back shin up the wall, the torso folded forward, one hand on the floor | **00:37:50.48** the torso lifted upright, one hand on the front knee, the other on the waist | one-side loop (OPP is its own side) |
