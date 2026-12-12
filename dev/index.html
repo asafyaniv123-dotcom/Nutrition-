@@ -47418,14 +47418,20 @@ function rflEnd(t){
    .forEach(function(k){m.style[k]=cs[k];});
   m.style.position='absolute';m.style.visibility='hidden';m.style.top='0';m.style.left='-9999px';
   m.style.width=t.offsetWidth+'px';m.style.whiteSpace='pre-wrap';m.style.overflowWrap='break-word';m.style.borderStyle='solid';
-  var v=t.value.replace(/\s+$/,'');
-  m.textContent=v;var k=document.createElement('span');k.textContent='​';m.appendChild(k);
+  var v=t.value.replace(/\s+$/,''),cut=v.search(/\S+$/);
+  /* the end is read from the LAST WORD's own box, not from a marker after it: WebKit lays an empty
+     marker at the end of a right-to-left paragraph on the line's START, so on the iPhone the stone sat
+     where the line began (12 Dec) */
+  var w=document.createElement('span');
+  m.textContent=cut>0?v.slice(0,cut):'';w.textContent=cut>=0?v.slice(cut):'\u200b';m.appendChild(w);
   document.body.appendChild(m);
-  var mr=m.getBoundingClientRect(),r=k.getBoundingClientRect();
   /* unicode-bidi:plaintext: the paragraph runs the way its first strong letter does */
-  var first=v.match(/[A-Za-zÀ-ɏͰ-ϿЀ-ӿ֐-ࣿ぀-鿿]/);
-  var rtl=first?/[֐-ࣿ]/.test(first[0]):cs.direction==='rtl';
-  var out={x:r.left-mr.left,line:Math.max(0,Math.floor((r.top-mr.top-parseFloat(cs.paddingTop))/parseFloat(cs.lineHeight))),rtl:rtl,empty:!v};
+  var first=v.match(/[A-Za-z\u00c0-\u024f\u0370-\u03ff\u0400-\u04ff\u0590-\u08ff\u3040-\u9fff]/);
+  var rtl=first?/[\u0590-\u08ff]/.test(first[0]):cs.direction==='rtl';
+  var mr=m.getBoundingClientRect(),rs=w.getClientRects(),r=rs.length?rs[rs.length-1]:w.getBoundingClientRect(),ex=rtl?r.left:r.right;
+  /* a word that mixes directions comes back as several boxes on its line: take the far one */
+  for(var ri=0;ri<rs.length;ri++)if(Math.abs(rs[ri].top-r.top)<4)ex=rtl?Math.min(ex,rs[ri].left):Math.max(ex,rs[ri].right);
+  var out={x:ex-mr.left,line:Math.max(0,Math.floor((r.top+r.height/2-mr.top-parseFloat(cs.paddingTop))/parseFloat(cs.lineHeight))),rtl:rtl,empty:!v};
   m.remove();return out;
 }
 function rflPlace(){
