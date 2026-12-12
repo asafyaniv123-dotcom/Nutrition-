@@ -14500,6 +14500,14 @@ function dctStop(){
     /* a step slid into view or a field that grew changes no child list, so the places are also kept fresh */
     setInterval(function(){if(!document.hidden)dctScan();},700);
     addEventListener('resize',dctScan);
+    /* a step's entrance animation moves the field with a transform, and a transformed box is the
+       containing block while it runs: the button's frame of reference changes the moment it starts
+       and the moment it ends. These events arrive before that frame is painted, so placing again
+       here is what keeps the button from jumping 160px for one interval. A field that grows as
+       she writes is the same question. */
+    ['animationstart','animationend','animationcancel','transitionend','input'].forEach(function(e){
+      document.addEventListener(e,function(){if(document.querySelector('.dct'))dctScan();},true);
+    });
     document.addEventListener('visibilitychange',function(){if(document.hidden&&_dct)dctStop();});
     dctScan();
   };
