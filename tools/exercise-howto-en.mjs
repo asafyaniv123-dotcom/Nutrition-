@@ -2951,8 +2951,8 @@ export const EN = {
   m: ['Rounding the back to reach farther.',
       'Twisting the whole torso instead of a small reach of the arm.',
       'Bending the knees so much that it turns into a squat.'] },
-  'חתירה בהטיה עם יד על הברך': {
-  s: ['Stand in a staggered stance, one foot forward, and rest the opposite hand on your front thigh.',
+  'חתירה בהטיה עם תמיכה על משקולת': {
+  s: ['Stand in a long staggered stance, one foot forward, and rest the opposite hand on top of a dumbbell standing upright on the floor under your shoulder.',
       'Hinge forward with a flat back, the dumbbell hanging under your shoulder.',
       'Pull the dumbbell to your hip with your elbow close to your body, squeezing your shoulder blade.',
       'Lower slowly until the arm is straight. Switch sides after the set.'],
