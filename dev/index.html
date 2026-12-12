@@ -14590,14 +14590,19 @@ function gsUsed(id){
 /* the first evening she finished: the week before anything is offered and the month after it ends both count from it */
 function gsFirst(){var f='',i,k;try{for(i=0;i<localStorage.length;i++){k=localStorage.key(i);
   if(k&&k.indexOf('sum_')===0&&(!f||k.slice(4)<f)&&sumDone(k.slice(4)))f=k.slice(4);}}catch(e){}return f;}
+/* ?smallstep=1 shows it now, to look at: the calendar rules step aside, hers (the areas she chose, "not
+   for me", what she already uses) do not - and the morning line follows the same evening */
+function gsPreview(){try{return /[?&]smallstep=1/.test(location.search);}catch(e){return false;}}
 function gsPick(){
   var today=todayStr(),o=gsGet(),d,n=0,on=areasChosen(),i,s,l;
   if(o.shown[today])return gsStep(o.shown[today]);
   var f=gsFirst();
+  if(!gsPreview()){
   if(!f||f>dayShift(-7)||f<dayShift(-37))return null;
   if(o.shown[dayShift(-1)])return null;
   for(d in o.shown)if(d>dayShift(-7))n++;
   if(n>=2)return null;
+  }
   for(i=0;i<GS_STEPS.length;i++){s=GS_STEPS[i];l=o.later[s.id];
     if(on&&on.indexOf(s.id)<0)continue;
     if(o.no[s.id]||(l&&(l[0]>=2||l[1]>today))||gsUsed(s.id))continue;
@@ -14637,7 +14642,7 @@ function gsNo(){var s=gsToday(),o=gsGet();if(!s)return;o.no[s.id]=1;gsPut(o);gsG
 function gsmPaint(){
   var slot=document.getElementById('gsm-slot');if(!slot)return;
   var o=gsGet(),p=o.pending,s=p&&gsStep(p.id);
-  if(!s||p.day>=todayStr()||p.day<dayShift(-1)||gsUsed(s.id)){slot.innerHTML='';return;}
+  if(!s||(p.day>=todayStr()&&!gsPreview())||p.day<dayShift(-1)||gsUsed(s.id)){slot.innerHTML='';return;}
   slot.innerHTML='<div class="gsm">'+gsArt(s.id,'gsm-ni')+'<div class="gsm-tx"><div class="gsm-t">'+esc(s.mt)+'</div>'+
     '<div class="gsm-d">'+esc(_t('דיברנו על זה אתמול בערב.'))+'</div></div>'+
     '<button class="gsm-y" onclick="gsmGo()">'+esc(s.go)+'</button>'+
