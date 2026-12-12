@@ -47430,8 +47430,9 @@ function rflEnd(t){
   var rtl=first?/[\u0590-\u08ff]/.test(first[0]):cs.direction==='rtl';
   var mr=m.getBoundingClientRect(),rs=w.getClientRects(),r=rs.length?rs[rs.length-1]:w.getBoundingClientRect(),ex=rtl?r.left:r.right;
   /* a word that mixes directions comes back as several boxes on its line: take the far one */
-  for(var ri=0;ri<rs.length;ri++)if(Math.abs(rs[ri].top-r.top)<4)ex=rtl?Math.min(ex,rs[ri].left):Math.max(ex,rs[ri].right);
-  var out={x:ex-mr.left,line:Math.max(0,Math.floor((r.top+r.height/2-mr.top-parseFloat(cs.paddingTop))/parseFloat(cs.lineHeight))),rtl:rtl,empty:!v};
+  var wl=r.left,wr=r.right;
+  for(var ri=0;ri<rs.length;ri++)if(Math.abs(rs[ri].top-r.top)<4){ex=rtl?Math.min(ex,rs[ri].left):Math.max(ex,rs[ri].right);wl=Math.min(wl,rs[ri].left);wr=Math.max(wr,rs[ri].right);}
+  var out={x:ex-mr.left,wc:(wl+wr)/2-mr.left,line:Math.max(0,Math.floor((r.top+r.height/2-mr.top-parseFloat(cs.paddingTop))/parseFloat(cs.lineHeight))),rtl:rtl,empty:!v};
   m.remove();return out;
 }
 function rflPlace(){
@@ -47441,7 +47442,7 @@ function rflPlace(){
     o=document.createElement('i');o.className='rfl-src';o.style.backgroundImage='url('+liveBase()+'assets/rf-slit.webp)';p.appendChild(o);}
   if(!(t.value.trim()||document.activeElement===t)){t.style.setProperty('--rfl-a','0');o.classList.remove('on');return;}
   var e=rflEnd(t),cs=getComputedStyle(t),lh=parseFloat(cs.lineHeight),pt=parseFloat(cs.paddingTop),hw=RFL_SRC.w/2,edge=10;
-  var x=e.empty?(e.rtl?t.clientWidth-parseFloat(cs.paddingRight)-hw:parseFloat(cs.paddingLeft)+hw):e.x+(e.rtl?-1:1)*(4+hw);
+  var x=e.empty?(e.rtl?t.clientWidth-parseFloat(cs.paddingRight)-hw:parseFloat(cs.paddingLeft)+hw):e.wc;
   /* never outside the note, never on the corner mic */
   x=Math.max(edge+hw,Math.min(t.clientWidth-edge-hw,x));
   var rule=pt+(e.line+1)*lh,mic=p.querySelector('.dct');
