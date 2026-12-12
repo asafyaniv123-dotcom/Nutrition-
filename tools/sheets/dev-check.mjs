@@ -1,7 +1,7 @@
-// node tools/sheets/dev-check.mjs <id> [...] - Open dev in headless Chrome, and for each new demo id: build the markup the app builds (exDemoHTML on the
+// node tools/sheets/dev-check.mjs <id> [...] - Open dev in headless Chrome, and for each new demo id: build the markup the app builds (exDemoHTML on the Serves DEVCHECK_ROOT when set (a worktree), else the main checkout.
 // library's own entry), put it in the page, and wait for the <video> to actually decode a frame.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import os from 'os'; import { spawn } from 'child_process';
-const ROOT = 'C:/Projects/Nutrition-';
+const ROOT = process.env.DEVCHECK_ROOT || 'C:/Projects/Nutrition-';
 const types = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.js': 'text/javascript', '.mp4': 'video/mp4', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/json', '.svg': 'image/svg+xml', '.css': 'text/css', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, s) => { let f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/^\/Nutrition-/, ''));
   if (f.endsWith(path.sep) || f.endsWith('/')) f = path.join(f, 'index.html');
