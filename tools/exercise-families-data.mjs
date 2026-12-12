@@ -13,7 +13,7 @@
  */
 export const FAMILY_LANGS = ['en', 'de', 'es', 'fr', 'it', 'pt', 'ja', 'zh-Hans', 'zh-Hant', 'ar'];
 export const FAMILIES = [
-  ['לחיצת חזה', 'חזה', ['כתף קדמית', 'יד אחורית'], '1 2 3 4 5 6 7 8 9 10 11 237 26',
+  ['לחיצת חזה', 'חזה', ['כתף קדמית', 'יד אחורית'], '1 2 3 4 5 6 7 8 9 10 11 237 26 383',
     'Chest Press', 'Brustdrücken', 'Press de pecho', 'Développé pectoral', 'Distensioni per il petto', 'Supino', 'チェストプレス', '卧推', '臥推', 'ضغط الصدر'],
   ['פרפר', 'חזה', ['כתף קדמית'], '12 13 14 15 16 17 303',
     'Chest Fly', 'Fliegende', 'Aperturas', 'Écarté', 'Croci', 'Crucifixo', 'フライ', '飞鸟', '飛鳥', 'تفتيح الصدر'],
@@ -35,7 +35,7 @@ export const FAMILIES = [
     'Shrug', 'Shrugs', 'Encogimientos', 'Haussements d’épaules', 'Scrollate', 'Encolhimento', 'シュラッグ', '耸肩', '聳肩', 'هز الكتفين'],
   ['הרמת Y', 'טרפז עליון', ['כתף אחורית', 'טרפז תחתון'], '64',
     'Y Raise', 'Y-Heben', 'Elevación en Y', 'Élévation en Y', 'Alzate a Y', 'Elevação em Y', 'Yレイズ', 'Y字上举', 'Y字上舉', 'رفع Y'],
-  ['לחיצת כתפיים', 'כתפיים', ['יד אחורית', 'טרפז עליון'], '25 71 72 73 74 75 76 77 93 243 365',
+  ['לחיצת כתפיים', 'כתפיים', ['יד אחורית', 'טרפז עליון'], '25 71 72 73 74 75 76 77 93 243 365 387',
     'Shoulder Press', 'Schulterdrücken', 'Press de hombros', 'Développé épaules', 'Lento avanti', 'Desenvolvimento', 'ショルダープレス', '肩推', '肩推', 'ضغط الكتفين'],
   ['הרחקת כתף', 'כתפיים', ['טרפז עליון'], '78 79 80 81',
     'Lateral Raise', 'Seitheben', 'Elevaciones laterales', 'Élévations latérales', 'Alzate laterali', 'Elevação lateral', 'サイドレイズ', '侧平举', '側平舉', 'الرفرفة الجانبية'],
@@ -51,7 +51,7 @@ export const FAMILIES = [
     'Shoulder Internal Rotation', 'Innenrotation der Schulter', 'Rotación interna de hombro', 'Rotation interne de l’épaule', 'Intrarotazione della spalla', 'Rotação interna do ombro', '肩の内旋', '肩内旋', '肩內旋', 'التدوير الداخلي للكتف'],
   ['חתירה אנכית', 'כתפיים', ['טרפז עליון', 'יד קדמית'], '89 90',
     'Upright Row', 'Aufrechtes Rudern', 'Remo al mentón', 'Rowing menton', 'Tirate al mento', 'Remada alta', 'アップライトロウ', '直立划船', '直立划船', 'التجديف العمودي'],
-  ['הרמה אולימפית ומשולבת', 'כתפיים', ['ארבע ראשי', 'ישבן', 'טרפז עליון', 'זוקפי גב'], '225 227 228',
+  ['הרמה אולימפית ומשולבת', 'כתפיים', ['ארבע ראשי', 'ישבן', 'טרפז עליון', 'זוקפי גב'], '225 227 228 386 388',
     'Olympic & Combined Lifts', 'Olympische und kombinierte Übungen', 'Levantamientos olímpicos y combinados', 'Haltérophilie et mouvements combinés', 'Sollevamenti olimpici e combinati', 'Levantamentos olímpicos e combinados', 'オリンピックリフト・複合種目', '奥举与复合动作', '奧舉與複合動作', 'رفعات أولمبية ومركبة'],
   ['כפיפת מרפק', 'יד קדמית', ['אמה'], '94 95 96 99 100 101 102 103 104 107 232 245',
     'Biceps Curl', 'Bizepscurl', 'Curl de bíceps', 'Curl biceps', 'Curl per bicipiti', 'Rosca bíceps', 'アームカール', '弯举', '彎舉', 'ثني الذراع'],
@@ -67,9 +67,9 @@ export const FAMILIES = [
     'Overhead Triceps Extension', 'Trizepsdrücken über Kopf', 'Extensión de tríceps sobre la cabeza', 'Extension triceps au-dessus de la tête', 'Estensioni sopra la testa', 'Tríceps acima da cabeça', 'オーバーヘッドエクステンション', '过顶臂屈伸', '過頂臂屈伸', 'تمديد الترايسبس فوق الرأس'],
   ['בעיטת טרייספס', 'יד אחורית', ['כתף אחורית'], '119 120',
     'Triceps Kickback', 'Trizeps-Kickback', 'Patada de tríceps', 'Kickback triceps', 'Kickback per tricipiti', 'Tríceps coice', 'キックバック', '三头后踢', '三頭後踢', 'ركلة الترايسبس'],
-  ['לחיצה צמודה', 'יד אחורית', ['חזה', 'כתף קדמית'], '116 236 121',
+  ['לחיצה צמודה', 'יד אחורית', ['חזה', 'כתף קדמית'], '116 236 121 384',
     'Close-Grip Press', 'Enges Drücken', 'Press con agarre cerrado', 'Développé prise serrée', 'Distensioni presa stretta', 'Supino fechado', 'ナロープレス', '窄握推', '窄握推', 'الضغط بقبضة ضيقة'],
-  ['מקבילים לטרייספס', 'יד אחורית', ['חזה', 'כתף קדמית'], '117 118',
+  ['מקבילים לטרייספס', 'יד אחורית', ['חזה', 'כתף קדמית'], '117 118 382',
     'Triceps Dip', 'Trizeps-Dips', 'Fondos de tríceps', 'Dips triceps', 'Dip per tricipiti', 'Mergulho para tríceps', 'トライセプスディップス', '三头臂屈伸', '三頭撐體', 'غطس الترايسبس'],
   ['שורש כף יד', 'אמה', [], '123 124 125 376',
     'Wrist Work', 'Handgelenkübungen', 'Muñeca', 'Poignets', 'Polsi', 'Punho', '手首', '腕部训练', '腕部訓練', 'تمارين الرسغ'],
@@ -81,7 +81,7 @@ export const FAMILIES = [
     'Leg Press', 'Beinpresse', 'Prensa de piernas', 'Presse à cuisses', 'Pressa per gambe', 'Leg press', 'レッグプレス', '腿举', '腿推', 'ضغط الأرجل'],
   ['פשיטת ברך', 'ארבע ראשי', [], '140',
     'Leg Extension', 'Beinstrecken', 'Extensión de piernas', 'Leg extension', 'Leg extension', 'Cadeira extensora', 'レッグエクステンション', '腿屈伸', '腿伸展', 'تمديد الساق'],
-  ['לאנג׳', 'ארבע ראשי', ['ישבן', 'ירך אחורית', 'מקרבים'], '141 142 143 144 229 230 231 350 375',
+  ['לאנג׳', 'ארבע ראשי', ['ישבן', 'ירך אחורית', 'מקרבים'], '141 142 143 144 229 230 231 350 375 381',
     'Lunge', 'Ausfallschritt', 'Zancada', 'Fente', 'Affondo', 'Afundo', 'ランジ', '弓步', '弓步', 'الطعن'],
   ['עליות מדרגה', 'ארבע ראשי', ['ישבן'], '145 146 346',
     'Step-Up', 'Step-up', 'Subida al cajón', 'Step-up', 'Step-up', 'Subida no banco', 'ステップアップ', '登阶', '登階', 'الصعود على الدرجة'],
@@ -119,9 +119,9 @@ export const FAMILIES = [
     'Calf Raise', 'Wadenheben', 'Elevación de talones', 'Extension des mollets', 'Calf raise', 'Elevação de panturrilha', 'カーフレイズ', '提踵', '提踵', 'رفع الكعبين'],
   ['הרמת קדמת השוק', 'שוקיים', [], '181',
     'Tibialis Raise', 'Tibialis-Heben', 'Elevación de tibial', 'Relevé du tibial', 'Sollevamento del tibiale', 'Elevação do tibial', 'チビアリスレイズ', '胫骨前肌抬起', '脛骨前肌抬起', 'رفع مقدمة الساق'],
-  ['כפיפות בטן', 'בטן', [], '182 183 184 186 187 238 252',
+  ['כפיפות בטן', 'בטן', [], '182 183 184 186 187 238 252 385',
     'Crunch', 'Crunches', 'Abdominales', 'Crunch', 'Crunch', 'Abdominal', 'クランチ', '卷腹', '捲腹', 'كرنش البطن'],
-  ['הרמת רגליים וברכיים', 'בטן', ['מכופפי ירך'], '185 188 189 190 191 198 199 247 254 325 326 369',
+  ['הרמת רגליים וברכיים', 'בטן', ['מכופפי ירך'], '185 188 189 190 191 198 199 247 254 325 326 369 380',
     'Leg & Knee Raises', 'Bein- und Knieheben', 'Elevación de piernas y rodillas', 'Relevés de jambes et de genoux', 'Sollevamenti di gambe e ginocchia', 'Elevação de pernas e joelhos', 'レッグ・ニーレイズ', '举腿与提膝', '舉腿與提膝', 'رفع الأرجل والركبتين'],
   ['פלאנק וייצוב ליבה', 'בטן', ['כתפיים', 'אלכסונים'], '192 193 194 195 196 197 200 264 345 348 371 372',
     'Plank & Core Stability', 'Plank und Rumpfstabilität', 'Plancha y estabilidad del core', 'Gainage et stabilité du tronc', 'Plank e stabilità del core', 'Prancha e estabilidade do core', 'プランク・体幹安定', '平板支撑与核心稳定', '棒式與核心穩定', 'اللوح وثبات الجذع'],
@@ -205,7 +205,7 @@ export const LV = ['מתחיל', 'בינוני', 'מתקדם'];
 const nums = s => s.split(' ').map(n => 'x' + n);
 const EASY = nums('353 354 355 18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224 373 374 375 376 377 378');
 const MID = nums('221 222 311 317');
-const HARD = nums('225 226 227 228 93 156 157 191 188 201 147 172 302 316 323 324 325 327 329 31 23 57 129 194 248 198 264 366');
+const HARD = nums('225 226 227 228 93 156 157 191 188 201 147 172 302 316 323 324 325 327 329 31 23 57 129 194 248 198 264 366 386 388');
 export function levelOf(id, eqt) {
   if (MID.includes(id)) return 'בינוני';
   if (HARD.includes(id)) return 'מתקדם';
