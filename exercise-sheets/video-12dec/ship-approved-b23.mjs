@@ -5,7 +5,8 @@
 import fs from 'fs';
 const IDS = process.argv.slice(2);
 if (!IDS.length) throw new Error('name the ids');
-const src = (id) => ['still', 'preview'].map((d) => `exercise-sheets/${id}/${d}/anim.mp4`).find((p) => fs.existsSync(p));
+// a multi-frame loop (rule 2: seq/, or b/seq/ when the exercise was redone from another shot) wins over the old two-frame preview/
+const src = (id) => ['still', 'b/seq', 'seq', 'preview'].map((d) => `exercise-sheets/${id}/${d}/anim.mp4`).find((p) => fs.existsSync(p));
 for (const id of IDS) if (!src(id)) throw new Error(id + ': no still/ or preview/ mp4');
 for (const f of ['dev/index.html', 'index.html']) {
   let s = fs.readFileSync(f, 'utf8');
