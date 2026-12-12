@@ -1,12 +1,13 @@
-# usage: python flux-prep.py <ref.png> <approved-frame.png> <outdir> <keep-boxes> [place]
+# usage: python flux-prep.py <ref.png> <approved-frame.png> <outdir> [place] [--glow=r,g,b]
+#   --glow: the floor-reflection colour, amber by default; a stretch (teal figure) uses --glow=60,220,200
 # Local prep for the FLUX edit method (12 Dec), no credits. Writes into <outdir>:
 #   cut.png   the person cut out of the reference frame (rembg; reused if present)
 #   in.png    the person on OUR ground: the approved frame's row colours, its soft light column,
 #             and an amber floor glow under the feet -> Image 1 of the edit
-#   mask.png  white = may change: the silhouette grown ~25 px (room for the broader figure),
-#             but only ~8 px inside <keep-boxes> - the hands and dumbbells, which must not move
+#   mask.png  white = may change: the silhouette grown ~30 px, the same everywhere - room for the broader male figure,
+#             for the thigh behind a dumbbell, and over the edge of the photo's dumbbell (no ghost). The head is inside
+#             it; the material (EARLY-mat) carries our smooth head, so the model draws ours instead of keeping hers.
 #   place.txt "k,fx,fy" - the scale and offset used
-# keep-boxes: "x0,y0,x1,y1;..." in REFERENCE pixels.
 # place: "k,fx,fy" from the FIRST frame of a shot, so every frame of one shot shares one camera
 #        (without it the person is scaled to 78% of the height - a squat would then grow).
 import sys, os
@@ -14,8 +15,10 @@ import numpy as np
 from PIL import Image, ImageFilter, ImageDraw
 from rembg import remove
 
-ref, frame, out, boxes = sys.argv[1:5]
-place = sys.argv[5] if len(sys.argv) > 5 else ''
+args = [a for a in sys.argv[1:] if not a.startswith('--glow=')]
+glow = [a for a in sys.argv[1:] if a.startswith('--glow=')]
+ref, frame, out = args[0:3]
+place = args[3] if len(args) > 3 else ''
 os.makedirs(out, exist_ok=True)
 S = 1536
 
@@ -60,20 +63,16 @@ refl = np.array(refl.filter(ImageFilter.GaussianBlur(14))).astype(np.float32) / 
 fade = np.clip(1 - (np.arange(S) - feet) / (0.13 * S), 0, 1)
 fade[:feet] = 0
 refl *= fade[:, None] * 0.55
-amber = np.array([255, 150, 40], np.float32)
+amber = np.array([float(v) for v in glow[0][7:].split(',')] if glow else [255, 150, 40], np.float32)
 img = ground * (1 - refl[:, :, None]) + amber * refl[:, :, None]
 img = img * (1 - alpha) + la[:, :, :3] * alpha
 Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(os.path.join(out, 'in.png'))
 
 bin_ = sil.point(lambda v: 255 if v > 64 else 0)
-wide = np.array(bin_.filter(ImageFilter.MaxFilter(51))) > 0
-narrow = np.array(bin_.filter(ImageFilter.MaxFilter(17))) > 0
-keep = Image.new('L', (S, S), 0)
-d = ImageDraw.Draw(keep)
-for b in filter(None, boxes.split(';')):
-    x0, y0, x1, y1 = [float(v) for v in b.split(',')]
-    d.rectangle([fx + x0 * k, fy + y0 * k, fx + x1 * k, fy + y1 * k], fill=255)
-m = np.where(np.array(keep) > 0, narrow, wide)
+# ONE width everywhere, ~30 px (13 Dec). Until then the hands and dumbbells had their own narrower rectangles, and the
+# rectangle's corner cut a straight step into the broader thigh the model drew (x358). The hands do not need a tighter
+# mask to stay put: Image 1 holds them, and the prompt says they stay.
+m = np.array(bin_.filter(ImageFilter.MaxFilter(61))) > 0
 Image.fromarray((m * 255).astype(np.uint8)).save(os.path.join(out, 'mask.png'))
 Image.blend(Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)), Image.fromarray((m * 255).astype(np.uint8)).convert('RGB'), 0.35).save(os.path.join(out, 'overlay.png'))
 print('ok', out, 'place', f'{k},{fx},{fy}')
