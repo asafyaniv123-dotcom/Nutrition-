@@ -4401,6 +4401,35 @@ body:has(.ws-dish) .bhelp{display:none}
 .dct-say i:nth-child(2){animation-delay:.2s}.dct-say i:nth-child(3){animation-delay:.4s}
 @keyframes dctb{0%,100%{opacity:.35}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.dct-say i{animation:none}}
+/* a small step for tomorrow (gsCardHTML, gsmPaint): one raised card in the evening, one line in the
+   morning; the cup and its niche are the render's own pixels (assets/gs-cup.webp), another area shows
+   its porcelain seat from the dial */
+.gs{margin:24px 0 0;padding:18px 16px 10px;border-radius:26px;background:var(--nu-ground,#e9e7e3);text-align:start;
+  box-shadow:-6px -6px 14px var(--nu-lit,rgba(255,255,255,.95)),6px 8px 18px var(--nu-shade,rgba(176,168,156,.44))}
+.gs-top{display:flex;align-items:center;gap:14px}
+.gs-ni,.gsm-ni{flex:none;width:104px;height:104px;background:center/contain no-repeat}
+.gsm-ni{width:54px;height:54px}
+.gs-seat{background:var(--art) no-repeat;background-size:300% 300%;background-position:calc(var(--hc) * 50%) calc(var(--hr) * 50%)}
+.gs-tx,.gsm-tx{flex:1;min-width:0}
+.gs-k{font-size:12px;font-weight:800;color:#8a5a12;display:flex;align-items:center;gap:7px}
+.gs-k:after{content:'';width:7px;height:7px;border-radius:50%;background:#f0a92e;box-shadow:0 0 8px 2px rgba(240,169,46,.55)}
+.gs-t{font-size:17px;font-weight:800;color:var(--nu-ink,#3a3631);margin-top:7px;line-height:1.3}
+.gs-d{font-size:13px;color:var(--nu-muted,#6d675e);margin-top:5px;line-height:1.45}
+.gs-r{display:flex;align-items:center;gap:10px;margin-top:16px}
+.gs-y,.gsm-y{min-height:46px;border:0;border-radius:23px;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer;color:var(--nu-ink,#3a3631);
+  background:var(--nu-ground,#e9e7e3);box-shadow:-4px -4px 9px var(--nu-lit,rgba(255,255,255,.95)),4px 5px 11px var(--nu-shade,rgba(176,168,156,.44))}
+.gs-y{flex:1;padding:0 14px}
+.gs-n{flex:none;padding:0 14px;min-height:46px;border:0;background:none;font:inherit;font-size:14px;font-weight:700;cursor:pointer;color:var(--nu-muted,#6d675e)}
+.gs-x{display:block;margin:4px auto 0;background:none;border:0;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--nu-muted,#6d675e);
+  text-decoration:underline;text-underline-offset:3px;padding:8px}
+.gs-ok{font-size:14px;font-weight:700;color:var(--nu-muted,#6d675e);margin:10px 0 6px}
+#gsm-slot{width:100%;max-width:380px}
+.gsm{display:flex;align-items:center;gap:10px;margin:-4px 0 12px;padding:8px 10px 8px 8px;border-radius:24px;text-align:start;
+  background:var(--nu-ground,#e9e7e3);box-shadow:-4px -4px 10px var(--nu-lit,rgba(255,255,255,.95)),4px 5px 12px var(--nu-shade,rgba(176,168,156,.44))}
+.gsm-t{font-size:14.5px;font-weight:800;color:var(--nu-ink,#3a3631);line-height:1.3}
+.gsm-d{font-size:12px;color:var(--nu-muted,#6d675e);margin-top:1px}
+.gsm-y{flex:none;min-height:40px;padding:0 16px;font-size:13.5px}
+.gsm-x{flex:none;width:32px;height:32px;border:0;background:none;color:var(--nu-muted,#6d675e);font-size:20px;line-height:1;padding:0;cursor:pointer}
 .fdn{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
 .fdn-h{font-size:24px;font-weight:800;line-height:1.2;color:var(--nu-ink,#4a453f)}
 .fdn-s{font-size:12.5px;color:var(--nu-muted,#6d675e);margin-top:-6px}
@@ -14513,6 +14542,111 @@ function dctStop(){
   };
   if(document.body)go();else document.addEventListener('DOMContentLoaded',go);
 })();
+/* ── A SMALL STEP FOR TOMORROW (12 Dec; Asaf approved it on
+   https://claude.ai/artifact/LaDM5DmM1vm3Fpus4P9gvc) ──
+   The testers open the app in the evening, for סיום יום, and said they would
+   like nutrition and fitness too but never found the way in. So Mip guides
+   from the one place they already come back to: at the end of the evening,
+   one small step; the next morning, one line under the writing line on home
+   that opens the area - where its own welcome and tour already wait.
+
+   Asaf's two rules, and why each check below exists:
+   - never press an area she does not want: only areas she chose at the door
+     (areasChosen; none stored means she was never asked, so all), never one
+     she has used, and "זה לא בשבילי" takes it off for good.
+   - not every evening: not in her first week (the evening itself comes
+     first), at most twice in seven days, never two evenings running, and
+     the whole thing ends a month after it could begin. "לא עכשיו" sends the
+     area away for two weeks; the second one takes it off.
+   An evening that offered a step offers the same one if the screen is drawn
+   again, so a re-render never counts twice or changes its mind. */
+var GS_KEY='small_steps';
+var GS_STEPS;langOn(function(){GS_STEPS=[
+  {id:'nutrition',t:_t('לרשום את הקפה של הבוקר'),d:_t('מילה אחת מספיקה, ואני אספור את השאר.'),
+   mt:_t('בוקר טוב. מה עם הקפה?'),go:_t('לרשום')},
+  {id:'planning',now:true,t:_t('דבר אחד שחשוב מחר'),d:_t('לכתוב אותו עכשיו בתכנון זמן, והוא יחכה בבוקר.'),go:_t('לכתוב עכשיו')},
+  {id:'fitness',t:_t('אימון קטן מחר'),d:_t('הליכה, ריצה או אימון בבית. בבוקר אראה לך איפה רושמים אותו.'),
+   mt:_t('בוקר טוב. מה עם אימון קטן היום?'),go:_t('לכושר')},
+  {id:'people',t:_t('אדם שחשוב לזכור'),d:_t('מישהו שחשוב לך להתקשר אליו. בבוקר אראה לך איפה מוסיפים.'),
+   mt:_t('בוקר טוב. את מי חשוב לזכור?'),go:_t('להוסיף')}
+];});
+function gsGet(){var o=null;try{o=JSON.parse(localStorage.getItem(GS_KEY)||'null');}catch(e){}
+  o=o&&typeof o==='object'?o:{};o.no=o.no||{};o.later=o.later||{};o.shown=o.shown||{};return o;}
+function gsPut(o){try{localStorage.setItem(GS_KEY,JSON.stringify(o));}catch(e){}}
+function gsStep(id){for(var i=0;i<GS_STEPS.length;i++)if(GS_STEPS[i].id===id)return GS_STEPS[i];return null;}
+/* has she already found this area? read from what the area itself writes */
+function gsUsed(id){
+  try{
+    if(id==='fitness')return loadWorkoutLog().length>0;
+    if(id==='people')return loadPeople().length>0;
+    var pre=id==='nutrition'?'day_':'dplan_',i,k,v;
+    for(i=0;i<localStorage.length;i++){k=localStorage.key(i);
+      if(k&&k.indexOf(pre)===0&&(v=localStorage.getItem(k))){
+        if(id!=='nutrition')return v.length>8;
+        try{if((JSON.parse(v).meals||[]).length)return true;}catch(e){}}}
+  }catch(e){}
+  return false;
+}
+/* the first evening she finished: the week before anything is offered and the month after it ends both count from it */
+function gsFirst(){var f='',i,k;try{for(i=0;i<localStorage.length;i++){k=localStorage.key(i);
+  if(k&&k.indexOf('sum_')===0&&(!f||k.slice(4)<f)&&sumDone(k.slice(4)))f=k.slice(4);}}catch(e){}return f;}
+function gsPick(){
+  var today=todayStr(),o=gsGet(),d,n=0,on=areasChosen(),i,s,l;
+  if(o.shown[today])return gsStep(o.shown[today]);
+  var f=gsFirst();
+  if(!f||f>dayShift(-7)||f<dayShift(-37))return null;
+  if(o.shown[dayShift(-1)])return null;
+  for(d in o.shown)if(d>dayShift(-7))n++;
+  if(n>=2)return null;
+  for(i=0;i<GS_STEPS.length;i++){s=GS_STEPS[i];l=o.later[s.id];
+    if(on&&on.indexOf(s.id)<0)continue;
+    if(o.no[s.id]||(l&&(l[0]>=2||l[1]>today))||gsUsed(s.id))continue;
+    o.shown[today]=s.id;
+    for(d in o.shown)if(d<dayShift(-30))delete o.shown[d];
+    gsPut(o);return s;}
+  return null;
+}
+function gsArt(id,cls){
+  if(id==='nutrition')return '<span class="'+cls+'" style="background-image:url('+liveBase()+'assets/gs-cup.webp)"></span>';
+  var a=areaDef(id);return a?homeArtIc(a,cls+' gs-seat'):'';
+}
+/* the evening card, under "זהו להיום" - tonight only */
+function gsCardHTML(){
+  if(_rfDate!==todayStr())return '';
+  var s=gsPick();if(!s)return '';
+  var o=gsGet(),said=o.pending&&o.pending.id===s.id&&o.pending.day===todayStr();
+  var h='<div class="gs" id="gs"><div class="gs-top">'+gsArt(s.id,'gs-ni')+'<div class="gs-tx"><div class="gs-k">'+esc(_t('צעד קטן למחר'))+'</div>'+
+    '<div class="gs-t">'+esc(s.t)+'</div>'+(said?'':'<div class="gs-d">'+esc(s.d)+'</div>')+'</div></div>';
+  if(said)return h+'<div class="gs-ok">'+esc(_t('סגרנו. אזכיר לך בבוקר.'))+'</div></div>';
+  return h+'<div class="gs-r"><button class="gs-y" onclick="gsYes()">'+esc(s.now?s.go:_t('תזכיר לי בבוקר'))+'</button>'+
+    '<button class="gs-n" onclick="gsLater()">'+esc(_t('לא עכשיו'))+'</button></div>'+
+    '<button class="gs-x" onclick="gsNo()">'+esc(_t('זה לא בשבילי'))+'</button></div>';
+}
+function gsToday(){var o=gsGet();return gsStep(o.shown[todayStr()]);}
+function gsYes(){
+  var s=gsToday(),o=gsGet();if(!s)return;
+  if(s.now){o.no[s.id]=1;gsPut(o);enterModule(s.id);return;}
+  o.pending={id:s.id,day:todayStr()};gsPut(o);
+  var c=document.getElementById('gs');if(c)c.outerHTML=gsCardHTML();
+}
+function gsGone(){var c=document.getElementById('gs');if(!c)return;
+  if(c.animate)c.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'}).finished.then(function(){c.remove();});else c.remove();}
+function gsLater(){var s=gsToday(),o=gsGet();if(!s)return;var l=o.later[s.id]||[0,''];o.later[s.id]=[l[0]+1,dayShift(14)];gsPut(o);gsGone();}
+function gsNo(){var s=gsToday(),o=gsGet();if(!s)return;o.no[s.id]=1;gsPut(o);gsGone();}
+/* the morning line, under the writing line on home: the day after she said yes, until she opens it or closes it */
+function gsmPaint(){
+  var slot=document.getElementById('gsm-slot');if(!slot)return;
+  var o=gsGet(),p=o.pending,s=p&&gsStep(p.id);
+  if(!s||p.day>=todayStr()||p.day<dayShift(-1)||gsUsed(s.id)){slot.innerHTML='';return;}
+  slot.innerHTML='<div class="gsm">'+gsArt(s.id,'gsm-ni')+'<div class="gsm-tx"><div class="gsm-t">'+esc(s.mt)+'</div>'+
+    '<div class="gsm-d">'+esc(_t('דיברנו על זה אתמול בערב.'))+'</div></div>'+
+    '<button class="gsm-y" onclick="gsmGo()">'+esc(s.go)+'</button>'+
+    '<button class="gsm-x" onclick="gsmClose()" aria-label="'+esc(_t('אחר כך'))+'">&times;</button></div>';
+}
+function gsmGo(){var o=gsGet(),p=o.pending;if(!p)return;delete o.pending;o.no[p.id]=1;gsPut(o);gsmPaint();enterModule(p.id);}
+function gsmClose(){var o=gsGet();delete o.pending;gsPut(o);gsmPaint();}
+langOn(function(){if(typeof document!=='undefined'&&document.getElementById('gsm-slot'))gsmPaint();});
+document.addEventListener('visibilitychange',function(){if(!document.hidden)gsmPaint();});
 function showToast(msg){
   var old=document.querySelector('.toast');if(old)old.remove();
   var t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);
@@ -23966,6 +24100,7 @@ function goHome(){
   document.getElementById('home-screen').style.display='flex';
   refreshHomeCal();
   renderHomeToday();
+  gsmPaint();
   renderVisionBoard();
   renderSumRem();
   renderBookWidget();
@@ -49064,6 +49199,7 @@ function renderReflectDone(){
   h+='<div class="rf-q" style="text-align:center">'+_t('זהו להיום.')+'</div>';
   h+='<div class="rf-sub" style="text-align:center;font-size:14px">'+_t('עצרת לרגע, הסתכלת על היום שלך — ועכשיו אפשר לשחרר אותו.')+'</div>';
 
+  h+=gsCardHTML();
   h+=dayCardHTML(_rfDate);
 
   h+='<button onclick="rfFileDay()" class="rf-next" style="margin-top:30px">'+_t('סיימתי להיום')+'</button>';
@@ -55086,6 +55222,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)setT
     /* UNDER the board, into the room the open bottom of the arc makes. It sat
        above it, so the board - the thing the screen is for - was read second. */
     '<div id="hcmd-slot" class="hcmd"></div>'+
+    '<div id="gsm-slot"></div>'+
     '<div id="home-wo" class="hwo-wrap"></div>'+
     '<div id="home-today" class="td-wrap"></div>'+
     '<div id="trip-toggle-strip" style="width:100%;max-width:380px;margin-top:16px"></div>'+
@@ -55102,6 +55239,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)setT
     '';
   document.body.appendChild(home);
   hcmdMount();
+  gsmPaint();
   hchSync();
 
   var me=document.createElement('div');
