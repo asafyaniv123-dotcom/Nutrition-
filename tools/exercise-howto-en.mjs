@@ -3102,5 +3102,13 @@ export const EN = {
       'Let go and switch legs, alternating.'],
   m: ['Lifting the head and shoulders off the floor.',
       'Pulling on the shin, which presses on the knee.',
-      'The straight leg lifting off the floor.'] }
+      'The straight leg lifting off the floor.'] },
+  'מתיחת ספה': {
+  s: ['Kneel with your back to a wall, the back knee close to it and that shin resting upright against the wall.',
+      'Step the other foot forward so the front knee is bent at 90 degrees, the foot flat on the floor.',
+      'Squeeze your glutes and slowly bring your torso upright until you feel the stretch along the front of the back thigh.',
+      'Hold for a few breaths, then switch sides.'],
+  m: ['Arching the lower back instead of tucking the pelvis under.',
+      'Resting your weight on the kneecap instead of just above it.',
+      'Forcing the torso upright before the hip is ready.'] }
 };

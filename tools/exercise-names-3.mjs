@@ -199,4 +199,5 @@ export const PART3 = {
 'Wrist Mobility on All Fours':{de:'Handgelenk-Mobilisation im Vierfüßlerstand',es:'Movilidad de muñecas a cuatro patas',fr:'Mobilité des poignets à quatre pattes',it:'Mobilità dei polsi a quattro zampe',pt:'Mobilidade de punhos em quatro apoios',ja:'四つ這いの手首モビリティ','zh-Hans':'四点跪姿手腕灵活性练习','zh-Hant':'四足跪姿手腕活動度練習',ar:'تحريك الرسغين في وضعية الأربع'},
 '90/90 Hip Switch':{de:'90/90-Hüftwechsel',es:'Cambio de cadera 90/90',fr:'Bascule de hanches 90/90',it:'Cambio d’anca 90/90',pt:'Troca de quadril 90/90',ja:'90/90ヒップスイッチ','zh-Hans':'90/90髋部转换','zh-Hant':'90/90髖部轉換',ar:'تبديل الورك 90/90'},
 'Lying Knee Hug':{de:'Knie zur Brust im Liegen',es:'Abrazo de rodilla tumbado',fr:'Genou contre la poitrine allongé',it:'Abbraccio del ginocchio da sdraiato',pt:'Abraço no joelho deitado',ja:'仰向けのニーハグ','zh-Hans':'仰卧抱膝','zh-Hant':'仰臥抱膝',ar:'احتضان الركبة مستلقيًا'},
+'Couch Stretch':{de:'Couch-Stretch',es:'Estiramiento del sofá',fr:'Étirement du canapé',it:'Stretching del divano',pt:'Alongamento do sofá',ja:'カウチストレッチ','zh-Hans':'沙发拉伸','zh-Hant':'沙發伸展',ar:'تمدد الأريكة'},
 };
