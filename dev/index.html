@@ -6546,6 +6546,33 @@ html body.mod-endofday .rfq-hands{width:144px;height:120px;background-size:240px
   -webkit-mask:radial-gradient(closest-side,#000 70%,transparent 100%);mask:radial-gradient(closest-side,#000 70%,transparent 100%)}
 html body.mod-endofday .rf-in.rfq-lined{font-family:"Frank Ruhl Libre",Georgia,serif;line-height:34px;padding:12px 18px;
   background-image:repeating-linear-gradient(transparent 0 33px,rgba(176,168,156,.32) 33px 34px);background-position:0 12px;background-attachment:local}
+/* the writing light (12 Dec, the best-moment question only): a small porcelain stone with a slit of
+   light sits on the ruled line at the end of what is written, and a wide arc of light rises from it.
+   The stone is the render's own pixels (assets/rf-slit.webp); the light is painted INTO the field's
+   background, behind the text, so the words stay dark. rflPlace() moves it. */
+@property --rfl-x{syntax:'<length>';inherits:false;initial-value:0px}
+@property --rfl-y{syntax:'<length>';inherits:false;initial-value:0px}
+@property --rfl-a{syntax:'<number>';inherits:false;initial-value:0}
+html body.mod-endofday .rf-in.rfq-lined.rfl-on{
+  --rfl-g:color-mix(in srgb,var(--nu-ground),#000 calc(var(--rfl-a) * 5%));
+  transition:--rfl-x .3s cubic-bezier(.3,.7,.3,1),--rfl-y .3s cubic-bezier(.3,.7,.3,1),--rfl-a .7s ease;
+  background-color:var(--rfl-g);
+  background-image:
+    repeating-linear-gradient(transparent 0 33px,rgba(176,168,156,.32) 33px 34px),
+    radial-gradient(30px 9px at var(--rfl-x) var(--rfl-y),rgba(255,246,226,calc(var(--rfl-a)*.8)) 0,rgba(255,240,215,0) 100%),
+    linear-gradient(to bottom,transparent 0,transparent var(--rfl-y),var(--rfl-g) var(--rfl-y)),
+    radial-gradient(290px 320px at var(--rfl-x) var(--rfl-y),transparent 0,transparent 24%,color-mix(in srgb,var(--rfl-g) 50%,transparent) 64%,var(--rfl-g) 100%),
+    radial-gradient(46px 70px at var(--rfl-x) calc(var(--rfl-y) - 22px),rgba(255,248,232,calc(var(--rfl-a)*.7)) 0,rgba(255,244,224,0) 100%),
+    conic-gradient(from -80deg at var(--rfl-x) calc(var(--rfl-y) + 16px),
+      rgba(255,250,238,0) 0deg,rgba(255,250,238,0) 4deg,rgba(255,250,238,calc(var(--rfl-a)*.65)) 32deg,
+      rgba(255,242,222,var(--rfl-a)) 56deg,rgba(255,238,214,var(--rfl-a)) 104deg,rgba(255,250,238,calc(var(--rfl-a)*.65)) 128deg,
+      rgba(255,250,238,0) 156deg,rgba(255,250,238,0) 360deg);
+  background-position:0 12px,0 0,0 0,0 0,0 0,0 0;background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat;background-attachment:local}
+html body.mod-endofday .rfl-src{position:absolute;pointer-events:none;opacity:0;background:center/100% 100% no-repeat;
+  transition:left .3s cubic-bezier(.3,.7,.3,1),top .3s cubic-bezier(.3,.7,.3,1),opacity .7s ease}
+html body.mod-endofday .rfl-src.on{opacity:1}
+@media (prefers-reduced-motion:reduce){html body.mod-endofday .rf-in.rfq-lined.rfl-on{transition:--rfl-a .3s ease}
+  html body.mod-endofday .rfl-src{transition:opacity .3s ease}}
 html body.mod-endofday .rfq-kinds{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:16px 0 2px}
 html body.mod-endofday .rfq-kind{border:none;padding:9px 18px;border-radius:99px;background:var(--nu-ground);color:var(--nu-ink);
   font-family:"Frank Ruhl Libre",Georgia,serif;font-size:15px;box-shadow:-3px -3px 7px var(--nu-lit),3px 4px 9px var(--nu-shade-soft)}
@@ -47381,6 +47408,57 @@ function rfAnsweredIn(r,q){
 function rfAnswered(q){return rfAnsweredIn(rfRec(_rfDate),q);}
 
 // never a scrollbar inside the box: it grows to whatever is written in it
+/* the writing light: where the text ends, measured on a hidden copy of the field; the stone sits on
+   the ruled line under it (render px x 0.466: the render's line pitch is 73px, ours 34px) */
+var RFL_SRC={w:39.1,h:19.6,line:14};
+function rflEnd(t){
+  var cs=getComputedStyle(t),m=document.createElement('div');
+  ['fontFamily','fontSize','fontWeight','fontStyle','letterSpacing','wordSpacing','lineHeight','paddingTop','paddingRight','paddingBottom','paddingLeft',
+   'borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','boxSizing','direction','textAlign','unicodeBidi','textIndent','tabSize']
+   .forEach(function(k){m.style[k]=cs[k];});
+  m.style.position='absolute';m.style.visibility='hidden';m.style.top='0';m.style.left='-9999px';
+  m.style.width=t.offsetWidth+'px';m.style.whiteSpace='pre-wrap';m.style.overflowWrap='break-word';m.style.borderStyle='solid';
+  var v=t.value.replace(/\s+$/,'');
+  m.textContent=v;var k=document.createElement('span');k.textContent='​';m.appendChild(k);
+  document.body.appendChild(m);
+  var mr=m.getBoundingClientRect(),r=k.getBoundingClientRect();
+  /* unicode-bidi:plaintext: the paragraph runs the way its first strong letter does */
+  var first=v.match(/[A-Za-zÀ-ɏͰ-ϿЀ-ӿ֐-ࣿ぀-鿿]/);
+  var rtl=first?/[֐-ࣿ]/.test(first[0]):cs.direction==='rtl';
+  var out={x:r.left-mr.left,line:Math.max(0,Math.floor((r.top-mr.top-parseFloat(cs.paddingTop))/parseFloat(cs.lineHeight))),rtl:rtl,empty:!v};
+  m.remove();return out;
+}
+function rflPlace(){
+  var t=document.getElementById('rf-in');if(!t||!t.classList.contains('rfl-on'))return;
+  var p=t.parentNode,o=p.querySelector('.rfl-src');
+  if(!o){if(getComputedStyle(p).position==='static')p.style.position='relative';
+    o=document.createElement('i');o.className='rfl-src';o.style.backgroundImage='url('+liveBase()+'assets/rf-slit.webp)';p.appendChild(o);}
+  if(!(t.value.trim()||document.activeElement===t)){t.style.setProperty('--rfl-a','0');o.classList.remove('on');return;}
+  var e=rflEnd(t),cs=getComputedStyle(t),lh=parseFloat(cs.lineHeight),pt=parseFloat(cs.paddingTop),hw=RFL_SRC.w/2,edge=10;
+  var x=e.empty?(e.rtl?t.clientWidth-parseFloat(cs.paddingRight)-hw:parseFloat(cs.paddingLeft)+hw):e.x+(e.rtl?-1:1)*(4+hw);
+  /* never outside the note, never on the corner mic */
+  x=Math.max(edge+hw,Math.min(t.clientWidth-edge-hw,x));
+  var rule=pt+(e.line+1)*lh,mic=p.querySelector('.dct');
+  if(rule>t.clientHeight){t.style.setProperty('--rfl-a','0');o.classList.remove('on');return;}
+  if(mic){var tr=t.getBoundingClientRect(),mr=mic.getBoundingClientRect(),ry=tr.top+rule;
+    if(ry>mr.top-4&&ry<mr.bottom+8){var ml=mr.left-tr.left,mR=mr.right-tr.left;
+      if(x+hw>ml-4&&x-hw<mR+4)x=(ml+mR)/2<t.clientWidth/2?mR+4+hw:ml-4-hw;}}
+  t.style.setProperty('--rfl-x',x+'px');
+  t.style.setProperty('--rfl-y',(rule-.5)+'px');
+  t.style.setProperty('--rfl-a','1');
+  o.style.width=RFL_SRC.w+'px';o.style.height=RFL_SRC.h+'px';
+  o.style.left=(t.offsetLeft+x-hw)+'px';o.style.top=(t.offsetTop+rule-RFL_SRC.line)+'px';o.classList.add('on');
+}
+/* one set of listeners for the life of the page: the step is re-rendered on every move, and its
+   entrance animation's end is the moment the field has its final place. That is also when a field
+   that grows as she types is grown to the answer it was rendered with: before, coming back to a long
+   answer showed it cut off at 200px, because rfGrow only ever ran on input. */
+['input','keyup','click','focusin','focusout','animationend'].forEach(function(ev){
+  document.addEventListener(ev,function(){var t=document.getElementById('rf-in');if(!t)return;
+    if(ev==='animationend'&&/rfGrow/.test(t.getAttribute('oninput')||''))rfGrow(t);
+    if(t.classList.contains('rfl-on'))setTimeout(rflPlace,0);},true);
+});
+window.addEventListener('resize',function(){if(document.getElementById('rf-in'))rflPlace();});
 function rfGrow(el){
   if(!el)return;
   el.style.height='auto';
@@ -48501,7 +48579,7 @@ function renderReflectStep(){
     else{
       if(q.id==='differently')h+=rfqTagsHTML('differentlyKind',false,_t('מה היה משתנה?'));
       if(q.id==='gratefulOverlooked')h+=rfqTagsHTML('overlookedKind',false,_t('מה זה היה?'));
-      h+='<textarea class="rf-in'+(q.id==='takeawayForTomorrow'||q.id==='differently'||q.id==='gratefulOverlooked'||q.id==='moment'||q.id==='quote'||q.id==='more'?' rfq-lined':'')+'" id="rf-in" oninput="rfGrow(this)" placeholder="'+(q.ph||'')+'">'+(cur?esc(cur):'')+'</textarea>';
+      h+='<textarea class="rf-in'+(q.id==='takeawayForTomorrow'||q.id==='differently'||q.id==='gratefulOverlooked'||q.id==='moment'||q.id==='quote'||q.id==='more'?' rfq-lined':'')+(q.id==='moment'?' rfl-on':'')+'" id="rf-in" oninput="rfGrow(this)" placeholder="'+(q.ph||'')+'">'+(cur?esc(cur):'')+'</textarea>';
     }
     if(q.id==='takeawayForTomorrow')h+=rfqKindHTML();
     if(q.id==='impactfulMoment')h+=rfqTagsHTML('impactOn',true,_t('מה הוא שינה?'));
