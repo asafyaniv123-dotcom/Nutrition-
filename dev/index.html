@@ -8419,6 +8419,11 @@ html body.mod-nutrition .mpw-ed{margin:2px 0 10px}
 html body.mod-nutrition .mpw-ed input,html body.mod-nutrition .mpw-write .mpw-qin{padding:12px 12px;font-size:15px}
 html body.mod-nutrition .mpw-write .mpw-qin{flex:0 0 32%;min-width:0}
 html body.mod-nutrition .mpw-shop-done{margin-top:18px}
+/* a dish broken into what it needs (13 Dec, after the phone) */
+html body.mod-nutrition .mpw-stw{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+html body.mod-nutrition .mpw-pb{border:none;background:none;padding:2px 0 4px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700;color:#7d5a14}
+html body.mod-nutrition .mpw-gl .mpw-pb{margin-inline-start:10px}
+html body.mod-nutrition .mpw-pel{font-size:13.5px;font-weight:700;color:var(--nu-muted);margin:8px 2px 6px}
 html body.mod-nutrition .mpw-acts{display:flex;gap:12px;margin:4px 0 0}
 html body.mod-nutrition .mpw-acts button{flex:1;border:none;border-radius:18px;padding:14px 10px;cursor:pointer;font-family:inherit;font-size:16px;font-weight:800;
   color:var(--nu-ink);background:var(--nu-ground);box-shadow:-4px -4px 9px var(--nu-lit),5px 6px 13px var(--nu-shade-soft)}
@@ -12497,6 +12502,11 @@ html body .toast{inset-inline-end:auto;left:50%;transform:translateX(-50%);botto
 
   // Throw the sandbox away and re-copy the stable app's data. Run from the
   // console when dev has drifted too far from reality to be a useful test.
+  window.__devFresh=function(){
+    var keep=/^(app_onboarded|app_came_for|first_run_v2|home_tour_done|app_lang|app_gender|greet_name|home_areas|home_layout|install_id)$|^bk_|auth|sign|backup|sess|acct/;
+    devKeys().forEach(function(k){if(!keep.test(k))raw.removeItem(P+k);});
+    location.reload();
+  };
   window.__devReseed=function(){
     devKeys().forEach(function(k){raw.removeItem(P+k);});
     raw.removeItem(SEEDED);seed();location.reload();
@@ -12647,6 +12657,11 @@ html body .toast{inset-inline-end:auto;left:50%;transform:translateX(-50%);botto
       panel.addEventListener('click',function(e2){e2.stopPropagation();});
       panel.appendChild(mkBtn('RESEED FROM REAL DATA',function(x){
         x.textContent='…';window.__devReseed();
+      }));
+      /* every area from zero, without the door: what makes her HER stays */
+      panel.appendChild(mkBtn('START FRESH (KEEP THE DOOR)',function(x){
+        if(!confirm('Empty every area in dev? The door, name, language and sign-in stay.'))return;
+        x.textContent='…';window.__devFresh();
       }));
       panel.appendChild(mkBtn('WRITE A DEMO WEEK',function(x){
         x.textContent='…';
@@ -23159,16 +23174,20 @@ function mpwShopItems(o){
     return {k:'r'+k,t:e.t!==undefined?e.t:nfmt(mpwBuy(e.q))+' '+e.rest,q:'',has:e.t===undefined};})});
   var pr=[];for(id in pc){p=mpwProd(id);if(p)pr.push({k:'p:'+id,t:p.name,q:'×'+nfmt(pc[id]),photo:p.photo||''});}
   if(pr.length)G.push({h:_t('מוצרים ששמרת'),it:pr});
-  var own=xo.map(function(k){return {k:'x:'+k.toLowerCase(),t:k,q:xc[k]>1?'×'+nfmt(xc[k]):''};});
+  var own=[],G2=[],parts=o.parts||{};
+  xo.forEach(function(k){var lk=k.toLowerCase(),d={k:lk,t:k};
+    if(parts[lk]&&parts[lk].length)G2.push({h:esc(_t('בשביל {x}',{x:k})),dish:d,it:parts[lk].map(function(p){return {k:'d:'+lk+':'+p.toLowerCase(),t:p,q:''};})});
+    else own.push({k:'x:'+lk,t:k,q:xc[k]>1?'×'+nfmt(xc[k]):'',dish:d});});
   mpwShopState(o).extra.forEach(function(e,n){own.push({k:'e:'+n+':'+e,t:e,q:'',extra:n});});
   if(own.length)G.push({h:_t('מה שכתבת'),it:own});
+  G=G.concat(G2);
   var ed=mpwShopState(o).edit;
   G.forEach(function(g){g.it.forEach(function(e){var x=ed[e.k];if(x){if(x.t)e.t=x.t;e.q=x.q||'';}});});
   return G;
 }
 function mpwShopRender(){
   var o=mpwLoad(),s=mpwShopState(o),G=mpwShopItems(o),h='',i,j,n=0,home=0,e;
-  mpwSave(o);_mpwShop=[];
+  mpwSave(o);_mpwShop=[];_mpwDishes=[];
   for(i=0;i<G.length;i++)for(j=0;j<G[i].it.length;j++){n++;if(s.have[G[i].it[j].k])home++;}
   h+='<div class="mpw"><button class="mpw-back" onclick="_mpwView=\'week\';renderWeekPlan()">&lsaquo; '+_t('השבוע שלך')+'</button>';
   h+='<div class="mpw-shh"><div><div class="mpw-h1">'+_t('רשימת קניות')+'</div><div class="mpw-h2" style="margin-bottom:0">'+
@@ -23178,16 +23197,22 @@ function mpwShopRender(){
   h+='<div class="mpw-card">';
   if(!n&&!_mpwAdd)h+='<div class="mpw-note" style="padding:14px 0;margin:0">'+_t('עוד אין מה לקנות: השבוע ריק.')+'</div>';
   for(i=0;i<G.length;i++){
-    h+='<div class="mpw-gl">'+G[i].h+'</div>';
+    if(G[i].dish){var di=_mpwDishes.length;_mpwDishes.push(G[i].dish);
+      h+='<div class="mpw-gl">'+G[i].h+'<button class="mpw-pb" onclick="mpwPartsOpen('+di+')">'+_t('לערוך')+'</button></div>'+
+         (_mpwParts&&_mpwParts.k===G[i].dish.k?mpwPartsHTML(G[i].dish):'');}
+    else h+='<div class="mpw-gl">'+G[i].h+'</div>';
     for(j=0;j<G[i].it.length;j++){e=G[i].it[j];var at=_mpwShop.length;_mpwShop.push(e);
       var got=!!s.got[e.k],have=!!s.have[e.k];
       h+='<div class="mpw-si'+(got?' got':'')+(have?' have':'')+'" data-i="'+at+'">'+
          '<button class="mpw-chk" role="checkbox" aria-checked="'+got+'" aria-label="'+esc(e.t)+'" onclick="mpwGot('+at+')"></button>'+
          (e.photo?'<span class="mpw-well">'+photoImg(e.photo,'alt=""')+'</span>':'')+
-         '<button class="mpw-st" onclick="mpwEdit('+at+')">'+esc(e.t)+'</button>'+
+         (e.dish?'<span class="mpw-stw"><button class="mpw-st" onclick="mpwEdit('+at+')">'+esc(e.t)+'</button>'+
+           '<button class="mpw-pb" onclick="mpwPartsOpen('+_mpwDishes.length+')">'+_t('לפרק למצרכים')+'</button></span>'
+         :'<button class="mpw-st" onclick="mpwEdit('+at+')">'+esc(e.t)+'</button>')+
          (have?'<span class="mpw-have">'+_t('יש בבית')+'</span>':
           '<button class="mpw-q'+(e.q||e.has?'':' add')+'" onclick="mpwEdit('+at+')">'+(e.q?esc(e.q):e.has?'':'+ '+_t('כמות'))+'</button>')+'</div>'+
-         (_mpwEd===at?mpwEdHTML(e):'');}
+         (_mpwEd===at?mpwEdHTML(e):'')+(e.dish&&_mpwParts&&_mpwParts.k===e.dish.k?mpwPartsHTML(e.dish):'');
+      if(e.dish)_mpwDishes.push(e.dish);}
   }
   if(_mpwAdd)h+='<div class="mpw-write"><input id="mpw-add" type="text" enterkeyhint="next" placeholder="'+esc(_t('שם הפריט'))+
      '" onkeydown="if(event.key===\'Enter\'){var q=document.getElementById(\'mpw-addq\');if(q)q.focus();}">'+
@@ -23205,6 +23230,26 @@ function mpwShopRender(){
     row.addEventListener('pointercancel',function(){x0=null;});
   });
 }
+/* a dish in her own words, broken into what it needs - kept by the dish's name */
+var _mpwDishes=[],_mpwParts=null;
+function mpwPartsOpen(i){
+  if(Date.now()-_mpwSwipeT<500)return;
+  var d=_mpwDishes[i];if(!d)return;
+  _mpwParts=_mpwParts&&_mpwParts.k===d.k?null:d;_mpwEd=-1;_mpwAdd=false;mpwShopRender();
+  var x=document.getElementById('mpw-pe');if(x)x.focus();
+}
+function mpwPartsHTML(d){
+  var o=mpwLoad(),a=(o.parts||{})[d.k]||[];
+  return '<div class="mpw-pel">'+esc(_t('המצרכים בשביל {x}:',{x:d.t}))+'</div><div class="mpw-write mpw-ed"><input id="mpw-pe" type="text" enterkeyhint="done" value="'+
+    esc(a.join(', '))+'" placeholder="'+esc(_t('למשל: ביצים, עגבניות, בצל'))+'" onkeydown="if(event.key===\'Enter\')mpwPartsSave()">'+
+    '<button onclick="mpwPartsSave()">'+_t('שמור')+'</button></div>';
+}
+function mpwPartsSave(){
+  var d=_mpwParts,el=document.getElementById('mpw-pe');if(!d||!el)return;
+  var a=el.value.split(/[,،、，;\n]/).map(function(x){return x.trim().slice(0,60);}).filter(Boolean).slice(0,20);
+  var o=mpwLoad();o.parts=o.parts||{};if(a.length)o.parts[d.k]=a;else delete o.parts[d.k];mpwSave(o);
+  _mpwParts=null;mpwShopRender();
+}
 /* a quantity, or a better name, for one item - in place, under its row */
 var _mpwEd=-1,_mpwSwipeT=0;
 function mpwEdHTML(e){
@@ -23214,7 +23259,7 @@ function mpwEdHTML(e){
 }
 function mpwEdit(i){
   if(Date.now()-_mpwSwipeT<500)return;
-  _mpwEd=_mpwEd===i?-1:i;_mpwAdd=false;mpwShopRender();
+  _mpwEd=_mpwEd===i?-1:i;_mpwAdd=false;_mpwParts=null;mpwShopRender();
   var x=document.getElementById('mpw-ed-q');if(x)x.focus();
 }
 function mpwEdSave(){
@@ -23322,6 +23367,8 @@ function mpwWizStart(){
   ['opts','at','mins','ahead'].forEach(function(k){if(L[k])w[k]=JSON.parse(JSON.stringify(L[k]));});
   o.wiz=w;mpwSave(o);_mpwView='week';renderWeekPlan();window.scrollTo(0,0);
 }
+/* back from the spread week: into the steps, at the last question, every answer kept */
+function mpwWizResume(){mpwWizStart();var o=mpwLoad(),w=o.wiz;if(w&&w.days.length&&w.meals.length&&w.track!=null){w.step='meal';w.q=mpwWizMeals(w).length-1;mpwSave(o);renderWeekPlan();}}
 function mpwWizSet(fn){var o=mpwLoad();if(!o.wiz)return;fn(o.wiz,o);mpwSave(o);renderWeekPlan();}
 function mpwWizTog(k,v){mpwWizSet(function(w){var a=w[k],i=a.indexOf(v);if(i<0)a.push(v);else a.splice(i,1);});}
 function mpwWizAll(k){mpwWizSet(function(w){var all=k==='days'?mpwDays():MPW_ORDER.slice();w[k]=w[k].length===all.length?[]:all;});}
@@ -23346,7 +23393,7 @@ function mpwWizPick(s,i){mpwWizSet(function(w,o){var h=(o.hist||{})[s]||[],it=h[
 function mpwWizOut(s){mpwWizSet(function(w){w.opts[s]=w.opts[s]||[];if(!w.opts[s].some(function(x){return x.src==='out';}))w.opts[s].push({t:'out',src:'out'});});}
 function mpwWizDrop(s,i){mpwWizSet(function(w){(w.opts[s]||[]).splice(i,1);});}
 function mpwWizVal(k,s,v){mpwWizSet(function(w){w[k][s]=w[k][s]===v?(k==='at'?'':0):v;});}
-function mpwWizTime(s,v){if(/^\d\d?:\d\d$/.test(v))mpwWizSet(function(w){w.at[s]=v;});}
+function mpwWizTime(s,v){var o=mpwLoad();if(!o.wiz||!/^\d\d?:\d\d$/.test(v)||o.wiz.at[s]===v)return;mpwWizSet(function(w){w.at[s]=v;});}
 function mpwWizAdd(s){var o=mpwLoad();_mpwPickFor=s;_mpwSlot=s;_mpwAll=false;_mpwDay=(o.wiz&&o.wiz.days[0])||todayStr();mpwSheet();}
 function mpwWizRender(){
   var o=mpwLoad(),w=o.wiz,h='<div class="mpw mpw-wz"><button class="mpw-back" onclick="mpwWizBack()">&lsaquo; '+_t('חזרה')+'</button>',i,on,all;
@@ -23389,7 +23436,7 @@ function mpwWizRender(){
     var times=MPW_TIMES[s],at=w.at[s]||'';
     for(i=0;i<times.length;i++)h+='<button class="mpw-chip'+(at===times[i]?' on':'')+'" onclick="mpwWizVal(\'at\',\''+s+'\',\''+times[i]+'\')">'+mpwHM(times[i])+'</button>';
     h+='<label class="mpw-chip mpw-tm'+(at&&times.indexOf(at)<0?' on':'')+'">'+(at&&times.indexOf(at)<0?mpwHM(at):_t('אחר'))+
-       '<input type="time" value="'+esc(at)+'" onchange="mpwWizTime(\''+s+'\',this.value)"></label></div>';
+       '<input type="time" value="'+esc(at)+'" onblur="mpwWizTime(\''+s+'\',this.value)"></label></div>';
     h+='<div class="mpw-lab">'+_t('כמה זמן להכין?')+'</div><div class="mpw-chips">';
     [5,15,30].forEach(function(n){h+='<button class="mpw-chip'+(w.mins[s]===n?' on':'')+'" onclick="mpwWizVal(\'mins\',\''+s+'\','+n+')">'+
       (n===30?_t('חצי שעה ומעלה'):_t('{n} דק׳',{n:n}))+'</button>';});
@@ -23474,7 +23521,7 @@ function mpwSpreadRender(){
   var o=mpwLoad(),days=mpwSpanDays(o),tr=mpwTracks(),ms=(o.last&&o.last.meals)||[],h='',i,j,d,x,s,it,dv;
   /* the meals she chose, on every day; anything else only on the day it was added to */
   function rows(x){return MPW_ORDER.filter(function(k){return ms.indexOf(k)>=0||(x[k]&&x[k].t);});}
-  h+='<div class="mpw"><button class="mpw-back" onclick="mpwExit()">&lsaquo; '+_t('חזרה')+'</button>';
+  h+='<div class="mpw"><button class="mpw-back" onclick="mpwWizResume()">&lsaquo; '+_t('חזרה')+'</button>';
   h+='<div class="mpw-h1">'+_t('השבוע שלך')+'</div><div class="mpw-h2">'+_t('{n} ימים',{n:days.length})+' · '+_t('{n} ארוחות',{n:ms.length})+'</div>';
   for(i=0;i<days.length;i++){d=days[i];x=o.days[d]||{};dv=mpwDayVals(o,d);
     h+='<div class="mpw-card mpw-dy"><div class="mpw-dyh"><b>'+esc(dfmt(mpwDate(d),{weekday:'long'}))+'</b><small>'+
