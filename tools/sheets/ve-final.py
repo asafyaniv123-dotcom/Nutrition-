@@ -1,4 +1,7 @@
-# usage: python -I ve-final.py <edit.mp4> <loop.mp4> --factor=<f>
+# usage: python -I ve-final.py <edit.mp4> <loop.mp4> --factor=<f> --trim=<s>
+#   --trim    the length of the clip that was SENT. kling keeps the clip's timing and pads the paid duration with a hold at
+#             the end (13 Dec: the row, 4.1 s sent, came back 5.04 s with 0.9 s of standing still), so the result is cut
+#             to the sent length first; without it the loop pauses before it starts again.
 # The app's demo from a video-edit result (Asaf, 13 Dec): the final pace, a square around the figure, and a loop.
 #   --factor  time stretch against the EDIT: 1.6 when the clip was sped up before the run (x1.6 of the sped pace), 1 when it
 #             was not, and <1 for a short clip slowed to ~3.1 s for the model (back to exactly the source pace: src_len/3.1 s).
@@ -16,6 +19,7 @@ args = [a for a in sys.argv[1:] if not a.startswith('--')]
 opt = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--'))
 src, out = args
 f = float(opt.get('factor', '1'))
+trim = ['-t', opt['trim']] if 'trim' in opt else []
 run = lambda a: subprocess.run([FF, '-v', 'error', '-y'] + a, check=True)
 info = subprocess.run([FF, '-i', src], capture_output=True, text=True).stderr
 W, H = map(int, re.search(r'(\d{3,4})x(\d{3,4})', info).groups())
@@ -37,7 +41,7 @@ vf += f',crop={cw}:{H}:{cx0}:0'
 if cw > H: vf += f',pad={cw}:{cw}:0:{int((cw - H) * 0.6) // 2 * 2}:black'
 vf += ',scale=540:540,fps=20'
 mid = tmp + '/paced.mp4'
-run(['-i', src, '-an', '-vf', vf, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', mid])
+run(trim + ['-i', src, '-an', '-vf', vf, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', mid])
 d = float(re.search(r'Duration: (\d+):(\d+):([\d.]+)', subprocess.run([FF, '-i', mid], capture_output=True, text=True).stderr).group(3))
 run(['-ss', '0.25', '-i', mid, '-t', '0.25', '-i', mid, '-filter_complex',
      f'[0]settb=1/20,fps=20[a];[1]settb=1/20,fps=20[b];[a][b]xfade=transition=fade:duration=0.25:offset={d - 0.5:.3f}',
