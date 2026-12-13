@@ -8333,6 +8333,21 @@ html body.mod-people .ppx-reach::after{content:"";position:absolute;inset-inline
 html body.mod-people .ppx-reach .ppx-ic{width:30px;height:30px;background-size:120px 180px;background-position:calc(var(--pzc) * -30px) calc(var(--pzr) * -30px)}
 /* a reminder done in the plan stays there, quietly */
 .dp-chip.ppx-done .dp-w,.wk-task.ppx-done>div{text-decoration:line-through;opacity:.55}
+/* the hour, and a number asked for once */
+html body.mod-people .ppx-at{display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:16px;padding:6px 8px 6px 16px;
+  background:var(--nu-ground);box-shadow:-3px -3px 7px var(--nu-lit),3px 4px 9px var(--nu-shade-soft)}
+html[dir=rtl] body.mod-people .ppx-at{padding:6px 16px 6px 8px}
+html body.mod-people .ppx-at span{font-size:14px;font-weight:700;color:var(--nu-muted)}
+html body.mod-people .ppx-at input{border:none;outline:none;border-radius:12px;padding:8px 12px;font-family:inherit;font-size:18px;font-weight:800;
+  color:var(--nu-ink);background:var(--nu-ground);box-shadow:inset 2px 3px 6px var(--nu-shade-soft),inset -2px -2px 5px var(--nu-lit);min-height:40px}
+html body.mod-people .ppx-ask{display:flex;flex-direction:column;gap:8px;border-radius:18px;padding:14px 14px 12px;
+  background:var(--nu-ground);box-shadow:inset 2px 3px 7px var(--nu-shade-soft),inset -2px -2px 6px var(--nu-lit)}
+html body.mod-people .ppx-ask b{font-size:14.5px;font-weight:800;color:var(--nu-ink)}
+html body.mod-people .ppx-ask span{font-size:12.5px;font-weight:600;color:var(--nu-muted);line-height:1.45;margin-top:-4px}
+html body.mod-people .ppx-ask .mtin{direction:ltr;text-align:start}
+html body.mod-people .ppx-ask .ppx-chip{align-self:flex-start}
+html body.mod-people .ppx-rgo{border:none;background:none;padding:0;cursor:pointer;font-family:inherit;text-align:start}
+html body.mod-people .ppx-rgo i{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--nu-muted);margin-top:2px}
 /* said where you are standing when you pick it, not discovered later */
 .ep-av-warn{display:block;font-size:11px;font-weight:600;color:var(--terra-700);
   line-height:1.6;max-width:200px}
@@ -44333,6 +44348,8 @@ function pplOverdue(people){
    record and "done" is one write), a date of theirs carried to its next
    occurrence, and the rhythm you gave them running out (pplOverdue). */
 function ppxIn(date){return Math.round((new Date(date+'T12:00:00')-new Date(todayStr()+'T12:00:00'))/864e5);}
+/* the day, and the hour a reminder rings at when it has one */
+function ppxAt(x){return esc(ppxWhen(x.date))+(typeof x.h==='number'?' \u00b7 '+esc(dpHM(x.h,x.mn||0)):'');}
 function ppxWhen(date){var n=ppxIn(date);return n<=0?_t('היום'):_t('בעוד {n} ימים',{n:n});}
 /* every reminder in the plan that belongs to someone, from today on */
 function ppxRems(){
@@ -44342,7 +44359,7 @@ function ppxRems(){
     if(!m||m[1]<t)continue;
     dp=loadDPlan(m[1]);
     for(j=0;j<dp.items.length;j++){it=dp.items[j];
-      if(it&&it.pid)out.push({date:m[1],id:it.id,w:it.w,pid:it.pid,x:!!it.x});}
+      if(it&&it.pid)out.push({date:m[1],id:it.id,w:it.w,pid:it.pid,x:!!it.x,h:it.h,mn:it.mn||0});}
   }
   return out.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0;});
 }
@@ -44363,7 +44380,7 @@ function ppxDates(p){
 function ppxThings(){
   var P=ppnPeople(),out=[],t=todayStr(),by={},i;
   for(i=0;i<P.length;i++)if(P[i])by[P[i].pid]=i;
-  ppxRems().forEach(function(r){if(!r.x&&by[r.pid]!=null)out.push({k:'rem',date:r.date,i:by[r.pid],w:r.w,id:r.id});});
+  ppxRems().forEach(function(r){if(!r.x&&by[r.pid]!=null)out.push({k:'rem',date:r.date,i:by[r.pid],w:r.w,id:r.id,h:r.h,mn:r.mn});});
   for(i=0;i<P.length;i++)ppxDates(P[i]).forEach(function(d){if(!d.done)out.push({k:'date',date:d.date,i:i,w:d.w,key:d.key});});
   pplOverdue(P).forEach(function(o){out.push({k:'due',date:t,i:o.i,days:o.days});});
   var rank={rem:0,date:1,due:2};
@@ -44395,7 +44412,7 @@ function ppxFace(p,size){
   if(p.avatar)return photoImg(p.avatar,'class="pp-av" alt=""');
   return '<b class="ppx-ini">'+esc((p.name||'?').charAt(0))+'</b>';
 }
-var _ppxForm='',_ppxAi=0,_ppxKind='',_ppxWhen=1,_ppxDate='';
+var _ppxForm='',_ppxAi=0,_ppxKind='',_ppxWhen=1,_ppxDate='',_ppxTime='09:00',_ppxTel='';
 function ppxAddPerson(){_ppmMetOpen=!_ppmMetOpen;renderPeople();
   if(_ppmMetOpen)setTimeout(function(){var i=document.getElementById('ppm-n');if(i)i.focus();},60);}
 function ppxHead(t,go){
@@ -44424,7 +44441,7 @@ function renderPeopleHome(){
     h+='<div class="ppx-hero'+(pplBdayToday(p)?' pp-bday':'')+'" onclick="ppxOpen('+x.i+')">'+
        '<span class="ppx-dish" style="--dish:url('+liveBase()+'assets/ppl/dish.webp)"><span class="ppx-dish-f">'+ppxFace(p,120)+'</span></span>'+
        '<span class="ppx-hero-n">'+esc(p.name)+pplBdayHat(p)+'</span>'+
-       '<span class="ppx-hero-s">'+esc(ppxSays(x))+(x.k==='due'?'':' · '+esc(ppxWhen(x.date)))+'</span>'+
+       '<span class="ppx-hero-s">'+esc(ppxSays(x))+(x.k==='due'?'':' · '+ppxAt(x))+'</span>'+
        '<button class="ppx-do" onclick="event.stopPropagation();ppxDone(0)">'+(x.k==='due'?_t('רשמתי שדיברנו'):_t('בוצע'))+'</button></div>';
   } else {
     h+='<div class="ppx-hero ppx-calm"><span class="ppx-dish" style="--dish:url('+liveBase()+'assets/ppl/dish.webp)"></span>'+
@@ -44455,7 +44472,7 @@ function renderPeopleHome(){
   for(n=1;n<things.length&&n<4;n++){
     var y=things[n],r=people[y.i];
     h+='<button class="ppx-row" onclick="ppxOpen('+y.i+')"><span class="ppx-rt"><b>'+esc(r.name)+'</b> · '+esc(ppxSays(y))+'</span>'+
-       '<span class="ppx-rw">'+esc(ppxWhen(y.date))+'</span></button>';
+       '<span class="ppx-rw">'+ppxAt(y)+'</span></button>';
   }
   h+='</div></div>';
   document.getElementById('content').innerHTML=h;
@@ -44785,7 +44802,7 @@ function ppxPhotoDel(){
 /* what waits on this person, theirs alone: the reminders in the plan and the dates */
 function ppxMine(p){
   var out=[];
-  ppxRems().forEach(function(r){if(r.pid===p.pid&&!r.x)out.push({k:'rem',date:r.date,w:r.w,id:r.id});});
+  ppxRems().forEach(function(r){if(r.pid===p.pid&&!r.x)out.push({k:'rem',date:r.date,w:r.w,id:r.id,h:r.h,mn:r.mn});});
   ppxDates(p).forEach(function(d){if(!d.done)out.push({k:'date',date:d.date,w:d.w,key:d.key});});
   return out.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0;});
 }
@@ -44821,11 +44838,12 @@ function ppxIcon(k){
   return '<span class="ppx-ic ppx-ic-pz" style="'+rfPzStyle(k==='important'?'star':'bubble')+'"></span>';
 }
 function ppxForm(k){
-  _ppxForm=_ppxForm===k?'':k;_ppxKind='important';_ppxWhen=1;_ppxDate='';renderPeople();
+  _ppxForm=_ppxForm===k?'':k;_ppxKind='important';_ppxWhen=1;_ppxDate='';_ppxTime='09:00';_ppxTel='';renderPeople();
   if(_ppxForm)setTimeout(function(){var i=document.getElementById('ppx-in');if(i)i.focus();},60);
 }
 /* keeps what was typed when a choice repaints the page */
-function ppxKeep(){var i=document.getElementById('ppx-in');return i?i.value:'';}
+function ppxKeep(){var i=document.getElementById('ppx-in'),t=document.getElementById('ppx-t'),n=document.getElementById('ppx-tel');
+  if(t&&t.value)_ppxTime=t.value;if(n)_ppxTel=n.value;return i?i.value:'';}
 function ppxPaint(v){renderPeople();var i=document.getElementById('ppx-in');if(i){i.value=v;i.focus();}}
 function ppxSetKind(k){var v=ppxKeep();_ppxKind=k;ppxPaint(v);}
 function ppxSetWhen(n){var v=ppxKeep();_ppxWhen=n;ppxPaint(v);
@@ -44837,7 +44855,20 @@ function ppxRemFormHTML(){
     '<button class="ppx-chip'+(_ppxWhen===7?' on':'')+'" onclick="ppxSetWhen(7)">'+_t('בשבוע הבא')+'</button>'+
     '<button class="ppx-chip'+(_ppxWhen===0?' on':'')+'" onclick="ppxSetWhen(0)">'+_t('תאריך…')+'</button></div>';
   if(_ppxWhen===0)h+='<input id="ppx-d" class="mtin" type="date" min="'+todayStr()+'" value="'+esc(_ppxDate||dayShift(1))+'" onchange="_ppxDate=this.value">';
+  /* the hour it rings at: the phone's own wheel, nine in the morning until it is turned */
+  h+='<label class="ppx-at"><span>'+_t('בשעה')+'</span><input id="ppx-t" type="time" value="'+esc(_ppxTime)+'" onchange="_ppxTime=this.value||\'09:00\'"></label>';
+  /* no number yet: asked once, here, and never required */
+  var p=loadPeople()[_personIdx];
+  if(p&&!p.phone)h+='<div class="ppx-ask"><b>'+esc(_t('אין עדיין מספר של {name}',{name:p.name}))+'</b>'+
+    '<span>'+_t('עם מספר, מהתזכורת אפשר לכתוב או להתקשר בנגיעה.')+'</span>'+
+    '<input id="ppx-tel" class="mtin" type="tel" inputmode="tel" autocomplete="tel" placeholder="'+esc(_t('מספר טלפון'))+'" value="'+esc(_ppxTel)+'" oninput="_ppxTel=this.value">'+
+    (pplCanPick()?'<button class="ppx-chip" onclick="ppxPickTel()">'+_t('לבחור מאנשי הקשר')+'</button>':'')+'</div>';
   return h+'<button class="ppx-go" onclick="ppxSaveRem()">'+_t('שמור')+'</button></div>';
+}
+function ppxPickTel(){
+  try{navigator.contacts.select(['tel'],{multiple:false}).then(function(r){
+    var t=r&&r[0]&&r[0].tel&&r[0].tel[0];if(!t)return;_ppxTel=t;
+    var i=document.getElementById('ppx-tel');if(i)i.value=t;}).catch(function(){});}catch(e){}
 }
 function ppxNoteFormHTML(){
   var h='<div class="ppx-form"><input id="ppx-in" class="mtin" autocomplete="off" placeholder="'+esc(_t('מה לזכור?'))+'" onkeydown="if(event.key===\'Enter\')ppxSaveNote()">'+
@@ -44854,7 +44885,11 @@ function ppxSaveRem(){
   var d=_ppxWhen===0?((document.getElementById('ppx-d')||{}).value||_ppxDate||''):dayShift(_ppxWhen);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d<todayStr())d=dayShift(1);
   var dp=loadDPlan(d),id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  dp.items.push({id:id,w:w,c:'lav',h:9,pid:p.pid});
+  var tm=/^(\d{1,2}):(\d{2})/.exec(((document.getElementById('ppx-t')||{}).value)||_ppxTime)||[0,9,0];
+  var tel=(((document.getElementById('ppx-tel')||{}).value)||'').trim();
+  if(tel){if(!pplPhoneIntl(tel)){var ti=document.getElementById('ppx-tel');if(ti)ti.focus();return;}
+    var PP=loadPeople();if(PP[_personIdx]){PP[_personIdx].phone=tel;savePeople(PP);}}
+  dp.items.push({id:id,w:w,c:'lav',h:+tm[1],mn:+tm[2],pid:p.pid});
   dp.rem=dp.rem||{};dp.rem[id]=0;
   saveDPlan(d,dp);
   _ppxForm='';showToast(_t('נשמר')+' ✓');renderPeople();
@@ -44913,7 +44948,10 @@ function renderPersonPage(){
     h+='<div class="ppx-card">';
     for(n=0;n<mine.length;n++)
       h+='<div class="ppx-rr"><button class="ppx-well" onclick="ppxMineDone('+n+')" aria-label="'+esc(_t('בוצע'))+'"></button>'+
-         '<span class="ppx-rt"><b>'+esc(mine[n].w)+'</b></span><span class="ppx-rw">'+esc(ppxWhen(mine[n].date))+'</span>'+
+         (p.phone&&mine[n].k==='rem'
+           ? '<button class="ppx-rt ppx-rgo" onclick="pplReachOpen()"><b>'+esc(mine[n].w)+'</b><i>'+esc(_t('לכתוב ל{name}',{name:p.name}))+'</i></button>'
+           : '<span class="ppx-rt"><b>'+esc(mine[n].w)+'</b></span>')+
+         '<span class="ppx-rw">'+ppxAt(mine[n])+'</span>'+
          '<button class="ppx-x" onclick="ppxMineDel('+n+')" aria-label="'+esc(_t('מחק'))+'">&times;</button></div>';
     h+='</div>';
   }
