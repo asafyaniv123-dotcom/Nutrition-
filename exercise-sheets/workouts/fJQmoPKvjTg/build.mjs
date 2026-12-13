@@ -22,12 +22,12 @@ const EX = [
   { key: 'db-swing', en: 'Dumbbell Swing', st: 'similar', id: 'x167', why: 'משקולת יד אחת בשתי ידיים; ההדגמה שלנו בקטלבל', cmp: 515 },
   { key: 'curl-alt', en: 'Bicep Curls Alternating', st: 'similar', id: 'x96', why: 'לסירוגין; בהדגמה שלנו (מהצד) לא רואים אם לסירוגין או יחד', cmp: 755 },
   { key: 'hammer-alt', en: 'Hammer Curls Alternating', st: 'similar', id: 'x97', why: 'לסירוגין; ההדגמה שלנו מהצד', cmp: 815 },
-  { key: 'reverse-curl-alt', en: 'Reverse Curls Alternating', st: 'similar', id: 'x105', why: 'משקולות יד ולסירוגין; ההדגמה שלנו במוט', cmp: 875 },
+  { key: 'reverse-curl-alt', en: 'Reverse Curls Alternating', st: 'new', why: 'כפיפה באחיזה עליונה במשקולות יד, לסירוגין, בעמידה. x105 במוט, ולכן חדש (13.12: ציוד אחר = תרגיל חדש)', rep: [890.8, 896.6] },
   { key: 'twist-press', en: 'Twist Chest Press', st: 'new', why: 'לחיצה בשכיבה על הרצפה עם סיבוב כף היד בדרך למעלה. אין לחיצה כזו בספרייה (x10 במוט, x11 בלי הדגמה)', rep: [1115.6, 1118.5] },
-  { key: 'floor-fly', en: 'Chest Flyes', st: 'similar', id: 'x12', why: 'על הרצפה עם ברכיים כפופות; ההדגמה שלנו על ספסל', cmp: 1175 },
+  { key: 'floor-fly', en: 'Chest Flyes', st: 'new', why: 'פרפר בשכיבה על הרצפה עם ברכיים כפופות. x12 על ספסל, ולכן חדש', rep: [1183.0, 1186.6] },
   { key: 'reverse-grip-press', en: 'Reverse Grip Chest Press', st: 'new', why: 'לחיצה בשכיבה על הרצפה באחיזה הפוכה. אין בספרייה', rep: [1248.3, 1252.2] },
-  { key: 'kickback', en: 'Tricep Kickbacks', st: 'similar', id: 'x119', why: 'רכינה בעמידה, שתי הידיים יחד; ההדגמה שלנו ביד אחת על ספסל', cmp: 1475 },
-  { key: 'overhead-ext', en: 'Overhead Extensions', st: 'similar', id: 'x114', why: 'בכריעה על הברכיים, משקולת אחת בשתי ידיים; ההדגמה שלנו בישיבה', cmp: 1535 },
+  { key: 'kickback', en: 'Tricep Kickbacks', st: 'new', why: 'רכינה בעמידה, שתי הידיים יחד. x119 ביד אחת על ספסל, ולכן חדש', rep: [1475.3, 1478.2] },
+  { key: 'overhead-ext', en: 'Overhead Extensions', st: 'new', why: 'בכריעה על הברכיים, משקולת אחת בשתי ידיים. x114 בישיבה על ספסל, ולכן חדש', rep: [1536.8, 1540.4] },
   { key: 'narrow-press', en: 'Narrow Press', st: 'similar', id: 'x384', why: 'שכיבה על הגב, האגן על הרצפה; ב-x384 האגן בגשר', cmp: 1595 },
   { key: 'plank-row', en: 'Plank Row (R then L)', st: 'similar', id: 'x366', why: 'פלאנק גבוה ברגליים פסוקות, יד אחת על משקולת, חתירה בצד אחד 30 שניות ואז בשני; ב-x366 שתי הידיים על משקולות ולסירוגין', cmp: 1834 },
   { key: 'superman', en: 'Supermans', st: 'exists', id: 'x69', why: 'אותה תנועה: שכיבה על הבטן, ידיים קדימה, הרמת חזה ורגליים', cmp: 1893 },
@@ -69,8 +69,9 @@ for (const e of EX) {
       ff(['-i', D + `clips/${e.key}.mp4`, '-an', '-vf', `setpts=${k}*PTS`, '-r', '25', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-movflags', '+faststart', D + `clips/${e.key}-fast.mp4`]);
       view(D + `clips/${e.key}-fast.mp4`, D + `view/${e.key}-fast.mp4`);
     }
-  } else {
-    ff(['-ss', String(e.cmp), '-t', '6', '-i', SRC, '-an', '-vf', 'scale=-2:540', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '30', '-movflags', '+faststart', D + `view/${e.key}-trainer.mp4`]);
+    // the first and the last frame side by side: the same pose is the check of a rep
+    ff(['-i', D + `clips/${e.key}.mp4`, '-sseof', '-0.08', '-i', D + `clips/${e.key}.mp4`, '-filter_complex',
+      '[0]select=eq(n\\,0),scale=-2:360[a];[1]scale=-2:360[b];[a][b]hstack', '-frames:v', '1', '-q:v', '4', D + `view/${e.key}-ends.jpg`]);
   }
 }
 const b64 = (p) => fs.readFileSync(p).toString('base64');
@@ -85,23 +86,28 @@ for (const e of EX) rows += `<tr><td>${e.en}</td><td>${icon[e.st]}</td><td>${e.i
 for (const e of EX.filter((e) => e.st === 'new')) {
   const [a, b] = e.rep;
   news += `<h3>🆕 ${e.en}</h3><p>${e.why}.<br>חזרה אחת: <b>${a}–${b}</b> שניות (${fmt(a)}–${fmt(b)}), ${(b - a).toFixed(1)} שניות, מהמקור כמו שהוא.${e.fast ? ` החזרה ארוכה מ-6 שניות, ולכן יש גם גרסה מואצת: setpts=${e.fast}*PTS, ${(5.5).toFixed(1)} שניות.` : ''}</p>
-<div class="row">${vid(D + `view/${e.key}.mp4`, 'הקטע')}${e.fast ? vid(D + `view/${e.key}-fast.mp4`, 'מואץ') : ''}</div>`;
+<div class="row">${vid(D + `view/${e.key}.mp4`, 'המקור')}${e.fast ? vid(D + `view/${e.key}-fast.mp4`, 'מואץ') : ''}</div>
+<figure class="wide"><img src="data:image/jpeg;base64,${b64(D + `view/${e.key}-ends.jpg`)}" style="width:100%;max-width:1000px"><figcaption>משמאל הפריים הראשון, מימין האחרון: אותה תנוחה</figcaption></figure>`;
 }
-for (const e of EX.filter((e) => e.st !== 'new')) {
+for (const e of []) {
   cmps += `<h3>${icon[e.st]}: ${e.en} ← ${e.id}</h3><p>${e.why}.</p>
 <div class="row">${vid(D + `view/${e.key}-trainer.mp4`, `המאמן (${fmt(e.cmp)}, 6 שניות)`)}<div class="sq">${vid(`assets/exdemo/${e.id}.mp4`, `ההדגמה שלנו, ${e.id}`)}</div></div>`;
 }
 const html = `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>fJQmoPKvjTg - קטעים</title>${style}</head><body>
-<h1>אימון פלג גוף עליון במשקולות, 30 דקות: ניתוח וקטעים</h1>
-<p>TIFF x DAN, <a href="https://youtu.be/fJQmoPKvjTg">youtu.be/fJQmoPKvjTg</a>. בלי קרדיטים: שום דבר לא הורץ.</p>
+<h1>אימון פלג גוף עליון במשקולות, 30 דקות: קטעים גולמיים לתרגילים החדשים</h1>
+<p>TIFF x DAN, <a href="https://youtu.be/fJQmoPKvjTg">youtu.be/fJQmoPKvjTg</a>. בלי קרדיטים: שום דבר לא הורץ. כל טווח נבדק בגיליונות: אותה תנוחה בהתחלה ובסוף, חזרה אחת מלאה (בתרגיל לסירוגין: שני הצדדים), ובלי חיתוך מצלמה. כלל ההתאמה תוקן (13.12): הדגמה עם ציוד שהמאמן לא צריך (ספסל, מוט) אינה "דומה" - ארבעה תרגילים עברו לחדשים.</p>
 <h2>מבנה האימון</h2>
 <p>חמישה בלוקים של 3 תרגילים: כתפיים, גב, יד קדמית, חזה, יד אחורית. כל בלוק פעמיים, 40 שניות עבודה ו-20 מנוחה. אחריהם סיום של 2 דקות: 4 תרגילים של 30 שניות בלי מנוחה. משך: 32 דקות (0:28–32:28). עצימות בינונית: כוח וסיבולת, פלג גוף עליון בלבד, בלי קפיצות. ציוד: זוג משקולות ומזרן.</p>
 <p><b>${n('exists')} קיים · ${n('similar')} דומים · ${n('new')} חדשים</b> (18 תרגילים שונים; חתירה בפלאנק ימין ושמאל נספרת אחת).</p>
 <table><tr><th>תרגיל</th><th>סטטוס</th><th>id</th><th>למה</th></tr>${rows}</table>
 <h2>חלק א: התרגילים החדשים, קטע גולמי של חזרה אחת</h2>${news}
-<h2>חלק ב: קיים ודומים, המאמן ליד ההדגמה שלנו</h2>
-<p>על הדומים לא מפיקים בלי החלטה שלך: להשתמש בהדגמה הקיימת, או להפיק הדגמה משלהם.</p>${cmps}
+<h2>חלק ב: קיים ודומים</h2><p>אושרו ב-13.12 כמו שסומנו: משתמשים בהדגמה הקיימת. ההשוואה עם המאמן נמצאת בדף הקודם, clips.html.</p>
+<h2>חלק ג: תמונת הייחוס החדשה, בלי ציוד (לאישור לפני ההרצה הראשונה)</h2>
+<p>פריים 1 המאושר של x382 (גשר הפוך על הידיים), כמו שהוא: הגוף, החומר, הצבע, המכנס, הראש החלק, והרצפה הכהה עם ההשתקפות. אין בו שום ציוד, אז את הציוד המודל יקבל רק מהקטע ומהפרומפט. בחינם, בלי עיבוד. הקובץ: <code>exercise-sheets/ve-ref/figure-noequip.png</code>.</p>
+<img src="data:image/jpeg;base64,${fs.readFileSync(D + '../../ve-ref/figure-noequip.jpg').toString('base64')}" style="max-width:420px;width:100%;border-radius:8px">
+<p><b>ve4 של x364 ירוץ ראשון, אחרי האישור שלך:</b> אותו קטע כמו ב-ve3 (1146.0–1157.5, מואץ פי 2 ל-5.84 שניות), תמונת הייחוס הזאת, ותקרה של 14. הפרומפט:</p>
+<p dir="ltr" style="text-align:left;background:#222;padding:10px;border-radius:6px">${fs.readFileSync(D + '../../x364/ve4/prompt.txt', 'utf8').trim()}</p>
 </body></html>`;
-fs.writeFileSync(D + 'clips.html', html);
+fs.writeFileSync(D + 'new-clips.html', html);
 console.log('ok', (html.length / 1e6).toFixed(1) + ' MB', 'new', n('new'), 'similar', n('similar'), 'exists', n('exists'));
