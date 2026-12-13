@@ -8410,6 +8410,14 @@ html body.mod-nutrition .mpw-si.got .mpw-st,html body.mod-nutrition .mpw-si.have
 html body.mod-nutrition .mpw-si.got .mpw-st{text-decoration:line-through;text-decoration-color:var(--nu-shade)}
 html body.mod-nutrition .mpw-q{flex:none;font-size:14px;font-weight:600;color:var(--nu-muted)}
 html body.mod-nutrition .mpw-have{flex:none;font-size:13.5px;font-weight:800;color:#7d5a14}
+/* a quantity on every item, editable in place; the list ends with "done" (13 Dec, after the phone) */
+html body.mod-nutrition button.mpw-st{border:none;background:none;padding:0;cursor:pointer;font-family:inherit;text-align:start}
+html body.mod-nutrition button.mpw-q{border:none;background:none;padding:8px 2px;cursor:pointer;font-family:inherit;max-width:42%;overflow-wrap:anywhere;text-align:end}
+html body.mod-nutrition button.mpw-q.add{font-weight:700;color:#7d5a14}
+html body.mod-nutrition .mpw-ed{margin:2px 0 10px}
+html body.mod-nutrition .mpw-ed input,html body.mod-nutrition .mpw-write .mpw-qin{padding:12px 12px;font-size:15px}
+html body.mod-nutrition .mpw-write .mpw-qin{flex:0 0 32%;min-width:0}
+html body.mod-nutrition .mpw-shop-done{margin-top:18px}
 html body.mod-nutrition .mpw-acts{display:flex;gap:12px;margin:4px 0 0}
 html body.mod-nutrition .mpw-acts button{flex:1;border:none;border-radius:18px;padding:14px 10px;cursor:pointer;font-family:inherit;font-size:16px;font-weight:800;
   color:var(--nu-ink);background:var(--nu-ground);box-shadow:-4px -4px 9px var(--nu-lit),5px 6px 13px var(--nu-shade-soft)}
@@ -23077,7 +23085,7 @@ function mpwBuy(q){return q<20?Math.max(1,Math.ceil(q-1e-9)):q<200?Math.ceil(q/1
 function mpwShopState(o){
   var s=o.shop;
   if(!s||typeof s!=='object'||!s.d||s.d<=dayShift(-7))s=o.shop={d:todayStr(),got:{},have:{},extra:[]};
-  s.got=s.got||{};s.have=s.have||{};s.extra=s.extra||[];
+  s.got=s.got||{};s.have=s.have||{};s.extra=s.extra||[];s.edit=s.edit||{};
   return s;
 }
 function mpwShopItems(o){
@@ -23096,12 +23104,14 @@ function mpwShopItems(o){
       else{key='t:'+line.toLowerCase();if(!ing[key]){ing[key]={t:line};io.push(key);}}
     });});}
   if(io.length)G.push({h:_t('מהמתכונים שלך'),it:io.map(function(k){var e=ing[k];
-    return {k:'r'+k,t:e.t!==undefined?e.t:nfmt(mpwBuy(e.q))+' '+e.rest,q:''};})});
+    return {k:'r'+k,t:e.t!==undefined?e.t:nfmt(mpwBuy(e.q))+' '+e.rest,q:'',has:e.t===undefined};})});
   var pr=[];for(id in pc){p=mpwProd(id);if(p)pr.push({k:'p:'+id,t:p.name,q:'×'+nfmt(pc[id]),photo:p.photo||''});}
   if(pr.length)G.push({h:_t('מוצרים ששמרת'),it:pr});
   var own=xo.map(function(k){return {k:'x:'+k.toLowerCase(),t:k,q:xc[k]>1?'×'+nfmt(xc[k]):''};});
   mpwShopState(o).extra.forEach(function(e,n){own.push({k:'e:'+n+':'+e,t:e,q:'',extra:n});});
   if(own.length)G.push({h:_t('מה שכתבת'),it:own});
+  var ed=mpwShopState(o).edit;
+  G.forEach(function(g){g.it.forEach(function(e){var x=ed[e.k];if(x){if(x.t)e.t=x.t;e.q=x.q||'';}});});
   return G;
 }
 function mpwShopRender(){
@@ -23122,21 +23132,51 @@ function mpwShopRender(){
       h+='<div class="mpw-si'+(got?' got':'')+(have?' have':'')+'" data-i="'+at+'">'+
          '<button class="mpw-chk" role="checkbox" aria-checked="'+got+'" aria-label="'+esc(e.t)+'" onclick="mpwGot('+at+')"></button>'+
          (e.photo?'<span class="mpw-well">'+photoImg(e.photo,'alt=""')+'</span>':'')+
-         '<span class="mpw-st">'+esc(e.t)+'</span>'+
-         (have?'<span class="mpw-have">'+_t('יש בבית')+'</span>':(e.q?'<span class="mpw-q">'+esc(e.q)+'</span>':''))+'</div>';}
+         '<button class="mpw-st" onclick="mpwEdit('+at+')">'+esc(e.t)+'</button>'+
+         (have?'<span class="mpw-have">'+_t('יש בבית')+'</span>':
+          '<button class="mpw-q'+(e.q||e.has?'':' add')+'" onclick="mpwEdit('+at+')">'+(e.q?esc(e.q):e.has?'':'+ '+_t('כמות'))+'</button>')+'</div>'+
+         (_mpwEd===at?mpwEdHTML(e):'');}
   }
-  if(_mpwAdd)h+='<div class="mpw-write"><input id="mpw-add" type="text" enterkeyhint="done" placeholder="'+esc(_t('שם הפריט'))+
+  if(_mpwAdd)h+='<div class="mpw-write"><input id="mpw-add" type="text" enterkeyhint="next" placeholder="'+esc(_t('שם הפריט'))+
+     '" onkeydown="if(event.key===\'Enter\'){var q=document.getElementById(\'mpw-addq\');if(q)q.focus();}">'+
+     '<input id="mpw-addq" class="mpw-qin" type="text" enterkeyhint="done" placeholder="'+esc(_t('כמות'))+
      '" onkeydown="if(event.key===\'Enter\')mpwAddItem()"><button onclick="mpwAddItem()">'+_t('שמור')+'</button></div>';
   h+='</div><div class="mpw-acts"><button onclick="mpwShare()">'+_t('שיתוף')+'</button>'+
-     '<button onclick="_mpwAdd=true;mpwShopRender();var x=document.getElementById(\'mpw-add\');if(x)x.focus()">'+_t('להוסיף פריט')+'</button></div></div>';
+     '<button onclick="_mpwAdd=true;_mpwEd=-1;mpwShopRender();var x=document.getElementById(\'mpw-add\');if(x)x.focus()">'+_t('להוסיף פריט')+'</button></div>'+
+     '<button class="mpw-done mpw-shop-done" onclick="mpwShopDone()">'+_t('סיימתי')+'</button></div>';
   var c=document.getElementById('content');c.innerHTML=h;hydratePhotos(c);
   /* a swipe either way marks it at home; a tap on the hollow is bought */
   [].forEach.call(c.querySelectorAll('.mpw-si'),function(row){
     var x0=null;
     row.addEventListener('pointerdown',function(ev){x0=ev.clientX;});
-    row.addEventListener('pointerup',function(ev){if(x0!==null&&Math.abs(ev.clientX-x0)>45)mpwHave(+row.getAttribute('data-i'));x0=null;});
+    row.addEventListener('pointerup',function(ev){if(x0!==null&&Math.abs(ev.clientX-x0)>45){_mpwSwipeT=Date.now();mpwHave(+row.getAttribute('data-i'));}x0=null;});
     row.addEventListener('pointercancel',function(){x0=null;});
   });
+}
+/* a quantity, or a better name, for one item - in place, under its row */
+var _mpwEd=-1,_mpwSwipeT=0;
+function mpwEdHTML(e){
+  return '<div class="mpw-write mpw-ed"><input id="mpw-ed-t" type="text" value="'+esc(e.t)+'" aria-label="'+esc(_t('שם הפריט'))+'">'+
+    '<input id="mpw-ed-q" class="mpw-qin" type="text" value="'+esc(e.q||'')+'" placeholder="'+esc(_t('כמות'))+'" enterkeyhint="done" onkeydown="if(event.key===\'Enter\')mpwEdSave()">'+
+    '<button onclick="mpwEdSave()">'+_t('שמור')+'</button></div>';
+}
+function mpwEdit(i){
+  if(Date.now()-_mpwSwipeT<500)return;
+  _mpwEd=_mpwEd===i?-1:i;_mpwAdd=false;mpwShopRender();
+  var x=document.getElementById('mpw-ed-q');if(x)x.focus();
+}
+function mpwEdSave(){
+  var e=_mpwShop[_mpwEd];
+  if(e){var t=((document.getElementById('mpw-ed-t')||{}).value||'').trim(),q=((document.getElementById('mpw-ed-q')||{}).value||'').trim();
+    var o=mpwLoad(),s=mpwShopState(o);s.edit[e.k]={t:(t||e.t).slice(0,80),q:q.slice(0,40)};mpwSave(o);}
+  _mpwEd=-1;mpwShopRender();
+}
+/* the end of the planning: back to the day, where today's planned meals are */
+function mpwShopDone(){
+  _mpwView='week';_mpwEd=-1;_mpwAdd=false;
+  var o=mpwLoad();o.skip=todayStr();mpwSave(o);   // she planned: the day stops asking
+  switchTab('today');window.scrollTo(0,0);
+  showToast(_t('השבוע מוכן. התפריט של היום מחכה כאן.'));
 }
 function mpwMark(i,field){
   var e=_mpwShop[i];if(!e)return;
@@ -23149,7 +23189,9 @@ function mpwHave(i){mpwMark(i,'have');}
 function mpwAddItem(){
   var el=document.getElementById('mpw-add'),v=el?el.value.trim():'';
   _mpwAdd=false;
-  if(v){var o=mpwLoad();mpwShopState(o).extra.push(v.slice(0,80));mpwSave(o);}
+  var qe=document.getElementById('mpw-addq'),q=qe?qe.value.trim():'';
+  if(v){var o=mpwLoad(),s=mpwShopState(o);v=v.slice(0,80);s.extra.push(v);
+    if(q)s.edit['e:'+(s.extra.length-1)+':'+v]={t:v,q:q.slice(0,40)};mpwSave(o);}
   mpwShopRender();
 }
 /* as text, the way a list is passed on: to WhatsApp or anywhere else */

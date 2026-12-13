@@ -159,6 +159,7 @@ const ALLOW = new Set([
   'משהו ששינה לך את ההרגשה, את המחשבות או את המשך היום.',        /* המשך: the noun, the rest of the day */
   'הגיבוי מוכן',                                                /* adjective on גיבוי */
   'מוכן מראש',                                                 /* adjective on the planned dish, beside its name */
+  'השבוע מוכן. התפריט של היום מחכה כאן.',   /* the menu waits, not her */
   'הסיכום השבועי שלך מוכן',                                     /* adjective on הסיכום */
   'לא הצלחתי לטעון את קורא הספרות. אפשר להקליד אותן למטה.',      /* קורא הספרות = the reader */
   'הסרטון לא נמצא על המכשיר. אפשר להקליט חדש.',                 /* subject הסרטון */
