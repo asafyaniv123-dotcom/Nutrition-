@@ -4,7 +4,8 @@
 #   cut.png    person + equipment cut from ref.png (RGBA, ref pixels). isnet-general-use by default, where u2net agrees
 #              (isnet alone keeps a strip of the mat beside the hands); --u2net for u2net alone
 #   in.png     on OUR ground (as flux-prep.py) with:
-#                - the equipment exactly as in the video, and a soft shadow under each piece (--noshadow: none)
+#                - the equipment exactly as in the video; a soft shadow under each piece AND under the feet (and any
+#                  hand or knee on the floor), so nothing floats (--noshadow: none)
 #                - her head and hair replaced by the dark ground inside a circle found by pose landmarks (head.txt:
 #                  cx,cy,r in in.png pixels), with a 40 px margin; --headr scales it (2.0 x ear-to-nose)
 #                - a watch or wristband painted out (--band boxes in ref pixels; biharmonic fill from the skin around it)
@@ -128,17 +129,34 @@ refl *= fade[:, None] * 0.55
 amber = np.array([float(v) for v in opt['glow'].split(',')] if opt.get('glow') else [255, 150, 40], np.float32)
 img = ground * (1 - refl[:, :, None]) + amber * refl[:, :, None]
 
-# soft shadow under each piece of equipment
-if 'noshadow' not in opt and a_eq.max() > 0:
-    lab, n = ndimage.label(a_eq > 0.5)
+# soft contact shadows on the dark ground, so nothing floats (Asaf, 13 Dec): under each piece of equipment, and under
+# every place the body meets the floor - the feet, and hands or knees on it. A contact is where the body's lower edge is
+# the lowest within 70 px either side, in the lower 40% of the figure.
+if 'noshadow' not in opt:
     sh = Image.new('L', (S, S), 0); d = ImageDraw.Draw(sh)
+    lab, n = ndimage.label(a_eq > 0.5)
     for i in range(1, n + 1):
         yy, xx_ = np.where(lab == i)
         if len(yy) < 300: continue
         x0, x1, yb = xx_.min(), xx_.max(), yy.max()
         wdt = x1 - x0
         d.ellipse([x0 - 0.08 * wdt, yb - 0.10 * wdt, x1 + 0.08 * wdt, yb + 0.07 * wdt], fill=170)
-    sh = np.array(sh.filter(ImageFilter.GaussianBlur(18))).astype(np.float32) / 255.0
+    bb = a_body > 0.5
+    cols = np.where(bb.any(0))[0]
+    if len(cols):
+        low = np.full(S, -1); low[cols] = S - 1 - np.argmax(bb[::-1, cols], axis=0)
+        rows_ = np.where(bb.any(1))[0]; top_, bot_ = rows_.min(), rows_.max()
+        win = ndimage.maximum_filter1d(low, 141)
+        hit = (low >= 0) & (low >= win - 4) & (low > top_ + 0.6 * (bot_ - top_))
+        lab1, n1 = ndimage.label(hit)
+        for i in range(1, n1 + 1):
+            xs_ = np.where(lab1 == i)[0]
+            x0, x1 = xs_.min(), xs_.max(); yb = low[xs_].max()
+            seg = np.where((low >= yb - 30) & (np.abs(np.arange(S) - (x0 + x1) / 2) < 160))[0]
+            if len(seg): x0, x1 = min(x0, seg.min()), max(x1, seg.max())
+            wdt = max(x1 - x0, 40)
+            d.ellipse([x0 - 0.15 * wdt, yb - 12, x1 + 0.15 * wdt, yb + 14], fill=150)
+    sh = np.array(sh.filter(ImageFilter.GaussianBlur(16))).astype(np.float32) / 255.0
     img = img * (1 - 0.75 * sh[:, :, None])
 
 # ---- 3. her head and hair: a dark ellipse, found automatically, inside the mask (Asaf, 13 Dec: no pasted head, no
