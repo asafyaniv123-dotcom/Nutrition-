@@ -6,7 +6,7 @@ import fs from 'fs';
 const IDS = process.argv.slice(2);
 if (!IDS.length) throw new Error('name the ids');
 // a multi-frame loop (rule 2: seq/, or b/seq/ when the exercise was redone from another shot) wins over the old two-frame preview/
-const src = (id) => ['fseq', 'still', 'b/seq', 'seq', 'preview'].map((d) => `exercise-sheets/${id}/${d}/anim.mp4`).find((p) => fs.existsSync(p));
+const src = (id) => ['fseq2', 'fseq', 'still', 'b/seq', 'seq', 'preview'].map((d) => `exercise-sheets/${id}/${d}/anim.mp4`).find((p) => fs.existsSync(p));
 for (const id of IDS) if (!src(id)) throw new Error(id + ': no still/ or preview/ mp4');
 for (const f of ['dev/index.html', 'index.html']) {
   let s = fs.readFileSync(f, 'utf8');
@@ -22,7 +22,7 @@ const lib = JSON.parse(fs.readFileSync('data/exercises.json', 'utf8')).exercises
 for (const id of IDS) {
   const still = src(id).includes('/still/');
   p[id] = Object.assign(p[id] || { id, name: lib.find((e) => e.id === id)?.en || id, batch: 'video-12dec' },
-    { status: 'done', date: '2026-12-12', shipped: still ? 'still (one peak frame, rule 1)' : 'loop' });
+    { status: 'done', date: new Date().toISOString().slice(0, 10), shipped: still ? 'still (one peak frame, rule 1)' : 'loop' });
 }
 fs.writeFileSync(P, JSON.stringify(p, null, 2) + '\n');
 console.log('shipped', IDS.join(' '));
