@@ -8423,6 +8423,9 @@ html body.mod-nutrition .mpw-shop-done{margin-top:18px}
 html body.mod-nutrition .mpw-stw{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px}
 html body.mod-nutrition .mpw-pb{border:none;background:none;padding:2px 0 4px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700;color:#7d5a14}
 html body.mod-nutrition .mpw-gl .mpw-pb{margin-inline-start:10px}
+/* the meal's question answered by typing (13 Dec, after the phone) */
+html body.mod-nutrition .mpw-wi{margin:0 0 16px}
+html body.mod-nutrition .mpw-wi button{font-size:20px;padding:11px 18px}
 html body.mod-nutrition .mpw-pel{font-size:13.5px;font-weight:700;color:var(--nu-muted);margin:8px 2px 6px}
 html body.mod-nutrition .mpw-acts{display:flex;gap:12px;margin:4px 0 0}
 html body.mod-nutrition .mpw-acts button{flex:1;border:none;border-radius:18px;padding:14px 10px;cursor:pointer;font-family:inherit;font-size:16px;font-weight:800;
@@ -23034,9 +23037,9 @@ function closeAnnounce(list){
    are stressful to someone who does not track them).
    The slots are MEAL_KINDS keys, so a planned meal logged from יומי lands in
    the same group it was planned for. */
-var MPW_KEY='meal_plan',MPW_SLOTS=['breakfast','lunch','snack','dinner'];   // i18n-exempt: stored keys
+var MPW_KEY='meal_plan',MPW_SLOTS=['breakfast','lunch','snack','snack2','snack3','dinner'];   // i18n-exempt: stored keys
 var _mpwDay='',_mpwSlot='',_mpwAll=false;
-function mpwSlotName(k){return k==='breakfast'?_t('בוקר|ארוחה'):k==='lunch'?_t('צהריים|ארוחה'):k==='snack'?_t('חטיף'):_t('ערב|ארוחה');}
+function mpwSlotName(k){return k==='breakfast'?_t('בוקר|ארוחה'):k==='lunch'?_t('צהריים|ארוחה'):k.indexOf('snack')===0?_t('חטיף'):_t('ערב|ארוחה');}
 function mpwLoad(){
   var o=null;try{o=JSON.parse(localStorage.getItem(MPW_KEY)||'null');}catch(e){}
   if(!o||typeof o!=='object')o={};
@@ -23364,6 +23367,7 @@ function mpwWizStart(){
   if(L.dows)mpwDays().forEach(function(d){if(L.dows.indexOf(mpwDate(d).getDay())>=0)w.days.push(d);});
   if(L.meals)w.meals=L.meals.slice();
   if(L.track!=null)w.track=L.track;
+  if(L.nsnack)w.nsnack=L.nsnack;
   ['opts','at','mins','ahead'].forEach(function(k){if(L[k])w[k]=JSON.parse(JSON.stringify(L[k]));});
   o.wiz=w;mpwSave(o);_mpwView='week';renderWeekPlan();window.scrollTo(0,0);
 }
@@ -23374,6 +23378,8 @@ function mpwWizTog(k,v){mpwWizSet(function(w){var a=w[k],i=a.indexOf(v);if(i<0)a
 function mpwWizAll(k){mpwWizSet(function(w){var all=k==='days'?mpwDays():MPW_ORDER.slice();w[k]=w[k].length===all.length?[]:all;});}
 function mpwWizMeals(w){return MPW_ORDER.filter(function(s){return w.meals.indexOf(s)>=0;});}
 function mpwWizNext(){
+  var pe=document.getElementById('mpw-wi'),o0;   // a kind still in the field is added, not lost
+  if(pe&&pe.value.trim()&&(o0=mpwLoad()).wiz&&o0.wiz.step==='meal')mpwWizType(mpwWizMeals(o0.wiz)[o0.wiz.q],1);
   var o=mpwLoad(),w=o.wiz;if(!w)return;
   if(w.step==='days'){if(!w.days.length)return;w.step='meals';}
   else if(w.step==='meals'){if(!w.meals.length)return;w.step='track';}
@@ -23424,10 +23430,14 @@ function mpwWizRender(){
   else{var ms=mpwWizMeals(w);if(w.q>=ms.length)w.q=Math.max(0,ms.length-1);var s=ms[w.q],op=w.opts[s]||[],hist=((o.hist||{})[s]||[]),t;
     h+='<div class="mpw-dots" aria-hidden="true">';for(i=0;i<ms.length;i++)h+='<i'+(i<=w.q?' class="on"':'')+'></i>';h+='</div>';
     h+=head(mpwAskTitle(s),_t('אחת או כמה. הן יתחלפו לאורך הימים.'));
+    if(s==='snack'){h+='<div class="mpw-lab">'+_t('כמה חטיפים ביום?')+'</div><div class="mpw-chips">';
+      [1,2,3].forEach(function(n){h+='<button class="mpw-chip'+((w.nsnack||1)===n?' on':'')+'" onclick="mpwWizSet(function(w){w.nsnack='+n+'})">'+nfmt(n)+'</button>';});
+      h+='</div>';}
     if(op.length){h+='<div class="mpw-chips">';
       for(i=0;i<op.length;i++)h+='<span class="mpw-pk">'+esc(mpwItemName(op[i]))+'<button aria-label="'+esc(_t('להסיר'))+'" onclick="mpwWizDrop(\''+s+'\','+i+')">&times;</button></span>';
       h+='</div>';}
-    h+='<button class="mpw-more" onclick="mpwWizAdd(\''+s+'\')"><i>+</i>'+_t('עוד סוג')+'</button>';
+    h+='<div class="mpw-write mpw-wi"><input id="mpw-wi" type="text" enterkeyhint="done" placeholder="'+esc(mpwExample(s))+'"'+
+       ' onkeydown="if(event.key===\'Enter\')mpwWizType(\''+s+'\')"><button onclick="mpwWizType(\''+s+'\')" aria-label="'+esc(_t('להוסיף'))+'">+</button></div>';
     var sug='';
     for(i=0;i<hist.length;i++)if(!op.some(function(x){return mpwSame(x,hist[i]);}))sug+='<button class="mpw-chip" onclick="mpwWizPick(\''+s+'\','+i+')">'+esc(mpwItemName(hist[i]))+'</button>';
     if(s!=='snack'&&s!=='breakfast'&&!op.some(function(x){return x.src==='out';}))sug+='<button class="mpw-chip" onclick="mpwWizOut(\''+s+'\')">'+_t('אוכלים בחוץ')+'</button>';
@@ -23447,6 +23457,20 @@ function mpwWizRender(){
     if(!op.length)h+='<button class="mpw-link" onclick="mpwWizNext()">'+_t('לדלג')+'</button>';}
   document.getElementById('content').innerHTML=h+'</div>';
 }
+/* a kind, typed: linked to a saved recipe or product when it is one by name */
+function mpwExample(s){return s==='breakfast'?_t('לדוגמה: יוגורט עם גרנולה'):s==='lunch'?_t('לדוגמה: עוף עם אורז'):
+  s==='dinner'?_t('לדוגמה: סלט וחביתה'):_t('לדוגמה: תפוח');}
+function mpwWizType(s,quiet){
+  var el=document.getElementById('mpw-wi'),v=el?el.value.trim().slice(0,120):'';if(!v)return;
+  var lv=v.toLowerCase(),it=null;
+  loadRecipes().forEach(function(r){if(!it&&r&&r.title&&String(r.title).trim().toLowerCase()===lv)it={t:r.title,src:'r',id:r.id};});
+  if(!it)myProdLoad().forEach(function(p){if(!it&&p&&p.name&&String(p.name).trim().toLowerCase()===lv)it={t:p.name,src:'p',id:p.id};});
+  it=it||{t:v,src:'x'};
+  var o=mpwLoad();if(!o.wiz)return;var L=o.wiz.opts[s]=o.wiz.opts[s]||[];
+  if(!L.some(function(y){return mpwSame(it,y);}))L.push(it);mpwSave(o);
+  if(quiet)return;
+  renderWeekPlan();var x=document.getElementById('mpw-wi');if(x)x.focus();
+}
 /* the kinds she gave, alternating over the days she chose. A recipe that
    serves more than one is cooked once and eaten again the next day */
 function mpwSpread(){
@@ -23462,14 +23486,16 @@ function mpwSpread(){
         var r=it.src==='r'&&list.length>1&&rbxFind(it.id);
         if(r&&(r.serves||1)>=2&&i+1<days.length&&Math.round((mpwDate(days[i+1])-mpwDate(d))/864e5)===1){carry=JSON.parse(JSON.stringify(it));carry.left=1;}}
       it.prep=w.ahead[s]===1?1:0;if(w.at[s])it.at=w.at[s];else delete it.at;if(w.mins[s])it.mins=w.mins[s];else delete it.mins;
-      o.days[d][s]=it;}
+      o.days[d][s]=it;
+      /* more than one snack a day: the kinds go on rotating over them */
+      if(s==='snack')for(var c=2;c<=(w.nsnack||1);c++){var e=JSON.parse(JSON.stringify(list[n%list.length]));n++;delete e.left;e.prep=it.prep;o.days[d]['snack'+c]=e;}}
     o.prep[s]=w.ahead[s]===1?1:0;
     /* what she chose is offered again next time, newest first */
     o.hist=o.hist||{};var hs=o.hist[s]||[];
     list.forEach(function(x){if(x.src==='out')return;hs=hs.filter(function(y){return !mpwSame(x,y);});hs.unshift({t:x.t,src:x.src,id:x.id});});
     o.hist[s]=hs.slice(0,8);}
   o.track=w.track;o.span=days;o.sugNo={};
-  o.last={dows:days.map(function(x){return mpwDate(x).getDay();}),meals:w.meals.slice(),track:w.track,opts:w.opts,at:w.at,mins:w.mins,ahead:w.ahead};
+  o.last={dows:days.map(function(x){return mpwDate(x).getDay();}),meals:w.meals.slice(),track:w.track,opts:w.opts,at:w.at,mins:w.mins,ahead:w.ahead,nsnack:w.nsnack||1};
   delete o.wiz;mpwSave(o);_mpwView='week';renderWeekPlan();window.scrollTo(0,0);
 }
 function mpwStartRender(){
@@ -23520,7 +23546,7 @@ function mpwOpenDay(d,s){_mpwDay=d;_mpwSlot=s;_mpwAll=false;_mpwPickFor='';mpwSh
 function mpwSpreadRender(){
   var o=mpwLoad(),days=mpwSpanDays(o),tr=mpwTracks(),ms=(o.last&&o.last.meals)||[],h='',i,j,d,x,s,it,dv;
   /* the meals she chose, on every day; anything else only on the day it was added to */
-  function rows(x){return MPW_ORDER.filter(function(k){return ms.indexOf(k)>=0||(x[k]&&x[k].t);});}
+  function rows(x){return MPW_ORDER.concat(['snack2','snack3']).filter(function(k){return ms.indexOf(k)>=0||(x[k]&&x[k].t);});}
   h+='<div class="mpw"><button class="mpw-back" onclick="mpwWizResume()">&lsaquo; '+_t('חזרה')+'</button>';
   h+='<div class="mpw-h1">'+_t('השבוע שלך')+'</div><div class="mpw-h2">'+_t('{n} ימים',{n:days.length})+' · '+_t('{n} ארוחות',{n:ms.length})+'</div>';
   for(i=0;i<days.length;i++){d=days[i];x=o.days[d]||{};dv=mpwDayVals(o,d);
@@ -23674,7 +23700,7 @@ function mpwLog(slot){
   var v=mpwVals(it,o),day=loadDay(d);day.mpDone=day.mpDone||{};
   if(v){
     var id=Date.now();
-    day.meals.push({id:id,src:'plan',name:it.t,kcal:v.kcal,p:v.p,c:v.c,f:v.f,kind:slot,time:fmtTime(),at:Date.now()});
+    day.meals.push({id:id,src:'plan',name:it.t,kcal:v.kcal,p:v.p,c:v.c,f:v.f,kind:slot.replace(/\d$/,''),time:fmtTime(),at:Date.now()});
     day.mpDone[slot]=id;saveDay(d,day);render();
     return;
   }
@@ -23683,7 +23709,7 @@ function mpwLog(slot){
   var el=document.getElementById('co-in');
   if(!el){showToast(_t('לא הצלחתי להוסיף. אפשר לכתוב את זה בשורה למטה.'));return;}
   day.mpDone[slot]='coach';saveDay(d,day);
-  _coachKind=slot;el.value=_t('אכלתי {x}',{x:it.t});coachSend();
+  _coachKind=slot.replace(/\d$/,'');el.value=_t('אכלתי {x}',{x:it.t});coachSend();
   var row=document.querySelector('.mpw-plus[onclick*="'+slot+'"]');
   if(row)row.outerHTML='<span class="mpw-ok">'+_t('נוסף')+'</span>';
 }
