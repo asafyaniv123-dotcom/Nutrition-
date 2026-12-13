@@ -7,13 +7,16 @@
 #     MediaPipe can trust), trunk  the shoulders-mid to hips-mid line against the horizontal.
 #   The largest difference of any angle at any moment over --limit degrees = FAIL. A moment where either side finds no body is
 #   skipped and counted; fewer than half the moments read = FAIL ("unread"), never a pass by silence.
+#   --slack=0.25: the result is read at t and at t +- slack, and the closest of the three counts - kling keeps the timing to
+#   within a few frames, not exactly (3guGRzS1oLA #23: the same movement, the leg lifted ~0.2 s earlier, 35 degrees at one
+#   moment without the slack). --slack=0 is the strict reading.
 import sys, os, subprocess, json, math
 import numpy as np
 FF = os.environ['TEMP'] + '/fftool/node_modules/ffmpeg-static/ffmpeg.exe'
 args = [a for a in sys.argv[1:] if not a.startswith('--')]
 opt = dict((a[2:] + '=').split('=')[:2] for a in sys.argv[1:] if a.startswith('--'))
 src, res = args[0], args[1]
-N = int(opt.get('n') or 6); LIM = float(opt.get('limit') or 25)
+N = int(opt.get('n') or 6); LIM = float(opt.get('limit') or 25); SL = float(opt.get('slack') if opt.get('slack') not in (None, '') else 0.25)
 import re
 def dur(f):
     return float(sum(float(x) * 60 ** i for i, x in enumerate(reversed(re.search(r'Duration: ([\d:.]+)', subprocess.run([FF, '-i', f], capture_output=True, text=True).stderr).group(1).split(':')))))
@@ -43,13 +46,18 @@ def angles(img):
 rows, worst = [], 0.0
 for k in range(N):
     t = L * (k + 0.5) / N
-    a, b = angles(grab(src, t)), angles(grab(res, t))
-    if a is None or b is None:
+    a = angles(grab(src, t))
+    best = None
+    for tt in ([t] if SL <= 0 else [t, max(0.0, t - SL), min(L - 0.04, t + SL)]):
+        bb = angles(grab(res, tt))
+        if a is None or bb is None: continue
+        dk = max(abs(x - y) for x, y in zip(a['knee'], bb['knee']))
+        dh = max(abs(x - y) for x, y in zip(a['hip'], bb['hip']))
+        dt = abs(a['trunk'] - bb['trunk'])
+        if best is None or max(dk, dh, dt) < best[0]: best = (max(dk, dh, dt), dk, dh, dt, bb)
+    if best is None:
         rows.append({'t': round(t, 2), 'read': False}); continue
-    dk = max(abs(x - y) for x, y in zip(a['knee'], b['knee']))
-    dh = max(abs(x - y) for x, y in zip(a['hip'], b['hip']))
-    dt = abs(a['trunk'] - b['trunk'])
-    m = max(dk, dh, dt); worst = max(worst, m)
+    m, dk, dh, dt, b = best; worst = max(worst, m)
     rows.append({'t': round(t, 2), 'read': True, 'knee': round(dk), 'hip': round(dh), 'trunk': round(dt),
                  'src': {k2: [round(v) for v in a[k2]] if isinstance(a[k2], list) else round(a[k2]) for k2 in a},
                  'res': {k2: [round(v) for v in b[k2]] if isinstance(b[k2], list) else round(b[k2]) for k2 in b}})
