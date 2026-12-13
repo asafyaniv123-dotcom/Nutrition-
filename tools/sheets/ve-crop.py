@@ -3,7 +3,9 @@
 #   details (3guGRzS1oLA #5 came back with straight legs for bent knees, #8 as a V-sit). MediaPipe pose at 5 fps over the whole
 #   clip; the union of every landmark, plus a head allowance above the top point (pose has no crown), is the body box. ONE crop for
 #   the whole clip (a moving crop is a moving camera): the body fills --fill of the height, a 16:9 box around it, widened when a
-#   lying body is longer than that, kept inside the frame, scaled to 1280x720. Prints the box and the fill reached.
+#   lying body is longer than that, kept inside the frame, scaled to 1280x720 with square pixels (setsar=1: a crop that is not
+#   exactly 16:9 otherwise carries a sample aspect like 2295:2288, and kling refuses it - 'Input video is invalid', refunded).
+#   Prints the box and the fill reached.
 import sys, os, subprocess, json, re
 import numpy as np
 FF = os.environ['TEMP'] + '/fftool/node_modules/ffmpeg-static/ffmpeg.exe'
@@ -34,7 +36,7 @@ cw, ch = min(cw, VW), min(ch, VH)
 cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
 X = int(round(min(max(cx - cw / 2, 0), VW - cw))) // 2 * 2; Y = int(round(min(max(cy - ch / 2, 0), VH - ch))) // 2 * 2
 W, H = int(cw) // 2 * 2, int(ch) // 2 * 2
-subprocess.run([FF, '-y', '-v', 'error', '-i', src, '-an', '-vf', f'crop={W}:{H}:{X}:{Y},scale=1280:720:flags=lanczos', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', out], check=True)
+subprocess.run([FF, '-y', '-v', 'error', '-i', src, '-an', '-vf', f'crop={W}:{H}:{X}:{Y},scale=1280:720:flags=lanczos,setsar=1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', out], check=True)
 if opt.get('jpg'):
     subprocess.run([FF, '-y', '-v', 'error', '-i', out, '-frames:v', '1', '-vf', 'scale=320:-2', opt['jpg']], check=True)
 print(json.dumps({'crop': [W, H, X, Y], 'fill': round(bh / H, 2), 'frames': len(F)}))
