@@ -14,12 +14,16 @@ fs.mkdirSync(D + 'view', { recursive: true });
 
 // status: new | similar | exists. rep = [start, end] of one full rep in the source (new only); cmp = a trainer window.
 const EX = [
-  { key: 'shoulder-press', en: 'Shoulder Press', st: 'similar', id: 'x72', why: 'עמידה; ההדגמה שלנו בישיבה על ספסל', cmp: 40 },
-  { key: 'front-to-lateral', en: 'Front to Lateral Raises', st: 'new', why: 'הרמה קדמית שנפתחת להרמה לצד וחוזרת. שילוב של x82 ו-x78, מסלול אחר', rep: [101.2, 107.6] },
-  { key: 'upright-row-lateral', en: 'Upright Row + 90° Lateral Raise', st: 'new', why: 'חתירה זקופה שממשיכה להרמה לצד ב-90°. שילוב של x89 ו-x78', rep: [157.2, 160.4] },
+  { key: 'shoulder-press', en: 'Shoulder Press (standing)', st: 'new', was: 'x72', why: 'לחיצה מעל הראש בעמידה, שתי משקולות. x72 בישיבה על ספסל, ולכן חדש (13.12: ספסל = ציוד שהמאמן לא צריך)', cap: 'SHOULDER PRESS', rep: [37.0, 39.2],
+    phases: [[37.0, 'המשקולות בגובה הכתפיים'], [37.6, 'הידיים ישרות למעלה'], [38.6, 'חזרה לגובה הכתפיים'], [39.2, 'סוף: כמו ההתחלה']] },
+  { key: 'upright-row-90', en: 'Upright Row to 90° Raise', st: 'new', why: 'חתירה זקופה עד הסנטר, פתיחה לצדדים לגובה הכתף (90°), והורדה לצד; ובחצי השני ההפך: הרמה לצד, סגירה לסנטר והורדה מלפנים. שילוב של x89 ו-x78', cap: 'UPRIGHT ROW TO 90° RAISE', rep: [100.8, 107.6],
+    phases: [[100.8, 'עמידה, משקולות למטה'], [101.6, 'חתירה זקופה: המשקולות בסנטר'], [102.4, 'פתיחה לצדדים, 90°'], [104.8, 'הורדה לצד, למטה'], [105.6, 'הרמה לצד, 90°'], [106.4, 'סגירה לסנטר'], [107.6, 'הורדה מלפנים, סוף: כמו ההתחלה']] },
+  { key: 'lateral-to-front', en: 'Lateral to Front Raise', st: 'new', why: 'הרמה לצד, הורדה, הרמה קדימה, הורדה. שילוב של x78 ו-x82', cap: 'LATERAL TO FRONT RAISE', rep: [157.6, 162.6],
+    phases: [[157.6, 'עמידה, משקולות למטה'], [158.4, 'הרמה לצד, גובה הכתף'], [160.0, 'הורדה, למטה'], [161.4, 'הרמה קדימה, גובה הכתף'], [162.6, 'הורדה, סוף: כמו ההתחלה']] },
   { key: 'bent-over-row-alt', en: 'Bent Over Rows (alternating)', st: 'new', why: 'רכינה בעמידה, שתי משקולות, חתירה לסירוגין. x44 ביד אחת על ספסל, ול-x45 (שתי ידיים) אין הדגמה', rep: [396.0, 400.1] },
   { key: 'renegade-pushup', en: 'Renegade Rows', st: 'similar', id: 'x366', why: 'שכיבת סמיכה לפני כל חתירה; ב-x366 בלי שכיבת סמיכה', cmp: 452 },
-  { key: 'db-swing', en: 'Dumbbell Swing', st: 'similar', id: 'x167', why: 'משקולת יד אחת בשתי ידיים; ההדגמה שלנו בקטלבל', cmp: 515 },
+  { key: 'db-swing', en: 'Dumbbell Swing', st: 'new', was: 'x167', why: 'משקולת יד אחת בשתי ידיים, הנפה מבין הרגליים לגובה הכתפיים. x167 בקטלבל, ולכן חדש', cap: 'DB SWINGS', rep: [521.0, 522.8],
+    phases: [[521.0, 'רכינה, המשקולת בין הרגליים'], [521.9, 'הנפה: המשקולת בגובה הכתפיים, הגוף זקוף'], [522.8, 'חזרה בין הרגליים, סוף: כמו ההתחלה']] },
   { key: 'curl-alt', en: 'Bicep Curls Alternating', st: 'similar', id: 'x96', why: 'לסירוגין; בהדגמה שלנו (מהצד) לא רואים אם לסירוגין או יחד', cmp: 755 },
   { key: 'hammer-alt', en: 'Hammer Curls Alternating', st: 'similar', id: 'x97', why: 'לסירוגין; ההדגמה שלנו מהצד', cmp: 815 },
   { key: 'reverse-curl-alt', en: 'Reverse Curls Alternating', st: 'new', why: 'כפיפה באחיזה עליונה במשקולות יד, לסירוגין, בעמידה. x105 במוט, ולכן חדש (13.12: ציוד אחר = תרגיל חדש)', rep: [890.8, 896.6] },
@@ -36,7 +40,7 @@ const EX = [
 
 // the workout, in order (the video's chapter list; 40 s work / 20 s rest; each block of three twice)
 const ORDER = [
-  ['shoulder-press', 28], ['front-to-lateral', 88], ['upright-row-lateral', 148], ['shoulder-press', 208], ['front-to-lateral', 268], ['upright-row-lateral', 328],
+  ['shoulder-press', 28], ['upright-row-90', 88], ['lateral-to-front', 148], ['shoulder-press', 208], ['upright-row-90', 268], ['lateral-to-front', 328],
   ['bent-over-row-alt', 388], ['renegade-pushup', 448], ['db-swing', 508], ['bent-over-row-alt', 568], ['renegade-pushup', 628], ['db-swing', 688],
   ['curl-alt', 748], ['hammer-alt', 808], ['reverse-curl-alt', 868], ['curl-alt', 928], ['hammer-alt', 988], ['reverse-curl-alt', 1048],
   ['twist-press', 1108], ['floor-fly', 1168], ['reverse-grip-press', 1228], ['twist-press', 1288], ['floor-fly', 1348], ['reverse-grip-press', 1408],
@@ -62,16 +66,22 @@ const view = (inp, out, extra = []) => ff(['-i', inp, ...extra, '-an', '-vf', 's
 for (const e of EX) {
   if (e.st === 'new') {
     const [a, b] = e.rep, len = +(b - a).toFixed(2);
+    if (len > 6) e.fast = +(5.5 / len).toFixed(3);
+    if (!e.phases && fs.existsSync(D + `clips/${e.key}.mp4`)) continue; // approved 13 Dec and unchanged: keep the bytes that were uploaded
     ff(['-ss', String(a), '-t', String(len), '-i', SRC, '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-movflags', '+faststart', D + `clips/${e.key}.mp4`]);
     view(D + `clips/${e.key}.mp4`, D + `view/${e.key}.mp4`);
     if (len > 6) {
-      const k = +(5.5 / len).toFixed(3); e.fast = k;
+      const k = e.fast;
       ff(['-i', D + `clips/${e.key}.mp4`, '-an', '-vf', `setpts=${k}*PTS`, '-r', '25', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-movflags', '+faststart', D + `clips/${e.key}-fast.mp4`]);
       view(D + `clips/${e.key}-fast.mp4`, D + `view/${e.key}-fast.mp4`);
     }
     // the first and the last frame side by side: the same pose is the check of a rep
     ff(['-i', D + `clips/${e.key}.mp4`, '-sseof', '-0.08', '-i', D + `clips/${e.key}.mp4`, '-filter_complex',
       '[0]select=eq(n\\,0),scale=-2:360[a];[1]scale=-2:360[b];[a][b]hstack', '-frames:v', '1', '-q:v', '4', D + `view/${e.key}-ends.jpg`]);
+    // a frame for every phase, at its second in the source, and the caption on screen once (Asaf, 13 Dec: the same pose
+    // at both ends is not enough - half a combined rep starts and ends in the same pose too)
+    (e.phases || []).forEach(([t], i) => ff(['-ss', String(t), '-i', SRC, '-frames:v', '1', '-vf', 'crop=900:900:510:40,scale=300:300', '-q:v', '4', D + `view/${e.key}-ph${i}.jpg`]));
+    if (e.phases) ff(['-ss', String(a + 0.5), '-i', SRC, '-frames:v', '1', '-vf', 'crop=700:200:0:880', '-q:v', '4', D + `view/${e.key}-cap.jpg`]);
   }
 }
 const b64 = (p) => fs.readFileSync(p).toString('base64');
@@ -81,33 +91,19 @@ const style = fs.readFileSync('exercise-sheets/wave1-1dec/make-review-refs.mjs',
   .replace('</style>', 'video{width:100%;max-width:560px;border-radius:10px;display:block}.sq video{max-width:300px}td,th{padding:5px 8px;text-align:start;border-bottom:1px solid #444}h3{margin-top:28px}</style>');
 const icon = { new: '🆕 חדש', similar: '⚠️ דומה', exists: '✅ קיים' };
 const n = (s) => EX.filter((e) => e.st === s).length;
-let rows = '', news = '', cmps = '';
-for (const e of EX) rows += `<tr><td>${e.en}</td><td>${icon[e.st]}</td><td>${e.id || '—'}</td><td>${e.why}</td></tr>`;
-for (const e of EX.filter((e) => e.st === 'new')) {
+let fixes = '';
+for (const e of EX.filter((e) => e.phases)) {
   const [a, b] = e.rep;
-  news += `<h3>🆕 ${e.en}</h3><p>${e.why}.<br>חזרה אחת: <b>${a}–${b}</b> שניות (${fmt(a)}–${fmt(b)}), ${(b - a).toFixed(1)} שניות, מהמקור כמו שהוא.${e.fast ? ` החזרה ארוכה מ-6 שניות, ולכן יש גם גרסה מואצת: setpts=${e.fast}*PTS, ${(5.5).toFixed(1)} שניות.` : ''}</p>
+  fixes += `<h3>🆕 ${e.en}${e.was ? ` (במקום ${e.was})` : ''}</h3><p>${e.why}.<br>הכיתוב על המסך בקטע: <b>${e.cap}</b>.<br>חזרה אחת: <b>${a}–${b}</b> שניות (${fmt(a)}–${fmt(b)}), ${(b - a).toFixed(1)} שניות, מהמקור כמו שהוא.${e.fast ? ` ארוכה מ-6 שניות, ולכן יש גם גרסה מואצת: setpts=${e.fast}*PTS, 5.5 שניות.` : ''}${b - a < 3 ? ' קצרה מ-3 שניות, המינימום של המודל: היא תישלח כמו שהיא עם duration 3.' : ''}</p>
+<img src="data:image/jpeg;base64,${b64(D + `view/${e.key}-cap.jpg`)}" style="max-width:420px;width:100%">
 <div class="row">${vid(D + `view/${e.key}.mp4`, 'המקור')}${e.fast ? vid(D + `view/${e.key}-fast.mp4`, 'מואץ') : ''}</div>
-<figure class="wide"><img src="data:image/jpeg;base64,${b64(D + `view/${e.key}-ends.jpg`)}" style="width:100%;max-width:1000px"><figcaption>משמאל הפריים הראשון, מימין האחרון: אותה תנוחה</figcaption></figure>`;
-}
-for (const e of []) {
-  cmps += `<h3>${icon[e.st]}: ${e.en} ← ${e.id}</h3><p>${e.why}.</p>
-<div class="row">${vid(D + `view/${e.key}-trainer.mp4`, `המאמן (${fmt(e.cmp)}, 6 שניות)`)}<div class="sq">${vid(`assets/exdemo/${e.id}.mp4`, `ההדגמה שלנו, ${e.id}`)}</div></div>`;
+<p><b>השלבים, פריים לכל שלב:</b></p><div class="row" style="flex-wrap:wrap">${e.phases.map(([t, what], k) => `<figure style="width:180px"><img src="data:image/jpeg;base64,${b64(D + `view/${e.key}-ph${k}.jpg`)}" style="width:100%"><figcaption>${k + 1}. ${t} ש׳: ${what}</figcaption></figure>`).join('')}</div>`;
 }
 const html = `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>fJQmoPKvjTg - קטעים</title>${style}</head><body>
-<h1>אימון פלג גוף עליון במשקולות, 30 דקות: קטעים גולמיים לתרגילים החדשים</h1>
-<p>TIFF x DAN, <a href="https://youtu.be/fJQmoPKvjTg">youtu.be/fJQmoPKvjTg</a>. בלי קרדיטים: שום דבר לא הורץ. כל טווח נבדק בגיליונות: אותה תנוחה בהתחלה ובסוף, חזרה אחת מלאה (בתרגיל לסירוגין: שני הצדדים), ובלי חיתוך מצלמה. כלל ההתאמה תוקן (13.12): הדגמה עם ציוד שהמאמן לא צריך (ספסל, מוט) אינה "דומה" - ארבעה תרגילים עברו לחדשים.</p>
-<h2>מבנה האימון</h2>
-<p>חמישה בלוקים של 3 תרגילים: כתפיים, גב, יד קדמית, חזה, יד אחורית. כל בלוק פעמיים, 40 שניות עבודה ו-20 מנוחה. אחריהם סיום של 2 דקות: 4 תרגילים של 30 שניות בלי מנוחה. משך: 32 דקות (0:28–32:28). עצימות בינונית: כוח וסיבולת, פלג גוף עליון בלבד, בלי קפיצות. ציוד: זוג משקולות ומזרן.</p>
-<p><b>${n('exists')} קיים · ${n('similar')} דומים · ${n('new')} חדשים</b> (18 תרגילים שונים; חתירה בפלאנק ימין ושמאל נספרת אחת).</p>
-<table><tr><th>תרגיל</th><th>סטטוס</th><th>id</th><th>למה</th></tr>${rows}</table>
-<h2>חלק א: התרגילים החדשים, קטע גולמי של חזרה אחת</h2>${news}
-<h2>חלק ב: קיים ודומים</h2><p>אושרו ב-13.12 כמו שסומנו: משתמשים בהדגמה הקיימת. ההשוואה עם המאמן נמצאת בדף הקודם, clips.html.</p>
-<h2>חלק ג: תמונת הייחוס החדשה, בלי ציוד (לאישור לפני ההרצה הראשונה)</h2>
-<p>פריים 1 המאושר של x382 (גשר הפוך על הידיים), כמו שהוא: הגוף, החומר, הצבע, המכנס, הראש החלק, והרצפה הכהה עם ההשתקפות. אין בו שום ציוד, אז את הציוד המודל יקבל רק מהקטע ומהפרומפט. בחינם, בלי עיבוד. הקובץ: <code>exercise-sheets/ve-ref/figure-noequip.png</code>.</p>
-<img src="data:image/jpeg;base64,${fs.readFileSync(D + '../../ve-ref/figure-noequip.jpg').toString('base64')}" style="max-width:420px;width:100%;border-radius:8px">
-<p><b>ve4 של x364 ירוץ ראשון, אחרי האישור שלך:</b> אותו קטע כמו ב-ve3 (1146.0–1157.5, מואץ פי 2 ל-5.84 שניות), תמונת הייחוס הזאת, ותקרה של 14. הפרומפט:</p>
-<p dir="ltr" style="text-align:left;background:#222;padding:10px;border-radius:6px">${fs.readFileSync(D + '../../x364/ve4/prompt.txt', 'utf8').trim()}</p>
+<title>fJQmoPKvjTg - תיקונים</title>${style}</head><body>
+<h1>fJQmoPKvjTg: ארבעה קטעים מתוקנים, לאישור לפני ההרצה</h1>
+<p>1. השמות היו הפוכים: כל קטע שייך עכשיו לתרגיל של הכיתוב שלו, וגם בסדר האימון. בדקתי את הכיתוב בכל 9 החדשים; שבעת האחרים תואמים. 2. בתרגיל המשולב כל השלבים בתוך הקטע, עם השנייה של כל שלב ופריים שלו. 3. x72 ו-x167 עברו לחדשים (ספסל וקטלבל). בלי קרדיטים.</p>
+${fixes}
 </body></html>`;
-fs.writeFileSync(D + 'new-clips.html', html);
-console.log('ok', (html.length / 1e6).toFixed(1) + ' MB', 'new', n('new'), 'similar', n('similar'), 'exists', n('exists'));
+fs.writeFileSync(D + 'fix-clips.html', html);
+console.log('ok', (html.length / 1e6).toFixed(1) + ' MB', EX.filter((e) => e.st === 'new').length, 'new');
