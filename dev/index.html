@@ -44846,11 +44846,14 @@ function ppxKeep(){var i=document.getElementById('ppx-in'),t=document.getElement
   if(t&&t.value)_ppxTime=t.value;if(n)_ppxTel=n.value;return i?i.value:'';}
 function ppxPaint(v){renderPeople();var i=document.getElementById('ppx-in');if(i){i.value=v;i.focus();}}
 function ppxSetKind(k){var v=ppxKeep();_ppxKind=k;ppxPaint(v);}
-function ppxSetWhen(n){var v=ppxKeep();_ppxWhen=n;ppxPaint(v);
+function ppxSetWhen(n){var v=ppxKeep();_ppxWhen=n;
+  if(n===-1&&_ppxTime<=nowHHMM()){var hh=Math.min(23,+nowHHMM().slice(0,2)+1);_ppxTime=(hh<10?'0':'')+hh+':00';}
+  ppxPaint(v);
   if(n===0)setTimeout(function(){var d=document.getElementById('ppx-d');if(d){try{d.showPicker();}catch(e){d.focus();}}},80);}
 function ppxRemFormHTML(){
   var h='<div class="ppx-form"><input id="ppx-in" class="mtin" autocomplete="off" placeholder="'+esc(_t('על מה להזכיר?'))+'" onkeydown="if(event.key===\'Enter\')ppxSaveRem()">'+
     '<div class="ppx-chips">'+
+    '<button class="ppx-chip'+(_ppxWhen===-1?' on':'')+'" onclick="ppxSetWhen(-1)">'+_t('היום')+'</button>'+
     '<button class="ppx-chip'+(_ppxWhen===1?' on':'')+'" onclick="ppxSetWhen(1)">'+_t('מחר|תזכורת')+'</button>'+
     '<button class="ppx-chip'+(_ppxWhen===7?' on':'')+'" onclick="ppxSetWhen(7)">'+_t('בשבוע הבא')+'</button>'+
     '<button class="ppx-chip'+(_ppxWhen===0?' on':'')+'" onclick="ppxSetWhen(0)">'+_t('תאריך…')+'</button></div>';
@@ -44882,10 +44885,12 @@ function ppxSaveRem(){
   var i=document.getElementById('ppx-in'),w=i?i.value.trim():'';
   if(!w){if(i)i.focus();return;}
   var P=ppnPeople(),p=P[_personIdx];if(!p)return;
-  var d=_ppxWhen===0?((document.getElementById('ppx-d')||{}).value||_ppxDate||''):dayShift(_ppxWhen);
+  var d=_ppxWhen===0?((document.getElementById('ppx-d')||{}).value||_ppxDate||''):dayShift(_ppxWhen===-1?0:_ppxWhen);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d<todayStr())d=dayShift(1);
   var dp=loadDPlan(d),id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   var tm=/^(\d{1,2}):(\d{2})/.exec(((document.getElementById('ppx-t')||{}).value)||_ppxTime)||[0,9,0];
+  /* today, at an hour that has already gone, would never ring */
+  if(d===todayStr()&&(('0'+tm[1]).slice(-2)+':'+tm[2])<=nowHHMM()){showToast(_t('השעה הזאת כבר עברה'));var tt=document.getElementById('ppx-t');if(tt)tt.focus();return;}
   var tel=(((document.getElementById('ppx-tel')||{}).value)||'').trim();
   if(tel){if(!pplPhoneIntl(tel)){var ti=document.getElementById('ppx-tel');if(ti)ti.focus();return;}
     var PP=loadPeople();if(PP[_personIdx]){PP[_personIdx].phone=tel;savePeople(PP);}}
