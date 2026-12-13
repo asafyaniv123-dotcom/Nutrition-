@@ -26792,12 +26792,43 @@ function fwlLoad(cb){
     .then(function(j){_fwLib=(j&&j.workouts)||[];if(cb)cb();}).catch(function(){_fwLib=[];if(cb)cb();});
 }
 function fwlText(o){var l=appLang();return (o&&(o[l]||o.en||o.he))||'';}
+/* a timed workout's exercises, in the order they first come (one row for the R and L of the same move), with the rounds and seconds of each */
+function fwlTimedRows(w){
+  var T=w.timed,by={},seen={},out=[];exAll().forEach(function(e){by[e.id]=e;});
+  function add(id,rounds,work){var e=by[id];if(!e||seen[id])return;seen[id]=1;out.push({e:e,sets:rounds,work:work});}
+  (T.blocks||[]).forEach(function(b){b.ex.forEach(function(id){add(id,b.rounds,T.work);});});
+  seen={};   /* the finisher is its own list: fJQmoPKvjTg's plank row shares x366 with the renegade row of block two */
+  if(T.end)T.end.ex.forEach(function(id){add(id,1,T.end.work);});
+  return out;
+}
+/* the sequence ON THE CLOCK plays: each block A B C, round after round, then the finisher at its own pace */
+function fwlTimedPlan(w){
+  var T=w.timed,by={},names=[],setn=[],exi=[],part=[],wk=[],adj={},cyc=(T.work+T.rest)*1000,r;
+  exAll().forEach(function(e){by[e.id]=e;});
+  (T.blocks||[]).forEach(function(b){
+    var L=b.ex.map(function(id){return by[id];}).filter(Boolean);
+    for(r=1;r<=b.rounds;r++)L.forEach(function(e,k){names.push(e.n);setn.push(r);exi.push(k);part.push('m');wk.push(T.work);});
+  });
+  if(T.end)T.end.ex.forEach(function(id){
+    var e=by[id];if(!e)return;
+    adj[names.length]=(T.end.work+T.end.rest)*1000-cyc;
+    names.push(e.n);setn.push(1);exi.push(0);part.push('f');wk.push(T.end.work);
+  });
+  if(!names.length)return null;
+  /* nothing follows the last interval, so its rest is taken away */
+  adj[names.length-1]=(adj[names.length-1]||0)-(part[names.length-1]==='f'?T.end.rest:T.rest)*1000;
+  var b0=(T.blocks&&T.blocks[0])||{rounds:1,ex:[]};
+  return {work:T.work,rest:T.rest,names:names,secs:GT_PREP+names.length*(T.work+T.rest)+Object.keys(adj).reduce(function(s,k){return s+adj[k]/1000;},0),
+          gt:{title:fwlText(w.t),setn:setn,exi:exi,sets:b0.rounds,exn:b0.ex.length,adj:adj,part:part,wk:wk}};
+}
 function fwlRows(w){
+  if(w.timed)return fwlTimedRows(w);
   var by={};exAll().forEach(function(e){by[e.id]=e;});
   return (w.ex||[]).filter(function(x){return by[x.id]&&exHasDemo(by[x.id]);})
     .map(function(x){return {e:by[x.id],sets:+x.sets||3,reps:+x.reps||10,rest:+x.rest||0};});
 }
 /* the same sum a planned day uses: each set is its rest and about 45 seconds of work */
+function fwlMinsOf(w,rows){if(w.timed){var p=fwlTimedPlan(w);return p?Math.max(1,Math.round(p.secs/60)):0;}return fwlMins(rows);}
 function fwlMins(rows){var m=0;rows.forEach(function(r){m+=r.sets*((r.rest||60)+45)/60;});return Math.max(10,Math.round((m+5)/5)*5);}
 function renderFitLibrary(){
   document.getElementById('hdr-title').textContent=_t('מאגר האימונים');
@@ -26811,10 +26842,10 @@ function renderFitLibrary(){
   if(w){
     rows=fwlRows(w);
     h+='<div class="fwl-hd"><span class="fwl-d">'+esc(fwlText(w.d))+'</span>'+
-       '<span class="fwl-m">'+_t('{n} תרגילים',{n:rows.length})+' &middot; '+_t('{n} דקות',{n:fwlMins(rows)})+'</span></div>';
+       '<span class="fwl-m">'+_t('{n} תרגילים',{n:rows.length})+' &middot; '+_t('{n} דקות',{n:fwlMinsOf(w,rows)})+'</span></div>';
     h+='<div class="fwl-list">';
     for(i=0;i<rows.length;i++)
-      h+='<div class="fw-ex">'+fitExVid(rows[i].e.n)+'<b>'+esc(exLabel(rows[i].e.n))+'</b><span>'+_t('{n} סטים',{n:rows[i].sets})+' &times; '+_t('{n} חזר',{n:rows[i].reps})+'</span></div>';
+      h+='<div class="fw-ex">'+fitExVid(rows[i].e.n)+'<b>'+esc(exLabel(rows[i].e.n))+'</b><span>'+_t('{n} סטים',{n:rows[i].sets})+' &times; '+(w.timed?wtFace(rows[i].work):_t('{n} חזר',{n:rows[i].reps}))+'</span></div>';
     h+='</div><button class="gn-go" onclick="fwlStart(\''+w.id+'\')">'+_t('להתחיל את האימון')+'</button>';
   }else{
     for(i=0;i<_fwLib.length;i++){
@@ -26822,7 +26853,7 @@ function renderFitLibrary(){
       h+='<button class="fwl-card" onclick="_fwlOpen=\''+_fwLib[i].id+'\';renderFitness();window.scrollTo(0,0)">'+
          '<span class="fwl-pics">'+rows.slice(0,3).map(function(r){return fitExVid(r.e.n);}).join('')+'</span>'+
          '<b>'+esc(fwlText(_fwLib[i].t))+'</b><span class="fwl-d">'+esc(fwlText(_fwLib[i].d))+'</span>'+
-         '<span class="fwl-m">'+_t('{n} תרגילים',{n:rows.length})+' &middot; '+_t('{n} דקות',{n:fwlMins(rows)})+'</span></button>';
+         '<span class="fwl-m">'+_t('{n} תרגילים',{n:rows.length})+' &middot; '+_t('{n} דקות',{n:fwlMinsOf(_fwLib[i],rows)})+'</span></button>';
     }
     h+='<div class="fwl-more">'+_t('אימונים חדשים יתווספו כאן עם הזמן.')+'</div>';
   }
@@ -26832,6 +26863,13 @@ function renderFitLibrary(){
 function fwlStart(id){
   var w=(_fwLib||[]).filter(function(x){return x.id===id;})[0];if(!w)return;
   var rows=fwlRows(w);if(!rows.length)return;
+  if(w.timed){
+    var b=fwlTimedPlan(w);if(!b)return;
+    _fwlOpen='';_fitView='library';
+    _wtFull=true;
+    wtPlanStart('follow',b.work,b.rest,1,GT_PREP,b.names,[],b.gt);
+    return;
+  }
   fitwReplaceAsk(function(){
     _fitWorkout={templateIdx:-1,name:fwlText(w.t),startTime:Date.now(),restAt:restLenRaw(),lib:w.id,
       exercises:rows.map(function(r){return {name:r.e.n,targetSets:r.sets,targetReps:r.reps,rest:r.rest,plan:[],sets:[],warm:[],ss:null};}),
@@ -28533,7 +28571,7 @@ function fitDidList(d){
   h+='<div class="fdd-g">'+esc(_t('כוח'))+'</div><div class="gn-w">'+chip('empty','',_t('אימון כוח, עם תרגילים'));
   for(i=0;i<tp.length;i++)if(tp[i]&&tp[i].name)h+=chip('tpl',i,tp[i].name);
   h+='</div>';
-  if(_fwLib&&exAll().length)_fwLib.forEach(function(w){if(fwlRows(w).length)lib+=chip('lib',w.id,fwlText(w.t));});
+  if(_fwLib&&exAll().length)_fwLib.forEach(function(w){if(!w.timed&&fwlRows(w).length)lib+=chip('lib',w.id,fwlText(w.t));});
   else if(!d.libAsked){d.libAsked=1;fwlLoad(function(){exLoad(function(){if(_fitDid&&_fitDid.open)fitDidPaint();});});}
   if(lib)h+='<div class="fdd-g">'+esc(_t('מהמאגר'))+'</div><div class="gn-w">'+lib+'</div>';
   h+='<div class="fdd-g">'+esc(_t('על זמן'))+'</div><div class="gn-w">'+chip('timed','',_t('אימון על זמן'))+'</div>';
@@ -30289,6 +30327,7 @@ function tmzGo(){
 }
 /* the label over the name and the line under it, for a built workout's three parts */
 function gtLbl(g,i){
+  if(g.part&&g.part[i]==='f')return '';
   if(g.part&&g.part[i]==='w')return _t('חימום');
   if(g.part&&g.part[i]==='c')return _t('שחרור|סוף אימון');
   return g.exn>1?_t('תרגיל {n} מתוך {total}',{n:g.exi[i]+1,total:g.exn}):'';
@@ -34253,6 +34292,8 @@ function wtIntervals(p){
 }
 /* WHERE IN THE SCHEDULE, from elapsed time alone. idx is the interval, and
    the round and the exercise are both read off it. */
+/* the work of interval idx: a plan's own, unless the workout gives each interval its own (a library finisher, 13 Dec) */
+function wtWork(p,idx){var w=p&&p.gt&&p.gt.wk;return (w&&w[idx]!=null)?w[idx]:p.work;}
 function wtAt(elapsed){
   var p=_wtPlan;
   if(!p)return null;
@@ -34278,7 +34319,8 @@ function wtAt(elapsed){
     inCyc=t;
   }
   if(idx>=total)return at('done',0,total-1);
-  if(inCyc<p.work*1000)return at('work',Math.ceil((p.work*1000-inCyc)/1000),idx);
+  var wk=wtWork(p,idx)*1000;
+  if(inCyc<wk)return at('work',Math.ceil((wk-inCyc)/1000),idx);
   return at('rest',Math.ceil((len-inCyc)/1000),idx);
 }
 function wtPhaseLabel(ph){
@@ -34311,13 +34353,14 @@ function wtCues(at){
     wtSound('tick');
   }
   if(at.phase!=='work')return;
-  half=Math.ceil(p.work/2);
+  var wkn=wtWork(p,at.idx);
+  half=Math.ceil(wkn/2);
   /* the upper guard matters: without it, resuming a work phase that is
      already past half way announces half way */
-  if(p.work>=20&&!_wtCued.half&&at.left<=half&&at.left>half-3){
+  if(wkn>=20&&!_wtCued.half&&at.left<=half&&at.left>half-3){
     _wtCued.half=1;wtCue('half');
   }
-  if(p.work>=25&&!_wtCued.ten&&at.left<=10&&at.left>7){
+  if(wkn>=25&&!_wtCued.ten&&at.left<=10&&at.left>7){
     _wtCued.ten=1;wtCue('ten');
   }
 }
@@ -34709,8 +34752,8 @@ function wtWrite(sec,run,at){
      bar is asking. For a plain countdown it is the length she chose. */
   if(at){
     p=at.phase==='prep'?(_wtPlan.prep||1)
-      :at.phase==='work'?_wtPlan.work
-      :at.phase==='rest'?_wtPlan.rest+((_wtPlan.adj&&_wtPlan.adj[at.idx])||0)/1000:1;
+      :at.phase==='work'?wtWork(_wtPlan,at.idx)
+      :at.phase==='rest'?_wtPlan.work+_wtPlan.rest+((_wtPlan.adj&&_wtPlan.adj[at.idx])||0)/1000-wtWork(_wtPlan,at.idx):1;
     left=at.phase==='done'?0:Math.max(0,Math.min(1,sec/Math.max(1,p)));
   } else left=Math.max(0,Math.min(1,sec/Math.max(1,_wtSet)));
   el=document.getElementById('wt-fill');
@@ -34737,7 +34780,7 @@ function wtWrite(sec,run,at){
   if(el&&plan)el.textContent=at&&at.phase==='work'
     ?_t('אחר כך: מנוחה {t}',{t:wtFace(_wtPlan.rest)})
     :(at&&(at.phase==='rest'||at.phase==='prep')
-      ?_t('אחר כך: עבודה {t}',{t:wtFace(_wtPlan.work)}):'');
+      ?_t('אחר כך: עבודה {t}',{t:wtFace(wtWork(_wtPlan,at.idx+1))}):'');
   /* THE WINDOW. Five rows centred on the round she is in, clamped at both
      ends, so the list is the same height in round one and round eight. */
   el=document.getElementById('wt-list');
@@ -35796,7 +35839,7 @@ function exHow(e){
 var EX_DEMO={x131:1,x18:1,x57:1,x1:1,x229:1,x192:1,x27:1,x71:1,x41:1,x162:1,
   x34:1,x149:1,x96:1,x108:1,x135:1,x72:1,
   /* 6 Nov, the new way (exercise-sheets/): two poses Asaf approved, a cross-fade between them */
-  x13:1,x24:1,x236:1,x6:1,x84:1,x115:1,x67:1,x82:1,x74:1,x17:1,x53:1,x44:1,x183:1,x130:1,x164:1,x78:1,x140:1,x153:1,x238:1,x48:1,x239:1,x19:1,x244:1,x245:1,x100:1,x128:1,x145:1,x246:1,x219:1,x190:1,x248:1,x223:1,x247:1,x20:1,x240:1,x142:1,x150:1,x102:1,x237:1,x86:1,x114:1,x249:1,x251:1,x165:1,x252:1,x187:1,x253:1,x254:1,x199:1,x69:1,x76:1,x51:1,x42:1,x40:1,x12:1,x39:1,x88:1,x109:1,x94:1,x206:1,x198:1,x68:1,x129:1,x259:1,x55:1,x85:1,x2:1,x26:1,x61:1,x95:1,x104:1,x79:1,x123:1,x10:1,x112:1,x7:1,x103:1,x124:1,x63:1,x189:1,x176:1,x179:1,x60:1,x97:1,x83:1,x106:1,x8:1,x121:1,x230:1,x173:1,x203:1,x234:1,x260:1,x21:1,x22:1,x50:1,x29:1,x36:1,x87:1,x14:1,x107:1,x118:1,x137:1,x154:1,x125:1,x256:2,x261:1,x46:1,x155:1,x263:1,x194:1,x264:1,x80:1,x266:1,x267:1,x268:1,x269:1,x270:1,x271:1,x272:1,x273:1,x274:1,x275:1,x276:1,x277:1,x278:1,x279:1,x286:1,x287:1,x288:1,x289:1,x290:1,x291:1,x292:1,x293:1,x294:1,x300:1,x280:1,x281:1,x282:1,x283:1,x284:1,x285:1,x295:1,x296:1,x297:1,x298:1,x299:1,x99:1,x101:1,x91:1,x89:1,x193:1,x127:1,x25:1,x15:1,x205:1,x38:1,x122:1,x184:1,x171:1,x81:1,x301:1,x196:1,x172:1,x148:1,x52:1,x302:1,x70:1,x202:1,x35:1,x62:1,x139:1,x158:1,x47:1,x304:1,x335:1,x336:1,x188:1,x66:1,x37:1,x16:1,x98:1,x49:1,x177:1,x174:1,x136:1,x92:1,x120:1,x33:1,x144:1,x167:1,x168:1,x152:1,x195:1,x156:1,x147:1,x227:1,x226:1,x225:1,x228:1,x93:1,x208:1,x315:1,x197:1,x182:1,x243:1,x73:1,x4:1,x241:1,x141:1,x204:1,x242:1,x54:1,x326:1,x105:1,x250:1,x113:1,x111:1,x119:1,x75:1,x175:1,x170:1,x181:1,x90:1,x221:1,x207:1,x262:1,x341:1,x186:1,x305:1,x58:1,x159:1,x321:1,x323:1,x166:1,x64:1,x110:1,x340:1,x342:1,x343:1,x220:1,x169:1,x178:1,x201:1,x213:1,x212:1,x216:1,x217:1,x344:1,x232:1,x233:1,x235:1,x56:1,x359:1,x363:1,x372:1,x361:1,x366:1,x369:1,x370:1,x371:1,x373:1,x375:1,x376:1,x379:1,x358:1,x365:1,x377:1,x360:1,x362:1,x368:1,x374:1,x378:1,x380:1,x381:1,x382:1,x383:1,x384:1,x385:1,x386:1,x387:1,x388:1,x367:1,x364:1};
+  x13:1,x24:1,x236:1,x6:1,x84:1,x115:1,x67:1,x82:1,x74:1,x17:1,x53:1,x44:1,x183:1,x130:1,x164:1,x78:1,x140:1,x153:1,x238:1,x48:1,x239:1,x19:1,x244:1,x245:1,x100:1,x128:1,x145:1,x246:1,x219:1,x190:1,x248:1,x223:1,x247:1,x20:1,x240:1,x142:1,x150:1,x102:1,x237:1,x86:1,x114:1,x249:1,x251:1,x165:1,x252:1,x187:1,x253:1,x254:1,x199:1,x69:1,x76:1,x51:1,x42:1,x40:1,x12:1,x39:1,x88:1,x109:1,x94:1,x206:1,x198:1,x68:1,x129:1,x259:1,x55:1,x85:1,x2:1,x26:1,x61:1,x95:1,x104:1,x79:1,x123:1,x10:1,x112:1,x7:1,x103:1,x124:1,x63:1,x189:1,x176:1,x179:1,x60:1,x97:1,x83:1,x106:1,x8:1,x121:1,x230:1,x173:1,x203:1,x234:1,x260:1,x21:1,x22:1,x50:1,x29:1,x36:1,x87:1,x14:1,x107:1,x118:1,x137:1,x154:1,x125:1,x256:2,x261:1,x46:1,x155:1,x263:1,x194:1,x264:1,x80:1,x266:1,x267:1,x268:1,x269:1,x270:1,x271:1,x272:1,x273:1,x274:1,x275:1,x276:1,x277:1,x278:1,x279:1,x286:1,x287:1,x288:1,x289:1,x290:1,x291:1,x292:1,x293:1,x294:1,x300:1,x280:1,x281:1,x282:1,x283:1,x284:1,x285:1,x295:1,x296:1,x297:1,x298:1,x299:1,x99:1,x101:1,x91:1,x89:1,x193:1,x127:1,x25:1,x15:1,x205:1,x38:1,x122:1,x184:1,x171:1,x81:1,x301:1,x196:1,x172:1,x148:1,x52:1,x302:1,x70:1,x202:1,x35:1,x62:1,x139:1,x158:1,x47:1,x304:1,x335:1,x336:1,x188:1,x66:1,x37:1,x16:1,x98:1,x49:1,x177:1,x174:1,x136:1,x92:1,x120:1,x33:1,x144:1,x167:1,x168:1,x152:1,x195:1,x156:1,x147:1,x227:1,x226:1,x225:1,x228:1,x93:1,x208:1,x315:1,x197:1,x182:1,x243:1,x73:1,x4:1,x241:1,x141:1,x204:1,x242:1,x54:1,x326:1,x105:1,x250:1,x113:1,x111:1,x119:1,x75:1,x175:1,x170:1,x181:1,x90:1,x221:1,x207:1,x262:1,x341:1,x186:1,x305:1,x58:1,x159:1,x321:1,x323:1,x166:1,x64:1,x110:1,x340:1,x342:1,x343:1,x220:1,x169:1,x178:1,x201:1,x213:1,x212:1,x216:1,x217:1,x344:1,x232:1,x233:1,x235:1,x56:1,x359:1,x363:1,x372:1,x361:1,x366:1,x369:1,x370:1,x371:1,x373:1,x375:1,x376:1,x379:1,x358:1,x365:1,x377:1,x360:1,x362:1,x368:1,x374:1,x378:1,x380:1,x381:1,x382:1,x383:1,x384:1,x385:1,x386:1,x387:1,x388:1,x367:1,x364:1,x390:1,x391:1,x394:1,x395:1,x396:1,x397:1,x398:1,x399:1,x400:1};
   /* x86 taken out again the same day: only one arm works in it (Asaf) - it is being remade */
 /* A DUPLICATE SHOWS ITS ORIGINAL (Asaf, 17 Nov). A row the triage found to share its two
    frames with another (chin-up and pull-up, Smith squat and squat) plays that row's loop

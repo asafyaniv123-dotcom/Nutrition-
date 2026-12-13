@@ -4,8 +4,10 @@
 #   point lands low - centred ON it the zone covered the neck), half a head wide, from the shoulder width. Only the
 #   inside of the head is touched: bright pixels closed by 21 px (the dark mouth is inside the head) and eroded by 7 px,
 #   so the outline and the glow stay; that part is inpainted from the head around it, blurred, and feathered in.
-#   Landmarks are averaged over 5 frames so the patch does not swim. No hand tuning per frame. Free; no model call.
+#   Only an UPRIGHT head is touched, and only when the top found is the head's own (lying down, or an arm or dumbbell above
+#   the head, it would paint the arm - it did, on the floor fly and the kneeling overhead extension). Landmarks are averaged over 5 frames so the patch does not swim. No hand tuning per frame. Free; no model call.
 import sys, os, numpy as np, mediapipe as mp, subprocess, cv2
+from PIL import Image
 from mediapipe.tasks.python import vision, BaseOptions
 FF = os.environ['TEMP'] + '/fftool/node_modules/ffmpeg-static/ffmpeg.exe'
 src, out = sys.argv[1:3]
@@ -30,6 +32,7 @@ for k, f in enumerate(F):
     rows = np.nonzero((g0 > 110).any(1))[0]
     top = rows[0] if len(rows) else mouth[1] - 2 * hw
     c = np.array([nose[0], top + 2.0 * hw])                  # the jaw from the top of the head: the mouth point drifts onto the neck
+    if nose[1] > min(s11[1], s12[1]) - 0.5 * hw or not (nose[1] - 2.6 * hw < top < nose[1] - 0.8 * hw): continue   # an upright head whose top is the head, not an arm above it (13 Dec: floor fly, overhead extension)
     zone = np.zeros((540, 540), np.uint8)
     cv2.ellipse(zone, (int(c[0]), int(c[1])), (int(hw * 0.55), int(hw * 0.55)), 0, 0, 360, 255, -1)
     g = cv2.cvtColor(f, cv2.COLOR_RGB2GRAY)
@@ -37,6 +40,9 @@ for k, f in enumerate(F):
     head = cv2.morphologyEx(head, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21)))  # the dark mouth is inside the head
     inner = cv2.erode(head, np.ones((7, 7), np.uint8))       # leaves the outline and the glow alone
     m = cv2.bitwise_and(zone, inner)
+    if os.environ.get("JAWDBG") and k == len(F) // 2:
+        y0, x0 = int(max(0, min(340, c[1] - 100))), int(max(0, min(340, c[0] - 100)))
+        Image.fromarray(np.concatenate([f[y0:y0 + 200, x0:x0 + 200], np.where(m[..., None] > 0, [255, 0, 0], f).astype(np.uint8)[y0:y0 + 200, x0:x0 + 200]], 1)).save(os.environ["JAWDBG"])
     if not m.any(): continue
     filled = cv2.inpaint(f, m, 6, cv2.INPAINT_TELEA)
     filled = cv2.GaussianBlur(filled, (0, 0), 3)
