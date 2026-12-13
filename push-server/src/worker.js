@@ -5339,7 +5339,8 @@ Scale them by the amount actually eaten. If a label in a photo disagrees with th
 - unit_count is exactly what you wrote in photo_count - what you would count in the photo if they had eaten it ONCE. Being told "twice" never changes what you count in the photo - it only sets portion_fraction. Pieces standing in pairs or stacks are still counted one by one.
 - Always state your count in the reply: "~7 pieces × 2 = 14 pieces".
 - Sauce in a dish/ramekin ≈ 3-4 tbsp, not 1-2. Teriyaki ≈ 40-45 kcal/tbsp, mostly sugar.
-- Restaurant food: when unsure between two estimates, take the higher one. Restaurants use more oil, sugar and sauce than home cooking.
+- Restaurant food: when unsure between two estimates of what is IN it, take the higher one. Restaurants use more oil, sugar and sauce than home cooking. That is about the oil and sauce per 100 g, never about the size: when they do not say the size and there is no photo, the portion is the ordinary one most places serve, not a large one.
+- A packaged snack or sweet whose package size they did not say: log your best guess, and add in one short line that a photo of its label gives the exact figures (and is then saved for good).
 
 ### How to fill the numbers
 - calories, protein, carbs and fat are for the WHOLE portion as served - the whole plate, before their share. portion_fraction says how much of it was eaten (1 if not said; 0.5 for half, 0.33 for a third, 2 for twice). The app multiplies - never multiply yourself, and never state a total of your own: the app sends you its figures when they matter.
