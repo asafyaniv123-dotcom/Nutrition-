@@ -5,4 +5,5 @@ const D = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/,'$1'
 const P = JSON.parse(fs.readFileSync(path.join(D,'prod.json'),'utf8')), S = JSON.parse(fs.readFileSync(path.join(D,'posture.json'),'utf8'));
 const n = process.argv[2], s = S[n]; if (!s) throw 'no posture for '+n;
 const base = P.prompt.replace(S.bosu_dome_up, '').trim();
-console.log(base.replace('{POSTURE}', s.text) + ' ' + S[s.bosu]);
+// feet (Asaf, 14 Dec): the trainer is barefoot in every move - #9 without this sentence came out in laced sneakers
+console.log(base.replace('{POSTURE}', s.text) + ' ' + S[s.bosu] + ' The figure is barefoot, with both bare feet.');

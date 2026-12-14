@@ -29,6 +29,8 @@
 #   range. IMPOSSIBLE - a trainer knee, hip or elbow whose range is still above --maxrom (180: none of them bends more than
 #   that from straight; the shoulder can, an arm swept overhead) after the filter: the clip is not failed but marked
 #   "eye" - for Asaf's eye. Only a real "fail" counts toward two failures in a row; "eye" does not.
+#   SHOULDER UNREAD (14 Dec, hands behind the head): see SHVIS below - not compared, and the clip is "eye" at best. After it:
+#   must-fail 6/6 still fail (shoulder read 0.5-1.0); BOSU 9 (0.4) -> eye; 8 (0.49) still fails on knee range.
 #   Tested after the change on the clips that must fail - 3guGRzS1oLA 33, 44, 59, 90, 91, 21 - all still fail.
 #   Two versions were wrong first: shoulder in IMPOSSIBLE turned 33 (194) and 21 (221) into "eye"; pooling both sides
 #   failed BOSU 14 (approved) at 69. Now: must-fail 6/6 fail; BOSU 1, 4, 14 pass; 6 fails 37, 7 fails 162 at 3.67 s - a
@@ -131,6 +133,13 @@ def dejump(S, win=3):
             dropped += len(bad)
     return dropped
 JUMPS = dejump(A)
+# hands behind the head (Asaf, 14 Dec, BOSU #9): the trainer's shoulder is barely read - the elbow hides it. Below --shvis (0.45)
+# of her frames x sides read, the shoulder is not compared at all and a clip that passes everything else is "eye", not "pass":
+# nobody checked the arms. Knee, hip and elbow range stay mandatory.
+SHVIS = float(opt.get('shvis') or 0.45)   # a profile hides the far shoulder: 0.5 is normal (33, 90, 91, BOSU 1, 6, 7); 9 read 0.4
+_sh = [x['shoulder'][k] for x in A if x is not None for k in (0, 1)]
+SHREAD = (sum(v is not None for v in _sh) / len(_sh)) if _sh else 0.0
+SHOFF = SHREAD < SHVIS
 B = [angles(x) for x in landmarks(res, L + SL)]
 def at(seq, t):
     i = min(len(seq) - 1, max(0, int(round(t * FPS))))
@@ -145,7 +154,7 @@ for k in range(N):
         if a is None or bb is None: continue
         dd = {j: pairdiff(a[j], bb[j]) for j in J}
         dd['trunk'] = abs(a['trunk'] - bb['trunk'])
-        m = max(dd.values())
+        m = max(v for j2, v in dd.items() if not (SHOFF and j2 == 'shoulder'))
         if best is None or m < best[0]: best = (m, dd, bb)
     if best is None:
         rows.append({'t': round(t, 2), 'read': False}); continue
@@ -166,6 +175,7 @@ def span(seq, j, k=None):
     return 360 - max(gaps)   # circular: a fold that crosses +-180 is a small span, not 340
 BB = B[:int(L * FPS) + 1]
 for j in J + ('trunk',):
+    if SHOFF and j == 'shoulder': continue
     a_s = span(A, j) if j == 'trunk' else max(span(A, j, 0), span(A, j, 1))
     b_s = span(BB, j) if j == 'trunk' else max(span(BB, j, 0), span(BB, j, 1))
     rom[j] = [round(a_s), round(b_s)]
@@ -180,8 +190,9 @@ mism = sum(1 for r in fr if cls(r['facing'][0]) != cls(r['facing'][1]))
 if fr and mism > len(fr) / 2: fails.append('facing ' + '/'.join(sorted({f'{r["facing"][0]}->{r["facing"][1]}' for r in fr if cls(r['facing'][0]) != cls(r['facing'][1])})))
 impossible = [f'{j} {rom[j][0]}' for j in ('knee', 'hip', 'elbow') if rom[j][0] > MAXROM]   # not the shoulder: an arm swept overhead passes 180 (3guGRzS1oLA 33, 21)
 verdict = 'unread' if read < N / 2 else ('fail' if fails else 'pass')
-if verdict == 'fail' and impossible: verdict = 'eye'   # the trainer's reading cannot be trusted: Asaf's eye decides
+if verdict == 'fail' and impossible: verdict = 'eye'
+if verdict == 'pass' and SHOFF: verdict = 'eye'   # the shoulder was not checked: Asaf's eye decides; does not count toward the stop rule   # the trainer's reading cannot be trusted: Asaf's eye decides
 out = {'verdict': verdict, 'worst': round(worst), 'limit': LIM, 'read': read, 'n': N, 'len': round(L, 2), 'why': fails, 'rom': rom,
-       'facing_mismatch': mism, 'jumps_dropped': JUMPS, 'trainer_impossible': impossible, 'moments': rows}
+       'facing_mismatch': mism, 'jumps_dropped': JUMPS, 'trainer_impossible': impossible, 'shoulder_read': round(SHREAD, 2), 'moments': rows}
 if opt.get('json'): open(opt['json'], 'w').write(json.dumps(out, indent=1))
-print(json.dumps({k: out[k] for k in ('verdict', 'worst', 'read', 'n', 'why', 'jumps_dropped', 'trainer_impossible')}), ' '.join(f"{r['t']}:{max(r[j] for j in J + ('trunk',)) if r['read'] else '-'}" for r in rows))
+print(json.dumps({k: out[k] for k in ('verdict', 'worst', 'read', 'n', 'why', 'jumps_dropped', 'trainer_impossible', 'shoulder_read')}), ' '.join(f"{r['t']}:{max(r[j] for j in J + ('trunk',)) if r['read'] else '-'}" for r in rows))
