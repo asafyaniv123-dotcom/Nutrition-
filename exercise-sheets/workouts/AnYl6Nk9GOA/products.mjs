@@ -26,6 +26,7 @@ for (const n of ORDER) {
   h += `<h2>${n} - <span dir="ltr">${it.en}</span></h2><p class="v ${cls(m.v)}">${word[m.v]}</p><p>${m.t}</p>`;
   h += `<div class="row" dir="ltr"><div><video src="${small(path.join(d,'sent.mp4'),n+'s')}" autoplay loop muted playsinline></video><div class="cap" dir="rtl">הקטע שנשלח (${it.len} ש' אצלה, נשלח ב-${it.sent})</div></div><div><video src="${small(path.join(d,'loop.mp4'),n+'l')}" autoplay loop muted playsinline></video><div class="cap" dir="rtl">הלולאה (${po.loop.tool}, ${po.loop.len} ש', r ${po.loop.r})</div></div></div>`;
   h += `<img src="${jpg(path.join(d,'phases.jpg'),1000,n+'p')}"><div class="cap">השלבים: היא למעלה, התוצאה למטה</div>`;
+  if (fs.existsSync(path.join(d,'unflip.jpg'))) h += `<img src="${jpg(path.join(d,'unflip.jpg'),1400,n+'u')}"><div class="cap">סביב פריים 49: למעלה התוצאה המקורית (הראש קופץ משמאל לימין), למטה אחרי התיקון</div>`;
   h += `<img src="${jpg(path.join(d,'count.jpg'),1000,n+'c')}"><div class="cap">ספירת דמויות: ${po.figures.frames} פריימים; יותר מגוף זוהר אחד ב-${po.figures.multi_blob}; יותר מתנוחה אחת ב-${po.figures.multi_pose}${po.figures.multi_pose? ' (ההשתקפות ברצפה, נבדק בעין)':''}</div>`;
   h += `<div class="cap">בדיקת התנוחה: ${po.verdict}, הפרש מרבי ${po.worst}°${po.why&&po.why.length? ' - '+po.why.join('; '):''}. הכלי של הלולאה: ${po.loop.tool}; סוף החזרה אצל המודל ${po.loop.rep_end} ש' מתוך ${po.loop.sent} שנשלחו.</div>`;
 }

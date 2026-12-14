@@ -14,6 +14,9 @@ const run = (a) => execFileSync(PY,['-I',...a],{encoding:'utf8',stdio:['ignore',
 const W = path.join(T,'yt-vJC','postA'); fs.mkdirSync(W,{recursive:true});
 // 1. figures
 run([path.join(S,'ve-count.py'),edit,path.join(dir,'count.jpg'),'--json='+path.join(dir,'count.json')]);
+// a sharp jump between neighbouring frames = a flip or a cut in the middle (Asaf, 14 Dec): a flip is fixed with ve-unflip.py, never re-run
+run([path.join(S,'ve-jumps.py'),edit,'--json='+path.join(dir,'jumps.json')]);
+const JU = Object.values(JSON.parse(fs.readFileSync(path.join(dir,'jumps.json'),'utf8')))[0].jumps;
 const cnt = JSON.parse(fs.readFileSync(path.join(dir,'count.json'),'utf8'));
 // 2. pose
 run([path.join(S,'ve-pose-check.py'),sent,edit,'--json='+path.join(dir,'check.json'),'--moving='+(it.moving||[]).join(',')]);
@@ -50,7 +53,7 @@ if (tool==='ve-final' && L.len < it.len*0.9) { tool = 've-loop (ve-final cut '+L
   run([path.join(S,'ve-loop.py'),edit,path.join(dir,'loop.mp4'),'--sent='+it.sent,'--factor='+it.factor,'--strip='+path.join(dir,'loop-strip.jpg')]);
   L = JSON.parse(fs.readFileSync(path.join(dir,'loop.json'),'utf8')); }
 const out = {n, figures:{flag:cnt.flag, multi_pose:cnt.multi_pose.length, multi_blob:cnt.multi_blob.length, frames:cnt.frames},
-  verdict:ck.verdict, worst:ck.worst, why:ck.why, rom:ck.rom, facing:ck.facing_mismatch+'/'+ck.read,
+  jumps:JU, verdict:ck.verdict, worst:ck.worst, why:ck.why, rom:ck.rom, facing:ck.facing_mismatch+'/'+ck.read,
   loop:{tool, rep_end:VL.rep_end, sent:it.sent, mode:L.mode||'cut', r:L.r, len:L.len}};
 fs.writeFileSync(path.join(dir,'post.json'), JSON.stringify(out,null,1));
 console.log(JSON.stringify(out));
