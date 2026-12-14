@@ -22,6 +22,18 @@
 #   the eye decides). vis 0.5 passed #90 (its knees were unseen in the result, so nothing was compared); vis 0 or
 #   --pair=max failed 9-12 approved clips on a hidden far arm. --slack 0.4 and --limit 30 changed nothing.
 #   A moment where either side finds no body is skipped and counted; fewer than half the moments read = FAIL ("unread").
+#   When the TRAINER is misread (Asaf, 14 Dec, BOSU #6 and #7: lying back over the dome, hands behind the head, MediaPipe
+#   swapped her arms and read an elbow range of 220 degrees - the figure was right and the check failed it):
+#   JUMPS - a trainer joint that jumps more than --jump (60) degrees from its neighbouring frames is a misreading of
+#   that frame (against the medoid of the same side within 0.3 s - see dejump); it is not compared and does not count in her
+#   range. IMPOSSIBLE - a trainer knee, hip or elbow whose range is still above --maxrom (180: none of them bends more than
+#   that from straight; the shoulder can, an arm swept overhead) after the filter: the clip is not failed but marked
+#   "eye" - for Asaf's eye. Only a real "fail" counts toward two failures in a row; "eye" does not.
+#   Tested after the change on the clips that must fail - 3guGRzS1oLA 33, 44, 59, 90, 91, 21 - all still fail.
+#   Two versions were wrong first: shoulder in IMPOSSIBLE turned 33 (194) and 21 (221) into "eye"; pooling both sides
+#   failed BOSU 14 (approved) at 69. Now: must-fail 6/6 fail; BOSU 1, 4, 14 pass; 6 fails 37, 7 fails 162 at 3.67 s - a
+#   misread there lasting several frames at the clip's end, which no neighbour test can tell from a real move. Both were
+#   approved by Asaf's eye: the check flags, the eye decides.
 import sys, os, subprocess, json, math, re
 import numpy as np
 FF = os.environ['TEMP'] + '/fftool/node_modules/ffmpeg-static/ffmpeg.exe'
@@ -33,6 +45,7 @@ SL = float(opt.get('slack') if opt.get('slack') not in (None, '') else 0.25); RO
 FPS = 10
 VIS = float(opt.get('vis') if opt.get('vis') not in (None, '') else 0.2)
 PAIR = opt.get('pair') or 'min'
+JUMP = float(opt.get('jump') or 60); MAXROM = float(opt.get('maxrom') or 180)
 def dur(f):
     return float(sum(float(x) * 60 ** i for i, x in enumerate(reversed(re.search(r'Duration: ([\d:.]+)', subprocess.run([FF, '-i', f], capture_output=True, text=True).stderr).group(1).split(':')))))
 L = dur(src)
@@ -98,6 +111,26 @@ def pairdiff(p, q):
     short, long_ = (p, q) if len(p) <= len(q) else (q, p)
     return max(min(wrap(x - y) for y in long_) for x in short)
 A = [angles(x) for x in landmarks(src, L)]
+def dejump(S, win=3):
+    """a trainer reading more than JUMP from what the SAME side of the same joint reads around it (+-win frames, 0.3 s,
+    summarised by its medoid on the circle) is a misread. Per side, never pooled: in a side-lying lift the two legs differ
+    by 90 for real (pooling them dropped 41 good readings on BOSU 14). A window, not the two nearest readings, so a misread
+    at the first or last moment is caught too (#7's 3.67 s)."""
+    dropped = 0
+    for j in ('knee', 'hip', 'elbow', 'shoulder'):
+        for k in (0, 1):
+            v = [x[j][k] if x is not None else None for x in S]
+            bad = []
+            for i, here in enumerate(v):
+                if here is None: continue
+                pool = [w for w in v[max(0, i - win):i + win + 1] if w is not None]
+                if len(pool) < 3: continue
+                med = min(pool, key=lambda c: sum(wrap(c - d) for d in pool))
+                if wrap(here - med) > JUMP: bad.append(i)
+            for i in bad: S[i][j][k] = None
+            dropped += len(bad)
+    return dropped
+JUMPS = dejump(A)
 B = [angles(x) for x in landmarks(res, L + SL)]
 def at(seq, t):
     i = min(len(seq) - 1, max(0, int(round(t * FPS))))
@@ -145,8 +178,10 @@ fr = [r for r in rows if r['read']]
 cls = lambda f: 'profile' if f == 'profile' else 'open'
 mism = sum(1 for r in fr if cls(r['facing'][0]) != cls(r['facing'][1]))
 if fr and mism > len(fr) / 2: fails.append('facing ' + '/'.join(sorted({f'{r["facing"][0]}->{r["facing"][1]}' for r in fr if cls(r['facing'][0]) != cls(r['facing'][1])})))
+impossible = [f'{j} {rom[j][0]}' for j in ('knee', 'hip', 'elbow') if rom[j][0] > MAXROM]   # not the shoulder: an arm swept overhead passes 180 (3guGRzS1oLA 33, 21)
 verdict = 'unread' if read < N / 2 else ('fail' if fails else 'pass')
+if verdict == 'fail' and impossible: verdict = 'eye'   # the trainer's reading cannot be trusted: Asaf's eye decides
 out = {'verdict': verdict, 'worst': round(worst), 'limit': LIM, 'read': read, 'n': N, 'len': round(L, 2), 'why': fails, 'rom': rom,
-       'facing_mismatch': mism, 'moments': rows}
+       'facing_mismatch': mism, 'jumps_dropped': JUMPS, 'trainer_impossible': impossible, 'moments': rows}
 if opt.get('json'): open(opt['json'], 'w').write(json.dumps(out, indent=1))
-print(json.dumps({k: out[k] for k in ('verdict', 'worst', 'read', 'n', 'why')}), ' '.join(f"{r['t']}:{max(r[j] for j in J + ('trunk',)) if r['read'] else '-'}" for r in rows))
+print(json.dumps({k: out[k] for k in ('verdict', 'worst', 'read', 'n', 'why', 'jumps_dropped', 'trainer_impossible')}), ' '.join(f"{r['t']}:{max(r[j] for j in J + ('trunk',)) if r['read'] else '-'}" for r in rows))
