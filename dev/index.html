@@ -8436,6 +8436,8 @@ html body.mod-nutrition .mpw-tt .mpw-th{flex:1;padding:0}
 html body.mod-nutrition .mpw-tt small{flex:none;font-size:13px;font-weight:600;color:var(--nu-muted)}
 html body.mod-nutrition .mpw-tt i{flex:none;font-style:normal;font-size:20px;line-height:1;color:var(--nu-muted);transform:rotate(90deg);transition:transform .2s}
 html body.mod-nutrition .mpw-tt[aria-expanded="true"] i{transform:rotate(-90deg)}
+html body.mod-nutrition .mpw-tt.go i{transform:none}
+html body.mod-nutrition .mpw-tt.go small{color:#7d5a14;font-weight:800}
 html body.mod-nutrition .mpw-tt+.mpw-tr{border-top:1px solid var(--nu-shade-soft)}
 html body.mod-nutrition .mpw-today .mpw-wk{display:block;width:100%;border:none;background:none;padding:10px 0 8px;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:800;color:#7d5a14;text-align:end}
 html body.mod-nutrition .mpw-pel{font-size:13.5px;font-weight:700;color:var(--nu-muted);margin:8px 2px 6px}
@@ -23706,15 +23708,16 @@ function mpwClear(){
    planned one simply stays. */
 function mpwTodayHTML(){
   if(curDate!==todayStr())return '';
-  var o=mpwLoad(),x=o.days[curDate],i,k,it,v,rows='',done,tr=mpwTracks();
-  if(!x)return '';
+  var o=mpwLoad(),x=o.days[curDate]||{},i,k,it,v,rows='',done,tr=mpwTracks();
   var dd=loadDay(curDate);done={};for(i=0;i<MPW_SLOTS.length;i++)done[MPW_SLOTS[i]]=mpwIsDone(dd,MPW_SLOTS[i]);
   for(i=0;i<MPW_SLOTS.length;i++){k=MPW_SLOTS[i];it=x[k];if(!it||!it.t||it.src==='out')continue;v=mpwVals(it,o);
     rows+='<div class="mpw-tr'+(done[k]?' done':'')+'"><span class="mpw-tn"><b>'+esc(it.t)+'</b>'+
       (tr&&v?'<small>'+_t('{n} קק"ל',{n:v.kcal})+'</small>':'')+'</span>'+
       (done[k]?'<span class="mpw-ok">'+_t('נוסף')+'</span>'
               :'<button class="mpw-plus" onclick="mpwLog(\''+k+'\')" aria-label="'+esc(_t('להוסיף ליומן: {x}',{x:it.t}))+'">+</button>')+'</div>';}
-  if(!rows)return '';
+  if(!x||!rows){if(mpwNudgeHTML())return '';
+    return '<div class="mpw-today"><button class="mpw-tt go" onclick="_mpwFrom=\'today\';switchTab(\'week\')"><span class="mpw-th">'+_t('האוכל של השבוע')+'</span>'+
+      '<small>'+(o.last?_t('לערוך'):_t('להתחיל'))+'</small><i aria-hidden="true">&rsaquo;</i></button></div>';}
   var open=false,n=(rows.match(/class="mpw-tr/g)||[]).length;try{open=localStorage.getItem('mpw_today_open')==='1';}catch(e){}   // i18n-exempt: a stored key
   return '<div class="mpw-today"><button class="mpw-tt" aria-expanded="'+open+'" onclick="mpwTodayTog()"><span class="mpw-th">'+_t('מהתפריט שלך, להיום')+'</span>'+
     '<small>'+_t('{n} ארוחות',{n:n})+'</small><i aria-hidden="true">&lsaquo;</i></button>'+
