@@ -1,0 +1,30 @@
+// node post.mjs <n> [<result-url>] - everything after one BOSU run, locally and free (Asaf, 14 Dec): the result downloaded to
+//   edit.mp4, the full pose check (every joint, bend direction, range, facing) against sent.mp4, a sheet of the phase frames -
+//   the trainer's sent frame over the result's - for the eye check of the ball (opaque, one, on the floor, the same shape),
+//   then the loop: ve-final at the trainer's pace (factor = source / sent), trimmed to the sent length; --sym (pingpong) only
+//   when the straight loop is above r 3. The jaw fix is a separate, looked-at step (skill: only on an upright head).
+import fs from 'fs'; import path from 'path'; import {execFileSync} from 'child_process';
+const D = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/,'$1')), R = path.join(D,'..','..','..');
+const T = process.env.TEMP, PY = path.join(T,'rbg','Scripts','python'), FF = path.join(T,'fftool','node_modules','ffmpeg-static','ffmpeg.exe');
+const n = +process.argv[2], url = process.argv[3];
+const it = JSON.parse(fs.readFileSync(path.join(D,'prod.json'),'utf8')).items.find(x=>x.n===n);
+const q = JSON.parse(fs.readFileSync(path.join(D,'phases.json'),'utf8')).moves.find(x=>x.n===n);
+const dir = path.join(D,it.dir), sent = path.join(dir,'sent.mp4'), edit = path.join(dir,'edit.mp4');
+if (url) execFileSync('node',[path.join(R,'tools','sheets','hf-download.mjs'),url,edit],{stdio:'inherit'});
+const run = (a) => execFileSync(PY,['-I',...a],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();
+run([path.join(R,'tools','sheets','ve-pose-check.py'),sent,edit,'--json='+path.join(dir,'check.json')]);
+const ck = JSON.parse(fs.readFileSync(path.join(dir,'check.json'),'utf8'));
+// phase sheet: row 1 trainer (sent), row 2 result, at each phase time on the sent timeline
+const W = path.join(T,'yt-vJC','post'); fs.mkdirSync(W,{recursive:true});
+const imgs = [];
+q.phases.forEach(({t},i)=>{ const at = Math.min((t-q.start)/it.factor, it.sent-0.05).toFixed(3);
+  for (const [src,tag] of [[sent,'s'],[edit,'e']]) { const f = path.join(W,`${n}-${tag}${i}.png`);
+    execFileSync(FF,['-y','-loglevel','error','-ss',at,'-i',src,'-frames:v','1','-vf','scale=400:-2',f]); imgs.push(f); }});
+const k = q.phases.length, sheet = path.join(W,`${n}-phases.jpg`);
+execFileSync(FF,['-y','-loglevel','error',...imgs.flatMap(f=>['-i',f]),'-filter_complex',
+  `${q.phases.map((_,i)=>`[${2*i}]`).join('')}hstack=${k}[a];${q.phases.map((_,i)=>`[${2*i+1}]`).join('')}hstack=${k}[b];[a][b]vstack`,sheet]);
+// loop
+const lp = (sym) => { const o = run([path.join(R,'tools','sheets','ve-final.py'),edit,path.join(dir,'loop.mp4'),'--factor='+it.factor,'--trim='+it.sent,...(sym?['--sym']:[])]);
+  return JSON.parse(fs.readFileSync(path.join(dir,'loop.json'),'utf8')); };
+let L = lp(false); if (L.r > 3) { const a = L; L = lp(true); if (L.r > a.r) { L = lp(false); } }
+console.log(JSON.stringify({n, verdict:ck.verdict, worst:ck.worst, why:ck.why, rom:ck.rom, facing:ck.facing_mismatch+'/'+ck.read, loop:{mode:L.mode||'cut', r:L.r, len:L.len}, sheet}));
