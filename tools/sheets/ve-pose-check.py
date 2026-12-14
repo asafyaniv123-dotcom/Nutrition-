@@ -29,6 +29,9 @@
 #   range. IMPOSSIBLE - a trainer knee, hip or elbow whose range is still above --maxrom (180: none of them bends more than
 #   that from straight; the shoulder can, an arm swept overhead) after the filter: the clip is not failed but marked
 #   "eye" - for Asaf's eye. Only a real "fail" counts toward two failures in a row; "eye" does not.
+#   MOVING (Asaf, 14 Dec): --moving=hip,knee - the joints that move, written on the clips page before production. Range is
+#   required only from them (from 10 degrees); a held joint's range is noise (BOSU 10: knee 26/40, 12: knee 8/29, knees still).
+#   With --moving from 3guGRzS1oLA/moving.json the six must-fail clips still fail (90 now on hip 0/16); BOSU 10 and 12 pass.
 #   SHOULDER UNREAD (14 Dec, hands behind the head): see SHVIS below - not compared, and the clip is "eye" at best. After it:
 #   must-fail 6/6 still fail (shoulder read 0.5-1.0); BOSU 9 (0.4) -> eye; 8 (0.49) still fails on knee range.
 #   Tested after the change on the clips that must fail - 3guGRzS1oLA 33, 44, 59, 90, 91, 21 - all still fail.
@@ -47,6 +50,7 @@ SL = float(opt.get('slack') if opt.get('slack') not in (None, '') else 0.25); RO
 FPS = 10
 VIS = float(opt.get('vis') if opt.get('vis') not in (None, '') else 0.2)
 PAIR = opt.get('pair') or 'min'
+MOVING = [x for x in (opt.get('moving') or '').split(',') if x]   # declared before production: the joints that move
 JUMP = float(opt.get('jump') or 60); MAXROM = float(opt.get('maxrom') or 180)
 def dur(f):
     return float(sum(float(x) * 60 ** i for i, x in enumerate(reversed(re.search(r'Duration: ([\d:.]+)', subprocess.run([FF, '-i', f], capture_output=True, text=True).stderr).group(1).split(':')))))
@@ -179,7 +183,10 @@ for j in J + ('trunk',):
     a_s = span(A, j) if j == 'trunk' else max(span(A, j, 0), span(A, j, 1))
     b_s = span(BB, j) if j == 'trunk' else max(span(BB, j, 0), span(BB, j, 1))
     rom[j] = [round(a_s), round(b_s)]
-    if a_s >= 20 and b_s < ROM * a_s: fails.append(f'range {j} {round(b_s)}/{round(a_s)}')
+    # with --moving, range is required only from the declared joints, and from 10 not 20: the 20 floor only guessed whether a
+    # joint moves at all; a declared one does (3gu 90: her hip lifts 16, the result's 0 - a real miss the guess let through)
+    need = (j in MOVING and a_s >= 10) if MOVING else a_s >= 20
+    if need and b_s < ROM * a_s: fails.append(f'range {j} {round(b_s)}/{round(a_s)}')
 # facing: majority of read moments must agree
 fr = [r for r in rows if r['read']]
 # front and back are one class: the figure has no face, so which shoulder MediaPipe calls left is a guess on it (14 Dec, BOSU
@@ -193,6 +200,6 @@ verdict = 'unread' if read < N / 2 else ('fail' if fails else 'pass')
 if verdict == 'fail' and impossible: verdict = 'eye'
 if verdict == 'pass' and SHOFF: verdict = 'eye'   # the shoulder was not checked: Asaf's eye decides; does not count toward the stop rule   # the trainer's reading cannot be trusted: Asaf's eye decides
 out = {'verdict': verdict, 'worst': round(worst), 'limit': LIM, 'read': read, 'n': N, 'len': round(L, 2), 'why': fails, 'rom': rom,
-       'facing_mismatch': mism, 'jumps_dropped': JUMPS, 'trainer_impossible': impossible, 'shoulder_read': round(SHREAD, 2), 'moments': rows}
+       'facing_mismatch': mism, 'jumps_dropped': JUMPS, 'trainer_impossible': impossible, 'shoulder_read': round(SHREAD, 2), 'moving': MOVING, 'moments': rows}
 if opt.get('json'): open(opt['json'], 'w').write(json.dumps(out, indent=1))
 print(json.dumps({k: out[k] for k in ('verdict', 'worst', 'read', 'n', 'why', 'jumps_dropped', 'trainer_impossible', 'shoulder_read')}), ' '.join(f"{r['t']}:{max(r[j] for j in J + ('trunk',)) if r['read'] else '-'}" for r in rows))

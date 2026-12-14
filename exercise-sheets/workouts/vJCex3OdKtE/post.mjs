@@ -12,7 +12,7 @@ const q = JSON.parse(fs.readFileSync(path.join(D,'phases.json'),'utf8')).moves.f
 const dir = path.join(D,it.dir), sent = path.join(dir,'sent.mp4'), edit = path.join(dir,'edit.mp4');
 if (url) execFileSync('node',[path.join(R,'tools','sheets','hf-download.mjs'),url,edit],{stdio:'inherit'});
 const run = (a) => execFileSync(PY,['-I',...a],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();
-run([path.join(R,'tools','sheets','ve-pose-check.py'),sent,edit,'--json='+path.join(dir,'check.json')]);
+run([path.join(R,'tools','sheets','ve-pose-check.py'),sent,edit,'--json='+path.join(dir,'check.json'),'--moving='+(q.moving||[]).join(',')]);
 const ck = JSON.parse(fs.readFileSync(path.join(dir,'check.json'),'utf8'));
 // phase sheet: row 1 trainer (sent), row 2 result, at each phase time on the sent timeline
 const W = path.join(T,'yt-vJC','post'); fs.mkdirSync(W,{recursive:true});

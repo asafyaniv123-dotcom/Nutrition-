@@ -31,9 +31,14 @@ const M = {
 // from it (Asaf, 14 Dec: the first version showed a display crop of mine that cut the feet; what he approves is what is sent).
 // Run: node phases.mjs (writes phases.json) -> node prod.mjs (cuts and crops) -> node phases.mjs (the page).
 const b64 = (f,t) => `data:${t};base64,`+fs.readFileSync(f).toString('base64');
+// the joints that MOVE in each exercise (Asaf, 14 Dec): range is required only from these - a held joint's range is noise
+//   (10 and 12 failed on knee 26/40 and 8/29 where her knees hold still). Written here, before production, from the exercise.
+const MOVING = {1:['shoulder'], 4:['elbow','shoulder'], 6:['trunk','hip','shoulder'], 7:['knee','hip','trunk'],
+  8:['knee','hip','trunk'], 9:['trunk'], 10:['trunk','hip'], 12:['hip'], 13:['hip'], 15:['hip'], 16:['hip'],
+  19:['hip','knee'], 21:['hip','knee'], 23:['hip'], 24:['hip']};
 const SAME = {24: 23};   // Asaf, 14 Dec: 24 takes 23's demo
 const out = Object.entries(M).map(([n,[s,e,r,,change,ph]]) => { const m = A.moves.find(x=>x.n===+n);
-  return {n:+n, key:m.key, en:m.en, start:s, end:e, len:+(e-s).toFixed(2), r, change, phases:ph.map(([t,l])=>({t,l})), ...(SAME[n]?{same_as:SAME[n]}:{})}; });
+  return {n:+n, key:m.key, en:m.en, start:s, end:e, len:+(e-s).toFixed(2), r, change, phases:ph.map(([t,l])=>({t,l})), moving:MOVING[n], ...(SAME[n]?{same_as:SAME[n]}:{})}; });
 fs.writeFileSync(path.join(D,'phases.json'), JSON.stringify({video:'vJCex3OdKtE', measured:'2026-12-14', moves:out}, null, 1));
 const PJ = path.join(D,'prod.json');
 if (!fs.existsSync(PJ)) { console.log('phases.json written; run prod.mjs, then this again for the page'); process.exit(); }
@@ -51,7 +56,7 @@ for (const q of out) {
     fr += `<figure><img src="${b64(f,'image/jpeg')}"><figcaption><b>${t.toFixed(2)}</b> ${l}</figcaption></figure>`; });
   const cropTxt = c.uncropped ? 'בלי חיתוך (הפריים המלא)' : `חיתוך ${c.crop[0]}×${c.crop[1]} מתוך 1920×1080, שוליים ${Math.round(c.margin*100)}%`;
   rows += `<section><h3>${q.n}. ${q.en}</h3><p class="n" dir="ltr">${q.start}–${q.end} s · ${q.len} s → sent ${it.sent} s · r ${q.r} · ${m.sides} · ~${it.est} credits</p>
-<p>${q.change}</p><p class="n">${cropTxt} · בדיקת קצוות: ${c.check.touching} מתוך ${c.check.frames} פריימים נוגעים בקצה - <b class="${c.check.pass?'ok':'no'}">${c.check.pass?'עבר':'נכשל'}</b></p>
+<p>${q.change}</p><p class="n">מפרקים שזזים: ${(q.moving||[]).join(', ')}</p><p class="n">${cropTxt} · בדיקת קצוות: ${c.check.touching} מתוך ${c.check.frames} פריימים נוגעים בקצה - <b class="${c.check.pass?'ok':'no'}">${c.check.pass?'עבר':'נכשל'}</b></p>
 <div class="row"><video src="${b64(small,'video/mp4')}" autoplay loop muted playsinline></video><div class="ph">${fr}</div></div></section>`;
 }
 fs.writeFileSync(path.join(D,'phases.html'), `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BOSU - קטעים גולמיים</title><style>body{font:15px system-ui;background:#111;color:#eee;max-width:1300px;margin:auto;padding:12px}section{border-top:1px solid #333;padding:10px 0}.n{color:#999;font-size:13px}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}video{width:480px;max-width:100%;border-radius:6px;background:#000}.ph{display:flex;gap:6px;flex-wrap:wrap}figure{margin:0;width:220px}figure img{width:220px;border-radius:4px}figcaption{font-size:13px;color:#ccc}figcaption b{color:#fc6}b.ok,b.no{padding:1px 7px;border-radius:8px;color:#fff}.ok{background:#2a6}.no{background:#a33}</style>
