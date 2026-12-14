@@ -74,7 +74,7 @@ const PRICE = 2, CAP = 10;
 //   (MediaPipe, every frame of every range). The mirror is NOT erased here (Asaf, 14 Dec: an eraser took her own hand for the
 //   reflection's) - it is cropped out, or covered only where her body never comes, by mirror.py.
 const LOGO = 'delogo=x=1150:y=20:w=760:h=270';
-const MIRROR = '0,0;966,0;966,584;0,640', COVER = [17], MC = path.join(R,'tools','sheets','ve-mirror-cover.py');
+const MIRROR = '0,0;966,0;966,584;0,640', COVER = [1,2,3,4,5,6,7,9,11,12,14,15,17], MC = path.join(R,'tools','sheets','ve-mirror-cover.py');
 const items = [];
 for (const [ns,[s,e,r,moving,ph]] of Object.entries(M)) {
   const n = +ns, m = moves.find(x=>x.n===n), L = +(e-s).toFixed(3);
