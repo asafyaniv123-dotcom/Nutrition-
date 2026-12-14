@@ -23,8 +23,20 @@ q.phases.forEach(({t},i)=>{ const at = Math.min((t-q.start)/it.factor, it.sent-0
 const k = q.phases.length, sheet = path.join(W,`${n}-phases.jpg`);
 execFileSync(FF,['-y','-loglevel','error',...imgs.flatMap(f=>['-i',f]),'-filter_complex',
   `${q.phases.map((_,i)=>`[${2*i}]`).join('')}hstack=${k}[a];${q.phases.map((_,i)=>`[${2*i+1}]`).join('')}hstack=${k}[b];[a][b]vstack`,sheet]);
+// equipment sheet (Asaf, 14 Dec, #4's second disc): per phase, the trainer's equipment beside the result's, the same box
+//   from both, enlarged - so parts, shape and orientation are compared side by side, never from memory. Box: EQ[n] in sent
+//   pixels (x0,y0,x1,y1), else the lower 60% of the frame, where the ball sits on the floor in every move.
+const EQ = {};
+const eqb = EQ[n] ? `crop=${EQ[n][2]-EQ[n][0]}:${EQ[n][3]-EQ[n][1]}:${EQ[n][0]}:${EQ[n][1]}` : 'crop=iw:ih*0.6:0:ih*0.4';
+const eqi = [];
+q.phases.forEach(({t},i)=>{ const at = Math.min((t-q.start)/it.factor, it.sent-0.05).toFixed(3);
+  for (const [src,tag] of [[sent,'s'],[edit,'e']]) { const f = path.join(W,`${n}-q${tag}${i}.png`);
+    execFileSync(FF,['-y','-loglevel','error','-ss',at,'-i',src,'-frames:v','1','-vf',eqb+',scale=480:-2,pad=iw+8:ih+8:4:4:white',f]); eqi.push(f); }});
+const eqs = path.join(W,`${n}-equip.jpg`);
+execFileSync(FF,['-y','-loglevel','error',...eqi.flatMap(f=>['-i',f]),'-filter_complex',
+  q.phases.map((_,i)=>`[${2*i}][${2*i+1}]hstack[r${i}]`).join(';')+';'+q.phases.map((_,i)=>`[r${i}]`).join('')+`vstack=inputs=${k}`,eqs]);
 // loop
 const lp = (sym) => { const o = run([path.join(R,'tools','sheets','ve-final.py'),edit,path.join(dir,'loop.mp4'),'--factor='+it.factor,'--trim='+it.sent,...(sym?['--sym']:[])]);
   return JSON.parse(fs.readFileSync(path.join(dir,'loop.json'),'utf8')); };
 let L = lp(false); if (L.r > 3) { const a = L; L = lp(true); if (L.r > a.r) { L = lp(false); } }
-console.log(JSON.stringify({n, verdict:ck.verdict, worst:ck.worst, why:ck.why, rom:ck.rom, facing:ck.facing_mismatch+'/'+ck.read, loop:{mode:L.mode||'cut', r:L.r, len:L.len}, sheet}));
+console.log(JSON.stringify({n, verdict:ck.verdict, worst:ck.worst, why:ck.why, rom:ck.rom, facing:ck.facing_mismatch+'/'+ck.read, jumps:ck.jumps_dropped, impossible:ck.trainer_impossible, loop:{mode:L.mode||'cut', r:L.r, len:L.len}, sheet, equip:eqs}));
