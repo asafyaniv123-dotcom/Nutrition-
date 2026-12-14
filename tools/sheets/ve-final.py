@@ -1,4 +1,5 @@
-# usage: python -I ve-final.py <edit.mp4> <loop.mp4> --factor=<f> --trim=<s> [--sym] [--mingap=0.7]
+# usage: python -I ve-final.py <edit.mp4> <loop.mp4> --factor=<f> --trim=<s> [--sym | --full] [--mingap=0.7]
+#   --full    no cut search: every frame of the repetition, for ve-bridge.py to close (r is then last frame vs first)
 #   --trim    the length of the clip that was SENT. kling keeps the clip's timing and pads the paid duration with a hold at
 #             the end (13 Dec: the row, 4.1 s sent, came back 5.04 s with 0.9 s of standing still), so the result is cut
 #             to the sent length first; without it the loop pauses before it starts again.
@@ -70,7 +71,10 @@ for i in range(N):
 diff, i, j = best
 step = float(np.median([md(k, k + 1) for k in range(N - 1)]))
 r = diff / step
-if r <= RATIO_SOFT:
+if 'full' in opt:   # for ve-bridge (Asaf, 14 Dec): the whole repetition, first frame to last; the bridge closes it
+    diff = md(0, N - 1); r = diff / step; i, j = 0, N - 1
+    seq, mode = list(F), 'full'
+elif r <= RATIO_SOFT:
     k = min(3, N - j)
     seq = list(F[i + k:j]) + [((1 - (t + 1) / (k + 1)) * F[j + t] + (t + 1) / (k + 1) * F[i + t]).astype(np.uint8) for t in range(k)]
     mode = 'dissolve' if k else 'cut'
