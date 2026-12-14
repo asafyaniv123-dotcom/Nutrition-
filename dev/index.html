@@ -23208,6 +23208,11 @@ function mpwValuesRender(){
        '<b>'+esc(dfmt(mpwDate(d),{weekday:'narrow'}))+'</b><small>'+esc(dfmt(mpwDate(d),{day:'numeric'}))+'</small>'+
        (mpwFilled(o,d)?'<i></i>':'')+'</button>';}
   h+='</div>';
+  /* the week at a glance: which days of the plan are short on protein, when it is more than one */
+  var lowd=days.filter(function(q){var w=mpwDayVals(o,q);return w.n&&!w.miss&&w.t.p<TT.p*0.8;});
+  if(lowd.length>1)h+='<div class="mpw-note">'+esc(lowd.length===days.length?_t('בכל הימים שתוכננו חסר חלבון.'):
+    _t('ימים שחסר בהם חלבון: {days}',{days:ppnList(lowd.map(function(q){
+    return q===todayStr()?_t('היום'):dfmt(mpwDate(q),{weekday:'long'});}))}))+'</div>';
   /* the daily card's four pillars. The heights are a machine's numbers, never the reader's digits */
   var mb=[[t.kcal,TT.kcal,_t('קק"ל'),'linear-gradient(180deg,var(--violet-300),var(--violet-500))',PAL.violet500,1],
           [t.p,TT.p,_t('חלבון'),'linear-gradient(180deg,#f3b9a8,#e08a72)',PAL.terra500,0],
@@ -23232,8 +23237,10 @@ function mpwValuesRender(){
   else{var sg=mpwSugHTML(o,_mpwDay,dv),tips=[];
     var most=function(k){var best=null,q,w;for(q in x){w=x[q];if(!w||!w.t||w.src==='out')continue;var vv=mpwVals(w,o);if(vv&&(!best||vv[k]>best.v[k]))best={it:w,v:vv};}return best;};
     if(sg)h+=sg;
-    else if(t.p<TT.p*0.8)tips.push([_t('ב{day} חסרים כ-{g} חלבון.',{day:dn,g:fmtGrams(Math.round(TT.p-t.p))}),_t('אפשר להוסיף לאחת הארוחות מקור חלבון, כמו יוגורט, ביצים או קטניות.')]);
-    if(t.kcal<TT.kcal*0.75)tips.push([_t('היום הזה יוצא נמוך מהיעד. אפשר להוסיף חטיף או להגדיל מנה.')]);
+    var lowP=!sg&&t.p<TT.p*0.8,lowK=!sg&&t.kcal<TT.kcal*0.75,pg=fmtGrams(Math.round(TT.p-t.p));
+    if(lowP&&lowK)tips.push([_t('ביום הזה חסרים כ-{g} חלבון, וגם הקלוריות נמוכות מהיעד.',{g:pg}),_t('חטיף עם חלבון, כמו יוגורט, ביצים או קטניות, יקרב את שניהם.')]);
+    else if(lowP)tips.push([_t('ביום הזה חסרים כ-{g} חלבון.',{g:pg}),_t('אפשר להוסיף לאחת הארוחות מקור חלבון, כמו יוגורט, ביצים או קטניות.')]);
+    else if(lowK)tips.push([_t('היום הזה יוצא נמוך מהיעד. אפשר להוסיף חטיף או להגדיל מנה.')]);
     var mf=t.f>TT.f*1.15&&most('f');if(mf)tips.push([_t('הרבה שומן ביום הזה, בעיקר מ{x}.',{x:mpwItemName(mf.it)})]);
     var mc=t.c>TT.c*1.15&&most('c');if(mc)tips.push([_t('הרבה פחמימה ביום הזה, בעיקר מ{x}.',{x:mpwItemName(mc.it)})]);
     if(!sg&&!tips.length)tips.push([_t('היום הזה מאוזן ביחס ליעד.')]);
@@ -23417,7 +23424,8 @@ function mpwEdSave(){
 function mpwShopDone(){
   var o=mpwLoad();o.skip=todayStr();mpwSave(o);   // she planned: the day stops asking
   mpwExit();window.scrollTo(0,0);
-  showToast(_t('השבוע מוכן. התפריט של היום מחכה כאן.'));
+  var m=_t('השבוע מוכן. התפריט של היום מחכה כאן.');
+  showToast(m);beemCard(m,'calendar','goal',4200);   // Mip says it, the way he says a target closed
 }
 function mpwMark(i,field){
   var e=_mpwShop[i];if(!e)return;
@@ -23715,7 +23723,7 @@ function mpwSugHTML(o,d,dv){
   if(dv.t.p<TT.p*0.8&&!x.snack&&!no[d+':p']){K=mpwKnown(o);
     /* something light: the most protein for its calories, never a main dish as a "snack" */
     for(i=0;i<K.length;i++)if(K[i].v.p>=8&&K[i].v.kcal<=350&&(!best||K[i].v.p/K[i].v.kcal>best.v.p/best.v.kcal))best=K[i];
-    if(best)return '<div class="mpw-gap mpw-sug"><b>'+esc(_t('ב{day} חסרים כ-{g} חלבון.',{day:day,g:nfmt(Math.round(TT.p-dv.t.p))+' '+_t('גרם')}))+'</b>'+
+    if(best)return '<div class="mpw-gap mpw-sug"><b>'+esc(_t('ביום הזה חסרים כ-{g} חלבון.',{g:fmtGrams(Math.round(TT.p-dv.t.p))}))+'</b>'+
       '<span>'+esc(_t('אפשר להוסיף {x} כחטיף.',{x:best.it.t}))+'</span><div class="mpw-sgb">'+
       '<button class="mpw-go" onclick="mpwSugDo(\''+d+'\',\'snack\',\''+best.it.src+'\',\''+best.it.id+'\')">'+_t('להוסיף')+'</button>'+
       '<button class="mpw-later" onclick="mpwSugNo(\''+d+':p\')">'+_t('לא תודה')+'</button></div></div>';}
@@ -23724,7 +23732,7 @@ function mpwSugHTML(o,d,dv){
     for(k in x){if(!x[k]||!x[k].t)continue;v=mpwVals(x[k],o);if(v&&(!top||v.kcal>top.v.kcal))top={s:k,it:x[k],v:v};}
     if(top)for(i=0;i<K.length;i++){var c=K[i];if(inDay(c.it)||c.v.kcal>=top.v.kcal-over*0.5)continue;
       if(!best||Math.abs(c.v.kcal-(top.v.kcal-over))<Math.abs(best.v.kcal-(top.v.kcal-over)))best=c;}
-    if(top&&best)return '<div class="mpw-gap mpw-sug"><b>'+esc(_t('{day} יוצא {n} קק"ל מעל היעד.',{day:day,n:over}))+'</b>'+
+    if(top&&best)return '<div class="mpw-gap mpw-sug"><b>'+esc(_t('היום הזה יוצא {n} קק"ל מעל היעד.',{n:over}))+'</b>'+
       '<span>'+esc(_t('{x} במקום {y} יקרב אותו ליעד.',{x:best.it.t,y:mpwItemName(top.it)}))+'</span><div class="mpw-sgb">'+
       '<button class="mpw-go" onclick="mpwSugDo(\''+d+'\',\''+top.s+'\',\''+best.it.src+'\',\''+best.it.id+'\')">'+_t('להחליף')+'</button>'+
       '<button class="mpw-later" onclick="mpwSugNo(\''+d+':k\')">'+_t('להשאיר')+'</button></div></div>';}
