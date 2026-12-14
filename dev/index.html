@@ -23421,7 +23421,12 @@ function mpwWizStart(){
 }
 /* back from the spread week: into the steps, at the last question, every answer kept */
 function mpwWizResume(){mpwWizStart();var o=mpwLoad(),w=o.wiz;if(w&&w.days.length&&w.meals.length&&w.track!=null){w.step='meal';w.q=mpwWizMeals(w).length-1;mpwSave(o);renderWeekPlan();}}
-function mpwWizSet(fn){var o=mpwLoad();if(!o.wiz)return;fn(o.wiz,o);mpwSave(o);renderWeekPlan();}
+function mpwWizSet(fn){
+  /* words still waiting in the field are a meal she wrote: keep them before the screen is drawn again */
+  var pe=document.getElementById('mpw-wi'),o0;
+  if(pe&&pe.value.trim()&&(o0=mpwLoad()).wiz&&o0.wiz.step==='meal')mpwWizType(mpwWizMeals(o0.wiz)[o0.wiz.q],1);
+  var o=mpwLoad();if(!o.wiz)return;fn(o.wiz,o);mpwSave(o);renderWeekPlan();
+}
 function mpwWizTog(k,v){mpwWizSet(function(w){var a=w[k],i=a.indexOf(v);if(i<0)a.push(v);else a.splice(i,1);});}
 function mpwWizAll(k){mpwWizSet(function(w){var all=k==='days'?mpwDays():MPW_ORDER.slice();w[k]=w[k].length===all.length?[]:all;});}
 function mpwWizMeals(w){return MPW_ORDER.filter(function(s){return w.meals.indexOf(s)>=0;});}
