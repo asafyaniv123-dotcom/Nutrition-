@@ -1,68 +1,148 @@
-# usage: python -I ve-pose-check.py <sent-clip.mp4> <edit.mp4> [--n=6] [--limit=25] [--json=<out.json>]
+# usage: python -I ve-pose-check.py <sent-clip.mp4> <edit.mp4> [--n=6] [--limit=25] [--slack=0.25] [--rom=0.7] [--vis=0.2] [--pair=min|max] [--json=<out.json>]
 #   Does the video edit do the trainer's movement? A number, not an eye (Asaf, 13 Dec: on 3guGRzS1oLA the eye passed #5 with
 #   straight legs for bent knees, and #8 came back as a V-sit that is not in the source). MediaPipe pose on the clip that was SENT
-#   and on the result, at n moments spread over the sent length (kling keeps the clip's timing, so second t of one is second t
-#   of the other; the result is read only up to the sent length, its paid tail is a hold). At each moment three angles:
-#     knee  hip-knee-ankle, hip  shoulder-hip-knee (both sides, compared as a sorted pair: a faceless figure has no left/right
-#     MediaPipe can trust), trunk  the shoulders-mid to hips-mid line against the horizontal.
-#   The largest difference of any angle at any moment over --limit degrees = FAIL. A moment where either side finds no body is
-#   skipped and counted; fewer than half the moments read = FAIL ("unread"), never a pass by silence.
-#   --slack=0.25: the result is read at t and at t +- slack, and the closest of the three counts - kling keeps the timing to
-#   within a few frames, not exactly (3guGRzS1oLA #23: the same movement, the leg lifted ~0.2 s earlier, 35 degrees at one
-#   moment without the slack). --slack=0 is the strict reading.
-import sys, os, subprocess, json, math
+#   and on the result, both read at 10 fps (kling keeps the clip's timing, so second t of one is second t of the other; the
+#   result is read only up to the sent length, its paid tail is a hold). Four tests, any one fails the clip:
+#   1. ANGLES at n moments: knee (hip-knee-ankle), hip (shoulder-hip-knee), elbow (shoulder-elbow-wrist), shoulder
+#      (hip-shoulder-elbow), each SIGNED - the bend measured from straight, with the side it bends to in the picture (14 Dec,
+#      Asaf: #90 and #91 bent the knees the opposite way and an unsigned angle passed them; #59 sank barely at all and the
+#      elbow was not read) - the two sides matched as --pair says (below); and trunk,
+#      the shoulders-mid to hips-mid line against the horizontal. The largest difference over --limit degrees = FAIL.
+#      --slack=0.25: the result is read at t and t +- slack and the closest counts (#23: the same movement ~0.2 s early).
+#   2. RANGE: every joint that moves 20+ degrees in the trainer's clip must move at least --rom (70%) of it in the result
+#      (#59: the elbows bend a little where hers bend a lot). Read over every frame, not the n moments, so the extremes count.
+#   3. FACING: front, profile or back, from the shoulder and hip width against the torso length (profile under 0.45) and which
+#      shoulder is on which side; the result must face like the trainer at most moments (#33: the figure turned to the camera
+#      while she stood in profile).
+#   --vis=0.2: a limb counts only where MediaPipe's visibility of all three points is at least this. --pair=min: a joint's
+#   difference is that of the BEST-matching pair of sides (a faceless figure has no left/right, and in profile the far limb
+#   is guessed and swings); an error on both sides - #90 and #91, both knees bent the wrong way - still shows.
+#   Tuned 14 Dec on 3guGRzS1oLA from a landmark cache ($TEMP/ve-pose-cache, MediaPipe runs once per clip): the four Asaf
+#   rejected by eye (33, 59, 90, 91) all FAIL, as do 21 and 44; of the 27 he approved, 14, 53, 87, 92 also fail (flagged,
+#   the eye decides). vis 0.5 passed #90 (its knees were unseen in the result, so nothing was compared); vis 0 or
+#   --pair=max failed 9-12 approved clips on a hidden far arm. --slack 0.4 and --limit 30 changed nothing.
+#   A moment where either side finds no body is skipped and counted; fewer than half the moments read = FAIL ("unread").
+import sys, os, subprocess, json, math, re
 import numpy as np
 FF = os.environ['TEMP'] + '/fftool/node_modules/ffmpeg-static/ffmpeg.exe'
 args = [a for a in sys.argv[1:] if not a.startswith('--')]
 opt = dict((a[2:] + '=').split('=')[:2] for a in sys.argv[1:] if a.startswith('--'))
 src, res = args[0], args[1]
-N = int(opt.get('n') or 6); LIM = float(opt.get('limit') or 25); SL = float(opt.get('slack') if opt.get('slack') not in (None, '') else 0.25)
-import re
+N = int(opt.get('n') or 6); LIM = float(opt.get('limit') or 25)
+SL = float(opt.get('slack') if opt.get('slack') not in (None, '') else 0.25); ROM = float(opt.get('rom') or 0.7)
+FPS = 10
+VIS = float(opt.get('vis') if opt.get('vis') not in (None, '') else 0.2)
+PAIR = opt.get('pair') or 'min'
 def dur(f):
     return float(sum(float(x) * 60 ** i for i, x in enumerate(reversed(re.search(r'Duration: ([\d:.]+)', subprocess.run([FF, '-i', f], capture_output=True, text=True).stderr).group(1).split(':')))))
 L = dur(src)
 import mediapipe as mp
 from mediapipe.tasks.python import vision, BaseOptions
 lm = vision.PoseLandmarker.create_from_options(vision.PoseLandmarkerOptions(base_options=BaseOptions(model_asset_path=os.environ['TEMP'] + '/mp/pose.task'), running_mode=vision.RunningMode.IMAGE))
-from PIL import Image
-import io
-def grab(f, t):
-    b = subprocess.run([FF, '-v', 'error', '-ss', f'{t:.3f}', '-i', f, '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', '-'], capture_output=True).stdout
-    return np.asarray(Image.open(io.BytesIO(b)).convert('RGB')) if b else None
-def ang(a, b, c):
-    v1, v2 = a - b, c - b
-    return math.degrees(math.acos(max(-1, min(1, float(v1 @ v2) / (np.linalg.norm(v1) * np.linalg.norm(v2) + 1e-9)))))
-def angles(img):
-    if img is None: return None
+def frames(f, length):
+    w, h = map(int, re.search(r', (\d{2,5})x(\d{2,5})', subprocess.run([FF, '-i', f], capture_output=True, text=True).stderr).groups())
+    raw = subprocess.run([FF, '-v', 'error', '-t', f'{length:.3f}', '-i', f, '-vf', f'fps={FPS}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
+    n = len(raw) // (w * h * 3)
+    return [np.frombuffer(raw, np.uint8, w * h * 3, i * w * h * 3).reshape(h, w, 3) for i in range(n)]
+def flex(a, b, c):
+    """bend at b from straight, signed by the side it bends to in the picture"""
+    v1, v2 = b - a, c - b
+    u = math.degrees(math.acos(max(-1, min(1, float(v1 @ v2) / (np.linalg.norm(v1) * np.linalg.norm(v2) + 1e-9)))))
+    s = v1[0] * v2[1] - v1[1] * v2[0]
+    return u if s >= 0 else -u
+def detect(img):
     q = lm.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(img))).pose_landmarks
     if not q: return None
     h, w = img.shape[:2]
-    P = {i: np.array([q[0][i].x * w, q[0][i].y * h]) for i in (11, 12, 23, 24, 25, 26, 27, 28)}
-    knee = sorted([ang(P[23], P[25], P[27]), ang(P[24], P[26], P[28])])
-    hip = sorted([ang(P[11], P[23], P[25]), ang(P[12], P[24], P[26])])
-    d = (P[11] + P[12]) / 2 - (P[23] + P[24]) / 2
-    trunk = math.degrees(math.atan2(-d[1], abs(d[0])))   # 90 = upright, 0 = lying, negative = head below hips
-    return {'knee': knee, 'hip': hip, 'trunk': trunk}
-rows, worst = [], 0.0
+    return {i: [q[0][i].x * w, q[0][i].y * h, q[0][i].visibility] for i in (11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28)}
+def landmarks(f, length):
+    """MediaPipe once per video: the points are cached beside the clip's name in $TEMP, so a rule can be tuned on 40 clips
+    in seconds instead of re-reading every frame"""
+    st = os.stat(f)
+    key = re.sub(r'[^\w.-]', '_', os.path.abspath(f))[-120:] + f'-{st.st_size}-{int(st.st_mtime)}-{length:.2f}.json'
+    cd = os.environ['TEMP'] + '/ve-pose-cache'; os.makedirs(cd, exist_ok=True); cp = cd + '/' + key
+    if os.path.exists(cp): return [None if x is None else {int(k): v for k, v in x.items()} for x in json.load(open(cp))]
+    out = [detect(img) for img in frames(f, length)]
+    json.dump(out, open(cp, 'w')); return out
+def angles(L0):
+    if L0 is None: return None
+    P = {i: np.array(L0[i][:2]) for i in L0}
+    V = {i: L0[i][2] for i in L0}
+    # a side counts only where MediaPipe sees all three points: in profile the far limbs are guessed, and on a faceless
+    # figure the guess swings (14 Dec: 17 clips Asaf had approved failed on a hidden arm before this)
+    def side(a, b, c):
+        return flex(P[a], P[b], P[c]) if min(V[a], V[b], V[c]) >= VIS else None
+    o = {'knee': [side(23, 25, 27), side(24, 26, 28)], 'hip': [side(11, 23, 25), side(12, 24, 26)],
+         'elbow': [side(11, 13, 15), side(12, 14, 16)], 'shoulder': [side(23, 11, 13), side(24, 12, 14)]}
+    sm, hm = (P[11] + P[12]) / 2, (P[23] + P[24]) / 2
+    d = sm - hm
+    o['trunk'] = math.degrees(math.atan2(-d[1], abs(d[0])))   # 90 = upright, 0 = lying, negative = head below hips
+    tl = np.linalg.norm(d) + 1e-9
+    wid = (np.linalg.norm(P[11] - P[12]) + np.linalg.norm(P[23] - P[24])) / 2 / tl
+    # facing: profile when narrow; otherwise front when her left shoulder (11) is on the picture's right of her right one,
+    # measured across the body axis so that it holds lying down as well as standing
+    side = (P[11] - P[12]) @ np.array([d[1], -d[0]]) / tl
+    o['facing'] = 'profile' if wid < 0.45 else ('front' if side > 0 else 'back')
+    o['width'] = wid
+    return o
+J = ('knee', 'hip', 'elbow', 'shoulder')
+wrap = lambda x: min(abs(x) % 360, 360 - abs(x) % 360)   # +170 and -170 are one full fold seen from two sides, 20 apart
+def pairdiff(p, q):
+    """the two sides matched the way that fits best (no left/right on a faceless figure); a side only one of them sees is
+    compared with the nearest side the other sees; nothing seen on either = 0"""
+    p = [x for x in p if x is not None]; q = [x for x in q if x is not None]
+    if not p or not q: return 0.0
+    if PAIR == 'min': return min(wrap(x - y) for x in p for y in q)
+    if len(p) == 2 and len(q) == 2:
+        return min(max(wrap(p[0] - q[0]), wrap(p[1] - q[1])), max(wrap(p[0] - q[1]), wrap(p[1] - q[0])))
+    short, long_ = (p, q) if len(p) <= len(q) else (q, p)
+    return max(min(wrap(x - y) for y in long_) for x in short)
+A = [angles(x) for x in landmarks(src, L)]
+B = [angles(x) for x in landmarks(res, L + SL)]
+def at(seq, t):
+    i = min(len(seq) - 1, max(0, int(round(t * FPS))))
+    return seq[i]
+rows, worst, fails = [], 0.0, []
 for k in range(N):
     t = L * (k + 0.5) / N
-    a = angles(grab(src, t))
+    a = at(A, t)
     best = None
-    for tt in ([t] if SL <= 0 else [t, max(0.0, t - SL), min(L - 0.04, t + SL)]):
-        bb = angles(grab(res, tt))
+    for tt in ([t] if SL <= 0 else [t, max(0.0, t - SL), min(L, t + SL)]):
+        bb = at(B, tt)
         if a is None or bb is None: continue
-        dk = max(abs(x - y) for x, y in zip(a['knee'], bb['knee']))
-        dh = max(abs(x - y) for x, y in zip(a['hip'], bb['hip']))
-        dt = abs(a['trunk'] - bb['trunk'])
-        if best is None or max(dk, dh, dt) < best[0]: best = (max(dk, dh, dt), dk, dh, dt, bb)
+        dd = {j: pairdiff(a[j], bb[j]) for j in J}
+        dd['trunk'] = abs(a['trunk'] - bb['trunk'])
+        m = max(dd.values())
+        if best is None or m < best[0]: best = (m, dd, bb)
     if best is None:
         rows.append({'t': round(t, 2), 'read': False}); continue
-    m, dk, dh, dt, b = best; worst = max(worst, m)
-    rows.append({'t': round(t, 2), 'read': True, 'knee': round(dk), 'hip': round(dh), 'trunk': round(dt),
-                 'src': {k2: [round(v) for v in a[k2]] if isinstance(a[k2], list) else round(a[k2]) for k2 in a},
-                 'res': {k2: [round(v) for v in b[k2]] if isinstance(b[k2], list) else round(b[k2]) for k2 in b}})
+    m, dd, b = best; worst = max(worst, m)
+    rnd = lambda x: {k2: ([None if v is None else round(v) for v in x[k2]] if isinstance(x[k2], list) else (x[k2] if isinstance(x[k2], str) else round(x[k2], 2 if k2 == 'width' else 0))) for k2 in x}
+    rows.append({'t': round(t, 2), 'read': True, **{j: round(v) for j, v in dd.items()},
+                 'facing': [a['facing'], b['facing']], 'src': rnd(a), 'res': rnd(b)})
 read = sum(r['read'] for r in rows)
-verdict = 'unread' if read < N / 2 else ('pass' if worst <= LIM else 'fail')
-out = {'verdict': verdict, 'worst': round(worst), 'limit': LIM, 'read': read, 'n': N, 'len': round(L, 2), 'moments': rows}
+if worst > LIM: fails.append(f'angle {round(worst)}')
+# range: per joint, each side on its own (MediaPipe's label is steady within one clip), the larger of the two sides
+rom = {}
+def span(seq, j, k=None):
+    v = [x[j] if k is None else x[j][k] for x in seq if x is not None]
+    v = [x for x in v if x is not None]
+    if len(v) < 3: return 0.0
+    if j == 'trunk': return max(v) - min(v)
+    v = sorted(v); gaps = [b - a for a, b in zip(v, v[1:])] + [v[0] + 360 - v[-1]]
+    return 360 - max(gaps)   # circular: a fold that crosses +-180 is a small span, not 340
+BB = B[:int(L * FPS) + 1]
+for j in J + ('trunk',):
+    a_s = span(A, j) if j == 'trunk' else max(span(A, j, 0), span(A, j, 1))
+    b_s = span(BB, j) if j == 'trunk' else max(span(BB, j, 0), span(BB, j, 1))
+    rom[j] = [round(a_s), round(b_s)]
+    if a_s >= 20 and b_s < ROM * a_s: fails.append(f'range {j} {round(b_s)}/{round(a_s)}')
+# facing: majority of read moments must agree
+fr = [r for r in rows if r['read']]
+mism = sum(1 for r in fr if r['facing'][0] != r['facing'][1])
+if fr and mism > len(fr) / 2: fails.append('facing ' + '/'.join(sorted({f'{r["facing"][0]}->{r["facing"][1]}' for r in fr if r['facing'][0] != r['facing'][1]})))
+verdict = 'unread' if read < N / 2 else ('fail' if fails else 'pass')
+out = {'verdict': verdict, 'worst': round(worst), 'limit': LIM, 'read': read, 'n': N, 'len': round(L, 2), 'why': fails, 'rom': rom,
+       'facing_mismatch': mism, 'moments': rows}
 if opt.get('json'): open(opt['json'], 'w').write(json.dumps(out, indent=1))
-print(json.dumps({k: out[k] for k in ('verdict', 'worst', 'read', 'n')}), ' '.join(f"{r['t']}:{max(r['knee'], r['hip'], r['trunk']) if r['read'] else '-'}" for r in rows))
+print(json.dumps({k: out[k] for k in ('verdict', 'worst', 'read', 'n', 'why')}), ' '.join(f"{r['t']}:{max(r[j] for j in J + ('trunk',)) if r['read'] else '-'}" for r in rows))
