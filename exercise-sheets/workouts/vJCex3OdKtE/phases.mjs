@@ -27,25 +27,36 @@ const M = {
  23:[1096.82,1098.94,0.71,WI,'כוונון קל (1097.6-1099.2): עכשיו מלמעלה ללמעלה.',[[1096.82,'אגן למעלה, רגל לתקרה'],[1098.0,'אגן יורד'],[1098.94,'למעלה = ההתחלה']]],
  24:[1105.09,1106.77,0.65,WI,'תוקן: הטווח הקודם (1105.8-1107.5) התחיל באמצע תנועה. עכשיו מלמעלה ללמעלה. שאלה: בפריימים 24 כמעט זהה ל-23 - האגן יורד ועולה והרגל נשארת אנכית (הרגל המורמת זזה יחד עם האגן, לפי המעקב). אפשר לתת לו את ההדגמה של 23 ולחסוך 8 קרדיטים.',[[1105.09,'אגן ורגל למעלה'],[1106.1,'הרגל יורדת והאגן יורד'],[1106.77,'למעלה = ההתחלה']]],
 };
+// The page shows sent.mp4 itself - the clip the model will get, after tools/sheets/ve-crop.py - and every phase frame is taken
+// from it (Asaf, 14 Dec: the first version showed a display crop of mine that cut the feet; what he approves is what is sent).
+// Run: node phases.mjs (writes phases.json) -> node prod.mjs (cuts and crops) -> node phases.mjs (the page).
 const b64 = (f,t) => `data:${t};base64,`+fs.readFileSync(f).toString('base64');
-const price = L => { const sp = L>4?Math.min(2,L/4):1; let s=L/sp; if(s<3.1)s=3.1; return Math.max(3,Math.ceil(+s.toFixed(3)-1e-6))*2; };
-const out = []; let rows = '', total = 0;
-for (const [n,[s,e,r,crop,change,ph]] of Object.entries(M)) {
-  const m = A.moves.find(x=>x.n===+n), L = +(e-s).toFixed(2), est = price(L); total += est;
-  const clip = path.join(W,`c${n}.mp4`);
-  execFileSync(FF,['-y','-loglevel','error','-ss',String(s),'-t',String(L),'-i',SRC,'-an','-vf',`crop=${crop},scale=420:-2`,'-c:v','libx264','-crf','28','-pix_fmt','yuv420p','-movflags','+faststart',clip]);
-  let fr = '';
-  ph.forEach(([t,lab],i) => { const f = path.join(W,`f${n}-${i}.jpg`);
-    execFileSync(FF,['-y','-loglevel','error','-ss',String(t),'-i',SRC,'-frames:v','1','-vf',`crop=${crop},scale=260:-2`,'-q:v','4',f]);
-    fr += `<figure><img src="${b64(f,'image/jpeg')}"><figcaption><b>${t.toFixed(2)}</b> ${lab}</figcaption></figure>`; });
-  out.push({n:+n, key:m.key, en:m.en, start:s, end:e, len:L, r, phases:ph.map(([t,l])=>({t,l})), est});
-  rows += `<section><h3>${n}. ${m.en}</h3><p class="n" dir="ltr">${s}–${e} s · ${L} s · r ${r} · ${m.sides} · ~${est} credits</p><p>${change}</p>
-<div class="row"><video src="${b64(clip,'video/mp4')}" autoplay loop muted playsinline></video><div class="ph">${fr}</div></div></section>`;
-}
+const SAME = {24: 23};   // Asaf, 14 Dec: 24 takes 23's demo
+const out = Object.entries(M).map(([n,[s,e,r,,change,ph]]) => { const m = A.moves.find(x=>x.n===+n);
+  return {n:+n, key:m.key, en:m.en, start:s, end:e, len:+(e-s).toFixed(2), r, change, phases:ph.map(([t,l])=>({t,l})), ...(SAME[n]?{same_as:SAME[n]}:{})}; });
 fs.writeFileSync(path.join(D,'phases.json'), JSON.stringify({video:'vJCex3OdKtE', measured:'2026-12-14', moves:out}, null, 1));
-fs.writeFileSync(path.join(D,'phases.html'), `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BOSU - קטעים גולמיים</title><style>body{font:15px system-ui;background:#111;color:#eee;max-width:1300px;margin:auto;padding:12px}section{border-top:1px solid #333;padding:10px 0}.n{color:#999;font-size:13px}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}video{width:420px;max-width:100%;border-radius:6px;background:#000}.ph{display:flex;gap:6px;flex-wrap:wrap}figure{margin:0;width:200px}figure img{width:200px;border-radius:4px}figcaption{font-size:13px;color:#ccc}figcaption b{color:#fc6}</style>
-<h1>vJCex3OdKtE (BOSU) - קטעים גולמיים, 15 תרגילים</h1>
-<p>לכל תרגיל: הקטע של המאמנת בדיוק כפי שיישלח (מהירות מקורית, בלולאה), ופריים לכל שלב עם השנייה שלו. כל טווח נמדד מחדש: פס פריימים כל רבע שנייה בעין, מעקב MediaPipe אחרי המפרק שזז (נקודות המפנה), ו-clip-ends (r עד 1.2). כלל: הטווח מתחיל ונגמר באותו שלב של התנועה. 11 טווחים שונו: 3 היו חצי חזרה, אותה טעות של 6 (6, 9, 19); 2 היו שני סיבובים במקום אחד (10, 15); 1 התחיל באמצע תנועה (24); ב-2 נכנסה תנועת יד של המאמנת שמסמנת למצלמה (7, 8); ו-3 כווננו קלות לנקודות המפנה (16, 21, 23). 4 נשארו כמו שהיו (1, 4, 12, 13).</p>
-<p>הערכת עלות: ${total} קרדיטים ל-15 (6 ארוך: 9.6 שניות נשלחות מואצות פי 2, 10 קרדיטים). נשארים ${150-total} מתוך 150 לניסיון חוזר. ההחזקות (2, 3) ב-FLUX, הפולסים על הדגמת הבסיס, 26 מקבל את x297, והצד השני את אותה הדגמה - בלי עלות וידאו.</p>
+const PJ = path.join(D,'prod.json');
+if (!fs.existsSync(PJ)) { console.log('phases.json written; run prod.mjs, then this again for the page'); process.exit(); }
+const P = JSON.parse(fs.readFileSync(PJ,'utf8')).items;
+let rows = '', total = 0;
+for (const q of out) {
+  const m = A.moves.find(x=>x.n===q.n);
+  if (q.same_as) { rows += `<section><h3>${q.n}. ${q.en}</h3><p>מקבל את ההדגמה של ${q.same_as} (אישרת, 14.12). לא נשלח, 0 קרדיטים.</p></section>`; continue; }
+  const it = P.find(x=>x.n===q.n), sent = path.join(D,it.dir,'sent.mp4'), c = it.crop; total += it.est;
+  const small = path.join(W,`s${q.n}.mp4`);
+  execFileSync(FF,['-y','-loglevel','error','-i',sent,'-an','-vf','scale=480:-2','-c:v','libx264','-crf','28','-pix_fmt','yuv420p','-movflags','+faststart',small]);
+  let fr = '';
+  q.phases.forEach(({t,l},i) => { const f = path.join(W,`g${q.n}-${i}.jpg`), at = Math.min((t-q.start)/it.factor, it.sent-0.05);
+    execFileSync(FF,['-y','-loglevel','error','-ss',at.toFixed(3),'-i',sent,'-frames:v','1','-vf','scale=300:-2','-q:v','4',f]);
+    fr += `<figure><img src="${b64(f,'image/jpeg')}"><figcaption><b>${t.toFixed(2)}</b> ${l}</figcaption></figure>`; });
+  const cropTxt = c.uncropped ? 'בלי חיתוך (הפריים המלא)' : `חיתוך ${c.crop[0]}×${c.crop[1]} מתוך 1920×1080, שוליים ${Math.round(c.margin*100)}%`;
+  rows += `<section><h3>${q.n}. ${q.en}</h3><p class="n" dir="ltr">${q.start}–${q.end} s · ${q.len} s → sent ${it.sent} s · r ${q.r} · ${m.sides} · ~${it.est} credits</p>
+<p>${q.change}</p><p class="n">${cropTxt} · בדיקת קצוות: ${c.check.touching} מתוך ${c.check.frames} פריימים נוגעים בקצה - <b class="${c.check.pass?'ok':'no'}">${c.check.pass?'עבר':'נכשל'}</b></p>
+<div class="row"><video src="${b64(small,'video/mp4')}" autoplay loop muted playsinline></video><div class="ph">${fr}</div></div></section>`;
+}
+fs.writeFileSync(path.join(D,'phases.html'), `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BOSU - קטעים גולמיים</title><style>body{font:15px system-ui;background:#111;color:#eee;max-width:1300px;margin:auto;padding:12px}section{border-top:1px solid #333;padding:10px 0}.n{color:#999;font-size:13px}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}video{width:480px;max-width:100%;border-radius:6px;background:#000}.ph{display:flex;gap:6px;flex-wrap:wrap}figure{margin:0;width:220px}figure img{width:220px;border-radius:4px}figcaption{font-size:13px;color:#ccc}figcaption b{color:#fc6}b.ok,b.no{padding:1px 7px;border-radius:8px;color:#fff}.ok{background:#2a6}.no{background:#a33}</style>
+<h1>vJCex3OdKtE (BOSU) - קטעים גולמיים, גרסה 2</h1>
+<p><b>מה השתנה:</b> בגרסה הקודמת הקטעים והפריימים בדף עברו חיתוך תצוגה שלי, נפרד ממה שנשלח, והוא חתך את הרגליים. עכשיו הדף מציג את sent.mp4 עצמו, בדיוק כפי שיישלח (מואץ או מואט לפי כלל הקצב), וכל פריים שלב לקוח ממנו. החיתוך נעשה בכלי המתוקן: מסגרת מכל נקודות הגוף בכל פריימי הקטע, ועוד 10% מכל צד. אחריו בדיקה אוטומטית שאף נקודת גוף לא נוגעת בקצה, באף פריים. אם נוגעת, מרחיבים, ואם אי אפשר, שולחים בלי חיתוך.</p>
+<p>הטווחים הם אלה שאישרת. 24 מקבל את ההדגמה של 23. הערכת עלות: ${total} קרדיטים ל-14 קטעים, ונשארים ${150-total} מתוך 150. ההחזקות (2, 3) ב-FLUX, הפולסים על הדגמת הבסיס, 26 מקבל את x297, והצד השני את אותה הדגמה, בלי עלות וידאו.</p>
 <p><b>שום דבר לא רץ לפני האישור שלך.</b></p>${rows}`);
 console.log('ok', out.length, 'moves, est', total);
