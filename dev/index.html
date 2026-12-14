@@ -8451,6 +8451,13 @@ html body.mod-nutrition .mpw-ki.lit-snack{color:#c4726c;box-shadow:-2px -2px 6px
 html body.mod-nutrition .mpw-row .mpw-k{width:60px}
 html body.mod-nutrition .mpw-tg .mpw-ki{margin-inline-end:12px;vertical-align:middle}
 html body.mod-nutrition .mpw-tr .mpw-ki{order:-1}
+/* a row is the meal and its × - one tap clears that meal on that day (14 Dec) */
+html body.mod-nutrition div.mpw-row{cursor:default}
+html body.mod-nutrition .mpw-rb{flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:12px;padding:0;border:none;background:none;
+  font-family:inherit;text-align:start;color:inherit;cursor:pointer}
+html body.mod-nutrition .mpw-rx{flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;border:none;border-radius:50%;cursor:pointer;
+  background:none;color:var(--nu-muted);font-size:20px;line-height:1;font-family:inherit}
+html body.mod-nutrition .mpw-rx:active{box-shadow:inset 2px 2px 5px var(--nu-shade-soft),inset -2px -2px 4px var(--nu-lit)}
 html body.mod-nutrition .mpw-pel{font-size:13.5px;font-weight:700;color:var(--nu-muted);margin:8px 2px 6px}
 html body.mod-nutrition .mpw-acts{display:flex;gap:12px;margin:4px 0 0}
 html body.mod-nutrition .mpw-acts button{flex:1;border:none;border-radius:18px;padding:14px 10px;cursor:pointer;font-family:inherit;font-size:16px;font-weight:800;
@@ -23597,9 +23604,10 @@ function mpwSpreadRender(){
        (tr&&dv.n&&!dv.miss?' · '+_t('{n} קק"ל',{n:dv.t.kcal}):'')+'</small></div>';
     var shown=rows(x);
     for(j=0;j<shown.length;j++){s=shown[j];it=x[s];
-      h+='<button class="mpw-row" onclick="mpwOpenDay(\''+d+'\',\''+s+'\')">'+mpwKindIc(s,it&&it.t)+'<span class="mpw-k">'+mpwSlotName(s)+'</span>'+
+      h+='<div class="mpw-row"><button class="mpw-rb" onclick="mpwOpenDay(\''+d+'\',\''+s+'\')">'+mpwKindIc(s,it&&it.t)+'<span class="mpw-k">'+mpwSlotName(s)+'</span>'+
          (it&&it.t?'<b class="mpw-n">'+esc(mpwItemName(it))+'</b>'+(it.left?'<span class="mpw-prep">'+_t('שאריות')+'</span>':it.prep?'<span class="mpw-prep">'+_t('מוכן מראש')+'</span>':'')
-                 :'<span class="mpw-add">'+_t('להוסיף')+'<i>+</i></span>')+'</button>';}
+                 :'<span class="mpw-add">'+_t('להוסיף')+'<i>+</i></span>')+'</button>'+
+         (it&&it.t?'<button class="mpw-rx" onclick="mpwRowDel(\''+d+'\',\''+s+'\')" aria-label="'+esc(_t('להסיר'))+': '+esc(mpwItemName(it))+'">&times;</button>':'')+'</div>';}
     h+='</div>'+mpwSugHTML(o,d,dv);}
   h+='<button class="mpw-done" onclick="mpwDone()">'+(tr&&!o.noValues?_t('הבא'):_t('לרשימת הקניות'))+'</button>';
   h+='<button class="mpw-link" style="margin-top:12px" onclick="mpwWizStart()">'+_t('לתכנן מחדש')+'</button>';
@@ -23712,6 +23720,11 @@ function mpwPrep(v){
   var o=mpwLoad(),ds=mpwTargets(),i,it;
   for(i=0;i<ds.length;i++){it=(o.days[ds[i]]||{})[_mpwSlot];if(it)it.prep=v?1:0;}
   o.prep[_mpwSlot]=v?1:0;mpwSave(o);mpwSheet();
+}
+/* one meal off one day, from the week itself - no sheet to open */
+function mpwRowDel(d,s){
+  var o=mpwLoad();if(!o.days[d]||!o.days[d][s])return;
+  var y=window.scrollY;delete o.days[d][s];mpwSave(o);renderWeekPlan();window.scrollTo(0,y);
 }
 function mpwClear(){
   var o=mpwLoad(),ds=mpwTargets(),i;
