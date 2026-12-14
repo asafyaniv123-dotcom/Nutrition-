@@ -8440,6 +8440,17 @@ html body.mod-nutrition .mpw-tt.go i{transform:none}
 html body.mod-nutrition .mpw-tt.go small{color:#7d5a14;font-weight:800}
 html body.mod-nutrition .mpw-tt+.mpw-tr{border-top:1px solid var(--nu-shade-soft)}
 html body.mod-nutrition .mpw-today .mpw-wk{display:block;width:100%;border:none;background:none;padding:10px 0 8px;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:800;color:#7d5a14;text-align:end}
+/* the meal discs of "ארוחות היום", in planning too - lit once there is something (14 Dec) */
+html body.mod-nutrition .mpw-ki{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;
+  background:var(--nu-ground);color:var(--nu-muted);box-shadow:-2px -2px 6px var(--nu-lit),3px 4px 8px var(--nu-shade-soft);transition:box-shadow .3s,color .3s}
+html body.mod-nutrition .mpw-ki svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html body.mod-nutrition .mpw-ki.lit-breakfast{color:#c9962f;box-shadow:-2px -2px 6px var(--nu-lit),3px 4px 8px var(--nu-shade-soft),0 0 12px 3px rgba(249,206,147,.9)}
+html body.mod-nutrition .mpw-ki.lit-lunch{color:#5f9b63;box-shadow:-2px -2px 6px var(--nu-lit),3px 4px 8px var(--nu-shade-soft),0 0 12px 3px rgba(191,215,180,.9)}
+html body.mod-nutrition .mpw-ki.lit-dinner{color:#5a7fb8;box-shadow:-2px -2px 6px var(--nu-lit),3px 4px 8px var(--nu-shade-soft),0 0 12px 3px rgba(178,205,237,.9)}
+html body.mod-nutrition .mpw-ki.lit-snack{color:#c4726c;box-shadow:-2px -2px 6px var(--nu-lit),3px 4px 8px var(--nu-shade-soft),0 0 12px 3px rgba(253,183,167,.9)}
+html body.mod-nutrition .mpw-row .mpw-k{width:60px}
+html body.mod-nutrition .mpw-tg .mpw-ki{margin-inline-end:12px;vertical-align:middle}
+html body.mod-nutrition .mpw-tr .mpw-ki{order:-1}
 html body.mod-nutrition .mpw-pel{font-size:13.5px;font-weight:700;color:var(--nu-muted);margin:8px 2px 6px}
 html body.mod-nutrition .mpw-acts{display:flex;gap:12px;margin:4px 0 0}
 html body.mod-nutrition .mpw-acts button{flex:1;border:none;border-radius:18px;padding:14px 10px;cursor:pointer;font-family:inherit;font-size:16px;font-weight:800;
@@ -22991,6 +23002,12 @@ function mealIcon(m){
   for(var i=0;i<MEAL_KINDS.length;i++)if(MEAL_KINDS[i].k===k)ic=MEAL_KINDS[i];
   return '<span class="log-ic log-ic-'+k+'"><svg viewBox="0 0 24 24">'+ic.d+'</svg></span>';
 }
+/* a planned meal's disc - the same drawing as "ארוחות היום", lit when there is something in it */
+function mpwKindIc(slot,lit){
+  var k=String(slot).replace(/\d$/,''),ic=MEAL_KINDS[0],i;
+  for(i=0;i<MEAL_KINDS.length;i++)if(MEAL_KINDS[i].k===k)ic=MEAL_KINDS[i];
+  return '<span class="mpw-ki'+(lit?' lit-'+k:'')+'" aria-hidden="true"><svg viewBox="0 0 24 24">'+ic.d+'</svg></span>';
+}
 /* What a new meal is filed under. It opens on the window the clock is in, and
    the chips override it. */
 var _addKind='';
@@ -23441,7 +23458,7 @@ function mpwWizRender(){
     h+='</div><div class="mpw-cnt">'+_t('{n} ימים',{n:w.days.length})+'</div>'+next(w.days.length);}
   else if(w.step==='meals'){
     h+=head(_t('אילו ארוחות לתכנן?'),_t('לחיצה על ארוחה מוסיפה אותה.'),'meals',w.meals.length===MPW_ORDER.length)+'<div class="mpw-tl">';
-    for(i=0;i<MPW_ORDER.length;i++)h+=row(w.meals.indexOf(MPW_ORDER[i])>=0,mpwSlotName(MPW_ORDER[i]),'','mpwWizTog(\'meals\',\''+MPW_ORDER[i]+'\')');
+    for(i=0;i<MPW_ORDER.length;i++)h+=row(w.meals.indexOf(MPW_ORDER[i])>=0,mpwKindIc(MPW_ORDER[i],w.meals.indexOf(MPW_ORDER[i])>=0)+mpwSlotName(MPW_ORDER[i]),'','mpwWizTog(\'meals\',\''+MPW_ORDER[i]+'\')');
     h+='</div><div class="mpw-cnt">'+_t('{n} ארוחות',{n:w.meals.length})+' · '+_t('{n} ימים',{n:w.days.length})+'</div>'+next(w.meals.length);}
   else if(w.step==='track'){
     h+=head(_t('לעקוב אחרי הערכים התזונתיים?'),_t('ולראות מראש כמה אוכלים בכל יום.'))+'<div class="mpw-tl">'+
@@ -23580,7 +23597,7 @@ function mpwSpreadRender(){
        (tr&&dv.n&&!dv.miss?' · '+_t('{n} קק"ל',{n:dv.t.kcal}):'')+'</small></div>';
     var shown=rows(x);
     for(j=0;j<shown.length;j++){s=shown[j];it=x[s];
-      h+='<button class="mpw-row" onclick="mpwOpenDay(\''+d+'\',\''+s+'\')"><span class="mpw-k">'+mpwSlotName(s)+'</span>'+
+      h+='<button class="mpw-row" onclick="mpwOpenDay(\''+d+'\',\''+s+'\')">'+mpwKindIc(s,it&&it.t)+'<span class="mpw-k">'+mpwSlotName(s)+'</span>'+
          (it&&it.t?'<b class="mpw-n">'+esc(mpwItemName(it))+'</b>'+(it.left?'<span class="mpw-prep">'+_t('שאריות')+'</span>':it.prep?'<span class="mpw-prep">'+_t('מוכן מראש')+'</span>':'')
                  :'<span class="mpw-add">'+_t('להוסיף')+'<i>+</i></span>')+'</button>';}
     h+='</div>'+mpwSugHTML(o,d,dv);}
@@ -23712,7 +23729,7 @@ function mpwTodayHTML(){
   var o=mpwLoad(),x=o.days[curDate]||{},i,k,it,v,rows='',done,tr=mpwTracks();
   var dd=loadDay(curDate);done={};for(i=0;i<MPW_SLOTS.length;i++)done[MPW_SLOTS[i]]=mpwIsDone(dd,MPW_SLOTS[i]);
   for(i=0;i<MPW_SLOTS.length;i++){k=MPW_SLOTS[i];it=x[k];if(!it||!it.t||it.src==='out')continue;v=mpwVals(it,o);
-    rows+='<div class="mpw-tr'+(done[k]?' done':'')+'"><span class="mpw-tn"><b>'+esc(it.t)+'</b>'+
+    rows+='<div class="mpw-tr'+(done[k]?' done':'')+'">'+mpwKindIc(k,done[k])+'<span class="mpw-tn"><b>'+esc(it.t)+'</b>'+
       (tr&&v?'<small>'+_t('{n} קק"ל',{n:v.kcal})+'</small>':'')+'</span>'+
       (done[k]?'<span class="mpw-ok">'+_t('נוסף')+'</span>'
               :'<button class="mpw-plus" onclick="mpwLog(\''+k+'\')" aria-label="'+esc(_t('להוסיף ליומן: {x}',{x:it.t}))+'">+</button>')+'</div>';}
