@@ -17,12 +17,12 @@ const VIDEO = {id:'AnYl6Nk9GOA', title:'10 MIN AB WORKOUT // No Equipment | Pame
 const LY='lying on the back on a mat', SE='seated, leaning back on the hands';
 // n, banner name, key, en, position, sides, status, ref
 const MOVES = [
- [1,'CRUNCH','crunch','Crunch',LY+', knees bent, feet flat, hands behind the head','both','exists','x182'],
+ [1,'CRUNCH','crunch','Crunch',LY+', knees bent, feet flat, hands behind the head','both','new'],
  [2,'CRUNCH W/ KNEE LIFT','crunch-knee-lift','Crunch with knee lift',LY+', knees bent, feet off the floor, hands behind the head','both','new'],
- [3,'BICYCLE CRUNCH','bicycle-crunch','Bicycle crunch',LY,'alternating','exists','x204'],
+ [3,'BICYCLE CRUNCH','bicycle-crunch','Bicycle crunch',LY+', hands behind the head','alternating','new'],
  [4,'TOE REACH CRUNCH','toe-reach-crunch','Toe reach crunch',LY+', legs straight up','both','new'],
  [5,'CRUNCH W/ LEG LIFT','crunch-double-leg-lift','Crunch hold with a double straight-leg lift',LY+', shoulders lifted, hands behind the head','both','new'],
- [6,'REACH OUT - TUCK IN','reach-out-tuck-in','Reach out, tuck in',LY,'both','similar','x410'],
+ [6,'REACH OUT - TUCK IN','reach-out-tuck-in','Reach out, tuck in',LY,'both','new'],
  [7,'ROLL IN','roll-in','Roll in (reverse crunch)',LY+', arms by the sides','both','new','x185'],
  [8,'BICYCLE CRUNCH','bicycle-crunch','Bicycle crunch',LY,'alternating','same',3],
  [9,'OBLIQUE CRUNCH RIGHT','lying-oblique-crunch','Oblique crunch, knees dropped to the side',LY+', both knees dropped to one side, hands behind the head','one side','new'],
@@ -31,11 +31,11 @@ const MOVES = [
  [12,'OBLIQUE CRUNCH RIGHT','seated-oblique-knee-tuck','Seated oblique knee tuck',SE+', legs angled to one side','one side','new'],
  [13,'OBLIQUE CRUNCH LEFT','seated-oblique-knee-tuck','Seated oblique knee tuck, other side',SE,'one side','same',12],
  [14,'JACK KNIFE','jack-knife','Jack knife',LY+', arms overhead','both','new'],
- [15,'STARFISH CRUNCH','starfish-crunch','Starfish crunch',LY+', arms and legs spread','alternating','similar','x369'],
+ [15,'STARFISH CRUNCH','starfish-crunch','Starfish crunch',LY+', arms and legs spread','alternating','new'],
  [16,'REACH OUT - TUCK IN','reach-out-tuck-in','Reach out, tuck in',LY,'both','same',6],
  [17,'STARFISH TO JACK KNIFE','starfish-to-jack-knife','Starfish to jack knife',LY+', arms overhead','both','new'],
  [18,'ROLL IN','roll-in','Roll in (reverse crunch)',LY,'both','same',7],
- [19,'HOLD','hollow-hold-arms-forward','Hollow hold, arms forward',LY+', shoulders and straight legs lifted','both','similar','x196'],
+ [19,'HOLD','hollow-hold-arms-forward','Hollow hold, arms forward',LY+', shoulders and straight legs lifted','both','exists','x196'],
  [20,'PLANK','plank','Forearm plank','forearm plank','both','exists','x192'],
 ];
 const moves = MOVES.map(([n,banner,key,en,position,sides,status,ref]) => ({n,banner,key,en,start:13+(n-1)*30,end:13+n*30,position,sides,status,
@@ -46,14 +46,18 @@ const workout = {id:VIDEO.id, title:VIDEO.title, channel:VIDEO.channel, total_s:
   order: moves.map(m=>({n:m.n, name:m.banner, start:m.start, end:m.end}))};
 fs.writeFileSync(path.join(D,`workout-${VIDEO.id}.json`), JSON.stringify(workout,null,1));
 fs.writeFileSync(path.join(D,'analysis.json'), JSON.stringify({...VIDEO, moves},null,1));
-const match = {exists:{1:'x182',3:'x204',8:'x204',20:'x192'},
-  similar:{6:['x410','crunch with an arm-leg extension; hers reaches both arms overhead and both legs out, then hugs the knees'],
-           15:['x369','diagonal V-up from a reclined sit on one hand; hers starts flat in a star, one leg and the opposite arm'],
-           19:['x196','hollow hold with the arms overhead; hers holds the arms forward along the legs']},
+// Asaf, 14 Dec, after the page: only 19 (x196) and 20 (x192) take an existing demo; 1, 3, 6 and 15 get new ones - new library
+//   entries for this workout, the existing demos (x182, x204, x410, x369) stay as they are
+const match = {exists:{19:'x196',20:'x192'}, similar:{},
+  notUsed:{1:'x182',3:'x204',6:'x410',15:'x369'},
   newInLibrary:{7:'x185'}, otherSide:{10:9,13:12}, repeat:{8:3,16:6,18:7}};
 fs.writeFileSync(path.join(D,'match.json'), JSON.stringify(match,null,1));
 // n: [start, end, r, moving, phases]
 const M = {
+ 1:[28.8,30.68,0.3,['trunk'],[[28.8,'שכיבה, ברכיים כפופות, כפות הרגליים על הרצפה, ידיים מאחורי הראש'],[29.95,'הכתפיים עולות (קראנץ\')'],[30.68,'למטה = ההתחלה']]],
+ 3:[82.84,84.52,0.41,['knee','hip','trunk'],[[82.84,'רגל אחת ישרה, הברך השנייה אל המרפק הנגדי'],[83.3,'הרגליים מתחלפות'],[84.0,'הברך השנייה אל המרפק השני'],[84.52,'הצד הראשון = ההתחלה']]],
+ 6:[180.64,183.2,0.38,['knee','hip','shoulder'],[[180.64,'פתוחה: רגליים ישרות נמוך, ידיים מושטות מעל הראש'],[181.84,'מקופלת: הברכיים אל החזה, הידיים חובקות אותן'],[182.6,'נפתחת'],[183.2,'פתוחה = ההתחלה']]],
+ 15:[445.9,449.62,0.6,['hip','shoulder','trunk'],[[445.9,'כוכב: רגליים וידיים פסוקות, נמוך מעל הרצפה'],[446.9,'רגל אחת ישרה עולה, היד הנגדית אליה'],[447.8,'חוזרת לכוכב'],[448.7,'הרגל השנייה והיד השנייה'],[449.62,'כוכב = ההתחלה']]],
  2:[59.4,61.2,0.86,['knee','hip'],[[59.4,'הברכיים כפופות ומורמות אל החזה, הכתפיים למעלה, ידיים מאחורי הראש'],[60.5,'כפות הרגליים יורדות אל הרצפה, בלי לגעת'],[61.2,'הברכיים חוזרות אל החזה = ההתחלה']]],
  4:[120.04,121.92,0.55,['trunk','shoulder'],[[120.04,'רגליים ישרות לתקרה, ידיים מושטות אליהן, הכתפיים למטה'],[120.8,'הכתפיים עולות, הידיים אל כפות הרגליים'],[121.92,'הכתפיים למטה = ההתחלה']]],
  5:[138.32,141.04,0.43,['hip'],[[138.32,'קראנץ\' מוחזק, ידיים מאחורי הראש, שתי הרגליים ישרות ונמוכות מעל הרצפה'],[139.6,'שתי הרגליים עולות יחד עד האנך'],[140.5,'הרגליים יורדות'],[141.04,'נמוך = ההתחלה']]],
@@ -65,11 +69,12 @@ const M = {
  17:[501.44,504.8,0.54,['hip','shoulder','trunk'],[[501.44,'ג\'ק נייף: הרגליים והידיים נפגשות למעלה'],[502.3,'יורדת'],[503.1,'כוכב: רגליים וידיים פסוקות לצדדים, נמוך מעל הרצפה'],[504.0,'עולה'],[504.8,'למעלה = ההתחלה']]],
 };
 const PRICE = 2, CAP = 10;
-// the name banner, NXT line and countdown (top right, x 1150-1910, y 20-240) are blanked before the crop: on 4, 14 and 17 the body
-//   reaches high enough that the crop takes them in, and the model copies what is in the frame. Her body never enters that corner.
-// and her reflection in the mirror on the left (x 0-540, y 510-630) up to x 320: her own feet come to x 358 in 17 (MediaPipe,
-//   every frame of every range), so the box stops short of them and the rest of the reflection stays - noted on the page.
-const LOGO = 'delogo=x=1150:y=20:w=760:h=270,delogo=x=1:y=470:w=320:h=165';
+// the name banner, NXT line and countdown (top right, x 1150-1910, y 20-290) are blanked before the crop: on 4, 14 and 17 the body
+//   reaches high enough that the crop takes them in, and the model copies what is in the frame. Her body never enters that corner
+//   (MediaPipe, every frame of every range). The mirror is NOT erased here (Asaf, 14 Dec: an eraser took her own hand for the
+//   reflection's) - it is cropped out, or covered only where her body never comes, by mirror.py.
+const LOGO = 'delogo=x=1150:y=20:w=760:h=270';
+const MIRROR = '0,0;966,0;966,584;0,640', COVER = [17], MC = path.join(R,'tools','sheets','ve-mirror-cover.py');
 const items = [];
 for (const [ns,[s,e,r,moving,ph]] of Object.entries(M)) {
   const n = +ns, m = moves.find(x=>x.n===n), L = +(e-s).toFixed(3);
@@ -78,7 +83,10 @@ for (const [ns,[s,e,r,moving,ph]] of Object.entries(M)) {
   const dir = path.join(D,'ve',`${n}-${m.key}`); fs.mkdirSync(dir,{recursive:true});
   const clip = path.join(dir,'clip.mp4'), sentf = path.join(dir,'sent.mp4');
   if (!fs.existsSync(clip) || process.argv.includes('--recut')) execFileSync(FF,['-y','-loglevel','error','-ss',String(s),'-t',String(L),'-i',SRC,'-an','-vf',`${LOGO},setpts=${(sent/L).toFixed(5)}*PTS`,'-r','25','-t',String(sent),'-c:v','libx264','-pix_fmt','yuv420p','-crf','18',clip]);
-  const cr = JSON.parse(execFileSync(PY,['-I',CROP,clip,sentf],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim().split('\n').pop());
+  let src2 = clip;
+  if (COVER.includes(n)) { src2 = path.join(dir,'clip-cover.mp4');
+    if (!fs.existsSync(src2) || process.argv.includes('--recut')) execFileSync(PY,['-I',MC,clip,src2,'--poly='+MIRROR],{stdio:['ignore','pipe','ignore']}); }
+  const cr = JSON.parse(execFileSync(PY,['-I',CROP,src2,sentf],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim().split('\n').pop());
   items.push({n, key:m.key, en:m.en, start:s, end:e, len:L, r, sent, factor:+(L/sent).toFixed(4), duration:dur, est, run:est<=CAP, moving,
     phases:ph.map(([t,l])=>({t,l})), crop:cr, dir:path.relative(D,dir).replace(/\\/g,'/')});
 }
@@ -118,9 +126,10 @@ fs.writeFileSync(path.join(D,'phases.html'), `<!doctype html><html dir="rtl" lan
 <p><b>הסרטון:</b> <a href="${VIDEO.url}" dir="ltr">${VIDEO.title}</a>, ‏${VIDEO.views.toLocaleString('en-US')} צפיות. המועמד 1f8yoFFdkcY הוא סרטון אחר, "10 MIN BEGINNER AB WORKOUT" (103,370,073 צפיות), ולכן חיפשתי לפי הכותרת ובחרתי את הסרטון עם הכי הרבה צפיות שעונה על התנאים.</p>
 <p><b>המבנה:</b> 20 תרגילים, 30 שניות כל אחד, בלי מנוחה, סבב אחד (0:13–10:13). בלי ציוד, על מזרן. היא בנעלי ספורט, ולכן בפרומפט "plain sneakers". השמות לקוחים מהכיתוב על המסך. "OBLIQUE CRUNCH" מופיע פעמיים בשתי תנועות שונות: ב-9 וב-10 בשכיבה, ב-12 וב-13 בישיבה.</p>
 <table>${table}</table>
-<p><b>הספירה:</b> 4 קיימים (1, 3, 8, 20), 3 דומים (6, 15, 19) ו-${nNew} חדשים. הצד השני (10, 13) והחזרות (8, 16, 18) מקבלים את אותה הדגמה. 7 נכנס לספרייה כ-x185 (Reverse Crunch), שיש לו רשומה ואין לו הדגמה. <b>עלות משוערת:</b> ${total} קרדיטים ל-${items.length} החדשים, ${CAP} לתרגיל לכל היותר. אם 6 ו-15 יהיו חדשים, עוד כ-16, ו-19 כהחזקה בפריים FLUX אחד. הכול מתחת ל-200.</p>
+<p><b>הספירה (לפי ההחלטה שלך):</b> 2 משתמשים בהדגמה קיימת, 19 = x196 ו-20 = x192. ${nNew} חדשים, כולל 1, 3, 6 ו-15, שמקבלים רשומה חדשה לאימון הזה (x182, x204, x410 ו-x369 נשארים בספרייה כמו שהם). הצד השני (10 = 9, 13 = 12) והחזרות (8 = 3, 16 = 6, 18 = 7) מקבלים את אותה הדגמה. 7 נכנס לספרייה כ-x185 (Reverse Crunch). <b>עלות משוערת:</b> ${total} קרדיטים ל-${items.length} החדשים, ${CAP} לתרגיל לכל היותר, 140 לכל הסרטון.</p>
+<p><b>טווחים חדשים לאישורך: 1, 3, 6 ו-15</b> - כל אחד עם פריימי השלבים שלו למטה.</p>
 <p><b>הקצב שלה מהיר (1.6–2.7 שניות לחזרה),</b> ולכן כל טווח נבדק שהוא מחזור אחד שלם: מנקודת מפנה לאותה נקודת מפנה, r עד 1.2, ופריים לכל שלב. ב-2 וב-5 שתי הרגליים זזות יחד (נבדק במעקב קרסוליים), כך שמחזור אחד הוא חזרה שלמה. 17 נפתח לכוכב על הרצפה ונסגר לג'ק נייף למעלה, מחזור של 3.4 שניות. כל קטע מואט ל-3.1 שניות לשליחה, והלולאה חוזרת לקצב שלה. כלי הלולאה הוא ve-final, ו-ve-loop רק אם המודל מותח את החזרה.</p>
-<p><b>לפני השליחה, בחינם:</b> הכיתוב, השורה NXT והטיימר נמחקים מהקטע, כי המודל מעתיק מה שבפריים. נמחקת גם ההשתקפות שלה במראה משמאל, עד x 320. הגוף שלה לא נכנס לאזורים האלה באף פריים (נבדק ב-MediaPipe על כל הטווחים). ב-11, 14 ו-17 נשאר כתם עמום של ההשתקפות בקצה השמאלי, כי הרגליים שלה מגיעות עד x 358 ואי אפשר למחוק קרוב יותר. אם תרצה, אפשר להשאיר אותו כמו שהוא, או למחוק אותו בכל קטע בנפרד.</p>
+<p><b>לפני השליחה, בחינם:</b> הכיתוב, השורה NXT והטיימר נמחקים מהקטע, כי המודל מעתיק מה שבפריים. הגוף שלה לא נכנס לאזור הזה באף פריים (נבדק ב-MediaPipe). <b>המראה:</b> המחיקה הקודמת בוטלה, ואף קטע כאן לא עבר אותה. 17 הוא המבחן: המראה מכוסה בצבע אחיד רק במקום שהגוף שלה לא מגיע אליו באף פריים, עם שוליים של 60 פיקסלים (דף test17). בשאר הקטעים המראה עוד לא טופלה - זה יקרה רק אחרי שתאשר את 17.</p>
 <p><b>שום דבר לא רץ לפני האישור שלך.</b></p>
 <h2>חדשים - הקטע שיישלח (sent.mp4) ושלביו</h2>${rows}
 <h2>קיימים ודומים - המאמנת לצד ההדגמה שלנו</h2>${cmp}`);
