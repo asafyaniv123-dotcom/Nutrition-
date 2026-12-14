@@ -18787,6 +18787,8 @@ function olpTrialEnd(){return dayShift(OLP_TRIAL_DAYS,new Date(olpFirst()+'T12:0
 function olpTrialOver(){return todayStr()>=olpTrialEnd();}
 function olpLevel(){return _olp.srv?'pro':_olp.rc;}
 function olpLocked(){return _olp.on&&!!olpStore()&&olpTrialOver()&&olpLevel()==='none';}
+/* a Pro feature (meal prep, 14 Dec): asked only where the paywall is asked at all */
+function olpNeedsPro(){return _olp.on&&!!olpStore()&&olpLevel()!=='pro';}
 /* the two places that write: an area, and a new evening. Reading is never locked. */
 function olpBlocks(what){
   if(what==='endofday'||!olpLocked())return false;
@@ -23281,18 +23283,25 @@ function mpwShopItems(o){
     return {k:'r'+k,t:e.t!==undefined?e.t:nfmt(mpwBuy(e.q))+' '+e.rest,q:'',has:e.t===undefined};})});
   var pr=[];for(id in pc){p=mpwProd(id);if(p)pr.push({k:'p:'+id,t:p.name,q:'×'+nfmt(pc[id]),photo:p.photo||''});}
   if(pr.length)G.push({h:_t('מוצרים ששמרת'),it:pr});
-  var own=[],G2=[],parts=o.parts||{};
-  xo.forEach(function(k){var lk=k.toLowerCase(),d={k:lk,t:k};
-    if(parts[lk]&&parts[lk].length)G2.push({h:esc(_t('בשביל {x}',{x:k})),dish:d,it:parts[lk].map(function(p){return {k:'d:'+lk+':'+p.toLowerCase(),t:p,q:''};})});
+  var own=[],G2=[],parts=o.parts||{},aip=o.aip||{},A={},ao=[],S={},so=[];
+  xo.forEach(function(k){var lk=k.toLowerCase(),d={k:lk,t:k},ai=aip[lk];
+    if(!(parts[lk]&&parts[lk].length)&&ai&&ai.length){ai.forEach(function(p){var key=String(p.t).toLowerCase()+'|'+(p.s?'':p.u||'');
+      if(p.s){if(!S[key]){S[key]={k:'s:'+key,t:p.t,q:''};so.push(key);}return;}
+      if(!A[key]){A[key]={t:p.t,u:p.u||'',q:0};ao.push(key);}A[key].q+=(+p.q||0)*xc[k];});}
+    else if(parts[lk]&&parts[lk].length)G2.push({h:esc(_t('בשביל {x}',{x:k})),dish:d,it:parts[lk].map(function(p){return {k:'d:'+lk+':'+p.toLowerCase(),t:p,q:''};})});
     else own.push({k:'x:'+lk,t:k,q:xc[k]>1?'×'+nfmt(xc[k]):'',dish:d});});
   mpwShopState(o).extra.forEach(function(e,n){own.push({k:'e:'+n+':'+e,t:e,q:'',extra:n});});
+  if(ao.length)G.push({h:_t('בשביל המנות שתכננת'),it:ao.map(function(key){var a=A[key];
+    return {k:'a:'+key,t:a.t,q:a.q?nfmt(mpwBuy(a.q))+(a.u?' '+a.u:''):''};})});
   if(own.length)G.push({h:_t('מה שכתבת'),it:own});
+  if(so.length)G.push({h:_t('כדאי לבדוק שיש בבית'),it:so.map(function(key){return S[key];})});
   G=G.concat(G2);
   var ed=mpwShopState(o).edit;
   G.forEach(function(g){g.it.forEach(function(e){var x=ed[e.k];if(x){if(x.t)e.t=x.t;e.q=x.q||'';}});});
   return G;
 }
 function mpwShopRender(){
+  mpwAiParts();   // first, so the list that is drawn already says it is being asked
   var o=mpwLoad(),s=mpwShopState(o),G=mpwShopItems(o),h='',i,j,n=0,home=0,e;
   mpwSave(o);_mpwShop=[];_mpwDishes=[];
   for(i=0;i<G.length;i++)for(j=0;j<G[i].it.length;j++){n++;if(s.have[G[i].it[j].k])home++;}
@@ -23301,6 +23310,7 @@ function mpwShopRender(){
      _t('{n} פריטים',{n:n})+(home?' · '+_t('{n} כבר בבית',{n:home}):'')+'</div></div>'+
      '<span class="mpw-basket" style="--basket:url('+liveBase()+'assets/mp/basket.webp)" aria-hidden="true"></span></div>';
   if(n)h+='<div class="mpw-hint">'+_t('החלקה על פריט מסמנת שיש אותו בבית')+'</div>';
+  if(_mpwAipBusy)h+='<div class="mpw-hint">'+_t('אולימיי מפרקת את המנות למצרכים…')+'</div>';
   h+='<div class="mpw-card">';
   if(!n&&!_mpwAdd)h+='<div class="mpw-note" style="padding:14px 0;margin:0">'+_t('עוד אין מה לקנות: השבוע ריק.')+'</div>';
   for(i=0;i<G.length;i++){
@@ -23339,6 +23349,34 @@ function mpwShopRender(){
 }
 /* a dish in her own words, broken into what it needs - kept by the dish's name */
 var _mpwDishes=[],_mpwParts=null;
+/* ...and by Olimei, for every dish she did not break down herself: asked once per name, kept in o.aip.
+   A dish the answer leaves out is kept as [] - asked once, never in a loop. */
+var _mpwAipBusy=false,_mpwAipFail=0;
+function mpwAiParts(){
+  if(_mpwAipBusy||!SYNC_SERVER||Date.now()-_mpwAipFail<60000)return;
+  var o=mpwLoad(),aip=o.aip||{},parts=o.parts||{},days=mpwDays(),ask=[],seen={},known={},i,k,x,it,lk;
+  for(i=0;i<days.length;i++){x=o.days[days[i]]||{};
+    for(k in x){it=x[k];if(!it||!it.t||it.src!=='x')continue;
+      lk=String(it.t).trim().toLowerCase();
+      if(!lk||seen[lk]||aip[lk]||(parts[lk]&&parts[lk].length))continue;
+      seen[lk]=1;ask.push(String(it.t).trim());}}
+  if(!ask.length)return;
+  ask=ask.slice(0,40);
+  for(k in aip)(aip[k]||[]).forEach(function(p){if(p&&p.t)known[p.t]=1;});
+  _mpwAipBusy=true;
+  var again=function(){if(curTab==='week'&&_mpwView==='shop')mpwShopRender();};
+  fetch(SYNC_SERVER+'/parts'+meterQ(),{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({dishes:ask,known:Object.keys(known).slice(0,120),lang:appLang()})})
+  .then(function(r){return r.json();}).then(function(j){
+    _mpwAipBusy=false;
+    if(!j||!j.ok||!j.parts){_mpwAipFail=Date.now();again();return;}
+    var o2=mpwLoad();o2.aip=o2.aip||{};
+    ask.forEach(function(a){var v=j.parts[a.replace(/\s+/g,' ').slice(0,80)];
+      o2.aip[a.toLowerCase()]=Array.isArray(v)?v.filter(function(p){return p&&p.t;}).map(function(p){
+        return {t:String(p.t).slice(0,60),q:+p.q||0,u:String(p.u||'').slice(0,16),s:!!p.s};}):[];});
+    mpwSave(o2);again();
+  },function(){_mpwAipBusy=false;_mpwAipFail=Date.now();again();});
+}
 function mpwPartsOpen(i){
   if(Date.now()-_mpwSwipeT<500)return;
   var d=_mpwDishes[i];if(!d)return;
@@ -23406,7 +23444,15 @@ function mpwShare(){
   if(navigator.share){navigator.share({text:text}).catch(function(){});return;}
   try{navigator.clipboard.writeText(text).then(function(){showToast(_t('הרשימה הועתקה'));},function(){});}catch(e2){}
 }
+/* meal prep is Olimei Pro: where the paywall is asked, the door leads to it */
+function mpwProRender(){
+  document.getElementById('content').innerHTML='<div class="mpw"><div class="mpw-h1">'+_t('האוכל של השבוע')+'</div>'+
+    '<div class="mpw-h2">'+_t('התכנון של השבוע ורשימת הקניות הם חלק מ־{name}.',{name:'Olimei Pro'})+'</div>'+
+    '<button class="mpw-done" onclick="olpOpen(\'pro\')">'+_t('להמשיך עם {name}',{name:'Olimei Pro'})+'</button>'+
+    '<button class="mpw-link" onclick="mpwExit()">'+_t('חזרה')+'</button></div>';
+}
 function renderWeekPlan(){
+  if(olpNeedsPro())return mpwProRender();
   if(_mpwView==='values'&&mpwTracks())return mpwValuesRender();
   if(_mpwView==='shop')return mpwShopRender();
   var o=mpwLoad();
