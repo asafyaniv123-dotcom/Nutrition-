@@ -35,8 +35,11 @@ q.phases.forEach(({t},i)=>{ const at = Math.min((t-q.start)/it.factor, it.sent-0
 const eqs = path.join(W,`${n}-equip.jpg`);
 execFileSync(FF,['-y','-loglevel','error',...eqi.flatMap(f=>['-i',f]),'-filter_complex',
   q.phases.map((_,i)=>`[${2*i}][${2*i+1}]hstack[r${i}]`).join(';')+';'+q.phases.map((_,i)=>`[r${i}]`).join('')+`vstack=inputs=${k}`,eqs]);
+// feet sheet (Asaf, 14 Dec, #9's sneaker): the trainer's feet beside the result's at every phase moment
+const fts = path.join(W,`${n}-feet.jpg`);
+run([path.join(R,'tools','sheets','ve-feet.py'),sent,edit,fts,'--t='+q.phases.map(({t})=>Math.min((t-q.start)/it.factor, it.sent-0.05).toFixed(3)).join(',')]);
 // loop
 const lp = (sym) => { const o = run([path.join(R,'tools','sheets','ve-final.py'),edit,path.join(dir,'loop.mp4'),'--factor='+it.factor,'--trim='+it.sent,...(sym?['--sym']:[])]);
   return JSON.parse(fs.readFileSync(path.join(dir,'loop.json'),'utf8')); };
 let L = lp(false); if (L.r > 3) { const a = L; L = lp(true); if (L.r > a.r) { L = lp(false); } }
-console.log(JSON.stringify({n, verdict:ck.verdict, worst:ck.worst, why:ck.why, rom:ck.rom, facing:ck.facing_mismatch+'/'+ck.read, jumps:ck.jumps_dropped, impossible:ck.trainer_impossible, loop:{mode:L.mode||'cut', r:L.r, len:L.len}, sheet, equip:eqs}));
+console.log(JSON.stringify({n, verdict:ck.verdict, worst:ck.worst, why:ck.why, rom:ck.rom, facing:ck.facing_mismatch+'/'+ck.read, jumps:ck.jumps_dropped, impossible:ck.trainer_impossible, loop:{mode:L.mode||'cut', r:L.r, len:L.len}, sheet, equip:eqs, feet:fts}));

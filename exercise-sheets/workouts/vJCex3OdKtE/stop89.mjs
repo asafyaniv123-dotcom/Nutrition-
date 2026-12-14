@@ -16,6 +16,6 @@ let h = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=d
 for (const m of M) h += `<h2>${m.title}</h2><p>${m.eye}</p><p>${m.chk}</p>
 <div class=l>הלולאה</div><video src="${b(path.join(D,m.dir,'loop.mp4'),'video/mp4')}" autoplay loop muted playsinline></video>
 <div class=l>פריימי שלב: המאמנת למעלה, התוצאה למטה</div><img src="${b(path.join(P,m.n+'-phases.jpg'),'image/jpeg')}">
-<div class=l>הציוד בכל פריים שלב: המאמנת מימין, התוצאה משמאל</div><img src="${b(path.join(P,m.n+'-equip.jpg'),'image/jpeg')}">
+<div class=l>הציוד בכל פריים שלב: המאמנת משמאל, התוצאה מימין</div><img src="${b(path.join(P,m.n+'-equip.jpg'),'image/jpeg')}">
 <div class=l>כפות הרגליים</div><img src="${b(path.join(P,m.feet),'image/png')}">`;
 fs.writeFileSync(path.join(D,'stop89.html'), h); console.log((h.length/1e6).toFixed(1)+' MB');
