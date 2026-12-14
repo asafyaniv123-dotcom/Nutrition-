@@ -13,7 +13,7 @@
 #      (#59: the elbows bend a little where hers bend a lot). Read over every frame, not the n moments, so the extremes count.
 #   3. FACING: front, profile or back, from the shoulder and hip width against the torso length (profile under 0.45) and which
 #      shoulder is on which side; the result must face like the trainer at most moments (#33: the figure turned to the camera
-#      while she stood in profile).
+#      while she stood in profile). Front and back count as one (a faceless figure has no front MediaPipe can trust).
 #   --vis=0.2: a limb counts only where MediaPipe's visibility of all three points is at least this. --pair=min: a joint's
 #   difference is that of the BEST-matching pair of sides (a faceless figure has no left/right, and in profile the far limb
 #   is guessed and swings); an error on both sides - #90 and #91, both knees bent the wrong way - still shows.
@@ -139,8 +139,12 @@ for j in J + ('trunk',):
     if a_s >= 20 and b_s < ROM * a_s: fails.append(f'range {j} {round(b_s)}/{round(a_s)}')
 # facing: majority of read moments must agree
 fr = [r for r in rows if r['read']]
-mism = sum(1 for r in fr if r['facing'][0] != r['facing'][1])
-if fr and mism > len(fr) / 2: fails.append('facing ' + '/'.join(sorted({f'{r["facing"][0]}->{r["facing"][1]}' for r in fr if r['facing'][0] != r['facing'][1]})))
+# front and back are one class: the figure has no face, so which shoulder MediaPipe calls left is a guess on it (14 Dec, BOSU
+# #14: the figure lay exactly like the trainer, chest to the camera, and read 'front' against her 'back'). What is compared is
+# profile against facing the camera, which is what #33 got wrong (profile -> back) and still fails on.
+cls = lambda f: 'profile' if f == 'profile' else 'open'
+mism = sum(1 for r in fr if cls(r['facing'][0]) != cls(r['facing'][1]))
+if fr and mism > len(fr) / 2: fails.append('facing ' + '/'.join(sorted({f'{r["facing"][0]}->{r["facing"][1]}' for r in fr if cls(r['facing'][0]) != cls(r['facing'][1])})))
 verdict = 'unread' if read < N / 2 else ('fail' if fails else 'pass')
 out = {'verdict': verdict, 'worst': round(worst), 'limit': LIM, 'read': read, 'n': N, 'len': round(L, 2), 'why': fails, 'rom': rom,
        'facing_mismatch': mism, 'moments': rows}
