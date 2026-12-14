@@ -8477,6 +8477,24 @@ html body.mod-nutrition .mpw-ck .mpw-k{font-size:13px;font-weight:700;unicode-bi
 html body.mod-nutrition .mpw-ck .mpw-ki{width:30px;height:30px;box-shadow:inset 1px 1px 3px var(--nu-shade-soft),inset -1px -1px 3px var(--nu-lit)}
 html body.mod-nutrition .mpw-ckx{padding:0 0 12px}
 html body.mod-nutrition .mpw-ckx .mpw-lab{margin-top:2px}
+/* the week's schedule as a quiet table, and the day's closing preview (14 Dec) */
+html body.mod-nutrition .mpw-tbl{padding:2px 0 10px}
+html body.mod-nutrition .mpw-tr2{display:grid;grid-template-columns:58px 1fr;align-items:baseline;gap:12px;width:100%;padding:12px 0;border:none;border-top:1px solid var(--nu-shade-soft);
+  background:none;font-family:inherit;text-align:start;color:var(--nu-ink)}
+html body.mod-nutrition .mpw-tbl .mpw-tr2:first-child{border-top:none}
+html body.mod-nutrition .mpw-tr2 .t{font-size:14px;font-weight:700;color:var(--nu-muted);unicode-bidi:plaintext;font-variant-numeric:tabular-nums}
+html body.mod-nutrition .mpw-tr2 .w b{display:block;font-size:16px;font-weight:800;line-height:1.35}
+html body.mod-nutrition .mpw-tr2 .w small{display:block;margin-top:1px;font-size:12.5px;font-weight:600;color:var(--nu-muted)}
+html body.mod-nutrition .mpw-tr2.ck{cursor:pointer;padding:8px 0}
+html body.mod-nutrition .mpw-tr2.ck .w{font-size:13.5px;font-weight:700;color:var(--nu-muted)}
+html body.mod-nutrition .mpw-pv{margin-top:14px}
+html body.mod-nutrition .mpw-pvl{padding:4px 18px}
+html body.mod-nutrition .mpw-pvr{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--nu-shade-soft)}
+html body.mod-nutrition .mpw-pvr:first-child{border-top:none}
+html body.mod-nutrition .mpw-pvr .w{flex:1;min-width:0}
+html body.mod-nutrition .mpw-pvr .w b{display:block;font-size:15.5px;font-weight:800;color:var(--nu-ink);overflow-wrap:anywhere}
+html body.mod-nutrition .mpw-pvr .w small,html body.mod-nutrition .mpw-pvr .n small{display:block;font-size:12.5px;font-weight:600;color:var(--nu-muted)}
+html body.mod-nutrition .mpw-pvr .n{flex:none;text-align:end;font-size:14px;font-weight:800;color:var(--nu-ink)}
 html body.mod-nutrition .mpw-pel{font-size:13.5px;font-weight:700;color:var(--nu-muted);margin:8px 2px 6px}
 html body.mod-nutrition .mpw-acts{display:flex;gap:12px;margin:4px 0 0}
 html body.mod-nutrition .mpw-acts button{flex:1;border:none;border-radius:18px;padding:14px 10px;cursor:pointer;font-family:inherit;font-size:16px;font-weight:800;
@@ -23171,41 +23189,60 @@ function mpwDayVals(o,d){
   return {t:t,n:n,miss:miss};
 }
 function mpwPct(v,of){return of>0?Math.max(0,Math.min(100,Math.round(v/of*100))):0;}
+/* how the day will close: the planned day drawn in the daily nutrition card, the meals one by one, and what
+   would bring it closer - the same pillars she sees on יומי, before the day is eaten (14 Dec) */
 function mpwValuesRender(){
-  var o=mpwLoad(),days=mpwDays(),i,d,h='',TT={kcal:TARGETS.kcal,p:TARGETS.p,c:TARGETS.c,f:TARGETS.f};
+  var o=mpwLoad(),days=mpwSpanDays(o),i,d,s,it,v,h='',TT={kcal:TARGETS.kcal,p:TARGETS.p,c:TARGETS.c,f:TARGETS.f};
+  if(!days.length)days=mpwDays();
   mpwEstimateAll(o);
-  if(days.indexOf(_mpwDay)<0)_mpwDay=days[0];
-  var dv=mpwDayVals(o,_mpwDay),t=dv.t,C=2*Math.PI*50,kp=mpwPct(t.kcal,TT.kcal);
+  if(days.indexOf(_mpwDay)<0)_mpwDay=days[Math.min(_mpwDayIx||0,days.length-1)];
+  var dv=mpwDayVals(o,_mpwDay),t=dv.t,x=o.days[_mpwDay]||{},dn=dfmt(mpwDate(_mpwDay),{weekday:'long'});
   h+='<div class="mpw"><button class="mpw-back" onclick="_mpwView=\'week\';renderWeekPlan()">&lsaquo; '+_t('השבוע שלך')+'</button>';
-  h+='<div class="mpw-h1">'+_t('כמה תאכל')+'</div><div class="mpw-h2">'+esc(_t('{day} · מה שתוכנן, מול היעד',{day:mpwDayName(_mpwDay)}))+'</div>';
+  h+='<div class="mpw-h1">'+_t('איך היום ייסגר')+'</div><div class="mpw-h2">'+esc(_t('{day} · מה שתוכנן, מול היעד',{day:mpwDayName(_mpwDay)}))+'</div>';
   h+='<div class="mpw-days" role="tablist">';
   for(i=0;i<days.length;i++){d=days[i];
     h+='<button class="mpw-d'+(d===_mpwDay?' on':'')+'" role="tab" aria-selected="'+(d===_mpwDay)+'" aria-label="'+
        esc(dfmt(mpwDate(d),{weekday:'long',day:'numeric',month:'long'}))+'" onclick="_mpwDay=\''+d+'\';mpwValuesRender()">'+
        '<b>'+esc(dfmt(mpwDate(d),{weekday:'narrow'}))+'</b><small>'+esc(dfmt(mpwDate(d),{day:'numeric'}))+'</small>'+
        (mpwFilled(o,d)?'<i></i>':'')+'</button>';}
-  /* the ring fills from the top, counter-clockwise - the way this reader reads.
-     The dash lengths are a machine's numbers, never the reader's digits */
-  h+='</div><div class="mpw-ringw"><svg class="mpw-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="tr" cx="60" cy="60" r="50"/>'+
-     (kp?'<circle class="lt" cx="60" cy="60" r="50" stroke-dasharray="'+(C*kp/100).toFixed(1)+' '+C.toFixed(1)+'"/>':'')+'</svg>'+
-     '<div class="mpw-ringc"><b>'+nfmt(t.kcal)+'</b><span>'+_t('מתוך {n} קק"ל',{n:TT.kcal})+'</span></div></div>';
-  var bars=[[_t('חלבון'),t.p,TT.p],[_t('פחמימה'),t.c,TT.c],[_t('שומן'),t.f,TT.f]];
-  for(i=0;i<bars.length;i++)
-    h+='<div class="mpw-bar"><b>'+bars[i][0]+'</b><i><u style="width:calc('+mpwPct(bars[i][1],bars[i][2])+'% - 6px)"></u></i>'+
-       '<span>'+fmtGrams(Math.round(bars[i][1]))+' / '+fmtGrams(bars[i][2])+'</span></div>';
+  h+='</div>';
+  /* the daily card's four pillars. The heights are a machine's numbers, never the reader's digits */
+  var mb=[[t.kcal,TT.kcal,_t('קק"ל'),'linear-gradient(180deg,var(--violet-300),var(--violet-500))',PAL.violet500,1],
+          [t.p,TT.p,_t('חלבון'),'linear-gradient(180deg,#f3b9a8,#e08a72)',PAL.terra500,0],
+          [t.c,TT.c,_t('פחמימה'),'linear-gradient(180deg,#bfe0c7,#8fc79e)',PAL.green500,0],
+          [t.f,TT.f,_t('שומן'),'linear-gradient(180deg,#f6dfa0,#e8c162)',PAL.amber500,0]];
+  h+='<div class="macro-card mpw-pv"><div class="macro-bars">';
+  for(i=0;i<mb.length;i++){var b=mb[i],pc=mpwPct(b[0],b[1]);
+    h+='<div class="macro-col"><div class="macro-pct">'+pfmt(b[1]>0?Math.round(b[0]/b[1]*100):0)+'</div>'+
+       '<div class="macro-track"><div class="macro-fill" style="height:'+pc+'%;background:'+b[3]+'"></div></div>'+
+       '<div class="macro-val" style="color:'+b[4]+'">'+(b[5]?nfmt(Math.round(b[0]))+' / '+nfmt(b[1]):fmtGrams(Math.round(b[0]))+' / '+fmtGrams(b[1]))+'</div>'+
+       '<div class="macro-lbl">'+b[2]+'</div></div>';}
+  h+='</div></div>';
+  /* the meals of the day, each with what it brings */
+  var rows='';
+  for(i=0;i<MPW_SLOTS.length;i++){s=MPW_SLOTS[i];it=x[s];if(!it||!it.t)continue;v=it.src==='out'?null:mpwVals(it,o);
+    rows+='<div class="mpw-pvr">'+mpwKindIc(s,1)+'<span class="w"><b>'+esc(mpwItemName(it))+'</b><small>'+mpwSlotName(s)+'</small></span>'+
+      '<span class="n">'+(v?_t('{n} קק"ל',{n:v.kcal})+'<small>'+esc(_t('{g} חלבון',{g:fmtGrams(Math.round(v.p))}))+'</small>':'')+'</span></div>';}
+  if(rows)h+='<div class="mpw-card mpw-pvl">'+rows+'</div>';
+  /* what would bring the day closer - one suggestion that can be done in a tap, then plain observations */
   if(!dv.n)h+='<div class="mpw-note">'+_t('ביום הזה עוד לא תוכנן כלום.')+'</div>';
   else if(dv.miss)h+='<div class="mpw-note">'+_t('חלק מהארוחות עוד בלי ערכים, אז המספר נמוך מהאמת.')+'</div>';
-  /* one observation at most, and only about a day that is fully planned and
-     fully priced - an unplanned dinner is not a protein gap */
-  var low=[];
-  for(i=0;i<days.length;i++){var v=mpwDayVals(o,days[i]);
-    if(v.n===MPW_SLOTS.length&&!v.miss&&v.t.p<TT.p*0.75)low.push(dfmt(mpwDate(days[i]),{weekday:'long'}));}
-  if(low.length){var lst=low.join(', ');try{lst=new Intl.ListFormat(APP_LOCALE,{type:'conjunction'}).format(low);}catch(e){}
-    h+='<div class="mpw-gap"><b>'+esc(_t('מעט חלבון ב{days}',{days:lst}))+'</b><span>'+_t('אפשר להוסיף לאחת הארוחות מקור חלבון, כמו יוגורט, ביצים או קטניות.')+'</span></div>';}
+  else{var sg=mpwSugHTML(o,_mpwDay,dv),tips=[];
+    var most=function(k){var best=null,q,w;for(q in x){w=x[q];if(!w||!w.t||w.src==='out')continue;var vv=mpwVals(w,o);if(vv&&(!best||vv[k]>best.v[k]))best={it:w,v:vv};}return best;};
+    if(sg)h+=sg;
+    else if(t.p<TT.p*0.8)tips.push([_t('ב{day} חסרים כ-{g} חלבון.',{day:dn,g:fmtGrams(Math.round(TT.p-t.p))}),_t('אפשר להוסיף לאחת הארוחות מקור חלבון, כמו יוגורט, ביצים או קטניות.')]);
+    if(t.kcal<TT.kcal*0.75)tips.push([_t('היום הזה יוצא נמוך מהיעד. אפשר להוסיף חטיף או להגדיל מנה.')]);
+    var mf=t.f>TT.f*1.15&&most('f');if(mf)tips.push([_t('הרבה שומן ביום הזה, בעיקר מ{x}.',{x:mpwItemName(mf.it)})]);
+    var mc=t.c>TT.c*1.15&&most('c');if(mc)tips.push([_t('הרבה פחמימה ביום הזה, בעיקר מ{x}.',{x:mpwItemName(mc.it)})]);
+    if(!sg&&!tips.length)tips.push([_t('היום הזה מאוזן ביחס ליעד.')]);
+    for(i=0;i<tips.length;i++)h+='<div class="mpw-gap"><b>'+esc(tips[i][0])+'</b>'+(tips[i][1]?'<span>'+esc(tips[i][1])+'</span>':'')+'</div>';}
   h+='<button class="mpw-done" onclick="_mpwView=\'shop\';renderWeekPlan();window.scrollTo(0,0)">'+_t('לרשימת הקניות')+'</button>';
   h+='<button class="mpw-link" style="margin-top:14px" onclick="mpwNoValues(1)">'+_t('לא להציג לי את המסך הזה')+'</button></div>';
   document.getElementById('content').innerHTML=h;
 }
+/* the week's two views: the meals, or the schedule as a table */
+var _mpwSched=false;
+function mpwSchedTog(v){_mpwSched=!!v;_mpwCk='';var y=window.scrollY;renderWeekPlan();window.scrollTo(0,y);}
 function mpwNoValues(v){var o=mpwLoad();o.noValues=v?1:0;mpwSave(o);_mpwView=v?'shop':'week';renderWeekPlan();window.scrollTo(0,0);}
 
 /* ── THE SHOPPING LIST ──
@@ -23662,29 +23699,38 @@ function mpwSpreadRender(){
   function rows(x){return MPW_ORDER.concat(['snack2','snack3']).filter(function(k){return ms.indexOf(k)>=0||(x[k]&&x[k].t);});}
   h+='<div class="mpw"><button class="mpw-back" onclick="mpwWizResume()">&lsaquo; '+_t('חזרה')+'</button>';
   h+='<div class="mpw-h1">'+_t('השבוע שלך')+'</div><div class="mpw-h2">'+_t('{n} ימים',{n:days.length})+' · '+_t('{n} ארוחות',{n:ms.length})+'</div>';
+  /* two ways to look at the same week: the meals, clean - or the schedule, a quiet table of times */
+  h+='<div class="mpw-seg" role="radiogroup">'+
+     '<button role="radio" aria-checked="'+!_mpwSched+'" class="'+(_mpwSched?'':'on')+'" onclick="mpwSchedTog(0)">'+_t('ארוחות')+'</button>'+
+     '<button role="radio" aria-checked="'+!!_mpwSched+'" class="'+(_mpwSched?'on':'')+'" onclick="mpwSchedTog(1)">'+_t('לו"ז')+'</button></div>';
   if(_mpwDayIx==null||_mpwDayIx>=days.length)_mpwDayIx=Math.max(0,days.indexOf(todayStr()));
   h+='<div class="mpw-dsw" onscroll="mpwDaysScroll(this)">';
   for(i=0;i<days.length;i++){d=days[i];x=o.days[d]||{};dv=mpwDayVals(o,d);
     h+='<section class="mpw-slide"><div class="mpw-card mpw-dy"><div class="mpw-dyh"><b>'+esc(dfmt(mpwDate(d),{weekday:'long'}))+'</b><small>'+
        (d===todayStr()?_t('היום')+' · ':'')+esc(dfmt(mpwDate(d),{day:'numeric',month:'numeric'}))+
        (tr&&dv.n&&!dv.miss?' · '+_t('{n} קק"ל',{n:dv.t.kcal}):'')+'</small></div>';
-    var ev=mpwDayEvents(o,d,days,rows(x));
-    for(j=0;j<ev.length;j++){var e=ev[j];s=e.s;it=e.it;
-      if(e.cook){var ck=_mpwCk===e.d+'|'+s;
-        h+='<div class="mpw-row mpw-ck"><button class="mpw-rb" aria-expanded="'+ck+'" onclick="mpwCookOpen(\''+e.d+'\',\''+s+'\')">'+
-           '<span class="mpw-ki"><svg viewBox="0 0 24 24"><path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2.5 10h19M9 6.5c0-1 1-1 1-2M14 6.5c0-1 1-1 1-2"/></svg></span>'+
-           '<span class="mpw-k">'+(e.at?mpwHM(e.at):'')+'</span><span class="mpw-n">'+esc(_t('לבשל: {x}',{x:mpwItemName(it)}))+'</span></button></div>';
-        if(ck)h+='<div class="mpw-ckx"><div class="mpw-lab">'+_t('מתי מבשלים?')+'</div><div class="mpw-chips">'+
-           '<button class="mpw-chip'+(it.prep?'':' on')+'" onclick="mpwCookSet(\''+e.d+'\',\''+s+'\',\'prep\',0)">'+_t('באותו יום')+'</button>'+
-           '<button class="mpw-chip'+(it.prep?' on':'')+'" onclick="mpwCookSet(\''+e.d+'\',\''+s+'\',\'prep\',1)">'+_t('ערב לפני')+'</button>'+
-           '<label class="mpw-chip mpw-tm on">'+mpwHM(e.at)+'<input type="time" value="'+esc(e.at)+'" onblur="mpwCookSet(\''+e.d+'\',\''+s+'\',\'at\',this.value)"></label></div></div>';
-        continue;}
-      h+='<div class="mpw-row"><button class="mpw-rb" onclick="mpwOpenDay(\''+d+'\',\''+s+'\')">'+mpwKindIc(s,it&&it.t)+'<span class="mpw-k">'+mpwSlotName(s)+
-         (it&&it.at?'<small>'+mpwHM(it.at)+'</small>':'')+'</span>'+
+    if(_mpwSched){var ev=mpwDayEvents(o,d,days,rows(x)),any=0;
+      h+='<div class="mpw-tbl">';
+      for(j=0;j<ev.length;j++){var e=ev[j];s=e.s;it=e.it;
+        if(e.cook){var ck=_mpwCk===e.d+'|'+s;any=1;
+          h+='<button class="mpw-tr2 ck" aria-expanded="'+ck+'" onclick="mpwCookOpen(\''+e.d+'\',\''+s+'\')"><span class="t">'+(e.at?mpwHM(e.at):'')+'</span>'+
+             '<span class="w">'+esc(_t('לבשל: {x}',{x:mpwItemName(it)}))+'</span></button>';
+          if(ck)h+='<div class="mpw-ckx"><div class="mpw-lab">'+_t('מתי מבשלים?')+'</div><div class="mpw-chips">'+
+             '<button class="mpw-chip'+(it.prep?'':' on')+'" onclick="mpwCookSet(\''+e.d+'\',\''+s+'\',\'prep\',0)">'+_t('באותו יום')+'</button>'+
+             '<button class="mpw-chip'+(it.prep?' on':'')+'" onclick="mpwCookSet(\''+e.d+'\',\''+s+'\',\'prep\',1)">'+_t('ערב לפני')+'</button>'+
+             '<label class="mpw-chip mpw-tm on">'+mpwHM(e.at)+'<input type="time" value="'+esc(e.at)+'" onblur="mpwCookSet(\''+e.d+'\',\''+s+'\',\'at\',this.value)"></label></div></div>';
+          continue;}
+        if(!it||!it.t)continue;any=1;
+        h+='<div class="mpw-tr2"><span class="t">'+(it.at?mpwHM(it.at):'')+'</span><span class="w"><b>'+esc(mpwItemName(it))+'</b><small>'+mpwSlotName(s)+'</small></span></div>';}
+      if(!any)h+='<div class="mpw-note">'+_t('ביום הזה עוד לא תוכנן כלום.')+'</div>';
+      h+='</div></div></section>';continue;}
+    var shown=rows(x);
+    for(j=0;j<shown.length;j++){s=shown[j];it=x[s];
+      h+='<div class="mpw-row"><button class="mpw-rb" onclick="mpwOpenDay(\''+d+'\',\''+s+'\')">'+mpwKindIc(s,it&&it.t)+'<span class="mpw-k">'+mpwSlotName(s)+'</span>'+
          (it&&it.t?'<b class="mpw-n">'+esc(mpwItemName(it))+'</b>'+(it.left?'<span class="mpw-prep">'+_t('שאריות')+'</span>':it.prep?'<span class="mpw-prep">'+_t('מוכן מראש')+'</span>':'')
                  :'<span class="mpw-add">'+_t('להוסיף')+'<i>+</i></span>')+'</button>'+
          (it&&it.t?'<button class="mpw-rx" onclick="mpwRowDel(\''+d+'\',\''+s+'\')" aria-label="'+esc(_t('להסיר'))+': '+esc(mpwItemName(it))+'">&times;</button>':'')+'</div>';}
-    h+='</div>'+mpwSugHTML(o,d,dv)+'</section>';}
+    h+='</div></section>';}
   h+='</div><div class="mpw-dots mpw-dd" aria-hidden="true">';for(i=0;i<days.length;i++)h+='<i'+(i===_mpwDayIx?' class="on"':'')+'></i>';h+='</div>';
   h+='<button class="mpw-done" onclick="mpwDone()">'+(tr&&!o.noValues?_t('הבא'):_t('לרשימת הקניות'))+'</button>';
   h+='<button class="mpw-link" style="margin-top:12px" onclick="mpwWizStart()">'+_t('לתכנן מחדש')+'</button>';
