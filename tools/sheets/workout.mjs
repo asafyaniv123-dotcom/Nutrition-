@@ -49,6 +49,7 @@ export const FAILURES = [
   { id: 'loop-short', date: '2026-12-14', video: 'AnYl6Nk9GOA', what: 've-final cut 4 at 1.3 s of a 1.88 s repetition', check: 'post: a loop under 90% of her repetition goes to ve-loop.py' },
   { id: 'label-dropped', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'LUNGE OPENER OPP. (a 30 s move) missing from the scan: its label sat over a camera change and every piece was under 3 s', check: 'OPEN - scan: pieces of 1 s join a group by ink; only a group of 3 s is read. Still missing after that, so the gate page lists every gap over 20 s that no rest explains (M0nREQKiAdo: 5, incl. 241-282; AnYl6Nk9GOA: 0)' },
   { id: 'label-split', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'KICK BACK read as three segments (957-969, 982-1012) and DL for RDL', check: 'OPEN - scan: same text within 15 s is one segment; the gaps here are longer' },
+  { id: 'names-dont-match', date: '2026-12-15', video: 'AnYl6Nk9GOA', what: 'a video already produced (x434-x445 in dev) read as 3 new + 4 similar: the library names describe the motion, her labels do not', check: 'match: a video whose src is in data/workouts.json maps by position (AnYl6Nk9GOA: 15 of 15 exist, each id as in dev). OPEN for a new video: names stay a proposal, the gate shows her beside our demo' },
 ];
 
 const R = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..', '..');
@@ -96,7 +97,9 @@ async function stage(st, fn) {
   if (have && i < FROM) return have;
   log('stage', i + 1, st, '...'); const t0 = Date.now();
   const v = await fn(); if (v === undefined) return undefined;
-  v._took_s = Math.round((Date.now() - t0) / 1000); save(st, v); log('  done', st, v._took_s + ' s'); return v;
+  v._took_s = Math.round((Date.now() - t0) / 1000); save(st, v); log('  done', st, v._took_s + ' s');
+  if (opt.to === st) { log('stopped after', st, '(--to)'); process.exit(0); }   // a cheap stage re-checked without the heavy ones after it
+  return v;
 }
 
 // 1 ─ download
@@ -174,6 +177,12 @@ const match = await stage('match', async () => {
   const STOP = new Set(['WITH', 'AND', 'THE', 'TO', 'W', 'OPP', 'RIGHT', 'LEFT', 'ONE', 'ARM', 'LEG', 'BANDED', 'BAND', 'DB', 'KB']);
   const toks = (t) => new Set(String(t).toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).map((w) => w.replace(/S$/, '')).filter((w) => w.length > 1 && !STOP.has(w)));
   const jac = (a, b) => { const i = [...a].filter((x) => b.has(x)).length; return i / (a.size + b.size - i || 1); };
+  // a video already produced is in data/workouts.json by its src: its moves map by position, and the library's descriptive
+  //   names ('Floor-to-Crunch, Hands Behind Head') would never match her labels ('CRUNCH') - AnYl6Nk9GOA read 3 new, 4 similar
+  const prevW = (JSON.parse(fs.readFileSync(path.join(R, 'data', 'workouts.json'), 'utf8')).workouts || []).find((w) => String(w.src || '').includes(ID));
+  const prevEx = prevW && prevW.timed ? prevW.timed.blocks.flatMap((b) => b.ex) : null;
+  const byPos = prevEx && prevEx.length === structure.moves.length ? Object.fromEntries(structure.moves.map((m, i) => [m.n, prevEx[i]])) : null;
+  if (prevW && !byPos) log(`  ${prevW.id} is in workouts.json with ${prevEx ? prevEx.length : 0} moves, the scan reads ${structure.moves.length}: matching by name`);
   const items = structure.moves.filter((m) => !m.repeat_of && !m.other_side_of).map((m) => {
     const kinds = [...new Set([...kindsIn(m.label), ...(kindsIn(m.label).length ? [] : videoKinds)])];
     const kit = kitOf(kinds), tk = toks(m.label);
@@ -181,6 +190,7 @@ const match = await stage('match', async () => {
       .filter((c) => c.score >= 0.34).sort((a, b) => b.score - a.score || b.demo - a.demo).slice(0, 4)
       .map((c) => ({ ...c, kit_ok: c.q.every((q) => kit.has(q)) }));
     const best = cands.find((c) => c.demo && c.kit_ok);
+    if (byPos && byPos[m.n]) return { n: m.n, label: m.label, kinds: kinds.length ? kinds : ['bodyweight'], status: demos.has(byPos[m.n]) ? 'exists' : 'similar', ref: byPos[m.n], by: prevW.id, cands };
     const status = best && best.score >= 0.8 ? 'exists' : best && best.score >= 0.5 ? 'similar' : 'new';
     return { n: m.n, label: m.label, kinds: kinds.length ? kinds : ['bodyweight'], status, ref: status === 'new' ? null : best.id, cands };
   });
