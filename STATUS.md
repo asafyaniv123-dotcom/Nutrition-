@@ -3,6 +3,8 @@
 קובץ מצב אחד לכל הסשנים (אסף, 15.12). **כל סשן מעדכן רק את החלק שלו**, בכל אבן דרך, ודוחף מיד.
 סשן חדש קורא קודם את `CLAUDE.md`, את הסקיל (`.claude/skills/exercise-animation/SKILL.md`) ואת הקובץ הזה.
 
+**עבודת הכלים** (התהליך המהיר, `tools/sheets/workout.mjs`, ו-`/review` בשרת) נמצאת בענף `worktree-bridge-cse_017EqyLAyUobSZWn8M16PWaZ`, והמצב שלה ב-`STATUS-pipeline.md` שבאותו ענף.
+
 ---
 
 ## סשן תרגילים (הדגמות תרגילים מסרטונים)
