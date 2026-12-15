@@ -21,7 +21,7 @@ export const FAMILIES = [
     'Push-Up', 'Liegestütz', 'Flexiones', 'Pompes', 'Piegamenti', 'Flexão', '腕立て伏せ', '俯卧撑', '伏地挺身', 'تمرين الضغط'],
   ['מקבילים', 'חזה', ['יד אחורית', 'כתף קדמית'], '22 23',
     'Dip', 'Dips', 'Fondos', 'Dips', 'Dip', 'Paralelas', 'ディップス', '双杠臂屈伸', '雙槓撐體', 'تمرين الغطس'],
-  ['חתירה', 'מעוינים וטרפז אמצעי', ['רחב גבי', 'כתף אחורית', 'יד קדמית'], '41 42 43 44 45 46 47 48 49 50 51 52 53 54 256 257 258 261 262 306 360 363 366 393 456',
+  ['חתירה', 'מעוינים וטרפז אמצעי', ['רחב גבי', 'כתף אחורית', 'יד קדמית'], '41 42 43 44 45 46 47 48 49 50 51 52 53 54 256 257 258 261 262 306 360 363 366 393 456 479',
     'Row', 'Rudern', 'Remo', 'Rowing', 'Rematore', 'Remada', 'ロウ', '划船', '划船', 'التجديف'],
   ['חתירה הפוכה', 'מעוינים וטרפז אמצעי', ['רחב גבי', 'יד קדמית', 'בטן'], '55 56',
     'Inverted Row', 'Umgekehrtes Rudern', 'Remo invertido', 'Rowing inversé', 'Rematore inverso', 'Remada invertida', 'インバーテッドロウ', '反向划船', '反向划船', 'التجديف المقلوب'],
@@ -35,7 +35,7 @@ export const FAMILIES = [
     'Shrug', 'Shrugs', 'Encogimientos', 'Haussements d’épaules', 'Scrollate', 'Encolhimento', 'シュラッグ', '耸肩', '聳肩', 'هز الكتفين'],
   ['הרמת Y', 'טרפז עליון', ['כתף אחורית', 'טרפז תחתון'], '64',
     'Y Raise', 'Y-Heben', 'Elevación en Y', 'Élévation en Y', 'Alzate a Y', 'Elevação em Y', 'Yレイズ', 'Y字上举', 'Y字上舉', 'رفع Y'],
-  ['לחיצת כתפיים', 'כתפיים', ['יד אחורית', 'טרפז עליון'], '25 71 72 73 74 75 76 77 93 243 365 387 390',
+  ['לחיצת כתפיים', 'כתפיים', ['יד אחורית', 'טרפז עליון'], '25 71 72 73 74 75 76 77 93 243 365 387 390 480',
     'Shoulder Press', 'Schulterdrücken', 'Press de hombros', 'Développé épaules', 'Lento avanti', 'Desenvolvimento', 'ショルダープレス', '肩推', '肩推', 'ضغط الكتفين'],
   ['הרחקת כתף', 'כתפיים', ['טרפז עליון'], '78 79 80 81 392',
     'Lateral Raise', 'Seitheben', 'Elevaciones laterales', 'Élévations latérales', 'Alzate laterali', 'Elevação lateral', 'サイドレイズ', '侧平举', '側平舉', 'الرفرفة الجانبية'],
@@ -49,7 +49,7 @@ export const FAMILIES = [
     'Shoulder External Rotation', 'Außenrotation der Schulter', 'Rotación externa de hombro', 'Rotation externe de l’épaule', 'Extrarotazione della spalla', 'Rotação externa do ombro', '肩の外旋', '肩外旋', '肩外旋', 'التدوير الخارجي للكتف'],
   ['סיבוב פנימי של הכתף', 'כתפיים', ['שרוול מסובב', 'חזה'], '301',
     'Shoulder Internal Rotation', 'Innenrotation der Schulter', 'Rotación interna de hombro', 'Rotation interne de l’épaule', 'Intrarotazione della spalla', 'Rotação interna do ombro', '肩の内旋', '肩内旋', '肩內旋', 'التدوير الداخلي للكتف'],
-  ['חתירה אנכית', 'כתפיים', ['טרפז עליון', 'יד קדמית'], '89 90 391',
+  ['חתירה אנכית', 'כתפיים', ['טרפז עליון', 'יד קדמית'], '89 90 391 481',
     'Upright Row', 'Aufrechtes Rudern', 'Remo al mentón', 'Rowing menton', 'Tirate al mento', 'Remada alta', 'アップライトロウ', '直立划船', '直立划船', 'التجديف العمودي'],
   ['הרמה אולימפית ומשולבת', 'כתפיים', ['ארבע ראשי', 'ישבן', 'טרפז עליון', 'זוקפי גב'], '225 227 228 386 388 448',
     'Olympic & Combined Lifts', 'Olympische und kombinierte Übungen', 'Levantamientos olímpicos y combinados', 'Haltérophilie et mouvements combinés', 'Sollevamenti olimpici e combinati', 'Levantamentos olímpicos e combinados', 'オリンピックリフト・複合種目', '奥举与复合动作', '奧舉與複合動作', 'رفعات أولمبية ومركبة'],
@@ -61,7 +61,7 @@ export const FAMILIES = [
     'Overhand Curl', 'Curl im Obergriff', 'Curl en pronación', 'Curl en pronation', 'Curl a presa prona', 'Rosca pronada', 'リバースカール', '反握弯举', '反握彎舉', 'الثني بقبضة علوية'],
   ['פשיטת מרפק בעמידה', 'יד אחורית', [], '108 109 110 111 122',
     'Triceps Pushdown', 'Trizepsdrücken am Kabel', 'Extensión de tríceps en polea', 'Extension triceps à la poulie', 'Pushdown per tricipiti', 'Tríceps na polia', 'プッシュダウン', '三头下压', '三頭下壓', 'دفع الترايسبس للأسفل'],
-  ['פשיטת מרפק בשכיבה', 'יד אחורית', [], '112 113 250',
+  ['פשיטת מרפק בשכיבה', 'יד אחורית', [], '112 113 250 482',
     'Lying Triceps Extension', 'Liegendes Trizepsdrücken', 'Extensión de tríceps tumbado', 'Extension triceps allongé', 'Estensioni per tricipiti da sdraiato', 'Tríceps deitado', 'ライイングエクステンション', '仰卧臂屈伸', '仰臥臂屈伸', 'تمديد الترايسبس مستلقيًا'],
   ['פשיטת מרפק מעל הראש', 'יד אחורית', [], '114 115 244 249 400',
     'Overhead Triceps Extension', 'Trizepsdrücken über Kopf', 'Extensión de tríceps sobre la cabeza', 'Extension triceps au-dessus de la tête', 'Estensioni sopra la testa', 'Tríceps acima da cabeça', 'オーバーヘッドエクステンション', '过顶臂屈伸', '過頂臂屈伸', 'تمديد الترايسبس فوق الرأس'],
@@ -75,13 +75,13 @@ export const FAMILIES = [
     'Wrist Work', 'Handgelenkübungen', 'Muñeca', 'Poignets', 'Polsi', 'Punho', '手首', '腕部训练', '腕部訓練', 'تمارين الرسغ'],
   ['אחיזה', 'אמה', ['טרפז עליון', 'רחב גבי'], '126 127',
     'Grip', 'Griffkraft', 'Agarre', 'Préhension', 'Presa', 'Pegada', '握力', '握力', '握力', 'قوة القبضة'],
-  ['סקוואט', 'ארבע ראשי', ['ישבן', 'מקרבים', 'זוקפי גב'], '128 129 130 131 132 133 134 139 321 322 323 324 351 352 358 447',
+  ['סקוואט', 'ארבע ראשי', ['ישבן', 'מקרבים', 'זוקפי גב'], '128 129 130 131 132 133 134 139 321 322 323 324 351 352 358 447 475 483',
     'Squat', 'Kniebeuge', 'Sentadilla', 'Squat', 'Squat', 'Agachamento', 'スクワット', '深蹲', '深蹲', 'القرفصاء'],
   ['לחיצת רגליים', 'ארבע ראשי', ['ישבן', 'מקרבים'], '135 136 137 138',
     'Leg Press', 'Beinpresse', 'Prensa de piernas', 'Presse à cuisses', 'Pressa per gambe', 'Leg press', 'レッグプレス', '腿举', '腿推', 'ضغط الأرجل'],
   ['פשיטת ברך', 'ארבע ראשי', [], '140',
     'Leg Extension', 'Beinstrecken', 'Extensión de piernas', 'Leg extension', 'Leg extension', 'Cadeira extensora', 'レッグエクステンション', '腿屈伸', '腿伸展', 'تمديد الساق'],
-  ['לאנג׳', 'ארבע ראשי', ['ישבן', 'ירך אחורית', 'מקרבים'], '141 142 143 144 229 230 231 350 375 381 408 453',
+  ['לאנג׳', 'ארבע ראשי', ['ישבן', 'ירך אחורית', 'מקרבים'], '141 142 143 144 229 230 231 350 375 381 408 453 476 477',
     'Lunge', 'Ausfallschritt', 'Zancada', 'Fente', 'Affondo', 'Afundo', 'ランジ', '弓步', '弓步', 'الطعن'],
   ['עליות מדרגה', 'ארבע ראשי', ['ישבן'], '145 146 346',
     'Step-Up', 'Step-up', 'Subida al cajón', 'Step-up', 'Step-up', 'Subida no banco', 'ステップアップ', '登阶', '登階', 'الصعود على الدرجة'],
@@ -91,7 +91,7 @@ export const FAMILIES = [
     'Wall Sit', 'Wandsitzen', 'Sentadilla en pared', 'Chaise', 'Wall sit', 'Cadeirinha', '空気椅子', '靠墙静蹲', '靠牆靜蹲', 'الجلوس على الحائط'],
   ['דדליפט', 'ירך אחורית', ['ישבן', 'זוקפי גב', 'טרפז עליון', 'אמה'], '57 58',
     'Deadlift', 'Kreuzheben', 'Peso muerto', 'Soulevé de terre', 'Stacco', 'Levantamento terra', 'デッドリフト', '硬拉', '硬舉', 'الرفعة الميتة'],
-  ['דדליפט רומני', 'ירך אחורית', ['ישבן', 'זוקפי גב'], '149 150 151 152 339 318 347 359',
+  ['דדליפט רומני', 'ירך אחורית', ['ישבן', 'זוקפי גב'], '149 150 151 152 339 318 347 359 478',
     'Romanian Deadlift', 'Rumänisches Kreuzheben', 'Peso muerto rumano', 'Soulevé de terre roumain', 'Stacco rumeno', 'Stiff romeno', 'ルーマニアンデッドリフト', '罗马尼亚硬拉', '羅馬尼亞硬舉', 'الرفعة الرومانية'],
   ['כפיפת ברך', 'ירך אחורית', ['שוקיים'], '153 154 155 246 156 157 263 423',
     'Leg Curl', 'Beinbeugen', 'Curl femoral', 'Leg curl', 'Leg curl', 'Mesa flexora', 'レッグカール', '腿弯举', '腿彎舉', 'ثني الساق'],
@@ -203,7 +203,7 @@ export const EQT = ['משקל גוף', 'משקולות יד', 'מוט', 'מכו�
    Nordic curl share the tag - so those are named one by one. */
 export const LV = ['מתחיל', 'בינוני', 'מתקדם'];
 const nums = s => s.split(' ').map(n => 'x' + n);
-const EASY = nums('353 354 355 18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224 373 374 375 376 377 378 401 406 412 413 418 419 420 423 424 425 430 432 433 434 437 440 446 447 449 450 451 456 457 461 468 469 472 474');
+const EASY = nums('353 354 355 18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224 373 374 375 376 377 378 401 406 412 413 418 419 420 423 424 425 430 432 433 434 437 440 446 447 449 450 451 456 457 461 468 469 472 474 475 477 478 479 480 481 482');
 const MID = nums('221 222 311 317');
 const HARD = nums('225 226 227 228 93 156 157 191 188 201 147 172 302 316 323 324 325 327 329 31 23 57 129 194 248 198 264 366 386 388 427 438 443 444 445');
 export function levelOf(id, eqt) {

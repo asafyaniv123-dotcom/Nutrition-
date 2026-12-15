@@ -23,8 +23,10 @@ if (!/^[\w-]{11}$/.test(ID || '')) throw new Error('usage: workout-ship.mjs <vid
 if (!fs.existsSync('dev/index.html')) throw new Error('run from the repo root');
 const OUT = path.resolve(opt.out || path.join('exercise-sheets', 'workouts', ID, 'w'));
 const J = (f) => JSON.parse(fs.readFileSync(path.join(OUT, f), 'utf8'));
-const lib = J('library.json'), structure = J('03-structure.json'), prod = J('10-prod.json'), ship = J('13-ship.json'), posts = J('post-items.json');
-const gate = J('08-gate.json'), dec = J('09-decide.json');
+// the stage files as workout.mjs numbers them since the motion stage (15 Dec: this tool still read 10-prod / 13-ship / 08-gate /
+//   09-decide - the numbers of the stages BEFORE it - and on VCcar3MA07w would have read the decide stage as prod)
+const lib = J('library.json'), structure = J('03-structure.json'), prod = J('11-prod.json'), ship = J('14-ship.json'), posts = J('post-items.json');
+const gate = J('09-gate.json'), dec = J('10-decide.json');
 const LANGS9 = ['de', 'es', 'fr', 'it', 'pt', 'ja', 'zh-Hans', 'zh-Hant', 'ar'], ALL11 = ['he', 'en', ...LANGS9];
 const HEB = /[\u0590-\u05FF]/, step = (s) => console.log('·', s);
 
@@ -99,11 +101,19 @@ execFileSync('node', ['tools/split-exercises.mjs', '--check'], { stdio: 'inherit
 execFileSync('node', ['tools/build-lang-template.mjs', '--check'], { stdio: 'inherit' });
 step('split + --check, language template --check');
 
-// 5 ─ the loops into dev
-const page = gate.url || gate.page, shipped = [];
+// 5 ─ the loops into dev. An approved product that plays an EXISTING exercise which already has a demo is not shipped: existing
+//   demos stay untouched (Asaf, 15 Dec) - it is listed as kept, for him to decide. lib.extra_demo: an approved result kept as its
+//   own exercise (a row here, never in her workout) ships its own loop.
+const page = gate.url || gate.page, shipped = [], kept = [];
+const demoTail = fs.readFileSync('dev/index.html', 'utf8').split('var EX_DEMO={')[1].split('};')[0];
+const hasDemo = (id) => new RegExp('[{,\\s]' + id + ':').test(demoTail);
 for (const it of prod.items) if (approved.has(it.n)) { const id = map[it.n], loop = path.join(posts[it.n].dir, 'loop.mp4');
+  if (!newIds.has(id) && hasDemo(id)) { kept.push(it.n + '->' + id); continue; }
   execFileSync('node', ['tools/sheets/ve-ship.mjs', id, loop, page, '--dev'], { stdio: 'inherit' }); shipped.push(id); }
-step('dev EX_DEMO + assets/exdemo: ' + shipped.join(' '));
+for (const [id, x] of Object.entries(lib.extra_demo || {})) { if (!newIds.has(id)) throw new Error('extra_demo ' + id + ' has no row');
+  const loop = x.loop.replace('$TEMP', process.env.TEMP);
+  execFileSync('node', ['tools/sheets/ve-ship.mjs', id, loop, page, '--dev'], { stdio: 'inherit' }); shipped.push(id); }
+step('dev EX_DEMO + assets/exdemo: ' + shipped.join(' ') + (kept.length ? ' · kept their existing demo: ' + kept.join(' ') : ''));
 
 // 6 ─ the timed workout
 const WF = 'data/workouts.json', WID = 'w-' + ID, raw = fs.readFileSync(WF, 'utf8'), W = JSON.parse(raw);
