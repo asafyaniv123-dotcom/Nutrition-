@@ -20,3 +20,15 @@
 4. **Kettlebell** (catalog since 15 Dec, VCcar3MA07w): the sentence 'A single black cast-iron kettlebell with a round body and a
    thick handle, {HOLD}.' with the hold written per move; the check: her hands beside the result's at five moments, count, shape,
    in the hand, whole at the top; and the kettlebell found in every frame of the source so the crop never cuts it.
+
+## In-between frames in a seam only over a small gap (Asaf, 15 Dec, VCcar3MA07w 3)
+
+- Frames synthesised at a loop's seam are allowed only when the gap is small: **r up to 1.2**. Above it, the loop has failed,
+  however the r check reads. A figure that warps or changes pose in the seam - "morphs" back to standing - is a loop failure
+  even below 1.2: look at the join strip, not only the number.
+- No artificial loop: when the result never returns to the start pose (3: it ends at the bottom of the second lunge), no bridge
+  is built. Either the seam is found inside the result (the frame closest to the start pose, after every side), or the move
+  gets one new attempt at a paid length long enough to finish the return (3: 5.0 s) - and if that one does not return either,
+  it is reported, not re-run.
+- A result with a clean repetition plus idle time (1: 1.4 s standing before the squat) is cut to the repetition for free
+  (ve-loop --keep at the seam pair vc-seam finds), at her pace, before anything is paid for again.

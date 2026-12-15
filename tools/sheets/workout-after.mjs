@@ -132,6 +132,9 @@ export async function after(c) {
       if (p.jumps.length) w.push('קפיצה בין פריימים: ' + p.jumps.map((j) => `${j.kind} ${j.t}s`).join(', '));
       if (p.unflip) w.push('היפוך תוקן מקומית - לבדוק את פריימי המעבר');
       if (p.loop.r > 1.5 && p.loop.mode !== 'bridge') w.push(`הלולאה לא נסגרת: r ${p.loop.r}`);
+      // in-between frames only over a small gap (Asaf, 15 Dec: 3's figure "morphed" back to standing through a bridge at r 11):
+      //   above 1.2 the bridge is a loop failure whatever r says, and a body that warps in the seam is one even below it
+      if (p.loop.mode === 'bridge' && p.loop.r > 1.2) w.push(`כישלון לולאה: פער r ${p.loop.r} נסגר בפריימי ביניים (מותר עד 1.2) - הגוף משתנה במעבר`);
       if (p.reps && !p.reps.error && !p.reps.pass) w.push(`לעין: הלולאה נראית כמו ${p.reps.reps} חזרות (חזרה לתנוחת הפתיחה ב-${p.reps.returns.join(', ')} ש')`);
       if (p.reps && !p.reps.error && p.reps.pass && p.reps.peaks > (it.alt ? 2 : 1)) w.push(`לעין: ${p.reps.peaks} שיאים בתנועה - אולי חזרה כפולה שלא חוזרת להתחלה`);
       if (p.reps && p.reps.error) w.push('ספירת החזרות בלולאה לא נקראה: ' + p.reps.error);

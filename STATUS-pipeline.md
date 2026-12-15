@@ -73,7 +73,7 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## The first real run: VCcar3MA07w (Caroline Girvan, 15 min kettlebell, Asaf 15 Dec) - WAITING FOR ASAF (products page)
+## The first real run: VCcar3MA07w (Caroline Girvan, 15 min kettlebell, Asaf 15 Dec) - WAITING FOR ASAF (fix13 page: 1 and 3)
 
 Asaf's brief for it (15 Dec): stage 1 free to a gate page on the server; match by motion and equipment, never by name (a kettlebell
 swing or row is not the dumbbell one; one bell or two, one hand or two, differ); a kettlebell pilot of three moves marked on the
@@ -128,6 +128,17 @@ balance at the end of each stage.
   separate tool, not run). Now: a decision saved before the page was published is no decision (`decisions(..., since)`), and the
   page is rebuilt when its results changed. Re-run against the same stale decision: "older than the page - waiting". New products
   page published (19:07): `/review/p/VCcar3MA07w/products.html` - 9 results, 7 exceptions, 2 pre-approved (2, 11).
+- **Products (Asaf, 15 Dec ~21:15): all approved but 1 and 3.** 1: "down, half up, down again" - but the hip trace of the
+  second result (mediapipe, 24 fps) has ONE descent and ONE rise; re-looped free with main's ve-loop.py (--keep=1.375-4.04
+  --target=2.96): one rep, 2.96 s, direct join r 1.42, no in-between frames, loop-reps 1 (the old loop kept as p1/loop-v2.mp4).
+  3: its old loop closed with a 10-frame bridge at r 11 (the "morph"); in the 4 s result the best seam after both sides was r 7
+  -> one attempt at 5.0 s (`notes.sent`, the other 7 clips byte-identical after the re-cut), quoted 10, charged 10 (balance
+  343.29 -> **333.29**; this video 98 of 150). The new result still ends at the bottom of the second lunge: best seam r 2.5-3.1,
+  the bell in the other hand at the two standings -> REAL FAIL, no artificial loop, not re-run. Small page with buttons:
+  `/review/p/VCcar3MA07w/fix13.html` (`fix13.mjs`), saves to /review/d/VCcar3MA07w/fix13. Tool: a bridge over r 1.2 is a
+  loop failure on the products page; the rule in SKILL-PROPOSAL.md.
+- Server check (21:40): `wrangler tail` - the every-minute cron runs, outcome ok, no exceptions. Reading the subscription
+  records (to see today's `last` / `lastStatus`) was refused by the session's permission check - Asaf to confirm on the phone.
 - Earlier: **Waiting for Asaf's decisions on the page.** Before prod: `exercise-sheets/workouts/VCcar3MA07w/w/notes.json` with shoes, posture
   per move and the kettlebell hold per move (prod refuses without them); Higgsfield 2 in parallel.
 

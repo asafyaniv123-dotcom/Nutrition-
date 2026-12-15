@@ -63,6 +63,7 @@ export const FAILURES = [
   { id: 'model-fills-time', date: '2026-12-15', video: 'VCcar3MA07w', what: 'a 3.1 s clip in a 4 s call: the goblet squat came back with a second dip, the press stalled at the chest and never lowered', check: 'clips: the sent clip is exactly the paid length (4.0 / 5.0 s), one uniform speed change' },
   { id: 'stale-decision', date: '2026-12-15', video: 'VCcar3MA07w', what: 'the products stage reused the pilot\'s page and its saved decision, and approved 8 results he never saw', check: 'decisions(..., since): a decision older than its page is none; the products page is rebuilt when its results change' },
   { id: 'kb-see-through', date: '2026-12-15', video: 'VCcar3MA07w', what: 'lying triceps (19): the kettlebell came out as outlines only, see-through, on the floor reference', check: 'by eye on the kettlebell crops (notes.eq); no automatic check yet' },
+  { id: 'bridge-morph', date: '2026-12-15', video: 'VCcar3MA07w', what: 'alternating lunge (3): the loop closed with a 10-frame bridge at r 11 - the figure morphs back to standing', check: 'products: a bridge over r 1.2 is a loop failure; no artificial loop when the result never returns - one attempt at a longer paid length' },
   { id: 'kb-out-overhead', date: '2026-12-15', video: 'VCcar3MA07w', what: 'at the top of the press the result\'s kettlebell left the frame: the model places the figure as in the clip, which had 6% above the bell', check: 'clips: ve-crop --headroom=0.15 (a wall-coloured band on top when the crop cannot give it); post: ve-crop --check --kbenv on the result' },
   { id: 'goblet-is-swing', date: '2026-12-15', video: 'VCcar3MA07w', what: 'a goblet squat matched the swing demo; KETTLEBELLSWINGS (OCR glued) matched no name', check: 'motion: every moving joint\'s range must agree; match: the name score also compares letters without spaces' },
 ];
@@ -318,7 +319,9 @@ const clips = await stage('clips', async () => {
   const res = await pool(ranges.items.filter((r) => r.best && prodMoves().some((i) => i.n === r.n)), async (r) => {
     // the clip is EXACTLY the paid length (Asaf, 15 Dec: at 3.1 s in a 4 s call the model filled the rest with motion she never
     //   made - a second dip in the goblet squat, a stall in the press): one uniform speed change to 4.0 s, or 5.0 s past 8 s
-    const b = r.best, L = +(b.end - b.start).toFixed(3), sent = L > 8 ? 5 : 4, sp = L / sent;
+    //   notes.sent[n] picks the paid length for one move (Asaf, 15 Dec: 3's alternating cycle at 5.0 s, so the model has time
+    //   to come back to standing after the second side - at 4.0 s it never did, and a loop is never built out of no return)
+    const b = r.best, L = +(b.end - b.start).toFixed(3), sent = +((notes.sent || {})[r.n] || (L > 8 ? 5 : 4)), sp = L / sent;
     const dir = path.join(WK, 'c' + r.n); fs.mkdirSync(dir, { recursive: true });
     const clip = path.join(dir, 'clip.mp4'), sentF = path.join(dir, 'sent.mp4');
     const ov = overlay.items.find((o) => o.n === r.n) || { blank: [] };
