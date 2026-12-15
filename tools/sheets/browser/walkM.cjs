@@ -20,7 +20,7 @@ const L = process.argv[2] || 'he', OUT = process.argv[3], WID = process.argv[4] 
   const r = await p.evaluate(() => {
     const rows = [...document.querySelectorAll('.fw-ex')];
     const vids = [...document.querySelectorAll('.fw-ex video')];
-    return { title: document.getElementById('hdr-title').textContent, head: (document.querySelector('.fwl-hd') || {}).innerText,
+    return { heads: [...document.querySelectorAll('.fwl-part')].map(x => x.textContent), title: document.getElementById('hdr-title').textContent, head: (document.querySelector('.fwl-hd') || {}).innerText,
       rows: rows.length, names: rows.map(x => (x.querySelector('b') || {}).textContent),
       vids: vids.length, playing: vids.filter(v => !v.paused && v.readyState >= 2).length, ready: vids.filter(v => v.readyState >= 2).length,
       srcs: vids.map(v => (v.currentSrc || v.src || '').split('/').pop()), dir: document.documentElement.dir };
@@ -29,7 +29,7 @@ const L = process.argv[2] || 'he', OUT = process.argv[3], WID = process.argv[4] 
   const start = await p.$('[onclick*="fwlStart(\''+WID+'\')"]');
   let player = null;
   if (start) { await start.click(); await p.waitForTimeout(2500);
-    player = await p.evaluate(() => { const v = [...document.querySelectorAll('video')].filter(v => v.offsetParent); return { visibleVideos: v.length, srcs: v.map(x => (x.currentSrc || '').split('/').pop()), text: document.body.innerText.slice(0, 0) }; });
+    player = await p.evaluate(() => { const v = [...document.querySelectorAll('video')].filter(v => v.offsetParent); return { visibleVideos: v.length, srcs: v.map(x => (x.currentSrc || '').split('/').pop()), text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 160) }; });
     await p.screenshot({ path: OUT.replace(/\.png$/, '-player.png') });
     await p.waitForTimeout(8000);
     player.after8 = await p.evaluate(() => [...document.querySelectorAll('video')].filter(v => v.offsetParent).map(x => (x.currentSrc || '').split('/').pop()));

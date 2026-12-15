@@ -3653,5 +3653,12 @@ export const EN = {
       'Pull one elbow back past your ribs and lower it slowly, then the other elbow. Keep your torso still.'],
   m: ['Twisting your torso toward the pulling arm.',
       'Rounding your back.',
-      'Shrugging the shoulder instead of driving the elbow back.'] }
+      'Shrugging the shoulder instead of driving the elbow back.'] },
+  'הרמה קדמית ביד אחת בגומייה': {
+  s: ['Stand tall on a long band with your feet hip-width apart, holding it in one hand in front of your thigh. Rest the other hand on your hip.',
+      'Raise your straight arm forward and up to shoulder height.',
+      'Lower it slowly back to the front of your thigh. Do all your reps with one arm, then switch.'],
+  m: ['Swinging with your back instead of lifting from the shoulder.',
+      'Bending your elbow.',
+      'Dropping the arm instead of lowering it with control.'] }
 };

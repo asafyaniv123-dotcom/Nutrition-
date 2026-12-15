@@ -39,7 +39,7 @@ export const FAMILIES = [
     'Shoulder Press', 'Schulterdrücken', 'Press de hombros', 'Développé épaules', 'Lento avanti', 'Desenvolvimento', 'ショルダープレス', '肩推', '肩推', 'ضغط الكتفين'],
   ['הרחקת כתף', 'כתפיים', ['טרפז עליון'], '78 79 80 81 392',
     'Lateral Raise', 'Seitheben', 'Elevaciones laterales', 'Élévations latérales', 'Alzate laterali', 'Elevação lateral', 'サイドレイズ', '侧平举', '側平舉', 'الرفرفة الجانبية'],
-  ['הרמה קדמית', 'כתפיים', ['חזה עליון'], '82 83 84 266',
+  ['הרמה קדמית', 'כתפיים', ['חזה עליון'], '82 83 84 266 457',
     'Front Raise', 'Frontheben', 'Elevaciones frontales', 'Élévations frontales', 'Alzate frontali', 'Elevação frontal', 'フロントレイズ', '前平举', '前平舉', 'الرفع الأمامي'],
   ['פרפר הפוך', 'כתפיים', ['מעוינים', 'טרפז אמצעי'], '85 86 87 91 451',
     'Reverse Fly', 'Reverse Flys', 'Aperturas invertidas', 'Oiseau', 'Croci inverse', 'Crucifixo invertido', 'リアフライ', '反向飞鸟', '反向飛鳥', 'التفتيح العكسي'],
@@ -203,7 +203,7 @@ export const EQT = ['משקל גוף', 'משקולות יד', 'מוט', 'מכו�
    Nordic curl share the tag - so those are named one by one. */
 export const LV = ['מתחיל', 'בינוני', 'מתקדם'];
 const nums = s => s.split(' ').map(n => 'x' + n);
-const EASY = nums('353 354 355 18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224 373 374 375 376 377 378 401 406 412 413 418 419 420 423 424 425 430 432 433 434 437 440 446 447 449 450 451 456');
+const EASY = nums('353 354 355 18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224 373 374 375 376 377 378 401 406 412 413 418 419 420 423 424 425 430 432 433 434 437 440 446 447 449 450 451 456 457');
 const MID = nums('221 222 311 317');
 const HARD = nums('225 226 227 228 93 156 157 191 188 201 147 172 302 316 323 324 325 327 329 31 23 57 129 194 248 198 264 366 386 388 427 438 443 444 445');
 export function levelOf(id, eqt) {

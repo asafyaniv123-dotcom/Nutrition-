@@ -12450,6 +12450,7 @@ button.fwk-d{cursor:pointer}
 .fwl-hd{display:flex;flex-direction:column;gap:2px;margin:0 2px 12px}
 .fwl-list{border-radius:20px;padding:6px 14px;margin-bottom:16px;
   box-shadow:inset 2px 3px 6px var(--nu-shade-soft,rgba(168,160,148,.3)),inset -2px -2px 5px var(--nu-lit,rgba(255,255,255,.95))}
+.fwl-part{font-size:13px;font-weight:800;color:var(--nu-muted,#6d675e);padding:10px 0 2px}
 .fwl-more{text-align:center;font-size:13px;color:var(--nu-muted,#6d675e);margin-top:6px}
 .fw-tile{border-radius:16px;padding:12px 14px;box-shadow:inset 2px 3px 6px var(--nu-shade-soft,rgba(168,160,148,.3)),inset -2px -2px 5px var(--nu-lit,rgba(255,255,255,.95))}
 .fw-tile b{display:block;font-size:20px;font-weight:800;color:var(--nu-ink,#4a453f);line-height:1.2}
@@ -27156,28 +27157,32 @@ function fwlText(o){var l=appLang();return (o&&(o[l]||o.en||o.he))||'';}
 /* a timed workout's exercises, in the order they first come (one row for the R and L of the same move), with the rounds and seconds of each */
 function fwlTimedRows(w){
   var T=w.timed,by={},seen={},out=[];exAll().forEach(function(e){by[e.id]=e;});
-  function add(id,rounds,work){var e=by[id];if(!e||seen[id])return;seen[id]=1;out.push({e:e,sets:rounds,work:work});}
-  (T.blocks||[]).forEach(function(b){b.ex.forEach(function(id){add(id,b.rounds,T.work);});});
-  seen={};   /* the finisher is its own list: fJQmoPKvjTg's plank row shares x366 with the renegade row of block two */
-  if(T.end)T.end.ex.forEach(function(id){add(id,1,T.end.work);});
+  function add(id,rounds,work,p){var e=by[id];if(!e)return;if(seen[id]){seen[id].sets++;return;}seen[id]={e:e,sets:rounds,work:work,part:p};out.push(seen[id]);}
+  /* each part is its own list: fJQmoPKvjTg's plank row shares x366 with the renegade row of block two. Inside a warm-up or a
+     cool-down a move done once per side is one row of two sets, as a block's rounds are */
+  if(T.warm)T.warm.ex.forEach(function(id){add(id,1,T.warm.work,'w');});
+  seen={};(T.blocks||[]).forEach(function(b){var s0={};b.ex.forEach(function(id){if(s0[id])return;s0[id]=1;if(!seen[id])add(id,b.rounds,T.work,'m');});});
+  seen={};if(T.end)T.end.ex.forEach(function(id){add(id,1,T.end.work,'f');});
+  seen={};if(T.cool)T.cool.ex.forEach(function(id){add(id,1,T.cool.work,'c');});
   return out;
 }
 /* the sequence ON THE CLOCK plays: each block A B C, round after round, then the finisher at its own pace */
 function fwlTimedPlan(w){
   var T=w.timed,by={},names=[],setn=[],exi=[],part=[],wk=[],adj={},cyc=(T.work+T.rest)*1000,r;
   exAll().forEach(function(e){by[e.id]=e;});
+  /* a warm-up, a finisher and a cool-down each run at their own pace: adj is what their interval differs from the main one */
+  function seg(P,p){if(P)P.ex.forEach(function(id){var e=by[id];if(!e)return;
+    adj[names.length]=(P.work+P.rest)*1000-cyc;names.push(e.n);setn.push(1);exi.push(0);part.push(p);wk.push(P.work);});}
+  seg(T.warm,'w');
   (T.blocks||[]).forEach(function(b){
     var L=b.ex.map(function(id){return by[id];}).filter(Boolean);
     for(r=1;r<=b.rounds;r++)L.forEach(function(e,k){names.push(e.n);setn.push(r);exi.push(k);part.push('m');wk.push(T.work);});
   });
-  if(T.end)T.end.ex.forEach(function(id){
-    var e=by[id];if(!e)return;
-    adj[names.length]=(T.end.work+T.end.rest)*1000-cyc;
-    names.push(e.n);setn.push(1);exi.push(0);part.push('f');wk.push(T.end.work);
-  });
+  seg(T.end,'f');seg(T.cool,'c');
   if(!names.length)return null;
   /* nothing follows the last interval, so its rest is taken away */
-  adj[names.length-1]=(adj[names.length-1]||0)-(part[names.length-1]==='f'?T.end.rest:T.rest)*1000;
+  var pl=part[names.length-1];
+  adj[names.length-1]=(adj[names.length-1]||0)-({f:T.end,c:T.cool,w:T.warm}[pl]||T).rest*1000;
   var b0=(T.blocks&&T.blocks[0])||{rounds:1,ex:[]};
   return {work:T.work,rest:T.rest,names:names,secs:GT_PREP+names.length*(T.work+T.rest)+Object.keys(adj).reduce(function(s,k){return s+adj[k]/1000;},0),
           gt:{title:fwlText(w.t),setn:setn,exi:exi,sets:b0.rounds,exn:b0.ex.length,adj:adj,part:part,wk:wk}};
@@ -27205,14 +27210,17 @@ function renderFitLibrary(){
     h+='<div class="fwl-hd"><span class="fwl-d">'+esc(fwlText(w.d))+'</span>'+
        '<span class="fwl-m">'+_t('{n} תרגילים',{n:rows.length})+' &middot; '+_t('{n} דקות',{n:fwlMinsOf(w,rows)})+'</span></div>';
     h+='<div class="fwl-list">';
+    var parts={};rows.forEach(function(r){if(r.part)parts[r.part]=1;});
+    var heads=Object.keys(parts).length>1?{w:_t('חימום'),m:_t('אימון|חלק עיקרי'),f:_t('סיום|חלק באימון'),c:_t('שחרור|סוף אימון')}:{};
     for(i=0;i<rows.length;i++)
-      h+='<div class="fw-ex">'+fitExVid(rows[i].e.n)+'<b>'+esc(exLabel(rows[i].e.n))+'</b><span>'+_t('{n} סטים',{n:rows[i].sets})+' &times; '+(w.timed?wtFace(rows[i].work):_t('{n} חזר',{n:rows[i].reps}))+'</span></div>';
+      h+=(heads[rows[i].part]&&(!i||rows[i-1].part!==rows[i].part)?'<div class="fwl-part">'+esc(heads[rows[i].part])+'</div>':'')+
+         '<div class="fw-ex">'+fitExVid(rows[i].e.n)+'<b>'+esc(exLabel(rows[i].e.n))+'</b><span>'+_t('{n} סטים',{n:rows[i].sets})+' &times; '+(w.timed?wtFace(rows[i].work):_t('{n} חזר',{n:rows[i].reps}))+'</span></div>';
     h+='</div><button class="gn-go" onclick="fwlStart(\''+w.id+'\')">'+_t('להתחיל את האימון')+'</button>';
   }else{
     for(i=0;i<_fwLib.length;i++){
       rows=fwlRows(_fwLib[i]);if(!rows.length)continue;
       h+='<button class="fwl-card" onclick="_fwlOpen=\''+_fwLib[i].id+'\';renderFitness();window.scrollTo(0,0)">'+
-         '<span class="fwl-pics">'+rows.slice(0,3).map(function(r){return fitExVid(r.e.n);}).join('')+'</span>'+
+         '<span class="fwl-pics">'+rows.filter(function(r){return !r.part||r.part==='m';}).slice(0,3).map(function(r){return fitExVid(r.e.n);}).join('')+'</span>'+
          '<b>'+esc(fwlText(_fwLib[i].t))+'</b><span class="fwl-d">'+esc(fwlText(_fwLib[i].d))+'</span>'+
          '<span class="fwl-m">'+_t('{n} תרגילים',{n:rows.length})+' &middot; '+_t('{n} דקות',{n:fwlMinsOf(_fwLib[i],rows)})+'</span></button>';
     }
@@ -36200,7 +36208,7 @@ function exHow(e){
 var EX_DEMO={x131:1,x18:1,x57:1,x1:1,x229:1,x192:1,x27:1,x71:1,x41:1,x162:1,
   x34:1,x149:1,x96:1,x108:1,x135:1,x72:1,
   /* 6 Nov, the new way (exercise-sheets/): two poses Asaf approved, a cross-fade between them */
-  x13:1,x24:1,x236:1,x6:1,x84:1,x115:1,x67:1,x82:1,x74:1,x17:1,x53:1,x44:1,x183:1,x130:1,x164:1,x78:1,x140:1,x153:1,x238:1,x48:1,x239:1,x19:1,x244:1,x245:1,x100:1,x128:1,x145:1,x246:1,x219:1,x190:1,x248:1,x223:1,x247:1,x20:1,x240:1,x142:1,x150:1,x102:1,x237:1,x86:1,x114:1,x249:1,x251:1,x165:1,x252:1,x187:1,x253:1,x254:1,x199:1,x69:1,x76:1,x51:1,x42:1,x40:1,x12:1,x39:1,x88:1,x109:1,x94:1,x206:1,x198:1,x68:1,x129:1,x259:1,x55:1,x85:1,x2:1,x26:1,x61:1,x95:1,x104:1,x79:1,x123:1,x10:1,x112:1,x7:1,x103:1,x124:1,x63:1,x189:1,x176:1,x179:1,x60:1,x97:1,x83:1,x106:1,x8:1,x121:1,x230:1,x173:1,x203:1,x234:1,x260:1,x21:1,x22:1,x50:1,x29:1,x36:1,x87:1,x14:1,x107:1,x118:1,x137:1,x154:1,x125:1,x256:2,x261:1,x46:1,x155:1,x263:1,x194:1,x264:1,x80:1,x266:1,x267:1,x268:1,x269:1,x270:1,x271:1,x272:1,x273:1,x274:1,x275:1,x276:1,x277:1,x278:1,x279:1,x286:1,x287:1,x288:1,x289:1,x290:1,x291:1,x292:1,x293:1,x294:1,x300:1,x280:1,x281:1,x282:1,x283:1,x284:1,x285:1,x295:1,x296:1,x297:1,x298:1,x299:1,x99:1,x101:1,x91:1,x89:1,x193:1,x127:1,x25:1,x15:1,x205:1,x38:1,x122:1,x184:1,x171:1,x81:1,x301:1,x196:1,x172:1,x148:1,x52:1,x302:1,x70:1,x202:1,x35:1,x62:1,x139:1,x158:1,x47:1,x304:1,x335:1,x336:1,x188:1,x66:1,x37:1,x16:1,x98:1,x49:1,x177:1,x174:1,x136:1,x92:1,x120:1,x33:1,x144:1,x167:1,x168:1,x152:1,x195:1,x156:1,x147:1,x227:1,x226:1,x225:1,x228:1,x93:1,x208:1,x315:1,x197:1,x182:1,x243:1,x73:1,x4:1,x241:1,x141:1,x204:1,x242:1,x54:1,x326:1,x105:1,x250:1,x113:1,x111:1,x119:1,x75:1,x175:1,x170:1,x181:1,x90:1,x221:1,x207:1,x262:1,x341:1,x186:1,x305:1,x58:1,x159:1,x321:1,x323:1,x166:1,x64:1,x110:1,x340:1,x342:1,x343:1,x220:1,x169:1,x178:1,x201:1,x213:1,x212:1,x216:1,x217:1,x344:1,x232:1,x233:1,x235:1,x56:1,x359:1,x363:1,x372:1,x361:1,x366:1,x369:1,x370:1,x371:1,x373:1,x375:1,x376:1,x379:1,x358:1,x365:1,x377:1,x360:1,x362:1,x368:1,x374:1,x378:1,x380:1,x381:1,x382:1,x383:1,x384:1,x385:1,x386:1,x387:1,x388:1,x367:1,x364:1,x390:1,x391:1,x394:1,x395:1,x396:1,x397:1,x398:1,x399:1,x400:1,x392:1,x393:1,x401:1,x402:1,x403:1,x404:1,x405:1,x406:1,x407:1,x408:1,x409:1,x410:1,x411:1,x412:1,x413:1,x414:1,x415:1,x416:1,x417:1,x418:1,x419:1,x420:1,x421:1,x422:1,x423:1,x424:1,x425:1,x426:1,x427:1,x428:1,x429:1,x430:1,x431:1,x432:1,x433:1,x434:1,x435:1,x436:1,x437:1,x438:1,x439:1,x185:1,x440:1,x441:1,x442:1,x443:1,x444:1,x445:1,x446:1,x447:1,x448:1,x449:1,x450:1,x451:1,x452:1,x453:1,x454:1,x455:1,x318:1,x354:1,x456:1};
+  x13:1,x24:1,x236:1,x6:1,x84:1,x115:1,x67:1,x82:1,x74:1,x17:1,x53:1,x44:1,x183:1,x130:1,x164:1,x78:1,x140:1,x153:1,x238:1,x48:1,x239:1,x19:1,x244:1,x245:1,x100:1,x128:1,x145:1,x246:1,x219:1,x190:1,x248:1,x223:1,x247:1,x20:1,x240:1,x142:1,x150:1,x102:1,x237:1,x86:1,x114:1,x249:1,x251:1,x165:1,x252:1,x187:1,x253:1,x254:1,x199:1,x69:1,x76:1,x51:1,x42:1,x40:1,x12:1,x39:1,x88:1,x109:1,x94:1,x206:1,x198:1,x68:1,x129:1,x259:1,x55:1,x85:1,x2:1,x26:1,x61:1,x95:1,x104:1,x79:1,x123:1,x10:1,x112:1,x7:1,x103:1,x124:1,x63:1,x189:1,x176:1,x179:1,x60:1,x97:1,x83:1,x106:1,x8:1,x121:1,x230:1,x173:1,x203:1,x234:1,x260:1,x21:1,x22:1,x50:1,x29:1,x36:1,x87:1,x14:1,x107:1,x118:1,x137:1,x154:1,x125:1,x256:2,x261:1,x46:1,x155:1,x263:1,x194:1,x264:1,x80:1,x266:1,x267:1,x268:1,x269:1,x270:1,x271:1,x272:1,x273:1,x274:1,x275:1,x276:1,x277:1,x278:1,x279:1,x286:1,x287:1,x288:1,x289:1,x290:1,x291:1,x292:1,x293:1,x294:1,x300:1,x280:1,x281:1,x282:1,x283:1,x284:1,x285:1,x295:1,x296:1,x297:1,x298:1,x299:1,x99:1,x101:1,x91:1,x89:1,x193:1,x127:1,x25:1,x15:1,x205:1,x38:1,x122:1,x184:1,x171:1,x81:1,x301:1,x196:1,x172:1,x148:1,x52:1,x302:1,x70:1,x202:1,x35:1,x62:1,x139:1,x158:1,x47:1,x304:1,x335:1,x336:1,x188:1,x66:1,x37:1,x16:1,x98:1,x49:1,x177:1,x174:1,x136:1,x92:1,x120:1,x33:1,x144:1,x167:1,x168:1,x152:1,x195:1,x156:1,x147:1,x227:1,x226:1,x225:1,x228:1,x93:1,x208:1,x315:1,x197:1,x182:1,x243:1,x73:1,x4:1,x241:1,x141:1,x204:1,x242:1,x54:1,x326:1,x105:1,x250:1,x113:1,x111:1,x119:1,x75:1,x175:1,x170:1,x181:1,x90:1,x221:1,x207:1,x262:1,x341:1,x186:1,x305:1,x58:1,x159:1,x321:1,x323:1,x166:1,x64:1,x110:1,x340:1,x342:1,x343:1,x220:1,x169:1,x178:1,x201:1,x213:1,x212:1,x216:1,x217:1,x344:1,x232:1,x233:1,x235:1,x56:1,x359:1,x363:1,x372:1,x361:1,x366:1,x369:1,x370:1,x371:1,x373:1,x375:1,x376:1,x379:1,x358:1,x365:1,x377:1,x360:1,x362:1,x368:1,x374:1,x378:1,x380:1,x381:1,x382:1,x383:1,x384:1,x385:1,x386:1,x387:1,x388:1,x367:1,x364:1,x390:1,x391:1,x394:1,x395:1,x396:1,x397:1,x398:1,x399:1,x400:1,x392:1,x393:1,x401:1,x402:1,x403:1,x404:1,x405:1,x406:1,x407:1,x408:1,x409:1,x410:1,x411:1,x412:1,x413:1,x414:1,x415:1,x416:1,x417:1,x418:1,x419:1,x420:1,x421:1,x422:1,x423:1,x424:1,x425:1,x426:1,x427:1,x428:1,x429:1,x430:1,x431:1,x432:1,x433:1,x434:1,x435:1,x436:1,x437:1,x438:1,x439:1,x185:1,x440:1,x441:1,x442:1,x443:1,x444:1,x445:1,x446:1,x447:1,x448:1,x449:1,x450:1,x451:1,x452:1,x453:1,x454:1,x455:1,x318:1,x354:1,x456:1,x457:1};
   /* x86 taken out again the same day: only one arm works in it (Asaf) - it is being remade */
 /* A DUPLICATE SHOWS ITS ORIGINAL (Asaf, 17 Nov). A row the triage found to share its two
    frames with another (chin-up and pull-up, Smith squat and squat) plays that row's loop
