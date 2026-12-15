@@ -36,7 +36,7 @@ BOSU (`tools/patches/bosu-tag.mjs`, `tools/lang-bosu.mjs`).
 | fJQmoPKvjTg, 3guGRzS1oLA | ב-dev | - |
 
 ### מחכה לאסף
-1. בדיקה בטלפון של האימונים AnYl6Nk9GOA, M0nREQKiAdo ו-vJCex3OdKtE ב-dev (כולל החימום והשחרור).
+1. בדיקה בטלפון של ארבעת האימונים ב-dev (3guGRzS1oLA, AnYl6Nk9GOA, M0nREQKiAdo, vJCex3OdKtE) על `exercise-sheets/workouts/phone-check.html`.
 2. שחרור ליציב (`./release.sh`): מחכה לו. אחרי כל `--go` מחזירים את הספרייה ואת `workouts.json` של stable (ראו 3348bbb).
 
 ### איך ממשיכים מכאן (הפקודות המדויקות)
