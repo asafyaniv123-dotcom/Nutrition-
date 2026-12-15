@@ -1,5 +1,11 @@
 # usage: python -I ve-crop.py <clip.mp4> <out.mp4> [--keep=x0,y0,x1,y1] [--margin=0.10] [--jpg=<first-frame.jpg>]
 #        python -I ve-crop.py --check <clip.mp4> [--edge=0.015] [--kb]   - does any body point (or the kettlebell) touch the edge?
+#   --headroom=0.15 (Asaf, 15 Dec, VCcar3MA07w 15: the model places the figure as in the clip, and at the top of the press the
+#      kettlebell left the result's frame): when the hands go above the head, the clip keeps at least this fraction of its height
+#      free above the highest hand or kettlebell point of any frame; where the crop cannot give it (the source's own top), a band in
+#      the wall's colour is added on top and the frame widened to 16:9 - the body gets smaller, nothing is cut.
+#        python -I ve-crop.py --check <result.mp4> --kbenv   - the result: the hands plus 0.9 forearm (where the kettlebell can be)
+#          inside the frame in every frame; the dark-object test cannot see a black kettlebell on the result's dark ground
 #        python -I ve-crop.py --kbscan <video> <a> <b> [--jpg=<strip.jpg>]   - the kettlebell's box over [a, b] (fractions), the frames
 #          it is cut in; --jpg: five frames with the box found in each (green; red where it touches the edge), for the eye
 #   --kb (Asaf, 15 Dec, VCcar3MA07w 19: at the top of the press the kettlebell was cut by the crop while every body point passed):
@@ -78,6 +84,14 @@ def check(src):
         hit = [j for j, (x, y) in enumerate(p) if x < EDGE or x > 1 - EDGE or y < EDGE or y > 1 - EDGE]
         if hit: bad.append((i, hit))
     read = sum(p is not None for p in P)
+    if 'kbenv' in opt:
+        env = []
+        for i, p in enumerate(P):
+            if p is None: continue
+            fore = float(np.median([np.linalg.norm(p[15] - p[13]), np.linalg.norm(p[16] - p[14])]))
+            hp = p[HANDS]
+            if (hp[:, 0].min() - 0.9 * fore < 0 or hp[:, 1].min() - 0.9 * fore < 0 or hp[:, 0].max() + 0.9 * fore > 1 or hp[:, 1].max() + 0.9 * fore > 1): env.append(i)
+        bad = bad + [(i, [-1]) for i in env if i not in [b[0] for b in bad]]
     res = {'frames': len(P), 'read': read, 'touching': len(bad), 'first': [[int(i), [int(j) for j in h]] for i, h in bad[:3]], 'pass': bool(not bad and read >= len(P) / 2)}
     if 'kb' in opt:
         K = kb_boxes(F, P); cut = [i for i, k in enumerate(K) if k and k[1]]
@@ -106,6 +120,11 @@ VW, VH, F = frames(src)
 P0 = poses(F); P = [p for p in P0 if p is not None]
 if not P: sys.exit('no body found')
 KB = [k[0] for k in kb_boxes(F, P0) if k] if 'kb' in opt else []
+fx0, fy0 = VW / F.shape[2], VH / F.shape[1]
+# the highest point of hands or kettlebell over the clip, and whether the hands ever go above the head (source pixels)
+TOP = min([float(p[HANDS, 1].min() * VH) for p in P] + [b[1] * fy0 for b in KB])
+OVERHEAD = any(p[15:23, 1].min() < p[0, 1] for p in P)
+HR = float(opt.get('headroom') or 0) if OVERHEAD else 0
 pts = []
 for p in P:
     px = p * [VW, VH]; pts += list(px)
@@ -138,9 +157,15 @@ while True:
         if (short(x0 - X, bw * m, X == 0) or short(X + W - x1, bw * m, X + W >= VW - 2) or
                 short(y0 - Y, bh * m, Y == 0) or short(Y + H - y1, bh * m, Y + H >= VH - 2)):
             m += 0.05; continue
-    subprocess.run([FF, '-y', '-v', 'error', '-i', src, '-an', '-vf', f'crop={W}:{H}:{X}:{Y},scale=1280:720:flags=lanczos,setsar=1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', out], check=True)
+    pad = ''
+    room = (TOP - Y) / H
+    if HR and room < HR:   # the band on top: (TOP - Y + p) / (H + p) >= HR
+        p_ = int(np.ceil((HR * H - (TOP - Y)) / (1 - HR))) // 2 * 2 + 2; H2 = H + p_; W2 = max(W, int(np.ceil(H2 * 16 / 9)) // 2 * 2)
+        f0 = F[0][:max(2, int(F.shape[1] * 0.04))]; col = '0x%02x%02x%02x' % tuple(int(v) for v in np.median(f0.reshape(-1, 3), axis=0))
+        pad = f',pad={W2}:{H2}:{(W2 - W) // 2}:{p_}:color={col}'
+    subprocess.run([FF, '-y', '-v', 'error', '-i', src, '-an', '-vf', f'crop={W}:{H}:{X}:{Y}{pad},scale=1280:720:flags=lanczos,setsar=1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', out], check=True)
     ck = check(out)
-    res = {'crop': [W, H, X, Y], 'margin': round(m, 2), 'uncropped': full, 'kb_frames': len(KB), 'fill': round(float(bh / H), 2), 'check': ck}
+    res = {'crop': [W, H, X, Y], 'pad': pad, 'overhead': OVERHEAD, 'headroom': round(float(room), 3), 'margin': round(m, 2), 'uncropped': full, 'kb_frames': len(KB), 'fill': round(float(bh / H), 2), 'check': ck}
     if ck['pass'] or full: break
     m += 0.05
 if opt.get('jpg'):

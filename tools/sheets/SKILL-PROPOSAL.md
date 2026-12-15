@@ -3,3 +3,20 @@
 לא נכתב לתוך SKILL.md, לפי בקשת אסף (15.12): הסקיל שייך לסשן הראשון. אם יאושר, הפסקה נכנסת לפני "**לכל סרטון, לפי הסדר...".
 
 **הכלי (אסף, 15.12): `node tools/sheets/workout.mjs <קישור>` - פקודה אחת לכל סרטון, לא סקריפט חדש.** הוא מריץ את שלבים 1–3 שלמטה בחינם, ועוצר בדף שער אחד: התאמה, קטעים ושלבים. קטע שעבר את כל הבדיקות מסומן מראש ✅, ובראש הדף מופיעים רק החריגים, עם הסיבה. כל שלב שומר json ב-`workouts/<id>/w/`, והרצה חוזרת ממשיכה מהמקום שנעצרה. אחרי האישור: `--decide=gate` (החלטות מהשרת `/review`, או `--line="..."`) ← תור הפקה (`10-prod.json`): ארבע קריאות במקביל, כל אחת אחרי `estimate_video_cost`, ונרשמות עם `--job=<n>:<id>` ו-`--result=<n>:<url>` ← בדיקות ודף תוצרים ← `--decide=products` ← `workout-ship.mjs <id>`. מה שהכלי לא כותב לבד נכנס ל-`w/notes.json`: `shoes`, משפט `posture` לכל תרגיל, `hold`, ותשובות `eq` לשאלות הציוד. את `w/library.json` (שמות וצעדים ב-11 שפות) כותבים מהתנועה שלה. ציוד: `tools/sheets/equipment.json`. ציוד במצב `pilot` מפיק רק `pilot_moves` תרגילים, ואחרי אישור של אסף עובר לקטלוג עם `--promote <kind> <id>`. **כשל חדש נרשם בטבלת `FAILURES` שבראש `workout.mjs`, יחד עם הבדיקה שתופסת אותו מעכשיו, ומתוקן בכלי בין סרטונים.** הכללים שלמטה הם מה שהכלי אוכף, ועדיין חלים במלואם.
+
+## Rules from VCcar3MA07w (Asaf, 15 Dec) - proposed for the video-edit section
+
+1. **The sent clip is exactly the paid length** (4.0 s, or 5.0 s past an 8 s repetition), one uniform speed change. A 3.1 s clip in a
+   4 s call came back with motion she never made: a second dip in the goblet squat, a press that stalled at the chest. Replaces
+   "slowed to 3.1 s" in step 1. (`workout.mjs` clips.)
+2. **Overhead: room above.** When the hands go above the head, the sent clip keeps at least 15% of its height free above the highest
+   point of the equipment or the hands; where the crop cannot give it, a band in the wall's colour is added on top (the body gets
+   smaller, nothing is cut). The model places the figure as in the clip - with 6% above the bell, the result's kettlebell left the
+   frame at the top of the press. After the edit, an automatic check that the hands and the equipment stay inside every frame of
+   the loop. (`ve-crop.py --headroom=0.15`, `--check --kbenv`.)
+3. **A result that is another real exercise** - a different movement from the source, but a sound exercise of its own - may become
+   a further exercise in the library, only with Asaf's approval and under its right name (VCcar3MA07w 1: the model's goblet squat
+   became a 1½ rep goblet squat). It never replaces the original move, and it is not part of the trainer's workout.
+4. **Kettlebell** (catalog since 15 Dec, VCcar3MA07w): the sentence 'A single black cast-iron kettlebell with a round body and a
+   thick handle, {HOLD}.' with the hold written per move; the check: her hands beside the result's at five moments, count, shape,
+   in the hand, whole at the top; and the kettlebell found in every frame of the source so the crop never cuts it.

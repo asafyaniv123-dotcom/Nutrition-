@@ -118,6 +118,7 @@ export async function after(c) {
     for (const it of prod.items) {
       const p = posts[it.n], w = [];
       // a real fail is judged by eye on the strip and written in notes.real_fail (one = marked and on; two in a row = stop)
+      if (p.kb_frame && !p.kb_frame.pass) w.push(`הקטלבל (או הידיים) יוצא מהפריים בתוצאה ב-${p.kb_frame.touching}/${p.kb_frame.frames} פריימים`);
       if ((notes.real_fail || {})[it.n]) w.push('כישלון אמיתי: ' + notes.real_fail[it.n]);
       if (p.verdict === 'fail') w.push('בדיקת התנוחה נכשלה: ' + (p.why || []).join(', '));
       if (p.verdict === 'eye') w.push('לעין שלך: ' + (p.why || []).join(', '));
@@ -192,6 +193,7 @@ export async function postOne(it, dir, { S, pyAsync, ff }) {
   try { await step('ve-feet', [path.join(S, 've-feet.py'), it.sent, edit, path.join(dir, 'feet.jpg'), '--t=' + ph.map((x) => x.toFixed(3)).join(',')]); } catch {}
   // the kettlebell (Asaf, 15 Dec): her hands and what they hold beside the result's, at the same five moments and the same place -
   //   count, shape, in the hand, not gone or doubled at the top; and the hands' crop never leaves the frame
+  // the result's kettlebell inside the frame in every frame (Asaf, 15 Dec, 15): the hands plus where the bell can be
   if (it.kb) try { await step('ve-feet', [path.join(S, 've-feet.py'), it.sent, edit, path.join(dir, 'kb.jpg'), '--part=hands', '--t=' + ph.map((x) => x.toFixed(3)).join(',')]); } catch {}
   // the loop: ve-final by default; ve-loop when the model stretched the repetition (rep_end > sent +10%) or ve-final cut under 90% of her rep
   const tryF = path.join(dir, 'vl-try.mp4');
@@ -223,6 +225,8 @@ export async function postOne(it, dir, { S, pyAsync, ff }) {
   // what happens after the cut is not in the loop: a second figure or a jump there does not count
   const fps_ = 24, inLoop = (fr) => !cut || fr / fps_ < cut.at;
   cnt.multi_pose = cnt.multi_pose.filter(inLoop); cnt.multi_blob = cnt.multi_blob.filter(inLoop); if (cut) cnt.flag = !!(cnt.multi_pose.length || cnt.multi_blob.length);
-  return { n: it.n, dir, took: T, reps, cut, figures: { flag: cnt.flag, multi_pose: cnt.multi_pose.length, multi_blob: cnt.multi_blob.length },
+  //   - on the LOOP, what is shown: past a cut the model's second swing does not count
+  const kbFrame = it.kb ? JSON.parse((await step('kb-frame', [path.join(S, 've-crop.py'), '--check', loop, '--kbenv'])).trim().split('\n').pop()) : null;
+  return { n: it.n, dir, took: T, reps, cut, kb_frame: kbFrame, figures: { flag: cnt.flag, multi_pose: cnt.multi_pose.length, multi_blob: cnt.multi_blob.length },
     jumps: jumps.filter((j) => j.t < it.sent_s), unflip, verdict: ck.verdict, why: ck.why, loop: { tool, mode: L.mode || 'cut', r: L.r, len: L.len } };
 }

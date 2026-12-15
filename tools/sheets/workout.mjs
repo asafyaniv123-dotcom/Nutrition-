@@ -60,6 +60,8 @@ export const FAILURES = [
   { id: 'timer-box-huge', date: '2026-12-15', video: 'VCcar3MA07w', what: 'the timer\'s blank box covered the left third of the frame (its region took in the opening caption): left uncovered in 3 because she crossed it, a smear over the kettlebell in 19', check: 'OVER: a ring timer is masked by the ring itself (centre and 2.1 digit widths)' },
   { id: 'three-swings', date: '2026-12-15', video: 'VCcar3MA07w', what: 'the swing range was 5 s - three swings of 1.67', check: 'workout-range.py: a dip at a half, third or quarter of the period, nearly as deep, is the repetition; the pace rule 1.5-4 s' },
   { id: 'alt-one-side', date: '2026-12-15', video: 'VCcar3MA07w', what: 'the alternating lunge with a pass-under sent one side only (r 13.34): the cycle (~6-7 s) was beyond --max 7', check: 'ranges: ALT / ALTERNATING searches up to 12 s over the whole set; a cycle over 6 s is sped to 6' },
+  { id: 'model-fills-time', date: '2026-12-15', video: 'VCcar3MA07w', what: 'a 3.1 s clip in a 4 s call: the goblet squat came back with a second dip, the press stalled at the chest and never lowered', check: 'clips: the sent clip is exactly the paid length (4.0 / 5.0 s), one uniform speed change' },
+  { id: 'kb-out-overhead', date: '2026-12-15', video: 'VCcar3MA07w', what: 'at the top of the press the result\'s kettlebell left the frame: the model places the figure as in the clip, which had 6% above the bell', check: 'clips: ve-crop --headroom=0.15 (a wall-coloured band on top when the crop cannot give it); post: ve-crop --check --kbenv on the result' },
   { id: 'goblet-is-swing', date: '2026-12-15', video: 'VCcar3MA07w', what: 'a goblet squat matched the swing demo; KETTLEBELLSWINGS (OCR glued) matched no name', check: 'motion: every moving joint\'s range must agree; match: the name score also compares letters without spaces' },
 ];
 
@@ -312,24 +314,26 @@ const clips = await stage('clips', async () => {
   const [UW, UH] = dl.uhd_size;
   // only what will be produced: a range was read for every move (the motion stage needs it), a clip only for those not 'exists'
   const res = await pool(ranges.items.filter((r) => r.best && prodMoves().some((i) => i.n === r.n)), async (r) => {
-    const b = r.best, L = +(b.end - b.start).toFixed(3), sp = L > 4 ? Math.min(2, L / 4) : 1, sent = +Math.max(3.1, L / sp).toFixed(3);
+    // the clip is EXACTLY the paid length (Asaf, 15 Dec: at 3.1 s in a 4 s call the model filled the rest with motion she never
+    //   made - a second dip in the goblet squat, a stall in the press): one uniform speed change to 4.0 s, or 5.0 s past 8 s
+    const b = r.best, L = +(b.end - b.start).toFixed(3), sent = L > 8 ? 5 : 4, sp = L / sent;
     const dir = path.join(WK, 'c' + r.n); fs.mkdirSync(dir, { recursive: true });
     const clip = path.join(dir, 'clip.mp4'), sentF = path.join(dir, 'sent.mp4');
     const ov = overlay.items.find((o) => o.n === r.n) || { blank: [] };
     const dl_ = ov.blank.map(([x0, y0, x1, y1]) => { const X = Math.max(1, Math.floor(x0 * UW)), Y = Math.max(1, Math.floor(y0 * UH));
       return `delogo=x=${X}:y=${Y}:w=${Math.min(UW - X - 2, Math.ceil((x1 - x0) * UW))}:h=${Math.min(UH - Y - 2, Math.ceil((y1 - y0) * UH))}`; });
     const pre = Math.max(0, b.start - 2);   // fast seek to 2 s before, then exact: only the range is decoded
-    ff(['-ss', String(pre), '-i', dl.uhd, '-ss', (b.start - pre).toFixed(3), '-t', String(L), '-an', '-vf', [...dl_, `setpts=${(sent / L).toFixed(5)}*PTS`].join(','),
+    ff(['-ss', String(pre), '-i', dl.uhd, '-ss', (b.start - pre).toFixed(3), '-t', String(L), '-an', '-vf', [...dl_, `setpts=${(sent / L).toFixed(5)}*PTS`, 'tpad=stop_mode=clone:stop_duration=0.3'].join(',')   /* the last frame of a short read held to the paid length (3.92 -> 4.00) */,
       '-r', '25', '-t', String(sent), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', clip]);
-    const crop = lastJson(await pyAsync([path.join(S, 've-crop.py'), clip, sentF, ...(KB(r.n) ? ['--kb'] : [])]));
+    const crop = lastJson(await pyAsync([path.join(S, 've-crop.py'), clip, sentF, '--headroom=0.15', ...(KB(r.n) ? ['--kb'] : [])]));
     const ver = lastJson(await pyAsync([path.join(S, 'workout-verify.py'), sentF]));
     // a second person in what we send (her reflection in a mirror, AnYl6Nk9GOA) comes back as a second figure: counted before a credit
     const fig = (await pyAsync([path.join(S, 've-count.py'), sentF, path.join(dir, 'count.jpg'), '--json=' + path.join(dir, 'count.json')]), JSON.parse(fs.readFileSync(path.join(dir, 'count.json'), 'utf8')));
     const phases = [0, 0.25, 0.5, 0.75, 0.98].map((f, i) => { const o = path.join(dir, `ph${i}.jpg`);
-      ff(['-ss', (f * sent).toFixed(3), '-i', sentF, '-frames:v', '1', '-vf', 'scale=320:-2', '-q:v', '4', o]); return { t: +(b.start + f * L).toFixed(2), f: o }; });
+      ff(['-ss', Math.min(f * sent, sent - 0.12).toFixed(3), '-i', sentF, '-frames:v', '1', '-vf', 'scale=320:-2', '-q:v', '4', o]); return { t: +(b.start + f * L).toFixed(2), f: o }; });
     const small = path.join(dir, 'small.mp4');
     ff(['-i', sentF, '-vf', 'scale=540:-2', '-c:v', 'libx264', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', small]);
-    const dur = Math.max(3, Math.ceil(sent - 1e-6));
+    const dur = sent;
     const label = (match.items.find((i) => i.n === r.n) || {}).label || '', pace = +PACE(label, L).toFixed(3);
     return { n: r.n, start: b.start, end: b.end, len: L, sent, factor: +(L / sent).toFixed(4), pace, pace_factor: +(pace / sent).toFixed(4), duration: dur, est: dur * PRICE, dir, sentF, small, crop, verify: ver, figures: { multi_pose: fig.multi_pose.length, frames: fig.frames }, phases };
   });
