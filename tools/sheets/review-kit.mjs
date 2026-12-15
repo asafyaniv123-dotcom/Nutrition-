@@ -1,0 +1,60 @@
+// import { reviewKit } from 'tools/sheets/review-kit.mjs' - the decision buttons of every review page (Asaf, 15 Dec: matching,
+//   raw clips and products alike). kit = reviewKit(pageKey, videoId); put kit.css in <style>, kit.box(id, label) beside each item,
+//   kit.bar + kit.js at the end of <body>.
+//   Each item: one big approve/reject toggle, APPROVED by default; rejecting opens quick tags and a short note. A fixed bar at the
+//   bottom counts both and copies one line: "<video> אושרו: הכול חוץ מ-14 (כיוון), f3 (לולאה: קופצת)". Choices live in
+//   localStorage (inside try/catch: a private tab or a full quota must not break the page). Phone first: nothing wider than the
+//   screen, so the page only scrolls up and down.
+export const TAGS = ['רגליים', 'ידיים', 'כיוון', 'ציוד', 'לולאה', 'פנים', 'קצב', 'אחר'];
+export function reviewKit(pageKey, videoId) {
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const css = `
+html,body{overflow-x:hidden;max-width:100%}*{box-sizing:border-box}img,video{max-width:100%;height:auto}
+body{padding-bottom:96px!important}
+.rk{margin:10px 0 4px;padding:10px;border-radius:12px;background:#1b1b1b;border:1px solid #333}
+.rk-t{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rk-b{font:700 20px system-ui;min-width:148px;min-height:56px;border:0;border-radius:14px;cursor:pointer;color:#fff;background:#2a7a4a}
+.rk.no .rk-b{background:#9a2f2f}
+.rk-l{font-size:14px;color:#ccc}
+.rk-x{display:none;margin-top:10px}.rk.no .rk-x{display:block}
+.rk-tags{display:flex;flex-wrap:wrap;gap:8px}
+.rk-tag{font:600 15px system-ui;padding:9px 14px;border-radius:20px;border:1px solid #666;background:#222;color:#ddd;cursor:pointer}
+.rk-tag.on{background:#c9a227;border-color:#c9a227;color:#111}
+.rk-n{width:100%;margin-top:8px;font:16px system-ui;padding:10px;border-radius:10px;border:1px solid #555;background:#111;color:#eee}
+.rk-bar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;gap:10px;align-items:center;justify-content:space-between;
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#0d0d0d;border-top:1px solid #444;font:600 15px system-ui}
+.rk-c{color:#ddd}.rk-c b{color:#6c6}.rk-c i{font-style:normal;color:#e77}
+.rk-copy{font:700 16px system-ui;padding:12px 16px;border-radius:12px;border:0;background:#c9a227;color:#111;cursor:pointer}`;
+  const box = (id, label) => `<div class="rk" data-rk="${esc(id)}"><div class="rk-t"><button class="rk-b" type="button">✅ מאושר</button>` +
+    `<span class="rk-l">${esc(label)}</span></div><div class="rk-x"><div class="rk-tags">` +
+    TAGS.map((t) => `<button class="rk-tag" type="button" data-t="${esc(t)}">${esc(t)}</button>`).join('') +
+    `</div><input class="rk-n" type="text" maxlength="80" placeholder="הערה קצרה"></div></div>`;
+  const bar = `<div class="rk-bar"><span class="rk-c">מאושרים <b id="rk-y">0</b> · נפסלים <i id="rk-n">0</i></span>` +
+    `<button class="rk-copy" type="button" id="rk-copy">העתק החלטות</button></div>`;
+  const js = `<script>(function(){
+var KEY='review:${esc(pageKey)}',VID=${JSON.stringify(videoId)},S={};
+try{S=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){S={};}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+var boxes=[].slice.call(document.querySelectorAll('[data-rk]'));
+function paint(){var y=0,n=0;boxes.forEach(function(b){var s=S[b.dataset.rk]||{};var no=!!s.no;b.classList.toggle('no',no);
+  b.querySelector('.rk-b').textContent=no?'❌ נפסל':'✅ מאושר';
+  [].forEach.call(b.querySelectorAll('.rk-tag'),function(t){t.classList.toggle('on',(s.tags||[]).indexOf(t.dataset.t)>=0);});
+  var inp=b.querySelector('.rk-n');if(document.activeElement!==inp)inp.value=s.note||'';
+  if(no)n++;else y++;});
+  document.getElementById('rk-y').textContent=y;document.getElementById('rk-n').textContent=n;}
+boxes.forEach(function(b){var id=b.dataset.rk;
+  b.querySelector('.rk-b').addEventListener('click',function(){var s=S[id]||{};s.no=!s.no;S[id]=s;save();paint();});
+  [].forEach.call(b.querySelectorAll('.rk-tag'),function(t){t.addEventListener('click',function(){var s=S[id]||{};s.tags=s.tags||[];
+    var i=s.tags.indexOf(t.dataset.t);if(i>=0)s.tags.splice(i,1);else s.tags.push(t.dataset.t);S[id]=s;save();paint();});});
+  b.querySelector('.rk-n').addEventListener('input',function(e){var s=S[id]||{};s.note=e.target.value.trim();S[id]=s;save();paint();});});
+function line(){var bad=boxes.filter(function(b){return (S[b.dataset.rk]||{}).no;}).map(function(b){var s=S[b.dataset.rk]||{};
+  var w=(s.tags||[]).join(', ')+(s.note?((s.tags||[]).length?': ':'')+s.note:'');return b.dataset.rk+(w?' ('+w+')':'');});
+  return VID+' אושרו: '+(bad.length?(bad.length===boxes.length?'אף אחד: ':'הכול חוץ מ-')+bad.join(', '):'הכול');}
+document.getElementById('rk-copy').addEventListener('click',function(){var t=line(),btn=this;
+  function done(){btn.textContent='הועתק ✓';setTimeout(function(){btn.textContent='העתק החלטות';},1600);}
+  function fall(){var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();
+    try{document.execCommand('copy');done();}catch(e){prompt('העתק:',t);}document.body.removeChild(a);}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fall);else fall();});
+paint();})();</script>`;
+  return { css, box, bar, js };
+}

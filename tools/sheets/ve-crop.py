@@ -26,8 +26,11 @@ EDGE = float(opt.get('edge') or 0.015)
 def frames(src):
     info = subprocess.run([FF, '-i', src], capture_output=True, text=True).stderr
     W, H = map(int, re.search(r', (\d{3,4})x(\d{3,4})', info).groups())
-    raw = subprocess.run([FF, '-v', 'error', '-i', src, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True).stdout
-    return W, H, np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3)
+    # a 4K clip is READ at 1280 px wide (Asaf, 15 Dec: MediaPipe on 4K frames took ~1.5 min a clip); the landmarks are normalised,
+    #   so the crop box is still placed on the full-resolution source
+    w, h = (1280, int(H * 1280 / W) // 2 * 2) if W > 1920 else (W, H)
+    raw = subprocess.run([FF, '-v', 'error', '-i', src, '-vf', f'scale={w}:{h}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True).stdout
+    return W, H, np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3)
 
 def poses(F):   # per frame: 33 x (x, y) normalised, or None
     out = []
