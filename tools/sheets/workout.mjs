@@ -1,0 +1,327 @@
+// node tools/sheets/workout.mjs <youtube link | id> [--from=<stage>] [--uhd=<file> --light=<file>] [--out=<dir>] - one workout video,
+//   from the link to dev, the fast way (Asaf, 15 Dec: "one command, not a new script per video"). Every stage writes
+//   <out>/<NN-stage>.json; a re-run skips what is written and continues where it stopped (--from=<stage> redoes it and all after).
+//   Free until the gate. Nothing here spends a credit: the paid calls are Higgsfield tools, run by hand from prod-queue.json.
+//
+//   1 download   best quality there is (-f bestvideo -> uhd.*) + a light 720p copy on the same timeline (light.*)   $TEMP/yt-<id>/
+//   2 scan       workout-scan.py on the light copy: camera cuts, on-screen text regions (OCR), thin bars, preview windows, segments
+//   3 structure  the moves in order from the segments: name from the screen, side, repeat of, work/rest seconds
+//   4 match      against data/exercises.json and EX_DEMO, by name AND equipment (a demo needing more equipment is not 'exists')
+//   5 ranges     workout-range.py, 4 at a time: one repetition mid-set, from one shot, never in the preview window; pose r, zoom, edges
+//   6 overlay    the boxes to blank, each checked against the body's box over the range (blank only where she never comes)
+//   7 clips      cut from the FULL-quality source (decoded only over the range), blanked, sped/slowed, ve-crop.py; then
+//                workout-verify.py measures the coverage on the clip that will be sent (OCR again) and the cuts
+//   8 gate       ONE page: matching + clips + phases; a clip that passed every check is pre-approved ✅, the exceptions on top with why
+//   --- stops. Asaf decides on the page (buttons -> /review on the server, or the copied line: --line="...") ---
+//   9 decide     node workout.mjs <id> --decide=gate [--line="<id> אושרו: הכול חוץ מ-3 (כיוון)"]
+//   10 prod      prompts (base + posture + equipment + feet), reference image by posture, cost -> prod-queue.json; refuses while
+//                notes.json lacks a posture sentence or the shoes; equipment still in 'pilot' runs only its pilot_moves
+//   --- the Higgsfield calls, 4 at a time, by hand: upload sent.mp4 + ref, estimate, generate; record with --job/--result ---
+//   11 post      per result, as it lands (--result=<n>=<url>): download, figures, jumps (a flip is unflipped locally), pose check, loop
+//   12 products  the products page, pre-approved where every check passed and the equipment questions are answered in notes.json
+//   13 ship      after --decide=products: workout-ship.mjs (library in 11 languages, EX_DEMO dev, the timed workout, browser check)
+//
+//   node tools/sheets/workout.mjs --failures              the failure table (below): every failure seen, the check that now catches it
+//   node tools/sheets/workout.mjs --promote <kind> <id>   equipment from 'pilot' to 'catalog' after Asaf approved its pilot
+//   Pages go to the server when REVIEW_BASE and REVIEW_KEY are set (push-server /review); otherwise they stay local.
+import fs from 'node:fs'; import path from 'node:path'; import { execFileSync, spawn } from 'node:child_process';
+import { reviewKit } from './review-kit.mjs';
+
+// ── THE FAILURE TABLE ── a failure that is new is written here, between videos, with the check that now catches it; never a new
+//   script. `check` names the place in this tool (or the tool it calls) that stops it.
+export const FAILURES = [
+  { id: 'low-res', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'downloaded with a 720p cap while the source had 4K; the page looked poor', check: 'download: -f bestvideo, the resolution printed and stored' },
+  { id: 'setup-not-reps', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'clips of her setting up the band, changing side, taking her place', check: 'ranges: window starts 12 s into the set, ends 2 s before; r <= 1.2 between two equal poses' },
+  { id: 'preview-window', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'the next-move preview (picture in picture) inside a range', check: 'scan: framed-rectangle detector; ranges: preview seconds removed from the window' },
+  { id: 'camera-cut', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'the camera changes angle mid-move', check: 'ranges: longest shot without a cut; clips: workout-verify.py cuts' },
+  { id: 'overlay-slipped', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'the progress bar and its grey track were left in the sent clip, twice', check: 'scan: thin-bar detector; clips: workout-verify.py OCR + bars on the sent clip' },
+  { id: 'period-min', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'rep-period.py stuck on --min (first dip = noise or half a move)', check: 'workout-range.py: deepest dip at 5 fps, refined at 25 fps' },
+  { id: 'zoom', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'a range that closes in pixels while the camera zooms between its ends', check: 'workout-range.py: torso ratio end/start beyond 8% fails' },
+  { id: 'slow-crop', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'cutting a clip took ~2 min (the whole 4K decoded)', check: 'clips: -ss before -i on the 4K, detection on the light copy' },
+  { id: 'half-cycle', date: '2026-12-13', video: 'fJQmoPKvjTg', what: 'only the lateral half of Lateral to Front Raise was sent', check: 'gate: five phase frames of every clip on the page' },
+  { id: 'ends-open', date: '2026-12-13', video: 'fJQmoPKvjTg', what: 'x364, the alternating row, Lateral to Front: loops that never closed', check: 'ranges: pose r <= 1.2, both ends side by side on the page' },
+  { id: 'under-3s', date: '2026-12-13', video: 'fJQmoPKvjTg', what: 'the model refuses a clip under 3 s', check: 'clips: slowed to 3.1 s; the loop returns to her pace (factor)' },
+  { id: 'cropped-equipment', date: '2026-12-14', video: 'vJCex3OdKtE', what: 'the BOSU cut at the frame edge in 19 and 21 while the body check passed', check: 'gate: equipment crops for the eye; products: the equipment questions of its kind' },
+  { id: 'second-platform', date: '2026-12-14', video: 'vJCex3OdKtE', what: 'BOSU #4 came back with a second platform', check: 'equipment.json: count and orientation in the sentence; products: parts answered beside the crops' },
+  { id: 'sneakers-barefoot', date: '2026-12-14', video: 'vJCex3OdKtE', what: 'a laced sneaker where she is barefoot (#9)', check: 'prod: refuses without notes.shoes; the feet sentence in every prompt; products: feet sheet' },
+  { id: 'mirror-figure', date: '2026-12-14', video: 'AnYl6Nk9GOA', what: 'her reflection can come back as a second figure', check: 'prod: the one-figure sentence; post: ve-count.py on every frame' },
+  { id: 'flip-mid-clip', date: '2026-12-14', video: 'AnYl6Nk9GOA', what: '2 and 12 flipped head-left to head-right at frame 49', check: 'post: ve-jumps.py; a flip is fixed by ve-unflip.py, never re-run' },
+  { id: 'loop-short', date: '2026-12-14', video: 'AnYl6Nk9GOA', what: 've-final cut 4 at 1.3 s of a 1.88 s repetition', check: 'post: a loop under 90% of her repetition goes to ve-loop.py' },
+];
+
+const R = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..', '..');
+const S = path.join(R, 'tools', 'sheets'), T = process.env.TEMP || '/tmp', PY = path.join(T, 'rbg', 'Scripts', 'python');
+const STAGES = ['download', 'scan', 'structure', 'match', 'ranges', 'overlay', 'clips', 'gate', 'decide', 'prod', 'post', 'products', 'ship'];
+const argv = process.argv.slice(2), opt = Object.fromEntries(argv.filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.length ? v.join('=') : true]; }));
+const pos = argv.filter((a) => !a.startsWith('--'));
+const EQ = JSON.parse(fs.readFileSync(path.join(S, 'equipment.json'), 'utf8'));
+const CAP_MOVE = 10, CAP_VIDEO = 150, PRICE = 2, POOL = 4;
+
+if (opt.failures) { for (const f of FAILURES) console.log(`${f.date}  ${f.id.padEnd(18)} ${f.video.padEnd(12)} ${f.what}\n${' '.repeat(32)}-> ${f.check}`); process.exit(0); }
+if (opt.promote) {
+  const [kind, vid] = [opt.promote === true ? pos[0] : opt.promote, opt.promote === true ? pos[1] : pos[0]];
+  const k = EQ.kinds[kind]; if (!k) throw new Error('no such kind: ' + kind); if (!vid) throw new Error('which video proved it?');
+  k.status = 'catalog'; k.since = new Date().toISOString().slice(0, 10); k.proven = [...new Set([...(k.proven || []), vid])];
+  fs.writeFileSync(path.join(S, 'equipment.json'), JSON.stringify(EQ, null, 1) + '\n'); console.log(kind, '-> catalog', k.proven); process.exit(0);
+}
+const link = pos[0]; if (!link) { console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).join('\n')); process.exit(1); }
+const ID = (link.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/) || [])[1] || (/^[\w-]{11}$/.test(link) ? link : null);
+if (!ID) throw new Error('not a YouTube link or id: ' + link);
+const OUT = path.resolve(opt.out || path.join(R, 'exercise-sheets', 'workouts', ID, 'w')), MED = path.join(T, 'yt-' + ID), WK = path.join(MED, 'w');
+for (const d of [OUT, MED, WK]) fs.mkdirSync(d, { recursive: true });
+const FROM = opt.from ? STAGES.indexOf(opt.from) : 99;
+if (opt.from && FROM < 0) throw new Error('no stage ' + opt.from + ' - one of ' + STAGES.join(' '));
+
+const file = (st) => path.join(OUT, String(STAGES.indexOf(st) + 1).padStart(2, '0') + '-' + st + '.json');
+const load = (st) => (fs.existsSync(file(st)) ? JSON.parse(fs.readFileSync(file(st), 'utf8')) : null);
+const save = (st, v) => { fs.writeFileSync(file(st), JSON.stringify(v, null, 1)); return v; };
+const notesF = path.join(OUT, 'notes.json'), notes = fs.existsSync(notesF) ? JSON.parse(fs.readFileSync(notesF, 'utf8')) : {};
+const py = (args, o = {}) => execFileSync(PY, ['-I', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', o.err ? 'inherit' : 'ignore'], maxBuffer: 1 << 28 }).trim();
+const lastJson = (s) => JSON.parse(s.trim().split('\n').filter((l) => l.startsWith('{')).pop());
+const pyAsync = (args) => new Promise((res, rej) => { const p = spawn(PY, ['-I', ...args]); let o = '', e = '';
+  p.stdout.on('data', (d) => (o += d)); p.stderr.on('data', (d) => (e += d)); p.on('close', (c) => (c ? rej(new Error(args[0] + ': ' + e.slice(-600))) : res(o))); });
+async function pool(items, fn, n = POOL) { const out = new Array(items.length); let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } })); return out; }
+const probe = (f) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width,height,r_frame_rate,codec_name:format=duration', '-of', 'json', f], { encoding: 'utf8' }));
+const ff = (args) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...args]);
+const norm = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/L/g, 'I');
+const SIDE = /\b(RIGHT|LEFT|R|L|OPP\.?|OTHER SIDE|\+ ?OPP\.?)\b/gi;
+const base = (t) => norm(String(t).replace(SIDE, ''));
+const log = (...a) => console.log('[' + ID + ']', ...a);
+
+async function stage(st, fn) {
+  const i = STAGES.indexOf(st); const have = load(st);
+  if (have && i < FROM) return have;
+  log('stage', i + 1, st, '...'); const t0 = Date.now();
+  const v = await fn(); if (v === undefined) return undefined;
+  v._took_s = Math.round((Date.now() - t0) / 1000); save(st, v); log('  done', st, v._took_s + ' s'); return v;
+}
+
+// 1 ─ download
+const dl = await stage('download', async () => {
+  const find = (stem) => fs.readdirSync(MED).find((f) => f.startsWith(stem + '.') && !/\.(json|vtt|part|ytdl)$/.test(f));
+  let uhd = opt.uhd || (find('uhd') && path.join(MED, find('uhd'))), light = opt.light || (find('light') && path.join(MED, find('light')));
+  const YT = ['-m', 'yt_dlp', '--no-playlist', '--no-progress', '-q'];
+  if (!uhd) { execFileSync(PY, ['-I', ...YT, '-f', 'bestvideo', '--write-info-json', '--write-auto-subs', '--sub-langs', 'en.*', '-o', path.join(MED, 'uhd.%(ext)s'), 'https://youtu.be/' + ID], { stdio: 'inherit' }); uhd = path.join(MED, find('uhd')); }
+  if (!light) { execFileSync(PY, ['-I', ...YT, '-f', 'bv*[height<=720][ext=mp4]/bv*[height<=720]', '-o', path.join(MED, 'light.%(ext)s'), 'https://youtu.be/' + ID], { stdio: 'inherit' }); light = path.join(MED, find('light')); }
+  const infoF = fs.readdirSync(MED).find((f) => f.endsWith('.info.json'));
+  const info = infoF ? JSON.parse(fs.readFileSync(path.join(MED, infoF), 'utf8')) : {};
+  const pu = probe(uhd), pl = probe(light), su = pu.streams[0], sl = pl.streams[0];
+  const du = +pu.format.duration, dl_ = +pl.format.duration;
+  if (Math.abs(du - dl_) > 1.5) throw new Error(`the two copies differ in length (${du} / ${dl_}): not the same timeline`);
+  log(`  source ${su.width}x${su.height} ${su.codec_name}, light ${sl.width}x${sl.height}`);
+  return { id: ID, url: 'https://youtu.be/' + ID, title: info.title || '', channel: info.channel || info.uploader || '', views: info.view_count || null,
+    duration: du, chapters: (info.chapters || []).map((c) => ({ t: c.start_time, title: c.title })), description: (info.description || '').slice(0, 4000),
+    uhd, uhd_size: [su.width, su.height], uhd_codec: su.codec_name, light, light_size: [sl.width, sl.height], checked: new Date().toISOString().slice(0, 10) };
+});
+
+// 2 ─ scan
+const scan = await stage('scan', async () => {
+  const out = path.join(WK, 'scan.json');
+  py([path.join(S, 'workout-scan.py'), dl.light, out, '--sheet=' + path.join(WK, 'labels.jpg'), '--cache=' + path.join(WK, 'scan-cache.npz')]);
+  return JSON.parse(fs.readFileSync(out, 'utf8'));
+});
+
+// 3 ─ structure
+const structure = await stage('structure', async () => {   // (async: workout-same.py per repeat)
+  const caption = (s) => s.end - s.start < 12 || /[,.!?]$/.test(s.text.trim()) || s.text.split(/\s+/).length > 6;
+  const segs = scan.segments.filter((s) => s.text && !s.rest);
+  const moves = [];
+  for (const s of segs) {
+    if (caption(s)) continue;
+    const side = (s.text.match(/\bRIGHT\b|\bR\b/i) ? 'right' : s.text.match(/\bLEFT\b|\bL\b/i) ? 'left' : /OPP/i.test(s.text) ? 'other' : null);
+    const m = { n: moves.length + 1, label: s.text.trim(), start: s.start, end: s.end, len: s.end - s.start, side, cuts: s.cuts, pip: s.pip };
+    const first = moves.find((x) => base(x.label) === base(m.label));
+    if (first) { if (side && first.side !== side) m.other_side_of = first.other_side_of || first.n; else m.repeat_of = first.repeat_of || first.n; }
+    moves.push(m);
+  }
+  // the same name is not the same move (Pamela Reif: OBLIQUE CRUNCH lying at 4:13, seated at 5:44): every repeat and second side
+  //   is compared with its first by the body (workout-same.py); a different body makes it a move of its own
+  //   is compared by the body (workout-same.py) with each earlier move of that name that leads a group, until one matches; none
+  //   matching makes it a move - and a group - of its own
+  const win = (x) => [x.start + 12, Math.max(x.start + 14, x.end - 2)].map(String);
+  for (const m of moves) {
+    if (!m.repeat_of && !m.other_side_of) continue;
+    delete m.repeat_of; delete m.other_side_of;
+    const leaders = moves.filter((x) => x.n < m.n && !x.repeat_of && !x.other_side_of && base(x.label) === base(m.label));
+    for (const f of leaders) {
+      const j = lastJson(await pyAsync([path.join(S, 'workout-same.py'), dl.light, ...win(f), ...win(m)]));
+      if (j.same !== false) { m.same = j; if (m.side && f.side && f.side !== m.side) m.other_side_of = f.n; else m.repeat_of = f.n; break; }
+      m.same_name_differs = [...(m.same_name_differs || []), { n: f.n, ...j }];
+    }
+  }
+  const med = (a) => { const b = [...a].sort((x, y) => x - y); return b.length ? b[b.length >> 1] : 0; };
+  const gaps = moves.slice(1).map((m, i) => m.start - moves[i].end);
+  const work = Math.round(med(moves.map((m) => m.len)) / 5) * 5, rest = Math.max(0, Math.round(med(gaps) / 5) * 5);
+  const blocks = []; let cur = [];
+  moves.forEach((m, i) => { if (i && gaps[i - 1] > Math.max(20, rest * 2 + 5)) { blocks.push(cur); cur = []; } cur.push(m.n); }); if (cur.length) blocks.push(cur);
+  return { work_s: work, rest_s: rest, blocks, moves, dropped: scan.segments.filter((s) => s.text && (s.rest || caption(s))).map((s) => [s.start, s.end, s.text, s.rest ? 'rest' : 'caption']) };
+});
+
+// equipment: the video's words, then each move's label
+const kindsIn = (text) => Object.entries(EQ.kinds).filter(([k, v]) => (v.words || []).some((w) => new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + 's?\\b', 'i').test(text))).map(([k]) => k);
+const LIBKIT = { bodyweight: ['משקל גוף'], mat: ['מזרן'], 'dumbbell-single': ['משקולות יד'], 'dumbbell-pair': ['משקולות יד'], kettlebell: ['קטלבל'],
+  'band-long': ['גומייה'], 'band-mini': ['גומייה'], 'ball-large': ['כדור פיזיו'], 'medicine-ball': ['כדור כוח'], trx: ['רצועות TRX'], 'bosu-dome-up': [], 'bosu-platform-up': [], 'ball-small': [], 'pilates-ring': [] };
+
+// 4 ─ match
+const match = await stage('match', async () => {
+  const lib = JSON.parse(fs.readFileSync(path.join(R, 'data', 'exercises.json'), 'utf8')).exercises;
+  const demos = new Set(); for (const f of ['dev/index.html', 'index.html']) { const m = fs.readFileSync(path.join(R, f), 'utf8').match(/EX_DEMO=\{([^}]*)\}/); if (m) for (const id of m[1].match(/x\d+/g) || []) demos.add(id); }
+  const videoKinds = kindsIn([dl.title, dl.description.slice(0, 1500)].join(' '));
+  const kitOf = (kinds) => new Set(['מזרן', 'משקל גוף', ...kinds.flatMap((k) => LIBKIT[k] || [])]);
+  const STOP = new Set(['WITH', 'AND', 'THE', 'TO', 'W', 'OPP', 'RIGHT', 'LEFT', 'ONE', 'ARM', 'LEG', 'BANDED', 'BAND', 'DB', 'KB']);
+  const toks = (t) => new Set(String(t).toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).map((w) => w.replace(/S$/, '')).filter((w) => w.length > 1 && !STOP.has(w)));
+  const jac = (a, b) => { const i = [...a].filter((x) => b.has(x)).length; return i / (a.size + b.size - i || 1); };
+  const items = structure.moves.filter((m) => !m.repeat_of && !m.other_side_of).map((m) => {
+    const kinds = [...new Set([...kindsIn(m.label), ...(kindsIn(m.label).length ? [] : videoKinds)])];
+    const kit = kitOf(kinds), tk = toks(m.label);
+    const cands = lib.map((e) => ({ id: e.id, en: e.en, q: e.q || [], demo: demos.has(e.id), score: +jac(tk, toks(e.en)).toFixed(2) }))
+      .filter((c) => c.score >= 0.34).sort((a, b) => b.score - a.score || b.demo - a.demo).slice(0, 4)
+      .map((c) => ({ ...c, kit_ok: c.q.every((q) => kit.has(q)) }));
+    const best = cands.find((c) => c.demo && c.kit_ok);
+    const status = best && best.score >= 0.8 ? 'exists' : best && best.score >= 0.5 ? 'similar' : 'new';
+    return { n: m.n, label: m.label, kinds: kinds.length ? kinds : ['bodyweight'], status, ref: status === 'new' ? null : best.id, cands };
+  });
+  return { video_kinds: videoKinds, items, note: 'a proposal by name and equipment; the motion is judged on the gate page (trainer beside our demo)' };
+});
+
+// 5 ─ ranges
+const OVER = () => {   // the overlay boxes as fractions of the frame, grown by half a line; text regions, bars, and previews
+  const [W, H] = scan.ocr_size, g = (b, p) => [Math.max(0, (b[0] - p) / W), Math.max(0, (b[1] - p) / H), Math.min(1, (b[2] + p) / W), Math.min(1, (b[3] + p) / H)];
+  return [...scan.regions.map((r) => ({ kind: r.kind, box: g(r.box, (r.h || 12) * 0.6) })), ...scan.bars.map((b) => ({ kind: 'bar', box: g(b, 6) }))];
+};
+const prodMoves = () => match.items.filter((i) => i.status !== 'exists');
+const ranges = await stage('ranges', async () => {
+  const mask = OVER().map((o) => o.box.map((v) => v.toFixed(3)).join(',')).join(';');
+  const res = await pool(prodMoves(), async (it) => {
+    const m = structure.moves.find((x) => x.n === it.n);
+    // the window: 12 s into the set (setting up, the preview) to 2 s before its end, without preview seconds; the longest
+    //   stretch between camera cuts, and from that its middle 15 s (mid-set, in rhythm)
+    let lo = m.start + 12, hi = m.end - 2; const cut = [...m.cuts, ...m.pip.flatMap((p) => p)].filter((c) => c > lo && c < hi).sort((a, b) => a - b);
+    const parts = [lo, ...cut, hi].slice(1).map((e, i, a) => [i ? a[i - 1] : lo, e]).filter(([a, b]) => !m.pip.some(([p0, p1]) => a >= p0 - 0.5 && b <= p1 + 0.5));
+    const [a, b] = parts.sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0] || [lo, hi];
+    const c = (a + b) / 2, w = Math.min(b - a, 15), A = +(c - w / 2).toFixed(2), B = +(c + w / 2).toFixed(2);
+    if (B - A < 3) return { n: it.n, window: [A, B], error: 'no 3 s of one shot mid-set' };
+    const jpg = path.join(WK, `ends-${it.n}.jpg`);
+    const j = lastJson(await pyAsync([path.join(S, 'workout-range.py'), dl.light, String(A), String(B), '--mask=' + mask, '--jpg=' + jpg]));
+    return { n: it.n, ...j, best: (j.cands || [])[0] || null, ends: jpg };
+  });
+  return { items: res };
+});
+
+// 6 ─ overlay: blank a box only where the body never comes over the whole range
+const overlay = await stage('overlay', async () => {
+  const boxes = OVER(), M = 0.02, hit = (a, b) => a[0] < b[2] + M && a[2] > b[0] - M && a[1] < b[3] + M && a[3] > b[1] - M;
+  return { boxes, items: ranges.items.filter((r) => r.best && r.best.box).map((r) => {
+    const blank = boxes.filter((o) => !hit(o.box, r.best.box)), onBody = boxes.filter((o) => hit(o.box, r.best.box));
+    return { n: r.n, blank: blank.map((o) => o.box), on_body: onBody.map((o) => ({ kind: o.kind, box: o.box })) };
+  }) };
+});
+
+// 7 ─ clips: from the full-quality source, the range only
+const clips = await stage('clips', async () => {
+  const [UW, UH] = dl.uhd_size;
+  const res = await pool(ranges.items.filter((r) => r.best), async (r) => {
+    const b = r.best, L = +(b.end - b.start).toFixed(3), sp = L > 4 ? Math.min(2, L / 4) : 1, sent = +Math.max(3.1, L / sp).toFixed(3);
+    const dir = path.join(WK, 'c' + r.n); fs.mkdirSync(dir, { recursive: true });
+    const clip = path.join(dir, 'clip.mp4'), sentF = path.join(dir, 'sent.mp4');
+    const ov = overlay.items.find((o) => o.n === r.n) || { blank: [] };
+    const dl_ = ov.blank.map(([x0, y0, x1, y1]) => { const X = Math.max(1, Math.floor(x0 * UW)), Y = Math.max(1, Math.floor(y0 * UH));
+      return `delogo=x=${X}:y=${Y}:w=${Math.min(UW - X - 2, Math.ceil((x1 - x0) * UW))}:h=${Math.min(UH - Y - 2, Math.ceil((y1 - y0) * UH))}`; });
+    const pre = Math.max(0, b.start - 2);   // fast seek to 2 s before, then exact: only the range is decoded
+    ff(['-ss', String(pre), '-i', dl.uhd, '-ss', (b.start - pre).toFixed(3), '-t', String(L), '-an', '-vf', [...dl_, `setpts=${(sent / L).toFixed(5)}*PTS`].join(','),
+      '-r', '25', '-t', String(sent), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', clip]);
+    const crop = lastJson(await pyAsync([path.join(S, 've-crop.py'), clip, sentF]));
+    const ver = lastJson(await pyAsync([path.join(S, 'workout-verify.py'), sentF]));
+    const phases = [0, 0.25, 0.5, 0.75, 0.98].map((f, i) => { const o = path.join(dir, `ph${i}.jpg`);
+      ff(['-ss', (f * sent).toFixed(3), '-i', sentF, '-frames:v', '1', '-vf', 'scale=320:-2', '-q:v', '4', o]); return { t: +(b.start + f * L).toFixed(2), f: o }; });
+    const small = path.join(dir, 'small.mp4');
+    ff(['-i', sentF, '-vf', 'scale=540:-2', '-c:v', 'libx264', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', small]);
+    const dur = Math.max(3, Math.ceil(sent - 1e-6));
+    return { n: r.n, start: b.start, end: b.end, len: L, sent, factor: +(L / sent).toFixed(4), duration: dur, est: dur * PRICE, dir, sentF, small, crop, verify: ver, phases };
+  });
+  return { items: res };
+});
+
+// the gate's verdict for one move: every reason it is NOT pre-approved
+function reasons(it) {
+  const why = [], r = ranges.items.find((x) => x.n === it.n), c = clips.items.find((x) => x.n === it.n), o = overlay.items.find((x) => x.n === it.n);
+  if (it.status === 'similar') why.push(`דומה ל-${it.ref} - צריך החלטה: להשתמש בהדגמה הקיימת או להפיק`);
+  if (it.status === 'exists') return why;
+  if (!r || r.error || !r.best) return [...why, 'לא נמצא טווח: ' + ((r && r.error) || 'אין מועמד')];
+  if (r.best.r > 1.2) why.push(`הקצוות לא נסגרים: r ${r.best.r} (עד 1.2)`);
+  if (Math.abs(r.best.zoom - 1) > 0.08) why.push(`זום בין הקצוות: ${r.best.zoom}`);
+  if (r.best.edge_frames) why.push(`הגוף נוגע בקצה הפריים ב-${r.best.edge_frames} פריימים`);
+  if (o && o.on_body.length) why.push(`כיתוב שהגוף נכנס אליו (${o.on_body.map((b) => b.kind).join(', ')}) - לא כוסה`);
+  if (c && !c.crop.check.pass) why.push(`בדיקת הקצוות אחרי החיתוך נכשלה: ${c.crop.check.touching}/${c.crop.check.frames}`);
+  if (c && c.verify.text.length) why.push('נשאר טקסט בקטע: ' + [...new Set(c.verify.text.map((t) => t.text))].slice(0, 3).join(' · '));
+  if (c && c.verify.cuts.length) why.push('חיתוך מצלמה בתוך הקטע: ' + c.verify.cuts.join(', '));
+  if (c && c.est > CAP_MOVE) why.push(`~${c.est} קרדיטים, מעל ${CAP_MOVE}`);
+  for (const k of it.kinds) { const e = EQ.kinds[k]; if (!e) why.push('ציוד שלא בקטלוג: ' + k); else if (e.status === 'pilot') why.push(`ציוד חדש (${k}) - פיילוט של ${e.pilot_moves} תרגילים לפני סרטון מלא`); }
+  return why;
+}
+
+// publishing: the server when it is set up, otherwise the folder
+async function publish(page, files) {
+  const B = process.env.REVIEW_BASE, K = process.env.REVIEW_KEY;
+  if (!B || !K) return null;
+  for (const f of files) {
+    const r = await fetch(`${B}/review/p/${ID}/${path.basename(f)}`, { method: 'PUT', headers: { Authorization: 'Bearer ' + K }, body: fs.readFileSync(f) });
+    if (!r.ok) throw new Error('upload ' + path.basename(f) + ': ' + r.status);
+  }
+  return `${B}/review/p/${ID}/${page}`;
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
+const CSS = `body{font:15px system-ui;background:#111;color:#eee;max-width:1100px;margin:auto;padding:12px}section{border-top:1px solid #333;padding:12px 0}
+.n{color:#aaa;font-size:13px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}video{width:540px;max-width:100%;border-radius:8px;background:#000}
+.ph{display:flex;gap:6px;flex-wrap:wrap}.ph figure{margin:0;width:160px}.ph img{width:160px;border-radius:4px}figcaption{font-size:12px;color:#ccc}
+.ends{max-width:100%;border-radius:4px}.ex{background:#2a1a1a;border:1px solid #733;border-radius:10px;padding:8px 12px}.ex li{margin:4px 0}
+.why{color:#f99;font-size:14px}table{border-collapse:collapse;font-size:13px}td{border-bottom:1px solid #333;padding:3px 8px}a{color:#8cf}`;
+
+// 8 ─ gate
+const gate = await stage('gate', async () => {
+  const pageDir = path.join(WK, 'gate'); fs.mkdirSync(pageDir, { recursive: true });
+  const files = [], put = (f, name) => { const d = path.join(pageDir, name); fs.copyFileSync(f, d); files.push(d); return name; };
+  const init = {}, verdict = {};
+  for (const it of match.items) { const w = reasons(it); verdict[it.n] = { pre: !w.length, why: w }; if (w.length) init[it.n] = { no: true, note: w[0].slice(0, 80) }; }
+  const kit = reviewKit('gate-' + ID, ID, { post: `/review/d/${ID}/gate`, init });
+  const nNew = match.items.filter((i) => i.status !== 'exists').length, cost = clips.items.reduce((s, c) => s + c.est, 0);
+  const ex = match.items.filter((i) => !verdict[i.n].pre);
+  let body = '';
+  for (const it of match.items) {
+    const m = structure.moves.find((x) => x.n === it.n), c = clips.items.find((x) => x.n === it.n), r = ranges.items.find((x) => x.n === it.n);
+    const head = `<h3>${it.n}. <span dir="ltr">${esc(it.label)}</span> <span class="n">${mmss(m.start)}–${mmss(m.end)} · ${it.kinds.join(', ')}</span></h3>`;
+    const why = verdict[it.n].why.length ? `<p class="why">${verdict[it.n].why.map(esc).join('<br>')}</p>` : '';
+    if (it.status === 'exists' || it.status === 'similar') {
+      const her = path.join(WK, `her-${it.n}.mp4`); ff(['-ss', String(m.start + 12), '-t', '5', '-i', dl.light, '-an', '-vf', 'scale=540:-2', '-c:v', 'libx264', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', her]);
+      const demo = path.join(R, 'assets', 'exdemo', it.ref + '.mp4');
+      body += `<section>${head}${why}<p>${it.status === 'exists' ? '✅ קיים' : '⚠️ דומה'}: ${it.ref} - ${esc((it.cands.find((x) => x.id === it.ref) || {}).en || '')}</p>
+<div class="row"><figure><video src="${put(her, `her-${it.n}.mp4`)}" autoplay loop muted playsinline></video><figcaption>המאמנת</figcaption></figure>
+${fs.existsSync(demo) ? `<figure><video src="${put(demo, it.ref + '.mp4')}" autoplay loop muted playsinline></video><figcaption>ההדגמה שלנו, ${it.ref}</figcaption></figure>` : ''}</div>
+${kit.box(String(it.n), it.status === 'exists' ? 'להשתמש בהדגמה הקיימת' : 'אישור = ההדגמה הקיימת; פסילה = להפיק חדש')}</section>`;
+      if (it.status === 'exists') continue;
+    }
+    if (!c) { body += `<section>${head}${why}${kit.box(String(it.n), 'אין קטע')}</section>`; continue; }
+    const b = r.best;
+    body += `<section>${head}${why}<p class="n" dir="ltr">${b.start}–${b.end} s · ${c.len} s → sent ${c.sent} s · r ${b.r} · zoom ${b.zoom} · ${b.posture}/${b.facing} · moving ${b.moving.join(',')} · ~${c.est} cr</p>
+<div class="row"><video src="${put(c.small, `c${it.n}.mp4`)}" autoplay loop muted playsinline></video>
+<div class="ph">${c.phases.map((p, i) => `<figure><img src="${put(p.f, `c${it.n}-p${i}.jpg`)}"><figcaption>${p.t} ש'</figcaption></figure>`).join('')}</div></div>
+<p class="n">הפריים הראשון והאחרון:</p><img class="ends" src="${put(r.ends, `c${it.n}-ends.jpg`)}">${it.status === 'new' ? kit.box(String(it.n), 'להפיק את הקטע הזה') : ''}</section>`;
+  }
+  const rep = structure.moves.filter((m) => m.repeat_of || m.other_side_of).map((m) => `${m.n}=${m.repeat_of || m.other_side_of}`).join(', ');
+  const html = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(dl.title)} - שער</title><style>${CSS}${kit.css}</style>
+<h1>${esc(dl.channel)} - <span dir="ltr">${esc(dl.title)}</span></h1>
+<p><b>המבנה:</b> ${structure.moves.length} תרגילים, ${structure.work_s} ש' עבודה / ${structure.rest_s} ש' מנוחה, ${structure.blocks.length} חלקים. המקור ${dl.uhd_size.join('×')}; הקטעים נחתכו ממנו. חוזרים / צד שני: ${rep || 'אין'}.</p>
+<p><b>ספירה:</b> ${match.items.filter((i) => i.status === 'exists').length} קיימים · ${match.items.filter((i) => i.status === 'similar').length} דומים · ${match.items.filter((i) => i.status === 'new').length} חדשים · <b>עלות משוערת ${cost} קרדיטים</b> (${nNew} להפקה, עד ${CAP_MOVE} לתרגיל, ${CAP_VIDEO} לסרטון).</p>
+${ex.length ? `<div class="ex"><b>${ex.length} חריגים - רק אלה צריכים את העין שלך:</b><ul>${ex.map((i) => `<li><a href="#s${i.n}">${i.n}. <span dir="ltr">${esc(i.label)}</span></a> - ${esc(verdict[i.n].why.join(' · '))}</li>`).join('')}</ul></div>` : '<p>✅ אין חריגים: כל הקטעים עברו את כל הבדיקות.</p>'}
+${body.replace(/<section><h3>(\d+)\./g, '<section id="s$1"><h3>$1.')}${kit.bar}${kit.js}`;
+  const page = path.join(pageDir, 'gate.html'); fs.writeFileSync(page, html); files.push(page);
+  const url = await publish('gate.html', files);
+  log('  gate page:', url || page, `- ${ex.length} exceptions, ~${cost} credits`);
+  return { page, url, verdict, cost, exceptions: ex.map((i) => i.n) };
+});
+log('stopped at the gate. Next: node tools/sheets/workout.mjs', ID, '--decide=gate');
+if (!opt.decide) process.exit(0);
+// stages 9 onward: workout-after.mjs, so that this file stays the free half
+await import('./workout-after.mjs').then((m) => m.after({ ID, OUT, WK, R, S, PY, opt, load, save, stage, dl, scan, structure, match, ranges, clips, gate, EQ, pool, pyAsync, ff, esc, CSS, publish, log, reviewKit }));

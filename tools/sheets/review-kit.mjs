@@ -6,7 +6,11 @@
 //   localStorage (inside try/catch: a private tab or a full quota must not break the page). Phone first: nothing wider than the
 //   screen, so the page only scrolls up and down.
 export const TAGS = ['רגליים', 'ידיים', 'כיוון', 'ציוד', 'לולאה', 'פנים', 'קצב', 'אחר'];
-export function reviewKit(pageKey, videoId) {
+//   Optional third argument (15 Dec, the fast workout tool): {post, init}. post = a same-origin path on the review server
+//   (/review/d/<video>/<page>): every change is saved there a moment later, and a 'send' button sends the whole set - so a page he
+//   approves untouched still reaches the server. init = the starting state per item ({no:true, note}), used until he touches it:
+//   the gate pre-marks its exceptions as rejected with the reason.
+export function reviewKit(pageKey, videoId, opts = {}) {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const css = `
 html,body{overflow-x:hidden;max-width:100%}*{box-sizing:border-box}img,video{max-width:100%;height:auto}
@@ -30,11 +34,16 @@ body{padding-bottom:96px!important}
     TAGS.map((t) => `<button class="rk-tag" type="button" data-t="${esc(t)}">${esc(t)}</button>`).join('') +
     `</div><input class="rk-n" type="text" maxlength="80" placeholder="הערה קצרה"></div></div>`;
   const bar = `<div class="rk-bar"><span class="rk-c">מאושרים <b id="rk-y">0</b> · נפסלים <i id="rk-n">0</i></span>` +
+    (opts.post ? `<button class="rk-copy" type="button" id="rk-send">שלח</button>` : '') +
     `<button class="rk-copy" type="button" id="rk-copy">העתק החלטות</button></div>`;
   const js = `<script>(function(){
-var KEY='review:${esc(pageKey)}',VID=${JSON.stringify(videoId)},S={};
-try{S=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){S={};}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+var KEY='review:${esc(pageKey)}',VID=${JSON.stringify(videoId)},POST=${JSON.stringify(opts.post || '')},S=null;
+try{S=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){S=null;}
+if(!S)S=${JSON.stringify(opts.init || {})};
+var tm=null;function send(btn){if(!POST)return;var b=btn||document.getElementById('rk-send');
+  fetch(POST,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({line:line(),decisions:S})})
+  .then(function(r){if(b)b.textContent=r.ok?'נשלח ✓':'לא נשלח ('+r.status+')';})['catch'](function(){if(b)b.textContent='אין חיבור';});}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(POST){clearTimeout(tm);tm=setTimeout(function(){send();},900);}}
 var boxes=[].slice.call(document.querySelectorAll('[data-rk]'));
 function paint(){var y=0,n=0;boxes.forEach(function(b){var s=S[b.dataset.rk]||{};var no=!!s.no;b.classList.toggle('no',no);
   b.querySelector('.rk-b').textContent=no?'❌ נפסל':'✅ מאושר';
@@ -55,6 +64,7 @@ document.getElementById('rk-copy').addEventListener('click',function(){var t=lin
   function fall(){var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();
     try{document.execCommand('copy');done();}catch(e){prompt('העתק:',t);}document.body.removeChild(a);}
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fall);else fall();});
+if(POST)document.getElementById('rk-send').addEventListener('click',function(){this.textContent='שולח...';send(this);});
 paint();})();</script>`;
   return { css, box, bar, js };
 }

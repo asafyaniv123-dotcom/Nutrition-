@@ -1,0 +1,184 @@
+// The paid-adjacent half of workout.mjs (stages 9-13), loaded by it with --decide; never run alone. Nothing here spends a credit
+//   either: it writes the queue of Higgsfield calls, and checks what comes back. The calls themselves are made by hand, four at a
+//   time, only for what Asaf approved on the gate page.
+//   node tools/sheets/workout.mjs <id> --decide=gate [--line="..."]       his gate decisions (the server, or the copied line)
+//   node tools/sheets/workout.mjs <id> --decide=gate --job=<n>:<job-id>   a call sent (recorded, so a re-run knows)
+//   node tools/sheets/workout.mjs <id> --decide=gate --result=<n>:<url>   a result landed: post-checks run now, 4 at a time
+//   node tools/sheets/workout.mjs <id> --decide=products [--line="..."]   his products decisions -> ship
+import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
+
+export const BASE = 'The person in the video becomes the figure from the reference image: the same glowing amber translucent body, the same material, colour and shorts, the same smooth head. A smooth featureless head like a mannequin, a smooth rounded chin flowing into the neck. The whole room becomes the dark background of the reference image: the same dark floor with its warm reflection. One single figure alone in an empty dark space; the whole background is the plain dark floor of the reference image. The motion and the camera stay exactly as in the video. The figure keeps the same facing direction and camera angle as in the video. {POSTURE} The movement is one complete repetition that ends in exactly the same pose and position it starts in, so the video plays as a seamless loop. {EQUIPMENT} {FEET}';
+const FEET = { barefoot: 'The figure is barefoot, with both bare feet.', sneakers: 'The figure wears plain sneakers on both feet.' };
+const POSTURE_OPEN = /^(Standing|Lying|Seated|Sitting|On hands|On forearms|On knees|Kneeling|In a|Half-kneeling|Hanging)/;
+const NEGATIVE = /\b(no|not|without|never|don't|avoid)\b/i;
+const CAP_MOVE = 10, CAP_VIDEO = 150;
+
+// "<id> אושרו: הכול" | "... הכול חוץ מ-3 (כיוון), f3 (לולאה)" | "... אף אחד: 1, 2" -> the set rejected
+export function parseLine(line, all) {
+  const m = String(line).match(/אושרו:\s*(.*)$/); if (!m) throw new Error('not a decisions line: ' + line);
+  const t = m[1].trim(); if (t === 'הכול') return new Set();
+  const list = t.replace(/^(הכול חוץ מ-|אף אחד:\s*)/, '');
+  const ids = new Set(list.split(/,\s*(?![^()]*\))/).map((x) => x.trim().replace(/\s*\(.*\)$/, '')).filter(Boolean));
+  for (const i of ids) if (!all.includes(i)) throw new Error('the line names ' + i + ', which is not on the page');
+  return ids;
+}
+async function decisions(c, page, all) {
+  let rejected, src;
+  if (c.opt.line) { rejected = parseLine(c.opt.line, all); src = 'line'; }
+  else {
+    const B = process.env.REVIEW_BASE, K = process.env.REVIEW_KEY;
+    if (!B || !K) throw new Error('no --line and no REVIEW_BASE/REVIEW_KEY: nothing to read his decisions from');
+    const r = await fetch(`${B}/review/d/${c.ID}/${page}`, { headers: { Authorization: 'Bearer ' + K } });
+    if (r.status === 404) return null;
+    const j = await r.json(); rejected = new Set(Object.entries(j.decisions || {}).filter(([k, v]) => v && v.no).map(([k]) => k)); src = 'server ' + j.at;
+  }
+  return { src, rejected: [...rejected], approved: all.filter((x) => !rejected.has(x)) };
+}
+
+export async function after(c) {
+  const { ID, OUT, WK, R, S, opt, load, save, stage, dl, structure, match, ranges, clips, gate, EQ, pool, pyAsync, ff, esc, CSS, publish, log, reviewKit } = c;
+  const notesF = path.join(OUT, 'notes.json'), notes = fs.existsSync(notesF) ? JSON.parse(fs.readFileSync(notesF, 'utf8')) : {};
+
+  // 9 ─ decide (gate)
+  const dec = await stage('decide', async () => {
+    const d = await decisions(c, 'gate', match.items.map((i) => String(i.n)));
+    if (!d) { log('no decisions on the server yet - waiting for Asaf'); return undefined; }
+    const produce = [], useExisting = {};
+    for (const it of match.items) {
+      const ok = d.approved.includes(String(it.n));
+      if (it.status === 'exists') { if (ok) useExisting[it.n] = it.ref; else produce.push(it.n); }
+      else if (it.status === 'similar') { if (ok) useExisting[it.n] = it.ref; else produce.push(it.n); }
+      else if (ok) produce.push(it.n);
+    }
+    return { ...d, produce, use_existing: useExisting };
+  });
+  if (!dec) return;
+
+  // 10 ─ prod: the queue, refused while anything it needs is missing
+  const prod = await stage('prod', async () => {
+    const miss = [];
+    if (!FEET[notes.shoes]) miss.push('notes.shoes: "barefoot" or "sneakers" (look at her feet on the gate page)');
+    const pilotsUsed = {}, items = [], deferred = [];
+    for (const n of dec.produce) {
+      const it = match.items.find((x) => x.n === n), cl = clips.items.find((x) => x.n === n), rg = ranges.items.find((x) => x.n === n);
+      if (!cl) { deferred.push({ n, why: 'no clip' }); continue; }
+      const pilot = it.kinds.find((k) => EQ.kinds[k] && EQ.kinds[k].status === 'pilot');
+      if (pilot) { pilotsUsed[pilot] = (pilotsUsed[pilot] || 0) + 1; if (pilotsUsed[pilot] > EQ.kinds[pilot].pilot_moves) { deferred.push({ n, why: `pilot of ${pilot}: after the first ${EQ.kinds[pilot].pilot_moves}` }); continue; } }
+      const posture = (notes.posture || {})[n];
+      if (!posture) { miss.push(`notes.posture["${n}"]: one positive sentence, opening with the body's state`); continue; }
+      if (!POSTURE_OPEN.test(posture)) miss.push(`notes.posture["${n}"] must open with the body's state (Standing / Lying on the back / Seated ...)`);
+      const eq = it.kinds.filter((k) => k !== 'mat').map((k) => { const e = EQ.kinds[k]; const hold = ((notes.hold || {})[n]) || e.hold_default || '';
+        return e.sentence.replace('{HOLD}', hold); }).filter(Boolean).join(' ');
+      const prompt = BASE.replace('{POSTURE}', posture).replace('{EQUIPMENT}', eq || EQ.kinds.bodyweight.sentence).replace('{FEET}', FEET[notes.shoes] || '').replace(/\s+/g, ' ').trim();
+      const neg = (posture + ' ' + eq).match(NEGATIVE); if (neg) miss.push(`${n}: "${neg[0]}" in the prompt - the skill writes only what is wanted`);
+      const b = rg.best, ref = (notes.ref || {})[n] || (b.posture === 'standing' ? (b.facing === 'side' ? 'figure-standing-side.png' : 'figure-standing.png') : 'figure-floor.png');
+      items.push({ n, label: it.label, sent: cl.sentF, sent_s: cl.sent, factor: cl.factor, len: cl.len, duration: cl.duration, est: cl.est,
+        ref: path.join(R, 'exercise-sheets', 've-ref', ref), moving: (notes.moving || {})[n] || b.moving, prompt,
+        params: { model: 'kling_4_0_flash', mode: 'video-edit', resolution: '720p', aspect_ratio: 'auto', duration: cl.duration } });
+    }
+    const total = items.reduce((s, i) => s + i.est, 0);
+    for (const i of items) if (i.est > CAP_MOVE) miss.push(`${i.n}: ~${i.est} credits, over ${CAP_MOVE}`);
+    if (total > CAP_VIDEO) miss.push(`~${total} credits for the video, over ${CAP_VIDEO}: stop and ask`);
+    if (miss.length) { log('prod refused - write into ' + notesF + ':\n  ' + miss.join('\n  ')); return undefined; }
+    return { items, deferred, total, rule: 'estimate_video_cost with the real input before each; 4 at a time; stop after two real fails in a row; record --job and --result' };
+  });
+  if (!prod) return;
+  const runsF = path.join(OUT, 'runs.json'), runs = fs.existsSync(runsF) ? JSON.parse(fs.readFileSync(runsF, 'utf8')) : {};
+  for (const [k, v] of [['job', 'job'], ['result', 'url']]) if (opt[k]) { const [n, val] = String(opt[k]).split(/:(.+)/); runs[n] = { ...(runs[n] || {}), [v]: val, [k + '_at']: new Date().toISOString() }; }
+  fs.writeFileSync(runsF, JSON.stringify(runs, null, 1));
+  const waiting = prod.items.filter((i) => !(runs[i.n] && runs[i.n].url));
+  if (waiting.length) log(`${waiting.length} of ${prod.items.length} results still to come: ${waiting.map((i) => i.n + (runs[i.n] && runs[i.n].job ? '(sent)' : '')).join(' ')}. Queue: ${path.join(OUT, '10-prod.json')}`);
+
+  // 11 ─ post: every result that landed and has no post yet (a re-run picks up the rest)
+  const postF = path.join(OUT, 'post-items.json'), posts = fs.existsSync(postF) ? JSON.parse(fs.readFileSync(postF, 'utf8')) : {};
+  const todo = prod.items.filter((i) => runs[i.n] && runs[i.n].url && !posts[i.n]);
+  await pool(todo, async (it) => {
+    const dir = path.join(WK, 'p' + it.n); fs.mkdirSync(dir, { recursive: true });
+    const raw = path.join(dir, 'edit-raw.mp4'), edit = path.join(dir, 'edit.mp4'), J = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    // a local file stands in for a result (the free test of this stage on a result we already paid for)
+    if (!fs.existsSync(raw)) { const u = runs[it.n].url; if (fs.existsSync(u)) fs.copyFileSync(u, raw); else execFileSync('node', [path.join(S, 'hf-download.mjs'), u, raw], { stdio: 'ignore' }); }
+    fs.copyFileSync(raw, edit);
+    await pyAsync([path.join(S, 've-count.py'), edit, path.join(dir, 'count.jpg'), '--json=' + path.join(dir, 'count.json')]);
+    await pyAsync([path.join(S, 've-jumps.py'), edit, '--json=' + path.join(dir, 'jumps.json')]);
+    let jumps = Object.values(J('jumps.json'))[0].jumps, unflip = null;
+    const flip = jumps.find((j) => j.kind === 'flip' && j.t < it.sent_s);   // past the sent length is the model's padding
+    if (flip) {   // a flip is fixed here, never re-run (skill, AnYl6Nk9GOA 2 and 12)
+      unflip = JSON.parse((await pyAsync([path.join(S, 've-unflip.py'), raw, edit, '--at=' + flip.frame, '--strip=' + path.join(dir, 'unflip.jpg')])).trim().split('\n').pop());
+      await pyAsync([path.join(S, 've-jumps.py'), edit, '--json=' + path.join(dir, 'jumps.json')]); jumps = Object.values(J('jumps.json'))[0].jumps;
+    }
+    await pyAsync([path.join(S, 've-pose-check.py'), it.sent, edit, '--json=' + path.join(dir, 'check.json'), '--moving=' + it.moving.join(',')]);
+    const ck = J('check.json'), cnt = J('count.json');
+    const ph = [0, 0.25, 0.5, 0.75, 0.98].map((k) => Math.min(k * it.sent_s, it.sent_s - 0.05)), imgs = [];
+    ph.forEach((at, i) => { for (const [src, tag] of [[it.sent, 's'], [edit, 'e']]) { const f = path.join(dir, `${tag}${i}.png`); ff(['-ss', at.toFixed(3), '-i', src, '-frames:v', '1', '-vf', 'scale=360:-2', f]); imgs.push(f); } });
+    const k = ph.length;
+    ff([...imgs.flatMap((f) => ['-i', f]), '-filter_complex', `${ph.map((_, i) => `[${2 * i}]`).join('')}hstack=${k}[a];${ph.map((_, i) => `[${2 * i + 1}]`).join('')}hstack=${k}[b];[a][b]vstack`, path.join(dir, 'phases.jpg')]);
+    try { await pyAsync([path.join(S, 've-feet.py'), it.sent, edit, path.join(dir, 'feet.jpg'), '--t=' + ph.map((x) => x.toFixed(3)).join(',')]); } catch {}
+    // the loop: ve-final by default; ve-loop when the model stretched the repetition (rep_end > sent +10%) or ve-final cut under 90% of her rep
+    const tryF = path.join(dir, 'vl-try.mp4');
+    await pyAsync([path.join(S, 've-loop.py'), edit, tryF, '--sent=' + it.sent_s, '--factor=' + it.factor]);
+    const VL = JSON.parse(fs.readFileSync(tryF.replace(/\.mp4$/, '.json'), 'utf8')), loop = path.join(dir, 'loop.mp4');
+    const veLoop = async () => { await pyAsync([path.join(S, 've-loop.py'), edit, loop, '--sent=' + it.sent_s, '--factor=' + it.factor, '--strip=' + path.join(dir, 'loop-strip.jpg')]); return J('loop.json'); };
+    let tool = 've-final', L;
+    if (VL.rep_end > it.sent_s * 1.1) { tool = 've-loop'; L = await veLoop(); }
+    else {
+      await pyAsync([path.join(S, 've-final.py'), edit, loop, '--factor=' + it.factor, '--trim=' + it.sent_s]); L = J('loop.json');
+      if (L.r > 3) { const a = L; await pyAsync([path.join(S, 've-final.py'), edit, loop, '--factor=' + it.factor, '--trim=' + it.sent_s, '--sym']); L = J('loop.json');
+        if (L.r > a.r) { await pyAsync([path.join(S, 've-final.py'), edit, loop, '--factor=' + it.factor, '--trim=' + it.sent_s]); L = J('loop.json'); } }
+      if (L.len < it.len * 0.9) { tool = `ve-loop (ve-final cut ${L.len} s < rep ${it.len} s)`; L = await veLoop(); }
+    }
+    posts[it.n] = { n: it.n, dir, figures: { flag: cnt.flag, multi_pose: cnt.multi_pose.length, multi_blob: cnt.multi_blob.length },
+      jumps: jumps.filter((j) => j.t < it.sent_s), unflip, verdict: ck.verdict, why: ck.why, loop: { tool, mode: L.mode || 'cut', r: L.r, len: L.len } };
+    fs.writeFileSync(postF, JSON.stringify(posts, null, 1));
+    log(`  post ${it.n}: ${ck.verdict}, figures ${cnt.flag ? 'FLAG' : 'ok'}, jumps ${posts[it.n].jumps.length}${unflip ? ' (unflipped)' : ''}, loop ${tool} r ${L.r}`);
+  });
+  if (prod.items.some((i) => !posts[i.n])) return;
+
+  // 12 ─ products page: pre-approved only where every check passed AND the equipment questions are answered yes in notes.eq
+  const products = await stage('products', async () => {
+    const pageDir = path.join(WK, 'products'); fs.mkdirSync(pageDir, { recursive: true });
+    const files = [], put = (f, name) => { if (!fs.existsSync(f)) return ''; const d = path.join(pageDir, name); fs.copyFileSync(f, d); files.push(d); return name; };
+    const verdict = {}, init = {};
+    for (const it of prod.items) {
+      const p = posts[it.n], w = [];
+      if (p.verdict === 'fail') w.push('בדיקת התנוחה נכשלה: ' + (p.why || []).join(', '));
+      if (p.verdict === 'eye') w.push('לעין שלך: ' + (p.why || []).join(', '));
+      if (p.figures.flag) w.push(`יותר מדמות אחת (${p.figures.multi_pose} פריימים בתנוחות, ${p.figures.multi_blob} בגופים)`);
+      if (p.jumps.length) w.push('קפיצה בין פריימים: ' + p.jumps.map((j) => `${j.kind} ${j.t}s`).join(', '));
+      if (p.unflip) w.push('היפוך תוקן מקומית - לבדוק את פריימי המעבר');
+      if (p.loop.r > 1.5 && p.loop.mode !== 'bridge') w.push(`הלולאה לא נסגרת: r ${p.loop.r}`);
+      const kinds = match.items.find((x) => x.n === it.n).kinds.filter((k) => EQ.kinds[k] && EQ.kinds[k].check.questions.length);
+      for (const k of kinds) { const a = ((notes.eq || {})[it.n] || {})[k];
+        if (!a) w.push(`ציוד (${k}): שאלות הבדיקה עוד לא נענו מול החיתוכים`); else if (Object.values(a).some((v) => !/^כן/.test(v))) w.push(`ציוד (${k}): ` + Object.entries(a).filter(([q, v]) => !/^כן/.test(v)).map(([q, v]) => q + ' - ' + v).join('; ')); }
+      verdict[it.n] = { pre: !w.length, why: w }; if (w.length) init[it.n] = { no: true, note: w[0].slice(0, 80) };
+    }
+    const kit = reviewKit('products-' + ID, ID, { post: `/review/d/${ID}/products`, init });
+    let body = '';
+    for (const it of prod.items) {
+      const p = posts[it.n], v = verdict[it.n], kinds = match.items.find((x) => x.n === it.n).kinds;
+      const qs = kinds.flatMap((k) => (EQ.kinds[k] ? EQ.kinds[k].check.questions.map((q) => `<li>${esc(q)}: <b>${esc((((notes.eq || {})[it.n] || {})[k] || {})[q] || '?')}</b></li>`) : []));
+      body += `<section id="s${it.n}"><h3>${it.n}. <span dir="ltr">${esc(it.label)}</span></h3>${v.why.length ? `<p class="why">${v.why.map(esc).join('<br>')}</p>` : ''}
+<p class="n">${p.verdict} · loop ${p.loop.tool} ${p.loop.mode} r ${p.loop.r} · ${p.loop.len} s</p>
+<div class="row"><video src="${put(path.join(p.dir, 'loop.mp4'), `l${it.n}.mp4`)}" autoplay loop muted playsinline></video></div>
+<p class="n">המאמנת (למעלה) מול התוצאה (למטה), בכל שלב:</p><img class="ends" src="${put(path.join(p.dir, 'phases.jpg'), `ph${it.n}.jpg`)}">
+${fs.existsSync(path.join(p.dir, 'feet.jpg')) ? `<p class="n">כפות הרגליים:</p><img class="ends" src="${put(path.join(p.dir, 'feet.jpg'), `ft${it.n}.jpg`)}">` : ''}
+${p.unflip ? `<p class="n">התיקון של ההיפוך:</p><img class="ends" src="${put(path.join(p.dir, 'unflip.jpg'), `uf${it.n}.jpg`)}">` : ''}
+${qs.length ? `<ul>${qs.join('')}</ul>` : ''}${kit.box(String(it.n), 'להכניס לאפליקציה')}</section>`;
+    }
+    const ex = prod.items.filter((i) => !verdict[i.n].pre);
+    const html = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(dl.title)} - תוצרים</title><style>${CSS}${kit.css}</style>
+<h1>תוצרים: <span dir="ltr">${esc(dl.title)}</span></h1><p>${prod.items.length} הופקו${prod.deferred.length ? `, ${prod.deferred.length} נדחו (${prod.deferred.map((d) => d.n + ': ' + d.why).join('; ')})` : ''}.</p>
+${ex.length ? `<div class="ex"><b>${ex.length} חריגים:</b><ul>${ex.map((i) => `<li><a href="#s${i.n}">${i.n}</a> - ${esc(verdict[i.n].why.join(' · '))}</li>`).join('')}</ul></div>` : '<p>✅ אין חריגים.</p>'}
+${body}${kit.bar}${kit.js}`;
+    const page = path.join(pageDir, 'products.html'); fs.writeFileSync(page, html); files.push(page);
+    const url = await publish('products.html', files);
+    log('  products page:', url || page);
+    return { page, url, verdict, exceptions: ex.map((i) => i.n) };
+  });
+  if (opt.decide !== 'products') { log('next: node tools/sheets/workout.mjs', ID, '--decide=products'); return; }
+
+  // 13 ─ ship
+  const d2 = await decisions(c, 'products', prod.items.map((i) => String(i.n)));
+  if (!d2) { log('no products decisions yet'); return; }
+  save('ship', { decided: d2, at: new Date().toISOString(), next: `node tools/sheets/workout-ship.mjs ${ID}` });
+  log('approved:', d2.approved.join(' ') || 'none', '- next: node tools/sheets/workout-ship.mjs', ID, '(needs', path.join(OUT, 'library.json') + ')');
+}

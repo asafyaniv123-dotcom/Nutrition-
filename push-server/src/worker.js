@@ -1,4 +1,5 @@
 import { backupRoute } from './backup.js';
+import { reviewRoute } from './review.js';
 /* Daily reflection push server.
  *
  * Sends one payload-less Web Push per subscription per day, at the local time
@@ -1385,6 +1386,9 @@ async function routeRequest(req, env, ctx, M) {
     /* the automatic backup lives in its own module, with its own methods (PUT, DELETE) */
     const bk = await backupRoute(req, env, url);
     if (bk) return bk;
+    /* the exercise review pages and Asaf's decisions: their own module, their own R2 bucket, never KV */
+    const rv = await reviewRoute(req, env, url);
+    if (rv) return rv;
 
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 
