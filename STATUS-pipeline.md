@@ -97,7 +97,16 @@ balance at the end of each stage.
 - Machine time of the free stages, last pass of each: download 4.4 min, scan 5.8, structure 3.5, ranges 6.4, motion 2.1 (with the
   demos' motion read once), clips 5.4, gate 0.5 = **~28 min** to the page from nothing. Wall clock today 15:17-17:04, because the
   tool was being fixed on this video (7 failures, in the table).
-- **Waiting for Asaf's decisions on the page.** Before prod: `exercise-sheets/workouts/VCcar3MA07w/w/notes.json` with shoes, posture
+- **Stage 2 (Asaf, 15 Dec 17:2x: "approved everything", plus three additions):** (1) every move gets its own new demo, the
+  swing (x167) and the 'similar' ones too - existing demos stay in the library untouched (`notes.produce_all`); the pilot is goblet
+  squat (1), swing (2), overhead press (15) (`notes.pilot`). (2) The kettlebell must never leave the frame: found in every frame
+  (`ve-crop.py --kb / --kbscan`), never blanked over, inside the crop; cut even uncropped = not sent. Before the fix it was cut in 19
+  by the crop (plus a smear: the timer's blank box covered the left third of the frame); after it, in no clip, and in no source range.
+  (3) Move 3 (alternating lunge pass-under): the full two-sided cycle is now found (188.88-195.04, 6.16 s, r 0.73), its timer
+  blanked by the ring mask, the loop paced to 6 s. Also: the swing range was 3 swings (5 s) -> one (1.68 s); the pace rule
+  1.5-4 s a rep (alt <= 6) and `loop-reps.py` (one rep in the loop) are in post/products. Balance before stage 2: 431.29.
+- Pilot running (17:59): 1 and 2 sent (8 credits each by estimate), 15 next (quote 8). Rest (3 5 9 11 17 19) after the pilot passes.
+- Earlier: **Waiting for Asaf's decisions on the page.** Before prod: `exercise-sheets/workouts/VCcar3MA07w/w/notes.json` with shoes, posture
   per move and the kettlebell hold per move (prod refuses without them); Higgsfield 2 in parallel.
 
 ## Remaining, in order

@@ -404,6 +404,8 @@ function pilotPick() {
       if (it) { taken.add(it.n); pick.push({ n: it.n, cat, he }); }
     }
     out[kind] = pick.slice(0, EQ.kinds[kind].pilot_moves || 3);
+    // notes.pilot: the moves Asaf named (VCcar3MA07w, 15 Dec: goblet squat, overhead press, swing - 'PASS' took the overhead place)
+    if (Array.isArray(notes.pilot)) out[kind] = notes.pilot.map((n) => ({ n, cat: (pick.find((p) => p.n === n) || {}).cat || 'named', he: (pick.find((p) => p.n === n) || {}).he || 'בחירה של אסף' }));
   }
   return out;
 }
