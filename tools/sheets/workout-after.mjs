@@ -94,40 +94,11 @@ export async function after(c) {
   const todo = prod.items.filter((i) => runs[i.n] && runs[i.n].url && !posts[i.n]);
   await pool(todo, async (it) => {
     const dir = path.join(WK, 'p' + it.n); fs.mkdirSync(dir, { recursive: true });
-    const raw = path.join(dir, 'edit-raw.mp4'), edit = path.join(dir, 'edit.mp4'), J = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    const raw = path.join(dir, 'edit-raw.mp4');
     // a local file stands in for a result (the free test of this stage on a result we already paid for)
     if (!fs.existsSync(raw)) { const u = runs[it.n].url; if (fs.existsSync(u)) fs.copyFileSync(u, raw); else execFileSync('node', [path.join(S, 'hf-download.mjs'), u, raw], { stdio: 'ignore' }); }
-    fs.copyFileSync(raw, edit);
-    await pyAsync([path.join(S, 've-count.py'), edit, path.join(dir, 'count.jpg'), '--json=' + path.join(dir, 'count.json')]);
-    await pyAsync([path.join(S, 've-jumps.py'), edit, '--json=' + path.join(dir, 'jumps.json')]);
-    let jumps = Object.values(J('jumps.json'))[0].jumps, unflip = null;
-    const flip = jumps.find((j) => j.kind === 'flip' && j.t < it.sent_s);   // past the sent length is the model's padding
-    if (flip) {   // a flip is fixed here, never re-run (skill, AnYl6Nk9GOA 2 and 12)
-      unflip = JSON.parse((await pyAsync([path.join(S, 've-unflip.py'), raw, edit, '--at=' + flip.frame, '--strip=' + path.join(dir, 'unflip.jpg')])).trim().split('\n').pop());
-      await pyAsync([path.join(S, 've-jumps.py'), edit, '--json=' + path.join(dir, 'jumps.json')]); jumps = Object.values(J('jumps.json'))[0].jumps;
-    }
-    await pyAsync([path.join(S, 've-pose-check.py'), it.sent, edit, '--json=' + path.join(dir, 'check.json'), '--moving=' + it.moving.join(',')]);
-    const ck = J('check.json'), cnt = J('count.json');
-    const ph = [0, 0.25, 0.5, 0.75, 0.98].map((k) => Math.min(k * it.sent_s, it.sent_s - 0.05)), imgs = [];
-    ph.forEach((at, i) => { for (const [src, tag] of [[it.sent, 's'], [edit, 'e']]) { const f = path.join(dir, `${tag}${i}.png`); ff(['-ss', at.toFixed(3), '-i', src, '-frames:v', '1', '-vf', 'scale=360:-2', f]); imgs.push(f); } });
-    const k = ph.length;
-    ff([...imgs.flatMap((f) => ['-i', f]), '-filter_complex', `${ph.map((_, i) => `[${2 * i}]`).join('')}hstack=${k}[a];${ph.map((_, i) => `[${2 * i + 1}]`).join('')}hstack=${k}[b];[a][b]vstack`, path.join(dir, 'phases.jpg')]);
-    try { await pyAsync([path.join(S, 've-feet.py'), it.sent, edit, path.join(dir, 'feet.jpg'), '--t=' + ph.map((x) => x.toFixed(3)).join(',')]); } catch {}
-    // the loop: ve-final by default; ve-loop when the model stretched the repetition (rep_end > sent +10%) or ve-final cut under 90% of her rep
-    const tryF = path.join(dir, 'vl-try.mp4');
-    await pyAsync([path.join(S, 've-loop.py'), edit, tryF, '--sent=' + it.sent_s, '--factor=' + it.factor]);
-    const VL = JSON.parse(fs.readFileSync(tryF.replace(/\.mp4$/, '.json'), 'utf8')), loop = path.join(dir, 'loop.mp4');
-    const veLoop = async () => { await pyAsync([path.join(S, 've-loop.py'), edit, loop, '--sent=' + it.sent_s, '--factor=' + it.factor, '--strip=' + path.join(dir, 'loop-strip.jpg')]); return J('loop.json'); };
-    let tool = 've-final', L;
-    if (VL.rep_end > it.sent_s * 1.1) { tool = 've-loop'; L = await veLoop(); }
-    else {
-      await pyAsync([path.join(S, 've-final.py'), edit, loop, '--factor=' + it.factor, '--trim=' + it.sent_s]); L = J('loop.json');
-      if (L.r > 3) { const a = L; await pyAsync([path.join(S, 've-final.py'), edit, loop, '--factor=' + it.factor, '--trim=' + it.sent_s, '--sym']); L = J('loop.json');
-        if (L.r > a.r) { await pyAsync([path.join(S, 've-final.py'), edit, loop, '--factor=' + it.factor, '--trim=' + it.sent_s]); L = J('loop.json'); } }
-      if (L.len < it.len * 0.9) { tool = `ve-loop (ve-final cut ${L.len} s < rep ${it.len} s)`; L = await veLoop(); }
-    }
-    posts[it.n] = { n: it.n, dir, figures: { flag: cnt.flag, multi_pose: cnt.multi_pose.length, multi_blob: cnt.multi_blob.length },
-      jumps: jumps.filter((j) => j.t < it.sent_s), unflip, verdict: ck.verdict, why: ck.why, loop: { tool, mode: L.mode || 'cut', r: L.r, len: L.len } };
+    posts[it.n] = await postOne(it, dir, { S, pyAsync, ff });
+    const P = posts[it.n], ck = { verdict: P.verdict }, cnt = { flag: P.figures.flag }, unflip = P.unflip, tool = P.loop.tool, L = P.loop;
     fs.writeFileSync(postF, JSON.stringify(posts, null, 1));
     log(`  post ${it.n}: ${ck.verdict}, figures ${cnt.flag ? 'FLAG' : 'ok'}, jumps ${posts[it.n].jumps.length}${unflip ? ' (unflipped)' : ''}, loop ${tool} r ${L.r}`);
   });
@@ -181,4 +152,43 @@ ${body}${kit.bar}${kit.js}`;
   if (!d2) { log('no products decisions yet'); return; }
   save('ship', { decided: d2, at: new Date().toISOString(), next: `node tools/sheets/workout-ship.mjs ${ID}` });
   log('approved:', d2.approved.join(' ') || 'none', '- next: node tools/sheets/workout-ship.mjs', ID, '(needs', path.join(OUT, 'library.json') + ')');
+}
+
+// one result, checked: figures, jumps (a flip before the sent length is fixed here), the pose check, phases, feet, the loop.
+//   Exported so a dry run on results already paid for calls exactly this code (tools/sheets/workout-post-dry.mjs).
+//   it: {n, sent (file), sent_s, factor, len, moving}; dir holds edit-raw.mp4. took: seconds per tool, summed.
+export async function postOne(it, dir, { S, pyAsync, ff }) {
+  const T = {}, step = async (k, args) => { const t0 = Date.now(); try { return await pyAsync(args); } finally { T[k] = +((T[k] || 0) + (Date.now() - t0) / 1000).toFixed(1); } };
+  const raw = path.join(dir, 'edit-raw.mp4'), edit = path.join(dir, 'edit.mp4'), J = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+  fs.copyFileSync(raw, edit);
+  await step('ve-count', [path.join(S, 've-count.py'), edit, path.join(dir, 'count.jpg'), '--json=' + path.join(dir, 'count.json')]);
+  await step('ve-jumps', [path.join(S, 've-jumps.py'), edit, '--json=' + path.join(dir, 'jumps.json')]);
+  let jumps = Object.values(J('jumps.json'))[0].jumps, unflip = null;
+  const flip = jumps.find((j) => j.kind === 'flip' && j.t < it.sent_s);   // past the sent length is the model's padding
+  if (flip) {   // a flip is fixed here, never re-run (skill, AnYl6Nk9GOA 2 and 12)
+    unflip = JSON.parse((await step('ve-unflip', [path.join(S, 've-unflip.py'), raw, edit, '--at=' + flip.frame, '--strip=' + path.join(dir, 'unflip.jpg')])).trim().split('\n').pop());
+    await step('ve-jumps', [path.join(S, 've-jumps.py'), edit, '--json=' + path.join(dir, 'jumps.json')]); jumps = Object.values(J('jumps.json'))[0].jumps;
+  }
+  await step('ve-pose-check', [path.join(S, 've-pose-check.py'), it.sent, edit, '--json=' + path.join(dir, 'check.json'), '--moving=' + it.moving.join(',')]);
+  const ck = J('check.json'), cnt = J('count.json');
+  const ph = [0, 0.25, 0.5, 0.75, 0.98].map((k) => Math.min(k * it.sent_s, it.sent_s - 0.05)), imgs = [];
+  ph.forEach((at, i) => { for (const [src, tag] of [[it.sent, 's'], [edit, 'e']]) { const f = path.join(dir, `${tag}${i}.png`); ff(['-ss', at.toFixed(3), '-i', src, '-frames:v', '1', '-vf', 'scale=360:-2', f]); imgs.push(f); } });
+  const k = ph.length;
+  ff([...imgs.flatMap((f) => ['-i', f]), '-filter_complex', `${ph.map((_, i) => `[${2 * i}]`).join('')}hstack=${k}[a];${ph.map((_, i) => `[${2 * i + 1}]`).join('')}hstack=${k}[b];[a][b]vstack`, path.join(dir, 'phases.jpg')]);
+  try { await step('ve-feet', [path.join(S, 've-feet.py'), it.sent, edit, path.join(dir, 'feet.jpg'), '--t=' + ph.map((x) => x.toFixed(3)).join(',')]); } catch {}
+  // the loop: ve-final by default; ve-loop when the model stretched the repetition (rep_end > sent +10%) or ve-final cut under 90% of her rep
+  const tryF = path.join(dir, 'vl-try.mp4');
+  await step('ve-loop', [path.join(S, 've-loop.py'), edit, tryF, '--sent=' + it.sent_s, '--factor=' + it.factor]);
+  const VL = JSON.parse(fs.readFileSync(tryF.replace(/\.mp4$/, '.json'), 'utf8')), loop = path.join(dir, 'loop.mp4');
+  const veLoop = async () => { await step('ve-loop', [path.join(S, 've-loop.py'), edit, loop, '--sent=' + it.sent_s, '--factor=' + it.factor, '--strip=' + path.join(dir, 'loop-strip.jpg')]); return J('loop.json'); };
+  let tool = 've-final', L;
+  if (VL.rep_end > it.sent_s * 1.1) { tool = 've-loop'; L = await veLoop(); }
+  else {
+    await step('ve-final', [path.join(S, 've-final.py'), edit, loop, '--factor=' + it.factor, '--trim=' + it.sent_s]); L = J('loop.json');
+    if (L.r > 3) { const a = L; await step('ve-final', [path.join(S, 've-final.py'), edit, loop, '--factor=' + it.factor, '--trim=' + it.sent_s, '--sym']); L = J('loop.json');
+      if (L.r > a.r) { await step('ve-final', [path.join(S, 've-final.py'), edit, loop, '--factor=' + it.factor, '--trim=' + it.sent_s]); L = J('loop.json'); } }
+    if (L.len < it.len * 0.9) { tool = `ve-loop (ve-final cut ${L.len} s < rep ${it.len} s)`; L = await veLoop(); }
+  }
+  return { n: it.n, dir, took: T, figures: { flag: cnt.flag, multi_pose: cnt.multi_pose.length, multi_blob: cnt.multi_blob.length },
+    jumps: jumps.filter((j) => j.t < it.sent_s), unflip, verdict: ck.verdict, why: ck.why, loop: { tool, mode: L.mode || 'cut', r: L.r, len: L.len } };
 }

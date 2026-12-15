@@ -245,12 +245,14 @@ const clips = await stage('clips', async () => {
       '-r', '25', '-t', String(sent), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', clip]);
     const crop = lastJson(await pyAsync([path.join(S, 've-crop.py'), clip, sentF]));
     const ver = lastJson(await pyAsync([path.join(S, 'workout-verify.py'), sentF]));
+    // a second person in what we send (her reflection in a mirror, AnYl6Nk9GOA) comes back as a second figure: counted before a credit
+    const fig = (await pyAsync([path.join(S, 've-count.py'), sentF, path.join(dir, 'count.jpg'), '--json=' + path.join(dir, 'count.json')]), JSON.parse(fs.readFileSync(path.join(dir, 'count.json'), 'utf8')));
     const phases = [0, 0.25, 0.5, 0.75, 0.98].map((f, i) => { const o = path.join(dir, `ph${i}.jpg`);
       ff(['-ss', (f * sent).toFixed(3), '-i', sentF, '-frames:v', '1', '-vf', 'scale=320:-2', '-q:v', '4', o]); return { t: +(b.start + f * L).toFixed(2), f: o }; });
     const small = path.join(dir, 'small.mp4');
     ff(['-i', sentF, '-vf', 'scale=540:-2', '-c:v', 'libx264', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', small]);
     const dur = Math.max(3, Math.ceil(sent - 1e-6));
-    return { n: r.n, start: b.start, end: b.end, len: L, sent, factor: +(L / sent).toFixed(4), duration: dur, est: dur * PRICE, dir, sentF, small, crop, verify: ver, phases };
+    return { n: r.n, start: b.start, end: b.end, len: L, sent, factor: +(L / sent).toFixed(4), duration: dur, est: dur * PRICE, dir, sentF, small, crop, verify: ver, figures: { multi_pose: fig.multi_pose.length, frames: fig.frames }, phases };
   });
   return { items: res };
 });
@@ -268,6 +270,7 @@ function reasons(it) {
   if (o && o.on_body.length) why.push(`כיתוב שהגוף נכנס אליו (${o.on_body.map((b) => b.kind).join(', ')}) - לא כוסה`);
   if (c && !c.crop.check.pass) why.push(`בדיקת הקצוות אחרי החיתוך נכשלה: ${c.crop.check.touching}/${c.crop.check.frames}`);
   if (c && c.verify.text.length) why.push('נשאר טקסט בקטע: ' + [...new Set(c.verify.text.map((t) => t.text))].slice(0, 3).join(' · '));
+  if (c && c.figures && c.figures.multi_pose) why.push(`אדם שני בקטע ב-${c.figures.multi_pose} פריימים (מראה?) - חיתוך צר יותר או ve-mirror-cover.py`);
   if (c && c.verify.cuts.length) why.push('חיתוך מצלמה בתוך הקטע: ' + c.verify.cuts.join(', '));
   if (c && c.est > CAP_MOVE) why.push(`~${c.est} קרדיטים, מעל ${CAP_MOVE}`);
   for (const k of it.kinds) { const e = EQ.kinds[k]; if (!e) why.push('ציוד שלא בקטלוג: ' + k); else if (e.status === 'pilot') why.push(`ציוד חדש (${k}) - פיילוט של ${e.pilot_moves} תרגילים לפני סרטון מלא`); }
