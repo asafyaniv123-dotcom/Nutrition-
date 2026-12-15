@@ -113,7 +113,7 @@ export const FAMILIES = [
     'Copenhagen Plank', 'Kopenhagen-Plank', 'Plancha Copenhague', 'Gainage Copenhague', 'Plank Copenaghen', 'Prancha Copenhague', 'コペンハーゲンプランク', '哥本哈根平板支撑', '哥本哈根棒式', 'لوح كوبنهاغن'],
   ['סקוואט קוזאק', 'מקרבים', ['ארבע ראשי', 'ישבן'], '173',
     'Cossack Squat', 'Kosakenkniebeuge', 'Sentadilla cosaca', 'Squat cosaque', 'Squat cosacco', 'Agachamento cossaco', 'コサックスクワット', '哥萨克深蹲', '哥薩克深蹲', 'قرفصاء القوزاق'],
-  ['הרחקת ירך', 'מרחיקים', ['ישבן'], '174 175 234 235 407 420 422 468',
+  ['הרחקת ירך', 'מרחיקים', ['ישבן'], '174 175 234 235 407 420 422 468 472',
     'Hip Abduction', 'Abduktion', 'Abducción de cadera', 'Abduction de hanche', 'Abduzione dell’anca', 'Abdução de quadril', 'ヒップアブダクション', '髋外展', '髖外展', 'إبعاد الفخذ'],
   ['הרמת עקבים', 'שוקיים', [], '176 177 178 179 180',
     'Calf Raise', 'Wadenheben', 'Elevación de talones', 'Extension des mollets', 'Calf raise', 'Elevação de panturrilha', 'カーフレイズ', '提踵', '提踵', 'رفع الكعبين'],
@@ -203,7 +203,7 @@ export const EQT = ['משקל גוף', 'משקולות יד', 'מוט', 'מכו�
    Nordic curl share the tag - so those are named one by one. */
 export const LV = ['מתחיל', 'בינוני', 'מתקדם'];
 const nums = s => s.split(' ').map(n => 'x' + n);
-const EASY = nums('353 354 355 18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224 373 374 375 376 377 378 401 406 412 413 418 419 420 423 424 425 430 432 433 434 437 440 446 447 449 450 451 456 457 461 468 469');
+const EASY = nums('353 354 355 18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224 373 374 375 376 377 378 401 406 412 413 418 419 420 423 424 425 430 432 433 434 437 440 446 447 449 450 451 456 457 461 468 469 472');
 const MID = nums('221 222 311 317');
 const HARD = nums('225 226 227 228 93 156 157 191 188 201 147 172 302 316 323 324 325 327 329 31 23 57 129 194 248 198 264 366 386 388 427 438 443 444 445');
 export function levelOf(id, eqt) {

@@ -3758,5 +3758,12 @@ export const EN = {
       'Lower your hips partway and lift again. Do one side, then switch.'],
   m: ['Letting your hips tilt to one side.',
       'Letting the straight leg drop.',
-      'Pushing with your back instead of your glutes.'] }
+      'Pushing with your back instead of your glutes.'] },
+  'הרמת רגל עליונה בשכיבה על הצד על BOSU': {
+  s: ['Lie on your side with your bottom hip on the BOSU dome, the bottom arm straight with the hand on the floor in front of the dome and the top hand on the dome. Bend the bottom knee on the floor and keep the top leg straight with your toes pointed.',
+      'Lift the straight top leg high toward the ceiling.',
+      'Lower it with control to hip height. Do all your reps on one side, then switch.'],
+  m: ['Bending the knee of the lifting leg.',
+      'Rolling your hips back.',
+      'Dropping the leg instead of lowering it with control.'] }
 };
