@@ -17,7 +17,7 @@ export const FAMILIES = [
     'Chest Press', 'Brustdrücken', 'Press de pecho', 'Développé pectoral', 'Distensioni per il petto', 'Supino', 'チェストプレス', '卧推', '臥推', 'ضغط الصدر'],
   ['פרפר', 'חזה', ['כתף קדמית'], '12 13 14 15 16 17 303 397',
     'Chest Fly', 'Fliegende', 'Aperturas', 'Écarté', 'Croci', 'Crucifixo', 'フライ', '飞鸟', '飛鳥', 'تفتيح الصدر'],
-  ['שכיבות סמיכה', 'חזה', ['כתף קדמית', 'יד אחורית', 'בטן'], '18 19 20 21 241 242 248 364',
+  ['שכיבות סמיכה', 'חזה', ['כתף קדמית', 'יד אחורית', 'בטן'], '18 19 20 21 241 242 248 364 461',
     'Push-Up', 'Liegestütz', 'Flexiones', 'Pompes', 'Piegamenti', 'Flexão', '腕立て伏せ', '俯卧撑', '伏地挺身', 'تمرين الضغط'],
   ['מקבילים', 'חזה', ['יד אחורית', 'כתף קדמית'], '22 23',
     'Dip', 'Dips', 'Fondos', 'Dips', 'Dip', 'Paralelas', 'ディップス', '双杠臂屈伸', '雙槓撐體', 'تمرين الغطس'],
@@ -95,7 +95,7 @@ export const FAMILIES = [
     'Romanian Deadlift', 'Rumänisches Kreuzheben', 'Peso muerto rumano', 'Soulevé de terre roumain', 'Stacco rumeno', 'Stiff romeno', 'ルーマニアンデッドリフト', '罗马尼亚硬拉', '羅馬尼亞硬舉', 'الرفعة الرومانية'],
   ['כפיפת ברך', 'ירך אחורית', ['שוקיים'], '153 154 155 246 156 157 263 423',
     'Leg Curl', 'Beinbeugen', 'Curl femoral', 'Leg curl', 'Leg curl', 'Mesa flexora', 'レッグカール', '腿弯举', '腿彎舉', 'ثني الساق'],
-  ['היפ ת׳ראסט וגשר ישבן', 'ישבן', ['ירך אחורית'], '159 160 161 162 239 240 251 344 361 368 412 413 414 418 449',
+  ['היפ ת׳ראסט וגשר ישבן', 'ישבן', ['ירך אחורית'], '159 160 161 162 239 240 251 344 361 368 412 413 414 418 449 469 470 471',
     'Hip Thrust & Glute Bridge', 'Hip Thrust und Glute Bridge', 'Hip thrust y puente de glúteos', 'Hip thrust et pont fessier', 'Hip thrust e ponte glutei', 'Elevação pélvica e ponte', 'ヒップスラスト・グルートブリッジ', '臀推与臀桥', '臀推與臀橋', 'دفع الورك وجسر الأرداف'],
   ['סומו', 'ישבן', ['מקרבים', 'ארבע ראשי', 'זוקפי גב'], '163 164 327 328 329 330 331 332 333 334 335 336 337 338 406',
     'Sumo', 'Sumo', 'Sumo', 'Sumo', 'Sumo', 'Sumô', 'スモウ', '相扑', '相撲', 'السومو'],
@@ -113,17 +113,17 @@ export const FAMILIES = [
     'Copenhagen Plank', 'Kopenhagen-Plank', 'Plancha Copenhague', 'Gainage Copenhague', 'Plank Copenaghen', 'Prancha Copenhague', 'コペンハーゲンプランク', '哥本哈根平板支撑', '哥本哈根棒式', 'لوح كوبنهاغن'],
   ['סקוואט קוזאק', 'מקרבים', ['ארבע ראשי', 'ישבן'], '173',
     'Cossack Squat', 'Kosakenkniebeuge', 'Sentadilla cosaca', 'Squat cosaque', 'Squat cosacco', 'Agachamento cossaco', 'コサックスクワット', '哥萨克深蹲', '哥薩克深蹲', 'قرفصاء القوزاق'],
-  ['הרחקת ירך', 'מרחיקים', ['ישבן'], '174 175 234 235 407 420 422',
+  ['הרחקת ירך', 'מרחיקים', ['ישבן'], '174 175 234 235 407 420 422 468',
     'Hip Abduction', 'Abduktion', 'Abducción de cadera', 'Abduction de hanche', 'Abduzione dell’anca', 'Abdução de quadril', 'ヒップアブダクション', '髋外展', '髖外展', 'إبعاد الفخذ'],
   ['הרמת עקבים', 'שוקיים', [], '176 177 178 179 180',
     'Calf Raise', 'Wadenheben', 'Elevación de talones', 'Extension des mollets', 'Calf raise', 'Elevação de panturrilha', 'カーフレイズ', '提踵', '提踵', 'رفع الكعبين'],
   ['הרמת קדמת השוק', 'שוקיים', [], '181',
     'Tibialis Raise', 'Tibialis-Heben', 'Elevación de tibial', 'Relevé du tibial', 'Sollevamento del tibiale', 'Elevação do tibial', 'チビアリスレイズ', '胫骨前肌抬起', '脛骨前肌抬起', 'رفع مقدمة الساق'],
-  ['כפיפות בטן', 'בטן', [], '182 183 184 186 187 238 252 385 401 402 410 411 417 434 437 440',
+  ['כפיפות בטן', 'בטן', [], '182 183 184 186 187 238 252 385 401 402 410 411 417 434 437 440 462 463 464 465',
     'Crunch', 'Crunches', 'Abdominales', 'Crunch', 'Crunch', 'Abdominal', 'クランチ', '卷腹', '捲腹', 'كرنش البطن'],
   ['הרמת רגליים וברכיים', 'בטן', ['מכופפי ירך'], '185 188 189 190 191 198 199 247 254 325 326 369 380 409 416 431 435 438 439 441 442 443 444 445',
     'Leg & Knee Raises', 'Bein- und Knieheben', 'Elevación de piernas y rodillas', 'Relevés de jambes et de genoux', 'Sollevamenti di gambe e ginocchia', 'Elevação de pernas e joelhos', 'レッグ・ニーレイズ', '举腿与提膝', '舉腿與提膝', 'رفع الأرجل والركبتين'],
-  ['פלאנק וייצוב ליבה', 'בטן', ['כתפיים', 'אלכסונים'], '192 193 194 195 196 197 200 264 345 348 371 372 405 428 429',
+  ['פלאנק וייצוב ליבה', 'בטן', ['כתפיים', 'אלכסונים'], '192 193 194 195 196 197 200 264 345 348 371 372 405 428 429 458 459 460',
     'Plank & Core Stability', 'Plank und Rumpfstabilität', 'Plancha y estabilidad del core', 'Gainage et stabilité du tronc', 'Plank e stabilità del core', 'Prancha e estabilidade do core', 'プランク・体幹安定', '平板支撑与核心稳定', '棒式與核心穩定', 'اللوح وثبات الجذع'],
   ['טורקיש גט אפ', 'בטן', ['כתפיים', 'ישבן', 'אלכסונים'], '201',
     'Turkish Get-Up', 'Turkish Get-up', 'Levantamiento turco', 'Relevé turc', 'Turkish get-up', 'Levantamento turco', 'ターキッシュゲットアップ', '土耳其起立', '土耳其起立', 'النهوض التركي'],
@@ -131,7 +131,7 @@ export const FAMILIES = [
     'Side Plank', 'Seitstütz', 'Plancha lateral', 'Gainage latéral', 'Plank laterale', 'Prancha lateral', 'サイドプランク', '侧平板支撑', '側棒式', 'اللوح الجانبي'],
   ['סיבוב גו', 'אלכסונים', ['בטן'], '203 204 207 208 362 373 403 415 436 454',
     'Torso Rotation', 'Rumpfrotation', 'Rotación del tronco', 'Rotation du buste', 'Rotazione del busto', 'Rotação do tronco', '体幹の回旋', '躯干旋转', '軀幹旋轉', 'تدوير الجذع'],
-  ['כפיפה צידית', 'אלכסונים', [], '205 253 421',
+  ['כפיפה צידית', 'אלכסונים', [], '205 253 421 466 467',
     'Side Bend', 'Seitbeuge', 'Flexión lateral', 'Flexion latérale', 'Piegamento laterale', 'Flexão lateral', 'サイドベンド', '侧屈', '側屈', 'الانحناء الجانبي'],
   ['ייצוב נגד סיבוב', 'אלכסונים', ['בטן', 'אמה'], '206 209 367',
     'Anti-Rotation', 'Anti-Rotation', 'Antirrotación', 'Anti-rotation', 'Antirotazione', 'Antirrotação', 'アンチローテーション', '抗旋转', '抗旋轉', 'مقاومة الدوران'],
@@ -203,7 +203,7 @@ export const EQT = ['משקל גוף', 'משקולות יד', 'מוט', 'מכו�
    Nordic curl share the tag - so those are named one by one. */
 export const LV = ['מתחיל', 'בינוני', 'מתקדם'];
 const nums = s => s.split(' ').map(n => 'x' + n);
-const EASY = nums('353 354 355 18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224 373 374 375 376 377 378 401 406 412 413 418 419 420 423 424 425 430 432 433 434 437 440 446 447 449 450 451 456 457');
+const EASY = nums('353 354 355 18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224 373 374 375 376 377 378 401 406 412 413 418 419 420 423 424 425 430 432 433 434 437 440 446 447 449 450 451 456 457 461 468 469');
 const MID = nums('221 222 311 317');
 const HARD = nums('225 226 227 228 93 156 157 191 188 201 147 172 302 316 323 324 325 327 329 31 23 57 129 194 248 198 264 366 386 388 427 438 443 444 445');
 export function levelOf(id, eqt) {
