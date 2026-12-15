@@ -22,7 +22,9 @@ export function parseLine(line, all) {
   for (const i of ids) if (!all.includes(i)) throw new Error('the line names ' + i + ', which is not on the page');
   return ids;
 }
-async function decisions(c, page, all) {
+// since: when the page was published. A decision saved before it belongs to an older page (the pilot's "all but 15"
+//   was read as approving eight results he never saw, 15 Dec) - so it is no decision at all.
+async function decisions(c, page, all, since) {
   let rejected, src;
   if (c.opt.line) { rejected = parseLine(c.opt.line, all); src = 'line'; }
   else {
@@ -30,7 +32,8 @@ async function decisions(c, page, all) {
     if (!B || !K) throw new Error('no --line and no REVIEW_BASE/REVIEW_KEY: nothing to read his decisions from');
     const r = await fetch(`${B}/review/d/${c.ID}/${page}`, { headers: { Authorization: 'Bearer ' + K } });
     if (r.status === 404) return null;
-    const j = await r.json(); rejected = new Set(Object.entries(j.decisions || {}).filter(([k, v]) => v && v.no).map(([k]) => k)); src = 'server ' + j.at;
+    const j = await r.json();
+    if (since && !(j.at > since)) { c.log('  the saved ' + page + ' decision (' + j.at + ') is older than the page (' + since + ') - waiting for his answer on this one'); return null; } rejected = new Set(Object.entries(j.decisions || {}).filter(([k, v]) => v && v.no).map(([k]) => k)); src = 'server ' + j.at;
   }
   return { src, rejected: [...rejected], approved: all.filter((x) => !rejected.has(x)) };
 }
@@ -103,7 +106,7 @@ export async function after(c) {
     const raw = path.join(dir, 'edit-raw.mp4');
     // a local file stands in for a result (the free test of this stage on a result we already paid for)
     if (!fs.existsSync(raw)) { const u = runs[it.n].url; if (fs.existsSync(u)) fs.copyFileSync(u, raw); else execFileSync('node', [path.join(S, 'hf-download.mjs'), u, raw], { stdio: 'ignore' }); }
-    posts[it.n] = await postOne(it, dir, { S, pyAsync, ff });
+    posts[it.n] = await postOne(it, dir, { S, pyAsync, ff }); posts[it.n].at = new Date().toISOString();
     const P = posts[it.n], ck = { verdict: P.verdict }, cnt = { flag: P.figures.flag }, unflip = P.unflip, tool = P.loop.tool, L = P.loop;
     fs.writeFileSync(postF, JSON.stringify(posts, null, 1));
     log(`  post ${it.n}: ${ck.verdict}, figures ${cnt.flag ? 'FLAG' : 'ok'}, jumps ${posts[it.n].jumps.length}${unflip ? ' (unflipped)' : ''}, loop ${tool} r ${L.r}`);
@@ -111,6 +114,9 @@ export async function after(c) {
   if (prod.items.some((i) => !posts[i.n])) return;
 
   // 12 ─ products page: pre-approved only where every check passed AND the equipment questions are answered yes in notes.eq
+  // a products page built before the last result landed is stale: build it again (the pilot's page was reused, 15 Dec)
+  { const have = load('products'), want = prod.items.map((i) => String(i.n)).sort().join(' ');
+    if (have && (Object.keys(have.verdict || {}).sort().join(' ') !== want || prod.items.some((i) => (posts[i.n].at || '') > (have.at || '')))) { fs.rmSync(path.join(OUT, '13-products.json'), { force: true }); log('  products page is older than the results - rebuilding'); } }
   const products = await stage('products', async () => {
     const pageDir = path.join(WK, 'products'); fs.mkdirSync(pageDir, { recursive: true });
     const files = [], put = (f, name) => { if (!fs.existsSync(f)) return ''; const d = path.join(pageDir, name); fs.copyFileSync(f, d); files.push(d); return name; };
@@ -158,12 +164,12 @@ ${body}${kit.bar}${kit.js}`;
     const page = path.join(pageDir, 'products.html'); fs.writeFileSync(page, html); files.push(page);
     const url = await publish('products.html', files);
     log('  products page:', url || page);
-    return { page, url, verdict, exceptions: ex.map((i) => i.n) };
+    return { page, url, verdict, exceptions: ex.map((i) => i.n), at: new Date().toISOString() };
   });
   if (opt.decide !== 'products') { log('next: node tools/sheets/workout.mjs', ID, '--decide=products'); return; }
 
   // 13 ─ ship
-  const d2 = await decisions(c, 'products', prod.items.map((i) => String(i.n)));
+  const d2 = await decisions(c, 'products', prod.items.map((i) => String(i.n)), opt.line ? null : products.at || '9');
   if (!d2) { log('no products decisions yet'); return; }
   save('ship', { decided: d2, at: new Date().toISOString(), next: `node tools/sheets/workout-ship.mjs ${ID}` });
   log('approved:', d2.approved.join(' ') || 'none', '- next: node tools/sheets/workout-ship.mjs', ID, '(needs', path.join(OUT, 'library.json') + ')');

@@ -73,7 +73,7 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## The first real run: VCcar3MA07w (Caroline Girvan, 15 min kettlebell, Asaf 15 Dec) - IN PROGRESS
+## The first real run: VCcar3MA07w (Caroline Girvan, 15 min kettlebell, Asaf 15 Dec) - WAITING FOR ASAF (products page)
 
 Asaf's brief for it (15 Dec): stage 1 free to a gate page on the server; match by motion and equipment, never by name (a kettlebell
 swing or row is not the dumbbell one; one bell or two, one hand or two, differ); a kettlebell pilot of three moves marked on the
@@ -112,6 +112,22 @@ balance at the end of each stage.
   presses at the end, never lowers; the loop closes with a bridge (r 2.93). Kettlebell itself right in all three. Both fails look
   like the model filling 4 paid seconds with a 3.1 s clip - proposal: send the clip at exactly the paid length (4.0 s). Not re-run
   (no retry without Asaf). Products page on the server: `/review/p/VCcar3MA07w/products.html`.
+- **After the pilot (Asaf, 15 Dec, message 6):** all approved but 15; the 1 result is kept as a NEW exercise "1½ rep goblet squat"
+  (`w/library.json`, provisional id x475, 11 languages; loop `p1h`), never in her workout; one attempt each for the regular goblet
+  squat and for 15 with 15% headroom; the sent clip is exactly the paid length (4.0/5.0 s, held by tpad); the kettlebell
+  promoted to the catalog; rules in `SKILL-PROPOSAL.md`.
+- **Stage 2 done (15 Dec 18:35-19:08): 8 runs, 2 at a time, each priced (8) before it.** Charged **64** (transactions: 8 x 8);
+  balance 407.29 -> **343.29**; this video 88 of 150. Results: 1 goblet squat pass by eye (the pose flag "profile->back" is the
+  tool: she turns the same way); 3, 5, 9, 11, 17 pass by eye (flags on the page: angle, 2 peaks, a second figure read in 1-2
+  frames that the strip does not show, reps of 4.1-4.3 s just over the 4 s pace limit, 3 at 6.5 s); **15 REAL FAIL again** (holds at
+  the face, presses once at the end, the bell touches the top edge in 16/104 frames - the 15% band did not help: the model
+  reframes); **19 REAL FAIL** (the motion is right, the kettlebell came out see-through, outlines only). Never two in a row.
+  The "filling": gone - no result pads with an idle hold; each is one repetition across the paid 4 s.
+- **Bug found and fixed before anything shipped:** `--decide=products` reused the pilot's products page (13-products.json) AND the
+  pilot's saved decision ("all but 15"), and wrote 14-ship.json approving 8 results Asaf never saw. Nothing reached dev (ship is a
+  separate tool, not run). Now: a decision saved before the page was published is no decision (`decisions(..., since)`), and the
+  page is rebuilt when its results changed. Re-run against the same stale decision: "older than the page - waiting". New products
+  page published (19:07): `/review/p/VCcar3MA07w/products.html` - 9 results, 7 exceptions, 2 pre-approved (2, 11).
 - Earlier: **Waiting for Asaf's decisions on the page.** Before prod: `exercise-sheets/workouts/VCcar3MA07w/w/notes.json` with shoes, posture
   per move and the kettlebell hold per move (prod refuses without them); Higgsfield 2 in parallel.
 
