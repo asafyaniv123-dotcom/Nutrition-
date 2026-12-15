@@ -12,7 +12,9 @@ const PY = path.join(T,'rbg','Scripts','python'), S = path.join(R,'tools','sheet
 const A = JSON.parse(fs.readFileSync(path.join(D,'analysis.json'),'utf8')), RG = JSON.parse(fs.readFileSync(path.join(D,'ranges.json'),'utf8'));
 const moves = A.moves.filter(m => m.status !== 'out');
 const NEEDS = (m) => m.status === 'new' || ['x318','x354'].includes(m.ref);   // a demo to make: new, or a record with none
-const BLANK = 'delogo=x=1:y=1:w=960:h=200,delogo=x=3380:y=1:w=458:h=240,delogo=x=1:y=1940:w=1440:h=200';
+// measured on a 4K frame (white pixels, x3 from 1280): progress 141-714 x 138-273, timer 3429-3669 x 132-288, label from x 141 at
+//   y 1971-2025 (the longest label reaches x ~1410); each box with a margin
+const BLANK = 'delogo=x=90:y=90:w=1000:h=220,delogo=x=3380:y=90:w=340:h=240,delogo=x=90:y=1920:w=1440:h=150';
 const b64 = (f,t) => `data:${t};base64,`+fs.readFileSync(f).toString('base64');
 const ff = (a) => execFileSync('ffmpeg',['-y','-loglevel','error',...a]);
 const small = (src, out, extra=[]) => { ff([...extra,'-i',src,'-an','-vf','scale=540:-2','-c:v','libx264','-crf','24','-pix_fmt','yuv420p','-movflags','+faststart',out]); return out; };
@@ -30,7 +32,7 @@ for (const m of moves) {
     h += `<div class="two"><figure><img src="${b64(f,'image/jpeg')}"><figcaption>המאמנת, ${tt((m.shot[0]+m.shot[1])/2)}</figcaption></figure>` +
          `<figure><video src="${b64(path.join(R,'assets','exdemo',`${m.ref}.mp4`),'video/mp4')}" autoplay loop muted playsinline></video><figcaption>ההדגמה שלנו, ${m.ref}</figcaption></figure></div>`;
   } else {
-    const {s,e,r,mins,note} = rg, L = +(e-s).toFixed(2), sp = L > 4 ? Math.min(2, L/4) : 1, sent = +Math.max(3.1, L/sp).toFixed(2);
+    const {s,e,r,mins='',note=''} = rg, L = +(e-s).toFixed(2), sp = L > 4 ? Math.min(2, L/4) : 1, sent = +Math.max(3.1, L/sp).toFixed(2);
     const dir = path.join(D,'ve',m.id); fs.mkdirSync(dir,{recursive:true});
     const clip = path.join(dir,'clip.mp4'), sentf = path.join(dir,'sent.mp4'), meta = path.join(dir,'range.json');
     let cr;
@@ -44,13 +46,14 @@ for (const m of moves) {
     const ends = path.join(W,`ends-${m.id}.jpg`);
     if (!same || !fs.existsSync(ends)) execFileSync(PY,['-I',path.join(S,'clip-ends.py'),HD,String(s),String(e),'--jpg='+ends],{stdio:['ignore','pipe','ignore']});
     let fr = '';
-    for (const f of [0,0.25,0.5,0.75,1]) { const at = Math.min(f*sent, sent-0.05), o = path.join(W,`ph-${m.id}-${f}.jpg`);
+    for (const f of [0,0.25,0.5,0.75,1]) { const at = Math.min(f*sent, sent-0.2), o = path.join(W,`ph-${m.id}-${f}.jpg`);
       ff(['-ss',at.toFixed(3),'-i',sentf,'-frames:v','1','-vf','scale=300:-2','-q:v','3',o]);
       fr += `<figure><img src="${b64(o,'image/jpeg')}"><figcaption>${(s+f*L).toFixed(1)}</figcaption></figure>`; }
     const sv = small(sentf, path.join(W,`pv-${m.id}.mp4`));
     const flags = [];
     if (r > 1.2) flags.push(`r ${r} - מעל 1.2, לבדיקת עין`);
-    if (!cr.check.pass) flags.push(`נוגע בקצה הפריים ב-${cr.check.touching} מתוך ${cr.check.frames} פריימים, גם בלי חיתוך - לא לשליחה כמו שהוא`);
+    if (!cr.check.pass && rg.edgeOk) flags.push(`נשלח בלי חיתוך, כל הפריים (החלטה 15.12): ${rg.edgeOk} - ${cr.check.touching} מתוך ${cr.check.frames} פריימים`);
+    else if (!cr.check.pass) flags.push(`נוגע בקצה הפריים ב-${cr.check.touching} מתוך ${cr.check.frames} פריימים, גם בלי חיתוך - לא לשליחה כמו שהוא`);
     h += `<p class="n">${tt(s)} · ${L} ש' → נשלח ${sent} ש' · r <b>${r}</b> · ${mins} דק' · <span dir="ltr">${note}</span></p>` +
       (flags.length ? `<p class="fl">⚠️ ${flags.join(' · ')}</p>` : '') +
       `<div class="two"><figure><video src="${b64(sv,'video/mp4')}" autoplay loop muted playsinline></video><figcaption>הקטע שיישלח</figcaption></figure>` +
@@ -68,6 +71,6 @@ h3{margin:4px 0 6px;font-size:17px}.n{color:#aaa;font-size:13px;margin:4px 0}.fl
 figure{margin:0;min-width:0}figcaption{font-size:12px;color:#bbb}.ends{width:100%;border-radius:4px}.top{background:#1d1a10;border:1px solid #a83;border-radius:10px;padding:10px 12px}
 ${kit.css}</style>
 <h1 style="font-size:20px">M0nREQKiAdo · KayKay · גומייה 30 דק'</h1>
-<div class="top"><b>מוכנים ${ready} מתוך ${moves.length}</b> · הדגמות חדשות שצריך: ${need} · עלות משוערת: ${need*8} קרדיטים (${need} × 8). מקור: 4K (3840×2160), הקטע שנשלח 1280×720 חתוך ממנו. כל טווח מאמצע הסט, מצילום רציף אחד. ברירת המחדל: מאושר.</div>
+<div class="top"><b>מוכנים ${ready} מתוך ${moves.length}</b> · הדגמות חדשות שצריך: ${need} · עלות משוערת: ${need*8} קרדיטים (${need} × 8). מקור: 4K (3840×2160), הקטע שנשלח 1280×720 חתוך ממנו. כל טווח מאמצע הסט, מצילום רציף אחד. ברירת המחדל: מאושר.<br>בחוץ: <b>w2</b> - המחזור המלא (6.5 ש') לא נסגר בשום נקודת התחלה, r הכי טוב 3.26 · <b>w4</b> - חיתוך מצלמה (רחב/קרוב) בתוך החזרה · <b>w7</b> - יוצא לפי החלטתך.</div>
 ${body}${kit.bar}${kit.js}`);
 console.log('ok', ready, '/', moves.length, 'ready; need', need);
