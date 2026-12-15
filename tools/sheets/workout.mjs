@@ -56,6 +56,10 @@ export const FAILURES = [
   { id: 'hinge-floor', date: '2026-12-15', video: 'VCcar3MA07w', what: 'Romanian deadlift and bent-over row read as \'floor\'', check: 'range + motion: standing = hips well above the ankles' },
   { id: 'alternating-half', date: '2026-12-15', video: 'VCcar3MA07w', what: 'an alternating lunge cut to half a cycle (r 17.6)', check: 'ranges: --nohalf for ALT / ALTERNATING' },
   { id: 'short-set-window', date: '2026-12-15', video: 'VCcar3MA07w', what: 'a 27 s set left no window after 12 s of setting up', check: 'ranges: the window starts at min(12 s, 20% of the set)' },
+  { id: 'kb-cut-by-crop', date: '2026-12-15', video: 'VCcar3MA07w', what: 'the kettlebell cut at the top of the frame in 19 (lying triceps press) while every body point passed, and smeared by the timer\'s blank box', check: 'overlay + clips: the kettlebell found in every frame (ve-crop.py --kb): never blanked over, inside the crop with the margin; still cut uncropped = not sent' },
+  { id: 'timer-box-huge', date: '2026-12-15', video: 'VCcar3MA07w', what: 'the timer\'s blank box covered the left third of the frame (its region took in the opening caption): left uncovered in 3 because she crossed it, a smear over the kettlebell in 19', check: 'OVER: a ring timer is masked by the ring itself (centre and 2.1 digit widths)' },
+  { id: 'three-swings', date: '2026-12-15', video: 'VCcar3MA07w', what: 'the swing range was 5 s - three swings of 1.67', check: 'workout-range.py: a dip at a half, third or quarter of the period, nearly as deep, is the repetition; the pace rule 1.5-4 s' },
+  { id: 'alt-one-side', date: '2026-12-15', video: 'VCcar3MA07w', what: 'the alternating lunge with a pass-under sent one side only (r 13.34): the cycle (~6-7 s) was beyond --max 7', check: 'ranges: ALT / ALTERNATING searches up to 12 s over the whole set; a cycle over 6 s is sped to 6' },
   { id: 'goblet-is-swing', date: '2026-12-15', video: 'VCcar3MA07w', what: 'a goblet squat matched the swing demo; KETTLEBELLSWINGS (OCR glued) matched no name', check: 'motion: every moving joint\'s range must agree; match: the name score also compares letters without spaces' },
 ];
 
@@ -227,10 +231,22 @@ const OVER = () => {   // the overlay boxes as fractions of the frame, grown by 
   // a region that grew over 15% of the frame (VCcar3MA07w: NEXT, the captions and the title chained into one box over her body)
   //   is masked by its own text boxes, never by the union
   const big = (b) => (b[2] - b[0]) * (b[3] - b[1]) > 0.15 * W * H;
-  return [...scan.regions.flatMap((r) => big(r.box) && r.boxes ? r.boxes.map((b) => ({ kind: r.kind, box: g(b, (r.h || 12) * 0.6) })) : [{ kind: r.kind, box: g(r.box, (r.h || 12) * 0.6) }]),
+  // a ring timer is masked by the ring: its region also took in the opening '15 MINS' and grew over a third of the frame
+  const ring = scan.ring && !scan.ring.error ? (() => { const t = scan.regions.find((r) => r.kind === 'timer'); if (!t) return null;
+    const D = (t.boxes || []).filter((b) => b[2] - b[0] < 120), med = (a) => a.sort((x, y) => x - y)[a.length >> 1];
+    if (!D.length) return null; const w = Math.max(med(D.map((b) => b[2] - b[0])), med(D.map((b) => b[3] - b[1]))), R_ = 2.1 * w, [cx, cy] = scan.ring.center;
+    return [cx - R_, cy - R_, cx + R_, cy + R_]; })() : null;
+  return [...scan.regions.flatMap((r) => ring && r.kind === 'timer' ? [{ kind: 'timer', box: g(ring, 0) }] : big(r.box) && r.boxes ? r.boxes.map((b) => ({ kind: r.kind, box: g(b, (r.h || 12) * 0.6) })) : [{ kind: r.kind, box: g(r.box, (r.h || 12) * 0.6) }]),
     ...scan.bars.map((b) => ({ kind: 'bar', box: g(b, 6) }))];
 };
-const prodMoves = () => match.items.filter((i) => i.status !== 'exists');
+// notes.produce_all (Asaf, 15 Dec, VCcar3MA07w: "every kettlebell move gets its own demo, the swing too"): an existing demo stays in
+//   the library as it is, and the move is produced anyway
+const ALL = !!notes.produce_all;
+const prodMoves = () => match.items.filter((i) => ALL || i.status !== 'exists');
+const ALT = (label) => /\bALT(ERNATING)?\b|ALTERNATE|^ALT/i.test(label);
+// the pace (Asaf, 15 Dec): a strength repetition plays in 1.5-4 s; an alternating cycle (both sides) in at most 6 s
+const PACE = (label, L) => ALT(label) ? Math.min(L, 6) : Math.min(4, Math.max(1.5, L));
+const KB = (n) => (match.items.find((i) => i.n === n) || { kinds: [] }).kinds.includes('kettlebell');
 const ranges = await stage('ranges', async () => {
   const mask = OVER().map((o) => o.box.map((v) => v.toFixed(3)).join(',')).join(';');
   const res = await pool(prodMoves(), async (it) => {
@@ -238,13 +254,14 @@ const ranges = await stage('ranges', async () => {
     // the window: 12 s into the set (setting up, the preview) to 2 s before its end, without preview seconds; the longest
     //   stretch between camera cuts, and from that its middle 15 s (mid-set, in rhythm)
     // a 30 s set (VCcar3MA07w 19) cannot spend 12 s setting up: min(12 s, 20% of the set)
-    let lo = m.start + Math.min(12, (m.end - m.start) * 0.2), hi = m.end - 2; const cut = [...m.cuts, ...m.pip.flatMap((p) => p)].filter((c) => c > lo && c < hi).sort((a, b) => a - b);
+    const alt = ALT(it.label);
+    let lo = m.start + Math.min(12, (m.end - m.start) * 0.2), hi = m.end - (alt ? 1 : 2); const cut = [...m.cuts, ...m.pip.flatMap((p) => p)].filter((c) => c > lo && c < hi).sort((a, b) => a - b);
     const parts = [lo, ...cut, hi].slice(1).map((e, i, a) => [i ? a[i - 1] : lo, e]).filter(([a, b]) => !m.pip.some(([p0, p1]) => a >= p0 - 0.5 && b <= p1 + 0.5));
     const [a, b] = parts.sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0] || [lo, hi];
-    const c = (a + b) / 2, w = Math.min(b - a, 15), A = +(c - w / 2).toFixed(2), B = +(c + w / 2).toFixed(2);
+    const c = (a + b) / 2, w = Math.min(b - a, alt ? 24 : 15), A = +(c - w / 2).toFixed(2), B = +(c + w / 2).toFixed(2);
     if (B - A < 3) return { n: it.n, window: [A, B], error: 'no 3 s of one shot mid-set' };
     const jpg = path.join(WK, `ends-${it.n}.jpg`);
-    const j = lastJson(await pyAsync([path.join(S, 'workout-range.py'), dl.light, String(A), String(B), '--mask=' + mask, '--jpg=' + jpg, ...(/\bALT(ERNATING)?\b|ALTERNATE/i.test(it.label) ? ['--nohalf'] : [])]));
+    const j = lastJson(await pyAsync([path.join(S, 'workout-range.py'), dl.light, String(A), String(B), '--mask=' + mask, '--jpg=' + jpg, ...(alt ? ['--nohalf', '--max=12'] : [])]));
     return { n: it.n, ...j, best: (j.cands || [])[0] || null, ends: jpg };
   });
   return { items: res };
@@ -280,10 +297,14 @@ match = motion;
 // 6 ─ overlay: blank a box only where the body never comes over the whole range
 const overlay = await stage('overlay', async () => {
   const boxes = OVER(), M = 0.02, hit = (a, b) => a[0] < b[2] + M && a[2] > b[0] - M && a[1] < b[3] + M && a[3] > b[1] - M;
-  return { boxes, items: ranges.items.filter((r) => r.best && r.best.box).map((r) => {
-    const blank = boxes.filter((o) => !hit(o.box, r.best.box)), onBody = boxes.filter((o) => hit(o.box, r.best.box));
-    return { n: r.n, blank: blank.map((o) => o.box), on_body: onBody.map((o) => ({ kind: o.kind, box: o.box })) };
-  }) };
+  // the kettlebell is part of the body here: a box it passes through is never blanked (VCcar3MA07w 19: a smear over it)
+  const items = await pool(ranges.items.filter((r) => r.best && r.best.box && prodMoves().some((i) => i.n === r.n)), async (r) => {
+    const kb = KB(r.n) ? lastJson(await pyAsync([path.join(S, 've-crop.py'), '--kbscan', dl.light, String(r.best.start), String(r.best.end), '--jpg=' + path.join(WK, `kb-${r.n}.jpg`)])) : null;
+    const b = r.best.box, k = kb && kb.box, body = k ? [Math.min(b[0], k[0]), Math.min(b[1], k[1]), Math.max(b[2], k[2]), Math.max(b[3], k[3])] : b;
+    const blank = boxes.filter((o) => !hit(o.box, body)), onBody = boxes.filter((o) => hit(o.box, body));
+    return { n: r.n, kb, body, blank: blank.map((o) => o.box), on_body: onBody.map((o) => ({ kind: o.kind, box: o.box })) };
+  });
+  return { boxes, items };
 });
 
 // 7 ─ clips: from the full-quality source, the range only
@@ -300,7 +321,7 @@ const clips = await stage('clips', async () => {
     const pre = Math.max(0, b.start - 2);   // fast seek to 2 s before, then exact: only the range is decoded
     ff(['-ss', String(pre), '-i', dl.uhd, '-ss', (b.start - pre).toFixed(3), '-t', String(L), '-an', '-vf', [...dl_, `setpts=${(sent / L).toFixed(5)}*PTS`].join(','),
       '-r', '25', '-t', String(sent), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', clip]);
-    const crop = lastJson(await pyAsync([path.join(S, 've-crop.py'), clip, sentF]));
+    const crop = lastJson(await pyAsync([path.join(S, 've-crop.py'), clip, sentF, ...(KB(r.n) ? ['--kb'] : [])]));
     const ver = lastJson(await pyAsync([path.join(S, 'workout-verify.py'), sentF]));
     // a second person in what we send (her reflection in a mirror, AnYl6Nk9GOA) comes back as a second figure: counted before a credit
     const fig = (await pyAsync([path.join(S, 've-count.py'), sentF, path.join(dir, 'count.jpg'), '--json=' + path.join(dir, 'count.json')]), JSON.parse(fs.readFileSync(path.join(dir, 'count.json'), 'utf8')));
@@ -309,7 +330,8 @@ const clips = await stage('clips', async () => {
     const small = path.join(dir, 'small.mp4');
     ff(['-i', sentF, '-vf', 'scale=540:-2', '-c:v', 'libx264', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', small]);
     const dur = Math.max(3, Math.ceil(sent - 1e-6));
-    return { n: r.n, start: b.start, end: b.end, len: L, sent, factor: +(L / sent).toFixed(4), duration: dur, est: dur * PRICE, dir, sentF, small, crop, verify: ver, figures: { multi_pose: fig.multi_pose.length, frames: fig.frames }, phases };
+    const label = (match.items.find((i) => i.n === r.n) || {}).label || '', pace = +PACE(label, L).toFixed(3);
+    return { n: r.n, start: b.start, end: b.end, len: L, sent, factor: +(L / sent).toFixed(4), pace, pace_factor: +(pace / sent).toFixed(4), duration: dur, est: dur * PRICE, dir, sentF, small, crop, verify: ver, figures: { multi_pose: fig.multi_pose.length, frames: fig.frames }, phases };
   });
   return { items: res };
 });
@@ -318,7 +340,7 @@ const clips = await stage('clips', async () => {
 function reasons(it) {
   const why = [], r = ranges.items.find((x) => x.n === it.n), c = clips.items.find((x) => x.n === it.n), o = overlay.items.find((x) => x.n === it.n);
   if (it.status === 'similar') why.push(`דומה ל-${it.ref}${it.note ? ' (' + it.note + ')' : ''} - צריך החלטה: להשתמש בהדגמה הקיימת או להפיק`);
-  if (it.status === 'exists') return why;
+  if (it.status === 'exists' && !ALL) return why;
   if (!r || r.error || !r.best) return [...why, 'לא נמצא טווח: ' + ((r && r.error) || 'אין מועמד')];
   // a hold is a body whose joints do not move: the pixel measure was calibrated where she filled the frame (AnYl6Nk9GOA) and read
   //   every VCcar3MA07w move as one - an upright row moves the elbow 150 deg
@@ -330,7 +352,8 @@ function reasons(it) {
   // text whose box crosses her body is left uncovered; it matters only if it is IN what we send (captions show at the start of a set,
   //   not mid-set where the range is) - the sent clip's own OCR answers that, two lines down
   if (o && o.on_body.length && c && c.verify.text.length) why.push(`כיתוב שהגוף נכנס אליו (${[...new Set(o.on_body.map((b) => b.kind))].join(', ')}) - לא כוסה`);
-  if (c && !c.crop.check.pass) why.push(`בדיקת הקצוות אחרי החיתוך נכשלה: ${c.crop.check.touching}/${c.crop.check.frames}`);
+  if (c && !c.crop.check.pass) why.push(c.crop.check.kb_touching ? `הקטלבל יוצא מהפריים גם בלי חיתוך (${c.crop.check.kb_touching}/${c.crop.check.frames} פריימים) - לא נשלח` : `בדיקת הקצוות אחרי החיתוך נכשלה: ${c.crop.check.touching}/${c.crop.check.frames}`);
+  if (c && KB(it.n) && c.crop.check.kb_found !== undefined && c.crop.check.kb_found < c.crop.check.frames * 0.6) why.push(`הקטלבל זוהה רק ב-${c.crop.check.kb_found}/${c.crop.check.frames} פריימים - לבדוק בעין`);
   if (c && c.verify.text.length) why.push('נשאר טקסט בקטע: ' + [...new Set(c.verify.text.map((t) => t.text))].slice(0, 3).join(' · '));
   if (c && c.figures && c.figures.multi_pose) why.push(`אדם שני בקטע ב-${c.figures.multi_pose} פריימים (מראה?) - חיתוך צר יותר או ve-mirror-cover.py`);
   if (c && c.verify.cuts.length) why.push('חיתוך מצלמה בתוך הקטע: ' + c.verify.cuts.join(', '));
@@ -371,12 +394,12 @@ function pilotPick() {
     // producible: a range that closes, and joints that move (the same hold rule as reasons() - the pixel measure alone said hold)
     const okR = (it) => { const r = ranges.items.find((x) => x.n === it.n); const j = (it.her_motion && !it.her_motion.error ? it.her_motion.moving : r && r.best && r.best.moving) || [];
       return r && r.best && r.best.pass && j.length > 0; };
-    const pool_ = match.items.filter((it) => it.status !== 'exists' && PILOT_KINDS(it).includes(kind) && clips.items.some((c) => c.n === it.n) && okR(it));
+    const pool_ = match.items.filter((it) => (ALL || it.status !== 'exists') && PILOT_KINDS(it).includes(kind) && clips.items.some((c) => c.n === it.n) && okR(it));
     const taken = new Set(), pick = [];
     for (const [cat, he, rx, fm] of PILOT_CAT) {
       const ok = (it) => !taken.has(it.n) && (rx.test(it.label) || (it.her_motion && !it.her_motion.error && fm(it.her_motion)));
       const done = match.items.find((x) => x.status === 'exists' && PILOT_KINDS(x).includes(kind) && rx.test(x.label));
-      if (done) { pick.push({ n: done.n, cat, he, exists: done.ref }); continue; }   // the swing is x167 already: it proves this one
+      if (done && !ALL) { pick.push({ n: done.n, cat, he, exists: done.ref }); continue; }   // the swing is x167 already: it proves this one
       const it = pool_.find((x) => rx.test(x.label) && ok(x)) || pool_.find(ok);
       if (it) { taken.add(it.n); pick.push({ n: it.n, cat, he }); }
     }
@@ -412,14 +435,14 @@ const gate = await stage('gate', async () => {
 <div class="row"><figure><video src="${put(her, `her-${it.n}.mp4`)}" autoplay loop muted playsinline></video><figcaption>המאמנת</figcaption></figure>
 ${fs.existsSync(demo) ? `<figure><video src="${put(demo, it.ref + '.mp4')}" autoplay loop muted playsinline></video><figcaption>ההדגמה שלנו, ${it.ref}</figcaption></figure>` : ''}</div>
 ${kit.box(String(it.n), it.status === 'exists' ? 'להשתמש בהדגמה הקיימת' : 'אישור = ההדגמה הקיימת; פסילה = להפיק חדש')}</section>`;
-      if (it.status === 'exists') continue;
+      if (it.status === 'exists' && !ALL) continue;
     }
     if (!c) { body += `<section>${head}${why}${kit.box(String(it.n), 'אין קטע')}</section>`; continue; }
     const b = r.best;
     body += `<section>${head}${why}<p class="n" dir="ltr">${b.start}–${b.end} s · ${c.len} s → sent ${c.sent} s · r ${b.r} · zoom ${b.zoom} · ${b.posture}/${b.facing} · moving ${b.moving.join(',')} · ~${c.est} cr</p>
 <div class="row"><video src="${put(c.small, `c${it.n}.mp4`)}" autoplay loop muted playsinline></video>
 <div class="ph">${c.phases.map((p, i) => `<figure><img src="${put(p.f, `c${it.n}-p${i}.jpg`)}"><figcaption>${p.t} ש'</figcaption></figure>`).join('')}</div></div>
-<p class="n">הפריים הראשון והאחרון:</p><img class="ends" src="${put(r.ends, `c${it.n}-ends.jpg`)}">${it.status === 'new' ? kit.box(String(it.n), 'להפיק את הקטע הזה') : ''}</section>`;
+<p class="n">הפריים הראשון והאחרון:</p><img class="ends" src="${put(r.ends, `c${it.n}-ends.jpg`)}">${it.status === 'new' || ALL ? kit.box(String(it.n), 'להפיק את הקטע הזה') : ''}</section>`;
   }
   const rep = structure.moves.filter((m) => m.repeat_of || m.other_side_of).map((m) => `${m.n}=${m.repeat_of || m.other_side_of}`).join(', ');
   const html = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(dl.title)} - שער</title><style>${CSS}${kit.css}</style>
@@ -436,4 +459,4 @@ ${body.replace(/<section><h3>(\d+)\./g, '<section id="s$1"><h3>$1.')}${kit.bar}$
 log('stopped at the gate. Next: node tools/sheets/workout.mjs', ID, '--decide=gate');
 if (!opt.decide) process.exit(0);
 // stages 9 onward: workout-after.mjs, so that this file stays the free half
-await import('./workout-after.mjs').then((m) => m.after({ ID, OUT, WK, R, S, PY, opt, load, save, stage, dl, scan, structure, match, ranges, clips, gate, EQ, pool, pyAsync, ff, esc, CSS, publish, log, reviewKit }));
+await import('./workout-after.mjs').then((m) => m.after({ ALL, ID, OUT, WK, R, S, PY, opt, load, save, stage, dl, scan, structure, match, ranges, clips, gate, EQ, pool, pyAsync, ff, esc, CSS, publish, log, reviewKit }));

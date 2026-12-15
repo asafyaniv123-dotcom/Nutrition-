@@ -44,12 +44,13 @@ C = grey(5, W, H, A, B)
 cd = dips(C, 5)
 if not cd: print(json.dumps({'error': 'window too short', 'window': [A, B]})); sys.exit(0)
 coarse = cd[0][1] / 5
-# a whole number of repetitions dips as deep as one (AnYl6Nk9GOA 7: 4.96 s = two roll-ins of 2.48): a dip near half the period that
-#   is nearly as deep (within 25% of the median) is the repetition itself
+# a whole number of repetitions dips as deep as one (AnYl6Nk9GOA 7: 4.96 s = two roll-ins of 2.48; VCcar3MA07w 2: 5 s = three
+#   swings of 1.67): a dip near a half, a third or a quarter of the period that is nearly as deep (within 25% of the median) is
+#   the repetition itself
 while 'nohalf' not in o:   # --nohalf: an ALTERNATING move, whose repetition is both sides (VCcar3MA07w 3)
-    half = [d for d in cd if abs(d[1] / 5 - coarse / 2) <= 0.25 and d[0] <= cd[0][0] + 0.25]
-    if not half or coarse / 2 < PMIN: break
-    coarse = half[0][1] / 5
+    part = [(k, d) for k in (2, 3, 4) for d in cd if abs(d[1] / 5 - coarse / k) <= 0.25 and d[0] <= cd[0][0] + 0.25 and coarse / k >= PMIN]
+    if not part: break
+    coarse = part[0][1][1] / 5
 # 2. fine: 25 fps over the whole window, the lag within 0.3 s of the coarse period that dips most
 F = grey(25, W, H, A, B); n = len(F)
 cand_L = range(max(2, int((coarse - 0.3) * 25)), min(n - 2, int((coarse + 0.3) * 25)) + 1)

@@ -46,6 +46,7 @@ export async function after(c) {
     const produce = [], useExisting = {};
     for (const it of match.items) {
       const ok = d.approved.includes(String(it.n));
+      if (c.ALL) { if (ok) produce.push(it.n); continue; }   // notes.produce_all: approved = produced, an existing demo or not
       if (it.status === 'exists') { if (ok) useExisting[it.n] = it.ref; else produce.push(it.n); }
       else if (it.status === 'similar') { if (ok) useExisting[it.n] = it.ref; else produce.push(it.n); }
       else if (ok) produce.push(it.n);
@@ -76,7 +77,8 @@ export async function after(c) {
       const prompt = BASE.replace('{POSTURE}', posture).replace('{EQUIPMENT}', eq || EQ.kinds.bodyweight.sentence).replace('{FEET}', FEET[notes.shoes] || '').replace(/\s+/g, ' ').trim();
       const neg = (posture + ' ' + eq).match(NEGATIVE); if (neg) miss.push(`${n}: "${neg[0]}" in the prompt - the skill writes only what is wanted`);
       const b = rg.best, ref = (notes.ref || {})[n] || (b.posture === 'standing' ? (b.facing === 'side' ? 'figure-standing-side.png' : 'figure-standing.png') : 'figure-floor.png');
-      items.push({ n, label: it.label, sent: cl.sentF, sent_s: cl.sent, factor: cl.factor, len: cl.len, duration: cl.duration, est: cl.est,
+      // the loop plays at the pace rule (1.5-4 s a repetition, 6 s at most for an alternating cycle), not always at hers
+      items.push({ n, label: it.label, sent: cl.sentF, sent_s: cl.sent, factor: cl.pace_factor || cl.factor, len: cl.pace || cl.len, her_len: cl.len, kb: it.kinds.includes('kettlebell'), alt: /\bALT(ERNATING)?\b|ALTERNATE/i.test(it.label), duration: cl.duration, est: cl.est,
         ref: path.join(R, 'exercise-sheets', 've-ref', ref), moving: (notes.moving || {})[n] || b.moving, prompt,
         params: { model: 'kling_4_0_flash', mode: 'video-edit', resolution: '720p', aspect_ratio: 'auto', duration: cl.duration } });
     }
@@ -121,6 +123,10 @@ export async function after(c) {
       if (p.jumps.length) w.push('קפיצה בין פריימים: ' + p.jumps.map((j) => `${j.kind} ${j.t}s`).join(', '));
       if (p.unflip) w.push('היפוך תוקן מקומית - לבדוק את פריימי המעבר');
       if (p.loop.r > 1.5 && p.loop.mode !== 'bridge') w.push(`הלולאה לא נסגרת: r ${p.loop.r}`);
+      if (p.reps && !p.reps.error && !p.reps.pass) w.push(`לעין: הלולאה נראית כמו ${p.reps.reps} חזרות (חזרה לתנוחת הפתיחה ב-${p.reps.returns.join(', ')} ש')`);
+      if (p.reps && p.reps.error) w.push('ספירת החזרות בלולאה לא נקראה: ' + p.reps.error);
+      const lim = it.alt ? [3, 6.3] : [1.45, 4.1];
+      if (p.loop.len < lim[0] || p.loop.len > lim[1]) w.push(`קצב: חזרה של ${p.loop.len} ש' (צריך ${it.alt ? 'עד 6' : '1.5-4'})`);
       const kinds = match.items.find((x) => x.n === it.n).kinds.filter((k) => EQ.kinds[k] && EQ.kinds[k].check.questions.length);
       for (const k of kinds) { const a = ((notes.eq || {})[it.n] || {})[k];
         if (!a) w.push(`ציוד (${k}): שאלות הבדיקה עוד לא נענו מול החיתוכים`); else if (Object.values(a).some((v) => !/^כן/.test(v))) w.push(`ציוד (${k}): ` + Object.entries(a).filter(([q, v]) => !/^כן/.test(v)).map(([q, v]) => q + ' - ' + v).join('; ')); }
@@ -135,6 +141,7 @@ export async function after(c) {
 <p class="n">${p.verdict} · loop ${p.loop.tool} ${p.loop.mode} r ${p.loop.r} · ${p.loop.len} s</p>
 <div class="row"><video src="${put(path.join(p.dir, 'loop.mp4'), `l${it.n}.mp4`)}" autoplay loop muted playsinline></video></div>
 <p class="n">המאמנת (למעלה) מול התוצאה (למטה), בכל שלב:</p><img class="ends" src="${put(path.join(p.dir, 'phases.jpg'), `ph${it.n}.jpg`)}">
+${fs.existsSync(path.join(p.dir, 'kb.jpg')) ? `<p class="n">הקטלבל - הידיים של המאמנת (שמאל) מול התוצאה (ימין), בכל שלב:</p><img class="ends" src="${put(path.join(p.dir, 'kb.jpg'), `kb${it.n}.jpg`)}">` : ''}
 ${fs.existsSync(path.join(p.dir, 'feet.jpg')) ? `<p class="n">כפות הרגליים:</p><img class="ends" src="${put(path.join(p.dir, 'feet.jpg'), `ft${it.n}.jpg`)}">` : ''}
 ${p.unflip ? `<p class="n">התיקון של ההיפוך:</p><img class="ends" src="${put(path.join(p.dir, 'unflip.jpg'), `uf${it.n}.jpg`)}">` : ''}
 ${qs.length ? `<ul>${qs.join('')}</ul>` : ''}${kit.box(String(it.n), 'להכניס לאפליקציה')}</section>`;
@@ -180,6 +187,9 @@ export async function postOne(it, dir, { S, pyAsync, ff }) {
   const k = ph.length;
   ff([...imgs.flatMap((f) => ['-i', f]), '-filter_complex', `${ph.map((_, i) => `[${2 * i}]`).join('')}hstack=${k}[a];${ph.map((_, i) => `[${2 * i + 1}]`).join('')}hstack=${k}[b];[a][b]vstack`, path.join(dir, 'phases.jpg')]);
   try { await step('ve-feet', [path.join(S, 've-feet.py'), it.sent, edit, path.join(dir, 'feet.jpg'), '--t=' + ph.map((x) => x.toFixed(3)).join(',')]); } catch {}
+  // the kettlebell (Asaf, 15 Dec): her hands and what they hold beside the result's, at the same five moments and the same place -
+  //   count, shape, in the hand, not gone or doubled at the top; and the hands' crop never leaves the frame
+  if (it.kb) try { await step('ve-feet', [path.join(S, 've-feet.py'), it.sent, edit, path.join(dir, 'kb.jpg'), '--part=hands', '--t=' + ph.map((x) => x.toFixed(3)).join(',')]); } catch {}
   // the loop: ve-final by default; ve-loop when the model stretched the repetition (rep_end > sent +10%) or ve-final cut under 90% of her rep
   const tryF = path.join(dir, 'vl-try.mp4');
   await step('ve-loop', [path.join(S, 've-loop.py'), edit, tryF, '--sent=' + it.sent_s, '--factor=' + it.factor]);
@@ -193,6 +203,8 @@ export async function postOne(it, dir, { S, pyAsync, ff }) {
       if (L.r > a.r) { await step('ve-final', [path.join(S, 've-final.py'), edit, loop, '--factor=' + it.factor, '--trim=' + it.sent_s]); L = J('loop.json'); } }
     if (L.len < it.len * 0.9) { tool = `ve-loop (ve-final cut ${L.len} s < rep ${it.len} s)`; L = await veLoop(); }
   }
-  return { n: it.n, dir, took: T, figures: { flag: cnt.flag, multi_pose: cnt.multi_pose.length, multi_blob: cnt.multi_blob.length },
+  // exactly one repetition in the loop (Asaf, 15 Dec), and its pace
+  const reps = JSON.parse((await step('loop-reps', [path.join(S, 'loop-reps.py'), loop, ...(it.alt ? ['--alt'] : [])])).trim().split('\n').pop());
+  return { n: it.n, dir, took: T, reps, figures: { flag: cnt.flag, multi_pose: cnt.multi_pose.length, multi_blob: cnt.multi_blob.length },
     jumps: jumps.filter((j) => j.t < it.sent_s), unflip, verdict: ck.verdict, why: ck.why, loop: { tool, mode: L.mode || 'cut', r: L.r, len: L.len } };
 }
