@@ -1572,6 +1572,26 @@ summary.who-hd::after{content:"";width:7px;height:7px;flex-shrink:0;align-self:c
   -webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent),linear-gradient(transparent,#000 5%,#000 95%,transparent);mask-composite:intersect}
 .gt-mt{text-align:center;font-size:13px;font-weight:700;color:var(--nu-muted);margin-top:10px;min-height:1.3em}
 .gt-rr{display:flex;gap:10px;margin-top:12px}
+.gt-c3{justify-content:center;align-items:center;gap:18px}
+/* the three round buttons (15 Dec): back, pause, next - pause the largest, in the middle, where a thumb finds it without looking */
+.gt-rb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;flex:none;width:78px;height:78px;padding:0;border:0;border-radius:50%;
+  font:inherit;font-size:13px;font-weight:800;color:var(--nu-ink);background:var(--nu-ground);box-shadow:-5px -5px 13px var(--nu-lit),7px 9px 20px var(--nu-shade);cursor:pointer}
+.gt-rb.big{width:104px;height:104px;font-size:15px}
+.gt-rb:active{box-shadow:inset 2px 3px 6px var(--nu-shade),inset -2px -2px 5px var(--nu-lit)}
+.gt-rb svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.gt-rb.big svg{width:30px;height:30px}
+html[dir=ltr] .gt-rb.gt-sk svg{transform:scaleX(-1)}
+.gt-end{display:block;margin:8px auto 0;padding:10px;border:0;background:none;font:inherit;font-size:15px;font-weight:800;color:var(--nu-muted);
+  text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+/* what comes next, in the last ten seconds: its demo in a small window inside this one */
+.wtr.gt .wtr-demo{position:relative}
+.gt-pip{position:absolute;top:10px;inset-inline-start:10px;width:min(34%,150px);aspect-ratio:1;border-radius:16px;overflow:hidden;background:#241202;
+  opacity:0;transform:scale(.8);transform-origin:top right;transition:opacity .5s,transform .5s;box-shadow:0 0 0 2px rgba(240,169,46,.85),0 6px 16px rgba(0,0,0,.5);pointer-events:none}
+html[dir=ltr] .gt-pip{transform-origin:top left}
+.gt-pip.on{opacity:1;transform:none}
+.wtr.gt .wtr-demo .gt-pip video{width:100%;height:100%;max-width:none;object-fit:cover;-webkit-mask-image:none;mask-image:none}
+.gt-pip b{position:absolute;bottom:0;inset-inline:0;padding:9px 0 4px;text-align:center;font-size:13px;font-weight:800;color:#f6e7bf;
+  background:linear-gradient(transparent,rgba(18,13,8,.85))}
 .gt-rr .wtr-s{flex:1;padding:14px 8px;font-size:13.5px;direction:inherit;color:var(--nu-ink)}
 .wtr.gt .wtr-ctrl{padding-top:12px}
 .wtr.gt .wtr-b{padding:15px 10px}
@@ -30366,6 +30386,37 @@ function gtRestNow(){
 }
 function gtSkip(){var r=gtRestNow();if(!r)return;_wtPlan.adj[r.idx]=(_wtPlan.adj[r.idx]||0)-r.left;wtTick();}
 function gtMore(){var r=gtRestNow();if(!r)return;_wtPlan.adj[r.idx]=(_wtPlan.adj[r.idx]||0)+10000;_wtCued={};wtTick();}
+/* NEXT AND BACK (15 Dec). Where interval idx starts, as wtAt walks it - adjusted rests included */
+function gtIvStart(p,idx){var t=(p.prep||0)*1000,c=(p.work+p.rest)*1000,i;for(i=0;i<idx;i++)t+=c+((p.adj&&p.adj[i])||0);return t;}
+function gtJump(d){
+  var p=_wtPlan;if(!p||p.kind!=='follow')return;
+  var now=_wtPaused||Date.now(),el=now-_wtFrom,at=wtAt(el),N=wtIntervals(p),i,to,k;
+  if(!at||at.phase==='done')return;
+  if(d>0){
+    i=at.phase==='prep'?0:at.idx+1;
+    if(at.phase==='work'&&el-gtIvStart(p,at.idx)<wtWork(p,at.idx)*500){p.skip=p.skip||{};p.skip[at.idx]=1;}
+    to=gtIvStart(p,Math.min(i,N));
+  }else{
+    if(at.phase==='prep')return;
+    i=(at.phase==='work'&&el-gtIvStart(p,at.idx)<3000)?Math.max(0,at.idx-1):at.idx;
+    to=gtIvStart(p,i);
+    if(p.skip)for(k in p.skip)if(+k>=i)delete p.skip[k];
+  }
+  p.shift=(p.shift||0)+(to-el);
+  _wtFrom=now-to;
+  _wtPhase='';_wtCued={};
+  wtTick();
+}
+/* the window onto what comes next: the last ten seconds of an exercise long enough to have them */
+function gtPipSet(at){
+  var w=document.getElementById('gt-pip'),p=_wtPlan;if(!w||!p)return;
+  var K=p.names.length,on=at.phase==='work'&&at.ex+1<K&&at.left<=10&&wtWork(p,at.idx)>=15,
+      e=on?exByName(p.names[at.ex+1]):null,src=(e&&EX_DEMO[exDemoId(e)])?stVidSrc(e):'',v=w.querySelector('video');
+  if(!src)on=false;
+  if(on&&v.getAttribute('data-s')!==src){v.setAttribute('data-s',src);v.muted=true;v.defaultMuted=true;v.playsInline=true;v.src=src;}
+  if(on&&v.paused){var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});}
+  w.classList.toggle('on',on);
+}
 function gtTx(id,s){var el=document.getElementById(id);if(el&&el.textContent!==s)el.textContent=s;}
 /* WHAT CHANGES on the follow screen, with the clock's own five-a-second
    write. In WORK it is the exercise running: its name, its set, the step the
@@ -30385,6 +30436,7 @@ function gtWrite(at){
   gtTx('gt-mt',ph==='done'?'':[gtOf(g,i),gtLbl(g,i)].filter(Boolean).join(' · '));
   el=document.getElementById('gt-rr');
   if(el)el.style.display=ph==='rest'?'':'none';
+  gtPipSet(at);
 }
 /* ── THE SOUND, THREE WAYS (20 Nov) ──
    A switch in the corner of the follow screen: sound and voice, sounds only,
@@ -30470,12 +30522,13 @@ function gtFinish(natural){
   p.fin=1;
   n=gtDoneCount();
   for(i=0;i<n;i++){
+    if(p.skip&&p.skip[i])continue;
     nm=p.names[i];
     if(!seen.hasOwnProperty(nm)){seen[nm]=by.length;by.push({name:nm,n:0});}
     by[seen[nm]].n++;
   }
   _gtSum={title:p.gt.title,work:p.work,rest:p.rest,sets:p.gt.sets,
-          secs:Math.max(0,Math.round(((_wtPaused||Date.now())-_wtFrom)/1000)),ex:by,saved:false,cool:!!p.gt.part};
+          secs:Math.max(0,Math.round(((_wtPaused||Date.now())-_wtFrom-(p.shift||0))/1000)),ex:by,saved:false,cool:!!p.gt.part};
   /* a natural end lets the last chord and "סיימת" in the ring land first */
   /* saved the moment it ends (27 Nov): closing the screen used to lose the whole workout */
   gtSave(1);
@@ -34670,11 +34723,11 @@ function wtAt(elapsed){
      ten THOUSANDTHS of a second and every round started ten seconds early -
      which looks like nothing at all on a screen you are not watching. */
   var prep=(p.prep||0)*1000;
-  if(elapsed<prep)return {phase:'prep',left:Math.ceil((prep-elapsed)/1000),
+  if(elapsed<prep)return {phase:'prep',left:Math.ceil((prep-elapsed)/1000),ms:prep-elapsed,
                           round:0,idx:-1,ex:wtExCount(p)?0:-1};
   var t=elapsed-prep,cyc=(p.work+p.rest)*1000,total=wtIntervals(p),k=wtExCount(p);
-  function at(ph,left,idx){
-    return {phase:ph,left:left,idx:idx,
+  function at(ph,left,idx,ms){
+    return {phase:ph,left:left,ms:ms,idx:idx,
             round:k?Math.floor(idx/k)+1:idx+1,
             ex:k?idx%k:-1};
   }
@@ -34689,8 +34742,8 @@ function wtAt(elapsed){
   }
   if(idx>=total)return at('done',0,total-1);
   var wk=wtWork(p,idx)*1000;
-  if(inCyc<wk)return at('work',Math.ceil((wk-inCyc)/1000),idx);
-  return at('rest',Math.ceil((len-inCyc)/1000),idx);
+  if(inCyc<wk)return at('work',Math.ceil((wk-inCyc)/1000),idx,wk-inCyc);
+  return at('rest',Math.ceil((len-inCyc)/1000),idx,len-inCyc);
 }
 function wtPhaseLabel(ph){
   /* |טיימר: an INTERVAL, not the life area. Plain 'עבודה' is answered 仕事
@@ -34991,7 +35044,7 @@ function wtScreenHTML(run,at){
            '<div class="wtr-track"><div class="wtr-fill" id="wt-fill" style="width:0"></div></div></div>'+
            '<div class="gt-hd"><div class="gt-lb" id="gt-lb"></div><div class="gt-nm" id="gt-nm"></div></div>';
   if(plan&&(_wtPlan.kind==='stretch'||gt))
-    h+='<div class="wtr-demo"><video id="wt-vid" muted loop playsinline autoplay aria-hidden="true"></video></div>';
+    h+='<div class="wtr-demo"><video id="wt-vid" muted loop playsinline autoplay aria-hidden="true"></video>'+(gt?'<div class="gt-pip" id="gt-pip" aria-hidden="true"><video muted loop playsinline></video><b>'+_t('בהמשך')+'</b></div>':'')+'</div>';
   if(gt)h+='<div class="gt-mt" id="gt-mt"></div>';
   if(gt){/* its clock is at the top */}else if(plan){
     h+='<div class="wtr-mid"><div class="wtr-ringw">'+
@@ -35040,6 +35093,15 @@ function wtScreenHTML(run,at){
         h+='<button class="wtr-s'+(_wtSet===L[i]?' on':'')+'" onclick="wtSetLen('+L[i]+')">'+wtFace(L[i])+'</button>';
       h+='</div>';
     }
+  }
+  /* on the clock, running or paused: back · pause · next, and the way out under them (15 Dec) */
+  if(gt&&(run||_wtPaused)){
+    h+='<div class="wtr-ctrl gt-c3">'+
+       '<button class="gt-rb gt-sk" onclick="gtJump(-1)"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg><span>'+_t('הקודם')+'</span></button>'+
+       '<button class="gt-rb big" onclick="'+(run?'wtPause()':'wtStart()')+'">'+(run?'<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>':'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>')+'<span>'+(run?_t('עצור'):_t('המשך'))+'</span></button>'+
+       '<button class="gt-rb gt-sk" onclick="gtJump(1)"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5l-10 7 10 7z"/></svg><span>'+_t('הבא')+'</span></button></div>'+
+       '<button class="gt-end" onclick="gtStop()">'+_t('סיום האימון')+'</button>';
+    return h;
   }
   h+='<div class="wtr-ctrl">';
   if(plan&&!run&&!_wtPaused)
@@ -35123,7 +35185,7 @@ function wtWrite(sec,run,at){
     p=at.phase==='prep'?(_wtPlan.prep||1)
       :at.phase==='work'?wtWork(_wtPlan,at.idx)
       :at.phase==='rest'?_wtPlan.work+_wtPlan.rest+((_wtPlan.adj&&_wtPlan.adj[at.idx])||0)/1000-wtWork(_wtPlan,at.idx):1;
-    left=at.phase==='done'?0:Math.max(0,Math.min(1,sec/Math.max(1,p)));
+    left=at.phase==='done'?0:Math.max(0,Math.min(1,(at.ms!=null?at.ms/1000:sec)/Math.max(1,p)));
   } else left=Math.max(0,Math.min(1,sec/Math.max(1,_wtSet)));
   el=document.getElementById('wt-fill');
   if(el){
