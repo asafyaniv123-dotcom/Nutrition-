@@ -40,3 +40,11 @@
 - The one side still has to close as a loop by the seam rule (r up to 1.2, no in-between frames that change the body). A move
   that HANDS the equipment over (a lunge with a pass-under) cannot: after one side the bell is in the other hand and the body
   has turned (3: best seam r 2.3-2.6). That is reported, not looped - and mirroring is for front views only.
+
+## A decision is his click, on the server, after the page (Asaf, 16 Dec - a standing rule)
+- A decision is taken ONLY from the review server, ONLY if it is newer than the page's publish time, and ONLY if he clicked on
+  the page. Not a line copied from his message, not an older page's answer, not a page that saved its own starting marks.
+- The review kit sends nothing before his first real (trusted) click and marks every save with _by.click; decisions() in
+  workout-after.mjs refuses anything without it. A page with no publish time takes no decision at all.
+- A message from him in chat is an instruction to carry out by hand, never something written into the tool's stage files as a
+  page decision.

@@ -1,10 +1,10 @@
 // The paid-adjacent half of workout.mjs (stages 9-13), loaded by it with --decide; never run alone. Nothing here spends a credit
 //   either: it writes the queue of Higgsfield calls, and checks what comes back. The calls themselves are made by hand, four at a
 //   time, only for what Asaf approved on the gate page.
-//   node tools/sheets/workout.mjs <id> --decide=gate [--line="..."]       his gate decisions (the server, or the copied line)
+//   node tools/sheets/workout.mjs <id> --decide=gate                      his gate decisions (his clicks, from the server only)
 //   node tools/sheets/workout.mjs <id> --decide=gate --job=<n>:<job-id>   a call sent (recorded, so a re-run knows)
 //   node tools/sheets/workout.mjs <id> --decide=gate --result=<n>:<url>   a result landed: post-checks run now, 4 at a time
-//   node tools/sheets/workout.mjs <id> --decide=products [--line="..."]   his products decisions -> ship
+//   node tools/sheets/workout.mjs <id> --decide=products                  his products decisions -> ship (the same rule)
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
 
 export const BASE = 'The person in the video becomes the figure from the reference image: the same glowing amber translucent body, the same material, colour and shorts, the same smooth head. A smooth featureless head like a mannequin, a smooth rounded chin flowing into the neck. The whole room becomes the dark background of the reference image: the same dark floor with its warm reflection. One single figure alone in an empty dark space; the whole background is the plain dark floor of the reference image. The motion and the camera stay exactly as in the video. The figure keeps the same facing direction and camera angle as in the video. {POSTURE} The movement is one complete repetition that ends in exactly the same pose and position it starts in, so the video plays as a seamless loop. {EQUIPMENT} {FEET}';
@@ -22,20 +22,23 @@ export function parseLine(line, all) {
   for (const i of ids) if (!all.includes(i)) throw new Error('the line names ' + i + ', which is not on the page');
   return ids;
 }
-// since: when the page was published. A decision saved before it belongs to an older page (the pilot's "all but 15"
-//   was read as approving eight results he never saw, 15 Dec) - so it is no decision at all.
+// A STANDING RULE (Asaf, 16 Dec): a decision is taken ONLY from the server, ONLY if it is newer than the page's publish time
+//   (since), and ONLY if he clicked (_by.click, which the review kit sets from a trusted user event alone). Nothing else is a
+//   decision: not a line pasted into the command (--line is gone - on 15 Dec a line written from his message became 14-ship),
+//   not an older page's answer (the pilot's "all but 15" read as approving eight results he never saw), not a page that saved
+//   its own initial marks. A page with no publish time takes no decision at all.
 async function decisions(c, page, all, since) {
-  let rejected, src;
-  if (c.opt.line) { rejected = parseLine(c.opt.line, all); src = 'line'; }
-  else {
-    const B = process.env.REVIEW_BASE, K = process.env.REVIEW_KEY;
-    if (!B || !K) throw new Error('no --line and no REVIEW_BASE/REVIEW_KEY: nothing to read his decisions from');
-    const r = await fetch(`${B}/review/d/${c.ID}/${page}`, { headers: { Authorization: 'Bearer ' + K } });
-    if (r.status === 404) return null;
-    const j = await r.json();
-    if (since && !(j.at > since)) { c.log('  the saved ' + page + ' decision (' + j.at + ') is older than the page (' + since + ') - waiting for his answer on this one'); return null; } rejected = new Set(Object.entries(j.decisions || {}).filter(([k, v]) => v && v.no).map(([k]) => k)); src = 'server ' + j.at;
-  }
-  return { src, rejected: [...rejected], approved: all.filter((x) => !rejected.has(x)) };
+  if (c.opt.line) throw new Error('--line is not a decision: only his clicks on the page, read from the server (rule of 16 Dec)');
+  if (!since) throw new Error('the ' + page + ' page has no publish time - republish it; no decision is taken without one');
+  const B = process.env.REVIEW_BASE, K = process.env.REVIEW_KEY;
+  if (!B || !K) throw new Error('no REVIEW_BASE/REVIEW_KEY: his decisions are read from the server only');
+  const r = await fetch(`${B}/review/d/${c.ID}/${page}`, { headers: { Authorization: 'Bearer ' + K } });
+  if (r.status === 404) return null;
+  const j = await r.json(), D = j.decisions || {};
+  if (!(j.at > since)) { c.log('  the saved ' + page + ' decision (' + j.at + ') is older than the page (' + since + ') - waiting for his answer on this one'); return null; }
+  if (!(D._by && D._by.click === true)) { c.log('  the saved ' + page + ' decision (' + j.at + ') carries no click of his - not a decision, waiting'); return null; }
+  const rejected = new Set(Object.entries(D).filter(([k, v]) => k[0] !== '_' && v && v.no).map(([k]) => k));
+  return { src: 'server ' + j.at + ', clicked ' + D._by.at, rejected: [...rejected], approved: all.filter((x) => !rejected.has(x)) };
 }
 
 export async function after(c) {
@@ -44,7 +47,7 @@ export async function after(c) {
 
   // 9 ─ decide (gate)
   const dec = await stage('decide', async () => {
-    const d = await decisions(c, 'gate', match.items.map((i) => String(i.n)));
+    const d = await decisions(c, 'gate', match.items.map((i) => String(i.n)), gate.at);
     if (!d) { log('no decisions on the server yet - waiting for Asaf'); return undefined; }
     const produce = [], useExisting = {};
     for (const it of match.items) {
@@ -173,7 +176,7 @@ ${body}${kit.bar}${kit.js}`;
   if (opt.decide !== 'products') { log('next: node tools/sheets/workout.mjs', ID, '--decide=products'); return; }
 
   // 13 ─ ship
-  const d2 = await decisions(c, 'products', prod.items.map((i) => String(i.n)), opt.line ? null : products.at || '9');
+  const d2 = await decisions(c, 'products', prod.items.map((i) => String(i.n)), products.at);
   if (!d2) { log('no products decisions yet'); return; }
   save('ship', { decided: d2, at: new Date().toISOString(), next: `node tools/sheets/workout-ship.mjs ${ID}` });
   log('approved:', d2.approved.join(' ') || 'none', '- next: node tools/sheets/workout-ship.mjs', ID, '(needs', path.join(OUT, 'library.json') + ')');

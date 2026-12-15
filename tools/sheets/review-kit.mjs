@@ -43,10 +43,11 @@ body{padding-bottom:96px!important}
 var KEY='review:${esc(pageKey)}${opts.version ? '@' + esc(opts.version) : ''}',VID=${JSON.stringify(videoId)},POST=${JSON.stringify(opts.post || '')},S=null;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){S=null;}
 S=Object.assign(${JSON.stringify(opts.init || {})},S||{});   /* the page's own marks for every item he has not touched */
-var tm=null;function send(btn){if(!POST)return;var b=btn||document.getElementById('rk-send');
-  fetch(POST,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({line:line(),decisions:S})})
+var tm=null,BY=null;function send(btn){if(!POST||!BY)return;var b=btn||document.getElementById('rk-send');   /* nothing leaves the page before his first real click */
+  fetch(POST,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({line:line(),decisions:Object.assign({},S,{_by:BY})})})
   .then(function(r){if(b)b.textContent=r.ok?'נשלח ✓':'לא נשלח ('+r.status+')';})['catch'](function(){if(b)b.textContent='אין חיבור';});}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(POST){clearTimeout(tm);tm=setTimeout(function(){send();},900);}}
+function him(e){if(e&&e.isTrusted)BY={click:true,at:new Date().toISOString()};}   /* a script's click is not his */
 var boxes=[].slice.call(document.querySelectorAll('[data-rk]'));
 boxes.forEach(function(b){if(b.dataset.pre!=null&&!S[b.dataset.rk])S[b.dataset.rk]={no:true,note:b.dataset.pre};});
 function paint(){var y=0,n=0;boxes.forEach(function(b){var s=S[b.dataset.rk]||{};var no=!!s.no;b.classList.toggle('no',no);
@@ -56,10 +57,10 @@ function paint(){var y=0,n=0;boxes.forEach(function(b){var s=S[b.dataset.rk]||{}
   if(no)n++;else y++;});
   document.getElementById('rk-y').textContent=y;document.getElementById('rk-n').textContent=n;}
 boxes.forEach(function(b){var id=b.dataset.rk;
-  b.querySelector('.rk-b').addEventListener('click',function(){var s=S[id]||{};s.no=!s.no;S[id]=s;save();paint();});
-  [].forEach.call(b.querySelectorAll('.rk-tag'),function(t){t.addEventListener('click',function(){var s=S[id]||{};s.tags=s.tags||[];
+  b.querySelector('.rk-b').addEventListener('click',function(e){him(e);var s=S[id]||{};s.no=!s.no;S[id]=s;save();paint();});
+  [].forEach.call(b.querySelectorAll('.rk-tag'),function(t){t.addEventListener('click',function(e){him(e);var s=S[id]||{};s.tags=s.tags||[];
     var i=s.tags.indexOf(t.dataset.t);if(i>=0)s.tags.splice(i,1);else s.tags.push(t.dataset.t);S[id]=s;save();paint();});});
-  b.querySelector('.rk-n').addEventListener('input',function(e){var s=S[id]||{};s.note=e.target.value.trim();S[id]=s;save();paint();});});
+  b.querySelector('.rk-n').addEventListener('input',function(e){him(e);var s=S[id]||{};s.note=e.target.value.trim();S[id]=s;save();paint();});});
 function line(){var bad=boxes.filter(function(b){return (S[b.dataset.rk]||{}).no;}).map(function(b){var s=S[b.dataset.rk]||{};
   var w=(s.tags||[]).join(', ')+(s.note?((s.tags||[]).length?': ':'')+s.note:'');return b.dataset.rk+(w?' ('+w+')':'');});
   return VID+' אושרו: '+(bad.length?(bad.length===boxes.length?'אף אחד: ':'הכול חוץ מ-')+bad.join(', '):'הכול');}
@@ -68,7 +69,7 @@ document.getElementById('rk-copy').addEventListener('click',function(){var t=lin
   function fall(){var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();
     try{document.execCommand('copy');done();}catch(e){prompt('העתק:',t);}document.body.removeChild(a);}
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fall);else fall();});
-if(POST)document.getElementById('rk-send').addEventListener('click',function(){this.textContent='שולח...';send(this);});
+if(POST)document.getElementById('rk-send').addEventListener('click',function(e){him(e);this.textContent='שולח...';send(this);});
 paint();})();</script>`;
   return { css, box, bar, js };
 }

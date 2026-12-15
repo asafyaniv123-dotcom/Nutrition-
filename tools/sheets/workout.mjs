@@ -12,8 +12,8 @@
 //   7 clips      cut from the FULL-quality source (decoded only over the range), blanked, sped/slowed, ve-crop.py; then
 //                workout-verify.py measures the coverage on the clip that will be sent (OCR again) and the cuts
 //   8 gate       ONE page: matching + clips + phases; a clip that passed every check is pre-approved ✅, the exceptions on top with why
-//   --- stops. Asaf decides on the page (buttons -> /review on the server, or the copied line: --line="...") ---
-//   9 decide     node workout.mjs <id> --decide=gate [--line="<id> אושרו: הכול חוץ מ-3 (כיוון)"]
+//   --- stops. Asaf decides on the page: his clicks -> /review on the server, the only source (rule of 16 Dec) ---
+//   9 decide     node workout.mjs <id> --decide=gate
 //   10 prod      prompts (base + posture + equipment + feet), reference image by posture, cost -> prod-queue.json; refuses while
 //                notes.json lacks a posture sentence or the shoes; equipment still in 'pilot' runs only its pilot_moves
 //   --- the Higgsfield calls, 4 at a time, by hand: upload sent.mp4 + ref, estimate, generate; record with --job/--result ---
@@ -62,6 +62,7 @@ export const FAILURES = [
   { id: 'alt-one-side', date: '2026-12-15', video: 'VCcar3MA07w', what: 'the alternating lunge with a pass-under sent one side only (r 13.34): the cycle (~6-7 s) was beyond --max 7', check: 'ranges: ALT / ALTERNATING searches up to 12 s over the whole set; a cycle over 6 s is sped to 6' },
   { id: 'model-fills-time', date: '2026-12-15', video: 'VCcar3MA07w', what: 'a 3.1 s clip in a 4 s call: the goblet squat came back with a second dip, the press stalled at the chest and never lowered', check: 'clips: the sent clip is exactly the paid length (4.0 / 5.0 s), one uniform speed change' },
   { id: 'stale-decision', date: '2026-12-15', video: 'VCcar3MA07w', what: 'the products stage reused the pilot\'s page and its saved decision, and approved 8 results he never saw', check: 'decisions(..., since): a decision older than its page is none; the products page is rebuilt when its results change' },
+  { id: 'decision-not-clicked', date: '2026-12-16', video: 'VCcar3MA07w', what: '14-ship was written from a line copied out of his message (--line), and an untouched page could save its own initial marks as if they were his', check: 'standing rule: decisions() reads the server only, refuses --line and a page with no publish time, and takes nothing without _by.click - set by the review kit from a trusted user event alone' },
   { id: 'kb-see-through', date: '2026-12-15', video: 'VCcar3MA07w', what: 'lying triceps (19): the kettlebell came out as outlines only, see-through, on the floor reference', check: 'by eye on the kettlebell crops (notes.eq); no automatic check yet' },
   { id: 'bridge-morph', date: '2026-12-15', video: 'VCcar3MA07w', what: 'alternating lunge (3): the loop closed with a 10-frame bridge at r 11 - the figure morphs back to standing', check: 'products: a bridge over r 1.2 is a loop failure; no artificial loop when the result never returns - one attempt at a longer paid length' },
   { id: 'kb-out-overhead', date: '2026-12-15', video: 'VCcar3MA07w', what: 'at the top of the press the result\'s kettlebell left the frame: the model places the figure as in the clip, which had 6% above the bell', check: 'clips: ve-crop --headroom=0.15 (a wall-coloured band on top when the crop cannot give it); post: ve-crop --check --kbenv on the result' },
@@ -425,7 +426,8 @@ const gate = await stage('gate', async () => {
   const files = [], put = (f, name) => { const d = path.join(pageDir, name); fs.copyFileSync(f, d); files.push(d); return name; };
   const init = {}, verdict = {};
   for (const it of match.items) { const w = reasons(it); verdict[it.n] = { pre: !w.length, why: w }; if (w.length) init[it.n] = { no: true, note: w[0].slice(0, 80) }; }
-  const kit = reviewKit('gate-' + ID, ID, { post: `/review/d/${ID}/gate`, init });
+  const at = new Date().toISOString();   // the publish time: a decision saved before it is not an answer to this page
+  const kit = reviewKit('gate-' + ID, ID, { post: `/review/d/${ID}/gate`, init, version: at });
   const nNew = match.items.filter((i) => i.status !== 'exists').length, cost = clips.items.reduce((s, c) => s + c.est, 0);
   const ex = match.items.filter((i) => !verdict[i.n].pre);
   const pilot = pilotPick(), inPilot = (n) => Object.entries(pilot).find(([k, v]) => v.some((p) => p.n === n));
@@ -465,7 +467,7 @@ ${body.replace(/<section><h3>(\d+)\./g, '<section id="s$1"><h3>$1.')}${kit.bar}$
   const page = path.join(pageDir, 'gate.html'); fs.writeFileSync(page, html); files.push(page);
   const url = await publish('gate.html', files);
   log('  gate page:', url || page, `- ${ex.length} exceptions, ~${cost} credits`);
-  return { page, url, verdict, cost, pilot, pilot_cost: pilotCost, exceptions: ex.map((i) => i.n) };
+  return { page, url, verdict, cost, pilot, pilot_cost: pilotCost, exceptions: ex.map((i) => i.n), at };
 });
 log('stopped at the gate. Next: node tools/sheets/workout.mjs', ID, '--decide=gate');
 if (!opt.decide) process.exit(0);

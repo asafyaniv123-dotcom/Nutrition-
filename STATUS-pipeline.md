@@ -73,7 +73,7 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## The first real run: VCcar3MA07w (Caroline Girvan, 15 min kettlebell, Asaf 15 Dec) - SHIPPED TO DEV ON THE BRANCH, WAITING FOR ASAF'S "push to main"
+## The first real run: VCcar3MA07w (Caroline Girvan, 15 min kettlebell, Asaf 15 Dec) - IN MAIN (6834c06, 16 Dec 00:05). WAITING FOR ASAF: the swing page
 
 Asaf's brief for it (15 Dec): stage 1 free to a gate page on the server; match by motion and equipment, never by name (a kettlebell
 swing or row is not the dumbbell one; one bell or two, one hand or two, differ); a kettlebell pilot of three moves marked on the
@@ -137,6 +137,20 @@ balance at the end of each stage.
   the bell in the other hand at the two standings -> REAL FAIL, no artificial loop, not re-run. Small page with buttons:
   `/review/p/VCcar3MA07w/fix13.html` (`fix13.mjs`), saves to /review/d/VCcar3MA07w/fix13. Tool: a bridge over r 1.2 is a
   loop failure on the products page; the rule in SKILL-PROPOSAL.md.
+- **16 Dec 00:05: pushed to main** (Asaf: "push"; main had not moved since d05f958 - a fast-forward, 395046c..6834c06).
+- **Standing rule of the tool (Asaf, 16 Dec):** a decision ONLY from the server, ONLY newer than the page's publish time, ONLY
+  if he clicked. `tools/patches/decide-click-only.mjs` (reverses byte for byte): --line refused, the gate page records its
+  publish time, the review kit posts nothing before a trusted click and marks every save `_by.click`. Tested: the old
+  products decision -> none (older); --line and no publish time -> refused; in Chrome a page load and a script's click send
+  nothing, a real click sends with _by. Pages published before the rule carry the old kit: their clicks no longer count.
+- **Swing page** (`exercise-sheets/workouts/VCcar3MA07w/swing.mjs`, publish time in w/swing.json; `--read` reads his answer
+  under the rule): x167's demo beside the new swing - re-looped free from p2/edit.mp4: direct, r 1.1, 1.67 s = her rep, loop-reps
+  1. Untouched = keep the old. If the new: it REPLACES x167 (no second row) in dev, then stable by the 15 Nov rule, and x167's
+  EX_GUIDE (stop times and lit points per step, measured on the old clip) must be measured again on the new one first.
+- **Found after the push:** five of the loops now in main are BRIDGES over a large gap, made before the r <= 1.2 rule and approved
+  by sight on the products page: x477 r 6.33 (5 frames), x478 7.24 (6), x479 5.15 (4), x480 8.38 (7), x482 10.73 (10). x475
+  1.42 direct, x481 1.27 direct, x483 0.4 direct. Not touched - his call (a free re-loop like 1's, on a page).
+- 3 (x476) stays without a demo for now (Asaf, 16 Dec).
 - **Into dev on the branch (15 Dec, ~23:40), stopped before main** (Asaf: "approved all but 3"; 3 - one side does not close
   either: best seam r 2.3-2.6, the kettlebell changes hands and the body turns - no loop, no rerun). main merged first (d05f958).
   `node exercise-sheets/workouts/VCcar3MA07w/lib-build.mjs` writes w/library.json; `node tools/sheets/workout-ship.mjs VCcar3MA07w
