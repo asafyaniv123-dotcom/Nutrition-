@@ -46,10 +46,12 @@ for i in ([] if boxes else range(NPROBE)):
         boxes.append({'t': round(t, 1), 'box': [float(x0), float(y0), float(x1), float(y1)], 'text': txt, 'h': float(y1 - y0)})
 if o.get('cache'): json.dump(boxes, open(PCACHE, 'w'))
 regions = []
-for b in boxes:            # greedy clustering: a box joins a region it overlaps (after the region is grown by half a line)
-    x0, y0, x1, y1 = b['box']
+isdig = lambda t: bool(re.fullmatch(r'[\d:\s.]+', t))
+for b in boxes:            # greedy clustering: a box joins a region it overlaps (after the region is grown by half a line); digits
+    x0, y0, x1, y1 = b['box']  #   join only digits and words only words - VCcar3MA07w's timer sat beside its label and vanished into it
     for R in regions:
         X0, Y0, X1, Y1 = R['box']; m = R['h'] * 0.6
+        if isdig(b['text']) != isdig(R['items'][0]['text']): continue
         if x0 < X1 + m and x1 > X0 - m and y0 < Y1 + m and y1 > Y0 - m:
             R['box'] = [min(X0, x0), min(Y0, y0), max(X1, x1), max(Y1, y1)]; R['items'].append(b); R['h'] = max(R['h'], b['h']); break
     else: regions.append({'box': list(b['box']), 'items': [b], 'h': b['h']})
@@ -81,7 +83,7 @@ def pip_box(g):             # a framed picture inside the picture: a straight-ed
     e = cv2.Canny(g, 50, 150); cs, _ = cv2.findContours(e, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE); best = None
     for c in cs:
         x, y, w, h = cv2.boundingRect(c); A = w * h
-        if not (0.03 * SW * SH < A < 0.4 * SW * SH) or x < 3 or y < 3 or x + w > SW - 3 or y + h > SH - 3: continue
+        if not (0.03 * SW * SH < A < 0.4 * SW * SH) or x < 1 or y < 1 or x + w > SW - 1 or y + h > SH - 1: continue
         ap = cv2.approxPolyDP(c, 0.02 * cv2.arcLength(c, True), True)
         if len(ap) != 4 or cv2.contourArea(ap) < 0.85 * A: continue
         pts = c[:, 0, :]; gd = cv2.dilate(g, np.ones((3, 3), np.uint8))
@@ -172,6 +174,86 @@ if name and masks:
         sheet = np.vstack([np.hstack([padt(t) for t in r] + [np.full((hh, 480, 3), 255, np.uint8)] * (cols - len(r))) for r in rows])
         cv2.imwrite(o['sheet'], sheet, [cv2.IMWRITE_JPEG_QUALITY, 82])
 
-res = {'src': src, 'size': [VW, VH], 'duration': round(DUR, 2), 'ocr_size': [OW, OH], 'cuts': cuts, 'regions': REG, 'bars': bars, 'pip': pips, 'segments': segs}
+# 5. a ring timer, when the name label gives no structure (VCcar3MA07w, Caroline Girvan, 15 Dec): nothing names the move while she
+#    works - the name shows in the rest before it ('NEXT ...') or as a caption at its start; what marks every set is the ring round
+#    the timer's digits, which fills over the set and empties at the next. The annulus is found, not told: the ring of radii round
+#    the digits whose dark (or bright) share moves the most. A set = a stretch where the fill rises, cut where it drops by 40% of its
+#    peak; a stretch of 3 s+ with no fill is rest. Each set's name: OCR on 3 frames (3 s before, 1.5 and 4 s after its start), the
+#    tallest text that is not the timer, a static logo, NEXT / UP NEXT / NOW, or 'FOR 30 SECONDS'.
+def ring_segments(timer):
+    # the centre is where the digits USUALLY are (the median box), not the region's union: VCcar3MA07w's opening '15 MINS' joined
+    #   the timer's region and moved its centre 100 px
+    D = [b['box'] for b in boxes if isdig(b['text']) and b['box'][0] < timer['box'][2] and b['box'][2] > timer['box'][0] and b['box'][1] < timer['box'][3] and b['box'][3] > timer['box'][1]]
+    X0, Y0, X1, Y1 = [float(np.median([d[i] for d in D])) for i in range(4)]; cx, cy = (X0 + X1) / 2, (Y0 + Y1) / 2; w = max(X1 - X0, Y1 - Y0)
+    k = 320 / OW; RW, RH = 320, int(OH * k) // 2 * 2; R2 = 2.6 * w * k
+    x0, y0 = int(max(0, cx * k - R2)), int(max(0, cy * k - R2)); x1, y1 = int(min(RW, cx * k + R2)), int(min(RH, cy * k + R2))
+    C = np.array([g[y0:y1, x0:x1] for g in frames(2, RW, RH, True)])
+    yy, xx = np.mgrid[y0:y1, x0:x1]; d = np.hypot(xx - cx * k, yy - cy * k) / (w * k)
+    def sets_of(f):
+        f = np.array([np.median(f[max(0, i - 1):i + 2]) for i in range(len(f))]); peak = float(np.percentile(f, 98)) or 1e-6
+        on = f > 0.08 * peak
+        cutsR = [i for i in range(1, len(f)) if f[i - 1] - f[i] > 0.4 * peak]
+        st = []
+        bounds = sorted(set([0, len(f)] + cutsR))
+        for a, b in zip(bounds, bounds[1:]):
+            idx = [j for j in range(a, b) if on[j]]
+            if not idx: continue
+            run = [idx[0]]                     # inside [a, b) the ON stretch; an OFF run of 3 s+ splits it (a rest inside)
+            for j in idx[1:]:
+                if j - run[-1] > 6: st.append((run[0], run[-1] + 1)); run = [j]
+                else: run.append(j)
+            st.append((run[0], run[-1] + 1))
+        # the fill passes 8% of its peak seconds after the set starts (VCcar3MA07w: ~7 s, and the caption naming the move is gone by
+        #   then): the start is where a line through the set's rise crosses zero, never before the previous set's end
+        out, prev = [], 0
+        for a, b in st:
+            if (b - a) / 2 < 10 or (b - a) / 2 > 120: continue
+            xs = np.arange(a, b); m_, c_ = np.polyfit(xs, f[a:b], 1)
+            a0 = int(max(prev, a - 30, -c_ / m_ if m_ > 1e-4 else a))
+            if prev and a0 - prev <= 10: a0 = prev   # straight after a reset: the set starts AT the reset (its caption shows then)
+            out.append((a0 / 2, b / 2)); prev = b
+        return out, peak
+    # every annulus, dark and bright: of those that really fill (98th percentile 0.3+), the one that RESETS most often - a ring
+    #   resets once a set. VCcar3MA07w has two rings in one place, black over the work and white over the rest: by spread (std)
+    #   the white won and gave the rests as the moves; by coverage the white wall round it won. Resets: black 20, white 10.
+    best = None
+    for r in np.arange(0.6, 2.4, 0.15):
+        ann = (d >= r) & (d < r + 0.3)
+        if ann.sum() < 20: continue
+        for name_, ser in (('dark', (C[:, ann] < 80).mean(1)), ('bright', (C[:, ann] > 200).mean(1))):
+            sm = np.array([np.median(ser[max(0, i - 1):i + 2]) for i in range(len(ser))]); pk = float(np.percentile(sm, 98))
+            if pk < 0.3: continue
+            resets = sum(1 for i in range(1, len(sm)) if sm[i - 1] - sm[i] > 0.4 * pk)
+            key = (resets, float(np.std(ser)))
+            if best is None or key > best[0]: best = (key, r, name_, ser)
+    if best is None: return [], {'error': 'no ring that fills'}
+    _, r, kind_, ser = best
+    sets, peak = sets_of(ser)
+    static = set(re.sub(r'[^A-Z0-9]', '', t.upper()) for R in REG if R['kind'] == 'static' for t in R['samples'])
+    SKIP = re.compile(r'^(UP ?NEXT|NEXT|NOW|NXT|FOR ?\d+ ?SEC(OND)?S?|\d+ ?SEC(OND)?S?|ROUND ?\d*|SET ?\d*)$', re.I)
+    segs_ = []
+    for a, b in sets:
+        cand = []
+        for t in (a - 6, a + 1, a + 3):
+            if t < 0: continue
+            r_, _ = ocr(grab(t))
+            for q, txt, conf in (r_ or []):
+                q = np.array(q); bx0, by0 = q.min(0); bx1, by1 = q.max(0); tt = txt.strip()
+                if conf < 0.6 or isdig(tt) or SKIP.match(tt) or len(re.sub(r'[^A-Za-z]', '', tt)) < 4 or re.sub(r'[^A-Z0-9]', '', tt.upper()) in static: continue
+                if bx0 < X1 + w and bx1 > X0 - w and by0 < Y1 + w and by1 > Y0 - w: continue   # in the ring
+                up = sum(ch.isupper() for ch in tt) / max(1, sum(ch.isalpha() for ch in tt))
+                cand.append((float(by1 - by0), t, tt, up >= 0.7))
+        # labels are capitals ('+hroo' was the tallest scrap of a frame); after the start first (the caption), then before it (NEXT ...)
+        cand.sort(key=lambda c: (-c[3], -(c[1] > a), -c[0]))
+        txt = cand[0][2] if cand else ''
+        segs_.append({'start': a, 'end': b, 'text': txt, 'also': [c[2] for c in cand[1:5]], 'rest': bool(re.search(r'REST|BREAK|GET ?READY|PAUSE|RECOVER', txt, re.I)),
+                      'cuts': [c for c in cuts if a < c < b], 'pip': [[p['start'], p['end']] for p in pips if p['start'] < b and p['end'] > a], 'by': 'ring'})
+    return segs_, {'center': [round(cx, 1), round(cy, 1)], 'r': round(float(r), 2), 'kind': kind_, 'peak': round(peak, 3), 'sets': len(sets)}
+ring = None
+timers = sorted([R for R in REG if R['kind'] == 'timer'], key=lambda R: -R['hits'])
+if len([x for x in segs if x['end'] - x['start'] >= 12 and not x['rest']]) < 3 and timers:
+    segs, ring = ring_segments(timers[0])
+
+res = {'src': src, 'size': [VW, VH], 'duration': round(DUR, 2), 'ocr_size': [OW, OH], 'cuts': cuts, 'regions': REG, 'bars': bars, 'pip': pips, 'ring': ring, 'segments': segs}
 json.dump(res, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(json.dumps({'cuts': len(cuts), 'regions': [(R['kind'], R.get('role'), R['box'], R['hits']) for R in REG], 'bars': len(bars), 'pip': len(pips), 'segments': len(segs)}))

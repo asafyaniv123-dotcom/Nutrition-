@@ -24,7 +24,7 @@
 //   node tools/sheets/workout.mjs --failures              the failure table (below): every failure seen, the check that now catches it
 //   node tools/sheets/workout.mjs --promote <kind> <id>   equipment from 'pilot' to 'catalog' after Asaf approved its pilot
 //   Pages go to the server when REVIEW_BASE and REVIEW_KEY are set (push-server /review); otherwise they stay local.
-import fs from 'node:fs'; import path from 'node:path'; import { execFileSync, spawn } from 'node:child_process';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync, spawn } from 'node:child_process';
 import { reviewKit } from './review-kit.mjs';
 
 // ── THE FAILURE TABLE ── a failure that is new is written here, between videos, with the check that now catches it; never a new
@@ -54,7 +54,7 @@ export const FAILURES = [
 
 const R = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..', '..');
 const S = path.join(R, 'tools', 'sheets'), T = process.env.TEMP || '/tmp', PY = path.join(T, 'rbg', 'Scripts', 'python');
-const STAGES = ['download', 'scan', 'structure', 'match', 'ranges', 'overlay', 'clips', 'gate', 'decide', 'prod', 'post', 'products', 'ship'];
+const STAGES = ['download', 'scan', 'structure', 'match', 'ranges', 'motion', 'overlay', 'clips', 'gate', 'decide', 'prod', 'post', 'products', 'ship'];
 const argv = process.argv.slice(2), opt = Object.fromEntries(argv.filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.length ? v.join('=') : true]; }));
 const pos = argv.filter((a) => !a.startsWith('--'));
 const EQ = JSON.parse(fs.readFileSync(path.join(S, 'equipment.json'), 'utf8'));
@@ -88,7 +88,7 @@ async function pool(items, fn, n = POOL) { const out = new Array(items.length); 
 const probe = (f) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width,height,r_frame_rate,codec_name:format=duration', '-of', 'json', f], { encoding: 'utf8' }));
 const ff = (args) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...args]);
 const norm = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/L/g, 'I');
-const SIDE = /\b(RIGHT|LEFT|R|L|OPP\.?|OTHER SIDE|\+ ?OPP\.?)\b/gi;
+const SIDE = /\(?\b(RIGHT|LEFT|R|L|OPP\.?|OPPOSITE ?(LEG|ARM|SIDE)?|SWITCH ?(LEG|ARM|SIDE)?|OTHER SIDE|\+ ?OPP\.?)\b\)?/gi;
 const base = (t) => norm(String(t).replace(SIDE, ''));
 const log = (...a) => console.log('[' + ID + ']', ...a);
 
@@ -130,11 +130,16 @@ const scan = await stage('scan', async () => {
 // 3 ─ structure
 const structure = await stage('structure', async () => {   // (async: workout-same.py per repeat)
   const caption = (s) => s.end - s.start < 12 || /[,.!?]$/.test(s.text.trim()) || s.text.split(/\s+/).length > 6;
-  const segs = scan.segments.filter((s) => s.text && !s.rest);
+  const segs = scan.segments.filter((s) => (s.text || s.by === 'ring') && !s.rest);
   const moves = [];
-  for (const s of segs) {
-    if (caption(s)) continue;
-    const side = (s.text.match(/\bRIGHT\b|\bR\b/i) ? 'right' : s.text.match(/\bLEFT\b|\bL\b/i) ? 'left' : /OPP/i.test(s.text) ? 'other' : null);
+  for (let s of segs) {
+    // a set the timer ring found is a set even when its words read like a caption ('LAST TIME... LET'S GO!!'): it keeps no name
+    if (s.by === 'ring' && (!s.text || caption(s))) s = { ...s, text: '?' };   // named on the gate page from the picture
+    else if (caption(s)) continue;
+    // OCR cuts a word's head off at a frame edge ('ELL SWINGS'): a reading of the same set that contains this one is the name
+    const longer = (s.also || []).filter((t) => norm(t).length > norm(s.text).length && norm(t).includes(norm(s.text))).sort((a, b) => b.length - a.length)[0];
+    if (longer && s.text !== '?') s = { ...s, text: longer };
+    const side = (s.text.match(/\bRIGHT\b|\bR\b/i) ? 'right' : s.text.match(/\bLEFT\b|\bL\b/i) ? 'left' : /OPP|SWITCH/i.test(s.text) ? 'other' : null);
     const m = { n: moves.length + 1, label: s.text.trim(), start: s.start, end: s.end, len: s.end - s.start, side, cuts: s.cuts, pip: s.pip };
     const first = moves.find((x) => base(x.label) === base(m.label));
     if (first) { if (side && first.side !== side) m.other_side_of = first.other_side_of || first.n; else m.repeat_of = first.repeat_of || first.n; }
@@ -151,7 +156,7 @@ const structure = await stage('structure', async () => {   // (async: workout-sa
     const leaders = moves.filter((x) => x.n < m.n && !x.repeat_of && !x.other_side_of && base(x.label) === base(m.label));
     for (const f of leaders) {
       const j = lastJson(await pyAsync([path.join(S, 'workout-same.py'), dl.light, ...win(f), ...win(m)]));
-      if (j.same !== false) { m.same = j; if (m.side && f.side && f.side !== m.side) m.other_side_of = f.n; else m.repeat_of = f.n; break; }
+      if (j.same !== false) { m.same = j; if (m.side && f.side !== m.side) m.other_side_of = f.n; else m.repeat_of = f.n; break; }
       m.same_name_differs = [...(m.same_name_differs || []), { n: f.n, ...j }];
     }
   }
@@ -169,7 +174,7 @@ const LIBKIT = { bodyweight: ['משקל גוף'], mat: ['מזרן'], 'dumbbell-s
   'band-long': ['גומייה'], 'band-mini': ['גומייה'], 'ball-large': ['כדור פיזיו'], 'medicine-ball': ['כדור כוח'], trx: ['רצועות TRX'], 'bosu-dome-up': [], 'bosu-platform-up': [], 'ball-small': [], 'pilates-ring': [] };
 
 // 4 ─ match
-const match = await stage('match', async () => {
+let match = await stage('match', async () => {
   const lib = JSON.parse(fs.readFileSync(path.join(R, 'data', 'exercises.json'), 'utf8')).exercises;
   const demos = new Set(); for (const f of ['dev/index.html', 'index.html']) { const m = fs.readFileSync(path.join(R, f), 'utf8').match(/EX_DEMO=\{([^}]*)\}/); if (m) for (const id of m[1].match(/x\d+/g) || []) demos.add(id); }
   const videoKinds = kindsIn([dl.title, dl.description.slice(0, 1500)].join(' '));
@@ -186,15 +191,25 @@ const match = await stage('match', async () => {
   const items = structure.moves.filter((m) => !m.repeat_of && !m.other_side_of).map((m) => {
     const kinds = [...new Set([...kindsIn(m.label), ...(kindsIn(m.label).length ? [] : videoKinds)])];
     const kit = kitOf(kinds), tk = toks(m.label);
-    const cands = lib.map((e) => ({ id: e.id, en: e.en, q: e.q || [], demo: demos.has(e.id), score: +jac(tk, toks(e.en)).toFixed(2) }))
-      .filter((c) => c.score >= 0.34).sort((a, b) => b.score - a.score || b.demo - a.demo).slice(0, 4)
-      .map((c) => ({ ...c, kit_ok: c.q.every((q) => kit.has(q)) }));
+    // equipment first (Asaf, 15 Dec): a demo counts only if it needs no more equipment than she uses, and a weight she holds
+    //   (kettlebell, dumbbells, bar...) is the same weight in the demo - a kettlebell swing is not a dumbbell swing. A demo whose
+    //   kit lists her weight AND another (x130: dumbbells or kettlebell) may show the other one: at most 'similar', by eye.
+    const WEIGHTS = new Set(['משקולות יד', 'קטלבל', 'מוט', 'כדור כוח', 'גומייה', 'רצועות TRX', 'כדור פיזיו']);
+    const herW = [...kit].filter((q) => WEIGHTS.has(q));
+    const kitTest = (q) => { const dW = q.filter((x) => WEIGHTS.has(x));
+      if (herW.length && !dW.some((x) => herW.includes(x))) return 'no';            // she holds a weight, the demo another / none
+      if (!herW.length && dW.length) return 'no';                                   // the demo needs a weight she does not use
+      if (q.some((x) => !kit.has(x) && !WEIGHTS.has(x))) return 'no';               // a bench, a machine she does not use
+      return dW.some((x) => !herW.includes(x)) ? 'alt' : 'ok'; };
+    const GRIP = (t) => ({ one: /\b(SINGLE|ONE|1)[ -]?(ARM|HAND)|\bSA\b|UNILATERAL/i.test(t), two_bells: /\bDOUBLE\b|\b2 ?(KB|KETTLEBELL)S?\b|\bTWO KETTLEBELL/i.test(t) });
+    const cands = lib.filter((e) => demos.has(e.id)).map((e) => ({ id: e.id, en: e.en, q: e.q || [], demo: true, score: +jac(tk, toks(e.en)).toFixed(2), kit: kitTest(e.q || []) }))
+      .filter((c) => c.kit !== 'no').map((c) => { const g1 = GRIP(m.label), g2 = GRIP(c.en); return { ...c, kit_ok: c.kit === 'ok', grip_ok: g1.one === g2.one && g1.two_bells === g2.two_bells }; })
+      .sort((a, b) => b.score - a.score).slice(0, herW.length ? 8 : 6);   // the motion stage reads each; a weight narrows the library to a few
     const best = cands.find((c) => c.demo && c.kit_ok);
     if (byPos && byPos[m.n]) return { n: m.n, label: m.label, kinds: kinds.length ? kinds : ['bodyweight'], status: demos.has(byPos[m.n]) ? 'exists' : 'similar', ref: byPos[m.n], by: prevW.id, cands };
-    const status = best && best.score >= 0.8 ? 'exists' : best && best.score >= 0.5 ? 'similar' : 'new';
-    return { n: m.n, label: m.label, kinds: kinds.length ? kinds : ['bodyweight'], status, ref: status === 'new' ? null : best.id, cands };
+    return { n: m.n, label: m.label, kinds: kinds.length ? kinds : ['bodyweight'], status: 'pending', ref: null, cands };   // the motion stage decides
   });
-  return { video_kinds: videoKinds, items, note: 'a proposal by name and equipment; the motion is judged on the gate page (trainer beside our demo)' };
+  return { video_kinds: videoKinds, items, note: 'candidates by equipment; exists / similar / new is decided by motion (stage motion), and shown on the gate page beside our demo' };
 });
 
 // 5 ─ ranges
@@ -221,6 +236,33 @@ const ranges = await stage('ranges', async () => {
   return { items: res };
 });
 
+// 5b ─ motion: her repetition and each candidate demo read the same way (workout-motion.py), compared. exists = the same motion,
+//   the same equipment and grip; similar = the same motion with a kit that may differ, or a close motion; else new.
+const DM = path.join(os.tmpdir(), 'wk-demo-motion'); fs.mkdirSync(DM, { recursive: true });
+const motion = await stage('motion', async () => {
+  const demoM = async (id) => { const f = path.join(DM, id + '.json');
+    if (!fs.existsSync(f)) fs.writeFileSync(f, (await pyAsync([path.join(S, 'workout-motion.py'), path.join(R, 'assets', 'exdemo', id + '.mp4')])).trim().split('\n').pop());
+    return f; };
+  const items = await pool(match.items, async (it) => {
+    if (it.status !== 'pending') return it;   // mapped by position from a workout already produced
+    const r = ranges.items.find((x) => x.n === it.n), b = r && r.best;
+    if (!b || !it.cands.length) return { ...it, status: 'new', motion: b ? null : 'no range' };
+    const hf = path.join(WK, `motion-${it.n}.json`);
+    fs.writeFileSync(hf, (await pyAsync([path.join(S, 'workout-motion.py'), dl.light, String(b.start), String(b.end)])).trim().split('\n').pop());
+    const cmp = [];
+    for (const c of it.cands) { const d = await demoM(c.id); cmp.push({ ...c, ...JSON.parse((await pyAsync([path.join(S, 'workout-motion.py'), '--compare', hf, d])).trim().split('\n').pop()) }); }
+    const same = cmp.filter((c) => c.same).sort((a, b) => (b.kit_ok && b.grip_ok) - (a.kit_ok && a.grip_ok) || b.score - a.score);
+    const close = cmp.filter((c) => c.close).sort((a, b) => b.jaccard - a.jaccard || b.score - a.score);
+    const pick = same[0] || close[0];
+    const status = same[0] && same[0].kit_ok && same[0].grip_ok && same[0].score >= 0.34 ? 'exists' : pick ? 'similar' : 'new';
+    const note = !pick ? '' : status === 'exists' ? '' : [!pick.same && 'תנועה קרובה, לא זהה: ' + pick.why.join(', '), !pick.kit_ok && 'ההדגמה עשויה להראות ציוד אחר (' + pick.q.join(' / ') + ')',
+      !pick.grip_ok && 'אחיזה או מספר קטלבלים שונים', pick.same && pick.score < 0.34 && 'אותה תנועה, שם אחר'].filter(Boolean).join(' · ');
+    return { ...it, status, ref: pick ? pick.id : null, note, her_motion: JSON.parse(fs.readFileSync(hf, 'utf8')), cands: cmp };
+  });
+  return { video_kinds: match.video_kinds, items };
+});
+match = motion;
+
 // 6 ─ overlay: blank a box only where the body never comes over the whole range
 const overlay = await stage('overlay', async () => {
   const boxes = OVER(), M = 0.02, hit = (a, b) => a[0] < b[2] + M && a[2] > b[0] - M && a[1] < b[3] + M && a[3] > b[1] - M;
@@ -233,7 +275,8 @@ const overlay = await stage('overlay', async () => {
 // 7 ─ clips: from the full-quality source, the range only
 const clips = await stage('clips', async () => {
   const [UW, UH] = dl.uhd_size;
-  const res = await pool(ranges.items.filter((r) => r.best), async (r) => {
+  // only what will be produced: a range was read for every move (the motion stage needs it), a clip only for those not 'exists'
+  const res = await pool(ranges.items.filter((r) => r.best && prodMoves().some((i) => i.n === r.n)), async (r) => {
     const b = r.best, L = +(b.end - b.start).toFixed(3), sp = L > 4 ? Math.min(2, L / 4) : 1, sent = +Math.max(3.1, L / sp).toFixed(3);
     const dir = path.join(WK, 'c' + r.n); fs.mkdirSync(dir, { recursive: true });
     const clip = path.join(dir, 'clip.mp4'), sentF = path.join(dir, 'sent.mp4');
@@ -260,7 +303,7 @@ const clips = await stage('clips', async () => {
 // the gate's verdict for one move: every reason it is NOT pre-approved
 function reasons(it) {
   const why = [], r = ranges.items.find((x) => x.n === it.n), c = clips.items.find((x) => x.n === it.n), o = overlay.items.find((x) => x.n === it.n);
-  if (it.status === 'similar') why.push(`דומה ל-${it.ref} - צריך החלטה: להשתמש בהדגמה הקיימת או להפיק`);
+  if (it.status === 'similar') why.push(`דומה ל-${it.ref}${it.note ? ' (' + it.note + ')' : ''} - צריך החלטה: להשתמש בהדגמה הקיימת או להפיק`);
   if (it.status === 'exists') return why;
   if (!r || r.error || !r.best) return [...why, 'לא נמצא טווח: ' + ((r && r.error) || 'אין מועמד')];
   if (r.hold) why.push(`החזקה סטטית (תנועה ${r.motion}): לפי הסקיל פריים FLUX אחד, לא עריכת וידאו`);
@@ -273,7 +316,7 @@ function reasons(it) {
   if (c && c.figures && c.figures.multi_pose) why.push(`אדם שני בקטע ב-${c.figures.multi_pose} פריימים (מראה?) - חיתוך צר יותר או ve-mirror-cover.py`);
   if (c && c.verify.cuts.length) why.push('חיתוך מצלמה בתוך הקטע: ' + c.verify.cuts.join(', '));
   if (c && c.est > CAP_MOVE) why.push(`~${c.est} קרדיטים, מעל ${CAP_MOVE}`);
-  for (const k of it.kinds) { const e = EQ.kinds[k]; if (!e) why.push('ציוד שלא בקטלוג: ' + k); else if (e.status === 'pilot') why.push(`ציוד חדש (${k}) - פיילוט של ${e.pilot_moves} תרגילים לפני סרטון מלא`); }
+  for (const k of it.kinds) if (!EQ.kinds[k]) why.push('ציוד שלא בקטלוג: ' + k);
   return why;
 }
 
@@ -293,7 +336,30 @@ const CSS = `*{box-sizing:border-box}img,video{max-width:100%}h1,h3,p,li{overflo
 .n{color:#aaa;font-size:13px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}video{width:540px;max-width:100%;border-radius:8px;background:#000}
 .ph{display:flex;gap:6px;flex-wrap:wrap}.ph figure{margin:0;width:160px}.ph img{width:160px;border-radius:4px}figcaption{font-size:12px;color:#ccc}
 .ends{max-width:100%;border-radius:4px}.ex{background:#2a1a1a;border:1px solid #733;border-radius:10px;padding:8px 12px}.ex li{margin:4px 0}
-.why{color:#f99;font-size:14px}table{border-collapse:collapse;font-size:13px}td{border-bottom:1px solid #333;padding:3px 8px}a{color:#8cf}`;
+.why{color:#f99;font-size:14px}.pilot{color:#fc6;font-weight:600}.pil{background:#2a2410;border:1px solid #763;border-radius:10px;padding:8px 12px;margin:8px 0}table{border-collapse:collapse;font-size:13px}td{border-bottom:1px solid #333;padding:3px 8px}a{color:#8cf}`;
+
+// the pilot (Asaf, 15 Dec): equipment not yet in the catalogue is produced first on three moves that stand for the rest - one
+//   where it stays close to the body (a goblet squat), one with a swing, one overhead or passed between the hands. Read from the
+//   label first, from the motion when the label says nothing. Only these go to production until the pilot passes (--promote).
+const PILOT_KINDS = (it) => it.kinds.filter((k) => EQ.kinds[k] && EQ.kinds[k].status === 'pilot');
+const PILOT_CAT = [
+  ['close', 'צמוד לגוף', /GOBLET|SQUAT|DEADLIFT|\bDL\b|\bRDL\b|CARRY|HOLD|BRIDGE|LUNGE/i, (m) => m.together < 0.35 && m.overhead < 0.2 && m.rom.shoulder < 35],
+  ['swing', 'תנופה', /SWING|CLEAN|SNATCH/i, (m) => m.overhead < 0.2 && m.rom.shoulder >= 45 && m.moving.includes('hip')],
+  ['over', 'מעל הראש / מעבר בין ידיים', /PRESS|OVERHEAD|HALO|SWITCH|PASS|AROUND|FIGURE ?8|WINDMILL|GET ?UP|SNATCH|JERK/i, (m) => m.overhead >= 0.2]];
+function pilotPick() {
+  const out = {};
+  for (const kind of [...new Set(match.items.flatMap(PILOT_KINDS))]) {
+    const pool_ = match.items.filter((it) => it.status !== 'exists' && PILOT_KINDS(it).includes(kind) && clips.items.some((c) => c.n === it.n) && !(reasons(it).length));
+    const taken = new Set(), pick = [];
+    for (const [cat, he, rx, fm] of PILOT_CAT) {
+      const ok = (it) => !taken.has(it.n) && (rx.test(it.label) || (it.her_motion && !it.her_motion.error && fm(it.her_motion)));
+      const it = pool_.find((x) => rx.test(x.label) && ok(x)) || pool_.find(ok);
+      if (it) { taken.add(it.n); pick.push({ n: it.n, cat, he }); }
+    }
+    out[kind] = pick.slice(0, EQ.kinds[kind].pilot_moves || 3);
+  }
+  return out;
+}
 
 // 8 ─ gate
 const gate = await stage('gate', async () => {
@@ -304,13 +370,19 @@ const gate = await stage('gate', async () => {
   const kit = reviewKit('gate-' + ID, ID, { post: `/review/d/${ID}/gate`, init });
   const nNew = match.items.filter((i) => i.status !== 'exists').length, cost = clips.items.reduce((s, c) => s + c.est, 0);
   const ex = match.items.filter((i) => !verdict[i.n].pre);
+  const pilot = pilotPick(), inPilot = (n) => Object.entries(pilot).find(([k, v]) => v.some((p) => p.n === n));
+  const pilotCost = Object.values(pilot).flat().reduce((s, p) => s + ((clips.items.find((c) => c.n === p.n) || {}).est || 0), 0);
   let body = '';
   for (const it of match.items) {
     const m = structure.moves.find((x) => x.n === it.n), c = clips.items.find((x) => x.n === it.n), r = ranges.items.find((x) => x.n === it.n);
     const head = `<h3>${it.n}. <span dir="ltr">${esc(it.label)}</span> <span class="n"><bdi dir="ltr">${mmss(m.start)}–${mmss(m.end)}</bdi> · ${it.kinds.join(', ')}</span></h3>`;
-    const why = verdict[it.n].why.length ? `<p class="why">${verdict[it.n].why.map(esc).join('<br>')}</p>` : '';
+    const pk = inPilot(it.n), pp = pk && pk[1].find((p) => p.n === it.n);
+    const why = (pp ? `<p class="pilot">🧪 פיילוט ${esc(pk[0])}: ${esc(pp.he)} - מופק ראשון</p>` : PILOT_KINDS(it).length && it.status !== 'exists' ? `<p class="n">ממתין לפיילוט של ${esc(PILOT_KINDS(it).join(', '))}: מופק רק אחרי שהפיילוט עבר</p>` : '') +
+      (verdict[it.n].why.length ? `<p class="why">${verdict[it.n].why.map(esc).join('<br>')}</p>` : '');
     if (it.status === 'exists' || it.status === 'similar') {
-      const her = path.join(WK, `her-${it.n}.mp4`); ff(['-ss', String(m.start + 12), '-t', '5', '-i', dl.light, '-an', '-vf', 'scale=540:-2', '-c:v', 'libx264', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', her]);
+      // her one repetition (the range the motion was read on) loops beside our demo; 5 s from mid-set when no range was found
+      const hb = r && r.best, hs = hb ? hb.start : m.start + 12, hl = hb ? Math.max(1, hb.end - hb.start) : 5;
+      const her = path.join(WK, `her-${it.n}.mp4`); ff(['-ss', String(hs), '-t', String(hl), '-i', dl.light, '-an', '-vf', 'scale=540:-2', '-c:v', 'libx264', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', her]);
       const demo = path.join(R, 'assets', 'exdemo', it.ref + '.mp4');
       body += `<section>${head}${why}<p>${it.status === 'exists' ? '✅ קיים' : '⚠️ דומה'}: ${it.ref} - ${esc((it.cands.find((x) => x.id === it.ref) || {}).en || '')}</p>
 <div class="row"><figure><video src="${put(her, `her-${it.n}.mp4`)}" autoplay loop muted playsinline></video><figcaption>המאמנת</figcaption></figure>
@@ -330,12 +402,12 @@ ${kit.box(String(it.n), it.status === 'exists' ? 'להשתמש בהדגמה הק
 <h1>${esc(dl.channel)} - <span dir="ltr">${esc(dl.title)}</span></h1>
 <p><b>המבנה:</b> ${structure.moves.length} תרגילים, ${structure.work_s} ש' עבודה / ${structure.rest_s} ש' מנוחה, ${structure.blocks.length} חלקים. המקור ${dl.uhd_size.join('×')}; הקטעים נחתכו ממנו. חוזרים / צד שני: ${rep || 'אין'}.</p>
 <p><b>ספירה:</b> ${match.items.filter((i) => i.status === 'exists').length} קיימים · ${match.items.filter((i) => i.status === 'similar').length} דומים · ${match.items.filter((i) => i.status === 'new').length} חדשים · <b>עלות משוערת ${cost} קרדיטים</b> (${nNew} להפקה, עד ${CAP_MOVE} לתרגיל, ${CAP_VIDEO} לסרטון).</p>
-${ex.length ? `<div class="ex"><b>${ex.length} חריגים - רק אלה צריכים את העין שלך:</b><ul>${ex.map((i) => `<li><a href="#s${i.n}">${i.n}. <span dir="ltr">${esc(i.label)}</span></a> - ${esc(verdict[i.n].why.join(' · '))}</li>`).join('')}</ul></div>` : '<p>✅ אין חריגים: כל הקטעים עברו את כל הבדיקות.</p>'}
+${Object.keys(pilot).length ? `<div class="pil"><b>🧪 פיילוט - מופקים ראשונים, ורק אם עברו ממשיכים לשאר:</b><ul>${Object.entries(pilot).map(([k, v]) => `<li>${esc(k)}: ${v.map((p) => `<a href="#s${p.n}">${p.n}. <span dir="ltr">${esc(match.items.find((i) => i.n === p.n).label)}</span></a> (${esc(p.he)})`).join(' · ') || 'לא נמצא תרגיל מתאים'}</li>`).join('')}</ul>עלות הפיילוט: ~${pilotCost} קרדיטים.</div>` : ''}${ex.length ? `<div class="ex"><b>${ex.length} חריגים - רק אלה צריכים את העין שלך:</b><ul>${ex.map((i) => `<li><a href="#s${i.n}">${i.n}. <span dir="ltr">${esc(i.label)}</span></a> - ${esc(verdict[i.n].why.join(' · '))}</li>`).join('')}</ul></div>` : '<p>✅ אין חריגים: כל הקטעים עברו את כל הבדיקות.</p>'}
 ${body.replace(/<section><h3>(\d+)\./g, '<section id="s$1"><h3>$1.')}${kit.bar}${kit.js}`;
   const page = path.join(pageDir, 'gate.html'); fs.writeFileSync(page, html); files.push(page);
   const url = await publish('gate.html', files);
   log('  gate page:', url || page, `- ${ex.length} exceptions, ~${cost} credits`);
-  return { page, url, verdict, cost, exceptions: ex.map((i) => i.n) };
+  return { page, url, verdict, cost, pilot, pilot_cost: pilotCost, exceptions: ex.map((i) => i.n) };
 });
 log('stopped at the gate. Next: node tools/sheets/workout.mjs', ID, '--decide=gate');
 if (!opt.decide) process.exit(0);

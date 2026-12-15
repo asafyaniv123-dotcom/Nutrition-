@@ -63,12 +63,16 @@ export async function after(c) {
       const it = match.items.find((x) => x.n === n), cl = clips.items.find((x) => x.n === n), rg = ranges.items.find((x) => x.n === n);
       if (!cl) { deferred.push({ n, why: 'no clip' }); continue; }
       const pilot = it.kinds.find((k) => EQ.kinds[k] && EQ.kinds[k].status === 'pilot');
-      if (pilot) { pilotsUsed[pilot] = (pilotsUsed[pilot] || 0) + 1; if (pilotsUsed[pilot] > EQ.kinds[pilot].pilot_moves) { deferred.push({ n, why: `pilot of ${pilot}: after the first ${EQ.kinds[pilot].pilot_moves}` }); continue; } }
+      // the pilot moves the gate chose go first; the rest of that kind wait until it passed and was promoted (--promote <kind>)
+      if (pilot && !((gate.pilot || {})[pilot] || []).some((p) => p.n === n)) { deferred.push({ n, why: `after the pilot of ${pilot} (moves ${((gate.pilot || {})[pilot] || []).map((p) => p.n).join(', ')})` }); continue; }
       const posture = (notes.posture || {})[n];
       if (!posture) { miss.push(`notes.posture["${n}"]: one positive sentence, opening with the body's state`); continue; }
       if (!POSTURE_OPEN.test(posture)) miss.push(`notes.posture["${n}"] must open with the body's state (Standing / Lying on the back / Seated ...)`);
+      // the hold is written per move where the catalogue has no default (kettlebell: one hand or two, handle or body, where it is);
+      //   notes.count[n] = 2 takes the kind's sentence for two (Asaf, 15 Dec)
       const eq = it.kinds.filter((k) => k !== 'mat').map((k) => { const e = EQ.kinds[k]; const hold = ((notes.hold || {})[n]) || e.hold_default || '';
-        return e.sentence.replace('{HOLD}', hold); }).filter(Boolean).join(' ');
+        if (e.hold_default === null && !((notes.hold || {})[n])) miss.push(`notes.hold["${n}"]: how the ${k} is held (hands, handle or body, where), one positive sentence`);
+        return ((notes.count || {})[n] === 2 && e.sentence_two ? e.sentence_two : e.sentence).replace('{HOLD}', hold); }).filter(Boolean).join(' ');
       const prompt = BASE.replace('{POSTURE}', posture).replace('{EQUIPMENT}', eq || EQ.kinds.bodyweight.sentence).replace('{FEET}', FEET[notes.shoes] || '').replace(/\s+/g, ' ').trim();
       const neg = (posture + ' ' + eq).match(NEGATIVE); if (neg) miss.push(`${n}: "${neg[0]}" in the prompt - the skill writes only what is wanted`);
       const b = rg.best, ref = (notes.ref || {})[n] || (b.posture === 'standing' ? (b.facing === 'side' ? 'figure-standing-side.png' : 'figure-standing.png') : 'figure-floor.png');
