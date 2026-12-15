@@ -78,7 +78,8 @@ const Q={
      a straight one - filtering by equipment is only useful if it matches what
      is actually standing in the room. */
   smith:'סמית׳', ez:'מוט EZ', trap:'מוט טרפז', plate:'פלטה',
-  trx:'רצועות TRX', box:'מדרגה', sled:'מזחלת', rope:'חבל קרב', medball:'כדור כוח'
+  trx:'רצועות TRX', box:'מדרגה', sled:'מזחלת', rope:'חבל קרב', medball:'כדור כוח',
+  bosu:'BOSU'   /* 15 Dec: the half ball of the vJCex3OdKtE class */
 };
 
 /* name, primary muscle, equipment, English name, and the other words for it.
@@ -560,7 +561,42 @@ const RAW=[
 ['קיפול ברכיים אלכסוני בישיבה',['אלכסונים','בטן'],['מזרן'],'Seated Oblique Knee Tuck',['קיפול ברכיים לצד בישיבה','כפיפה אלכסונית בישיבה'],'x442'],
 ['סכין מתקפלת','בטן',['מזרן'],'Jack Knife',['ג׳ק נייף','קיפול ידיים ורגליים'],'x443'],
 ['כפיפת כוכב',['בטן','אלכסונים'],['מזרן'],'Starfish Crunch',['קראנץ׳ כוכב ים','יד לרגל נגדית בכוכב'],'x444'],
-['מכוכב לסכין מתקפלת','בטן',['מזרן'],'Starfish to Jack Knife',['כוכב לג׳ק נייף','פתיחה וסגירה בשכיבה'],'x445']
+['מכוכב לסכין מתקפלת','בטן',['מזרן'],'Starfish to Jack Knife',['כוכב לג׳ק נייף','פתיחה וסגירה בשכיבה'],'x445'],
+/* x446-x455 the new exercises of the band workout youtu.be/M0nREQKiAdo. */
+['ריצה במקום',['אירובי','ארבע ראשי','שוקיים'],['משקל גוף'],'Running in Place',['ריצה קלה במקום','ג׳וגינג במקום'],'x446'],
+['גוד מורנינג וסקוואט',['ישבן','ארבע ראשי','ירך אחורית'],['משקל גוף'],'Good Morning Squat',['ציר ירך וסקוואט'],'x447'],
+['ת׳ראסטר בגומייה',['ארבע ראשי','כתפיים','ישבן'],['גומייה'],'Band Thruster',['סקוואט ולחיצה בגומייה'],'x448'],
+['גשר ישבן בגומייה',['ישבן','ירך אחורית'],['גומייה','מזרן'],'Band Glute Bridge',['הרמת אגן בגומייה'],'x449'],
+['בעיטה לאחור בגומייה על אמות וברכיים',['ישבן','ירך אחורית'],['גומייה','מזרן'],'Band Kickback on Forearms',['בעיטת חמור בגומייה'],'x450'],
+['פרפר הפוך בגומייה בהטיה',['כתפיים','מעוינים וטרפז אמצעי'],['גומייה'],'Bent-Over Band Fly',['פתיחת ידיים בהטיה בגומייה'],'x451'],
+['גוד מורנינג בגומייה',['זוקפי גב','ירך אחורית','ישבן'],['גומייה'],'Band Good Morning',['ציר ירך בגומייה מהכתפיים'],'x452'],
+['סקוואט מפוסק בגומייה',['ארבע ראשי','ישבן'],['גומייה'],'Band Split Squat',['לאנג׳ סטטי בגומייה'],'x453'],
+['חוטב עצים בגומייה',['אלכסונים','בטן','כתפיים'],['גומייה'],'Band Wood Chopper',['חטיבה אלכסונית בגומייה'],'x454'],
+['קפיצה לרוחק והליכה לפלאנק',['אירובי','ארבע ראשי','ישבן','בטן'],['משקל גוף'],'Broad Jump to Walk-Out',['קפיצה קדימה והליכת ידיים'],'x455'],
+/* x456 move 2 of the band workout youtu.be/M0nREQKiAdo. */
+['חתירה ברכינה לסירוגין בגומייה',['מעוינים וטרפז אמצעי','רחב גבי','יד קדמית'],['גומייה'],'Alternating Bent-Over Band Row',['חתירה לסירוגין בגומייה'],'x456'],
+/* x457 move 7 of the band workout youtu.be/M0nREQKiAdo. */
+['הרמה קדמית ביד אחת בגומייה','כתפיים',['גומייה'],'One-Arm Band Front Raise',['הרמה קדמית חד-ידית בגומייה'],'x457'],
+/* x458-x471 the BOSU class youtu.be/vJCex3OdKtE (moves 1 2 3 4 7 8 9 10 12 13 16 19 21 23). */
+['פלאנק על BOSU עם נדנוד מצד לצד',['בטן','כתפיים','אלכסונים'],['BOSU','מזרן'],'BOSU Plank Rock',['פלאנק נדנוד על בוסו'],'x458'],
+['פלאנק על BOSU, החזקת ברך לאף',['בטן','כתפיים'],['BOSU','מזרן'],'BOSU Plank Knee-to-Nose Hold',['פלאנק ברך לאף על בוסו'],'x459'],
+['פלאנק על BOSU, החזקת ברך למרפק הנגדי',['אלכסונים','בטן','כתפיים'],['BOSU','מזרן'],'BOSU Plank Knee-to-Opposite-Elbow Hold',['פלאנק ברך למרפק על בוסו'],'x460'],
+['שכיבת סמיכה לטרייספס על הברכיים על BOSU',['יד אחורית','חזה'],['BOSU','מזרן'],'BOSU Kneeling Triceps Push-Up',['שכיבת סמיכה צרה על בוסו'],'x461'],
+['כפיפת בטן מעל BOSU עם צעדה','בטן',['BOSU','מזרן'],'BOSU Crunch Hold March',['צעדה בקראנץ׳ על בוסו'],'x462'],
+['כפיפת בטן מעל BOSU עם צעדה וסיבוב לברך',['אלכסונים','בטן'],['BOSU','מזרן'],'BOSU Crunch March with a Twist',['קראנץ׳ סיבוב לברך על בוסו'],'x463'],
+['כפיפת בטן מעל BOSU עם סיבוב לברך אחת',['אלכסונים','בטן'],['BOSU','מזרן'],'BOSU Single-Knee Twist Crunch',['קראנץ׳ אלכסוני על בוסו'],'x464'],
+['סיבוב "מסביב לעולם" מעל BOSU',['בטן','אלכסונים'],['BOSU','מזרן'],'BOSU Around the World',['מעגלי בטן על בוסו'],'x465'],
+['מספריים בשכיבה על הצד על BOSU',['אלכסונים','מקרבים','מרחיקים'],['BOSU','מזרן'],'BOSU Side-Lying Scissor',['מספריים על הצד על בוסו'],'x466'],
+['הרמת שתי רגליים בשכיבה על הצד על BOSU',['אלכסונים','מקרבים'],['BOSU','מזרן'],'BOSU Side-Lying Double Leg Lift',['הרמת רגליים על הצד על בוסו'],'x467'],
+['הרמת רגל לאחור באלכסון על BOSU',['ישבן','מרחיקים'],['BOSU','מזרן'],'BOSU Side Diagonal Leg Lift',['הרמת רגל אחורית על הצד על בוסו'],'x468'],
+['גשר עם רגליים על BOSU, ירידה לחצי ועלייה',['ישבן','ירך אחורית'],['BOSU','מזרן'],'BOSU Bridge Pull-In',['גשר ישבן על בוסו'],'x469'],
+['גשר על העקבים על BOSU, ירידה לחצי ועלייה',['ירך אחורית','ישבן'],['BOSU','מזרן'],'BOSU Heel Bridge Push-Away',['גשר עקבים על בוסו'],'x470'],
+['גשר על רגל אחת על BOSU, רגל לתקרה',['ישבן','ירך אחורית'],['BOSU','מזרן'],'BOSU Single-Leg Bridge',['גשר רגל אחת על בוסו'],'x471'],
+/* x472 move 14 of the BOSU class youtu.be/vJCex3OdKtE. */
+['הרמת רגל עליונה בשכיבה על הצד על BOSU',['מרחיקים','ישבן','אלכסונים'],['BOSU','מזרן'],'BOSU Side-Lying Top-Leg Lift',['הרמת רגל על הצד על בוסו'],'x472'],
+/* x473 x474 moves 6 and 15 of the BOSU class youtu.be/vJCex3OdKtE. */
+['כפיפת בטן מהארכה לאחור על BOSU',['בטן','זוקפי גב'],['BOSU','מזרן'],'BOSU Extension Crunch',['קראנץ׳ עם הארכה על בוסו'],'x473'],
+['מעגלי רגל עליונה בשכיבה על הצד על BOSU',['מרחיקים','ישבן'],['BOSU','מזרן'],'BOSU Side-Lying Top-Leg Circles',['מעגלי רגל על הצד על בוסו'],'x474']
 ];
 
 const list=RAW.map(function(r,i){
@@ -666,7 +702,7 @@ for(const e of list)for(const a of (e.aka||[])){
 const MUSCLES=[M.chest,M.back,M.lats,M.traps,M.shoulders,M.biceps,M.triceps,M.forearm,
                M.quads,M.hams,M.glutes,M.adduct,M.abduct,M.calves,M.abs,M.obliques,M.lower,M.cardio];
 const EQUIP=[Q.bar,Q.db,Q.machine,Q.cable,Q.bw,Q.bar_pull,Q.kb,Q.bench,Q.band,Q.mat,Q.card,Q.ball,
-             Q.smith,Q.ez,Q.trap,Q.plate,Q.trx,Q.box,Q.sled,Q.rope,Q.medball];
+             Q.smith,Q.ez,Q.trap,Q.plate,Q.trx,Q.box,Q.sled,Q.rope,Q.medball,Q.bosu];
 
 /* every muscle and every equipment an exercise claims has to be one the app
    knows how to draw a filter for */

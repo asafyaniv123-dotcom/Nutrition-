@@ -1,6 +1,7 @@
 // import { reviewKit } from 'tools/sheets/review-kit.mjs' - the decision buttons of every review page (Asaf, 15 Dec: matching,
 //   raw clips and products alike). kit = reviewKit(pageKey, videoId); put kit.css in <style>, kit.box(id, label) beside each item,
-//   kit.bar + kit.js at the end of <body>.
+//   kit.bar + kit.js at the end of <body>. kit.box(id, label, reason) starts REJECTED with that reason as its note - an item he
+//   already turned down (Asaf, 15 Dec, the vJCex3OdKtE decision page); his own click still wins.
 //   Each item: one big approve/reject toggle, APPROVED by default; rejecting opens quick tags and a short note. A fixed bar at the
 //   bottom counts both and copies one line: "<video> אושרו: הכול חוץ מ-14 (כיוון), f3 (לולאה: קופצת)". Choices live in
 //   localStorage (inside try/catch: a private tab or a full quota must not break the page). Phone first: nothing wider than the
@@ -31,7 +32,7 @@ body{padding-bottom:96px!important}
   padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#0d0d0d;border-top:1px solid #444;font:600 15px system-ui}
 .rk-c{color:#ddd}.rk-c b{color:#6c6}.rk-c i{font-style:normal;color:#e77}
 .rk-copy{font:700 16px system-ui;padding:12px 16px;border-radius:12px;border:0;background:#c9a227;color:#111;cursor:pointer}`;
-  const box = (id, label) => `<div class="rk" data-rk="${esc(id)}"><div class="rk-t"><button class="rk-b" type="button">✅ מאושר</button>` +
+  const box = (id, label, pre) => `<div class="rk" data-rk="${esc(id)}"${pre != null ? ` data-pre="${esc(pre)}"` : ''}><div class="rk-t"><button class="rk-b" type="button">✅ מאושר</button>` +
     `<span class="rk-l">${esc(label)}</span></div><div class="rk-x"><div class="rk-tags">` +
     TAGS.map((t) => `<button class="rk-tag" type="button" data-t="${esc(t)}">${esc(t)}</button>`).join('') +
     `</div><input class="rk-n" type="text" maxlength="80" placeholder="הערה קצרה"></div></div>`;
@@ -47,6 +48,7 @@ var tm=null;function send(btn){if(!POST)return;var b=btn||document.getElementByI
   .then(function(r){if(b)b.textContent=r.ok?'נשלח ✓':'לא נשלח ('+r.status+')';})['catch'](function(){if(b)b.textContent='אין חיבור';});}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(POST){clearTimeout(tm);tm=setTimeout(function(){send();},900);}}
 var boxes=[].slice.call(document.querySelectorAll('[data-rk]'));
+boxes.forEach(function(b){if(b.dataset.pre!=null&&!S[b.dataset.rk])S[b.dataset.rk]={no:true,note:b.dataset.pre};});
 function paint(){var y=0,n=0;boxes.forEach(function(b){var s=S[b.dataset.rk]||{};var no=!!s.no;b.classList.toggle('no',no);
   b.querySelector('.rk-b').textContent=no?'❌ נפסל':'✅ מאושר';
   [].forEach.call(b.querySelectorAll('.rk-tag'),function(t){t.classList.toggle('on',(s.tags||[]).indexOf(t.dataset.t)>=0);});

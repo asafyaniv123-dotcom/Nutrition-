@@ -1,5 +1,7 @@
 # תזונה - a single-file PWA
 
+**A new session reads three files first, in this order: this one, the skill `.claude/skills/exercise-animation/SKILL.md`, and `STATUS.md` (what is running, what waits for Asaf, the exact command to continue). Sessions get closed and deleted; push at every milestone and at least hourly, and update your own part of `STATUS.md` each time.**
+
 Two published copies of the same app, both served by GitHub Pages from `main`:
 
 | | URL | role |
