@@ -593,7 +593,10 @@ const RAW=[
 ['גשר על העקבים על BOSU, ירידה לחצי ועלייה',['ירך אחורית','ישבן'],['BOSU','מזרן'],'BOSU Heel Bridge Push-Away',['גשר עקבים על בוסו'],'x470'],
 ['גשר על רגל אחת על BOSU, רגל לתקרה',['ישבן','ירך אחורית'],['BOSU','מזרן'],'BOSU Single-Leg Bridge',['גשר רגל אחת על בוסו'],'x471'],
 /* x472 move 14 of the BOSU class youtu.be/vJCex3OdKtE. */
-['הרמת רגל עליונה בשכיבה על הצד על BOSU',['מרחיקים','ישבן','אלכסונים'],['BOSU','מזרן'],'BOSU Side-Lying Top-Leg Lift',['הרמת רגל על הצד על בוסו'],'x472']
+['הרמת רגל עליונה בשכיבה על הצד על BOSU',['מרחיקים','ישבן','אלכסונים'],['BOSU','מזרן'],'BOSU Side-Lying Top-Leg Lift',['הרמת רגל על הצד על בוסו'],'x472'],
+/* x473 x474 moves 6 and 15 of the BOSU class youtu.be/vJCex3OdKtE. */
+['כפיפת בטן מהארכה לאחור על BOSU',['בטן','זוקפי גב'],['BOSU','מזרן'],'BOSU Extension Crunch',['קראנץ׳ עם הארכה על בוסו'],'x473'],
+['מעגלי רגל עליונה בשכיבה על הצד על BOSU',['מרחיקים','ישבן'],['BOSU','מזרן'],'BOSU Side-Lying Top-Leg Circles',['מעגלי רגל על הצד על בוסו'],'x474']
 ];
 
 const list=RAW.map(function(r,i){

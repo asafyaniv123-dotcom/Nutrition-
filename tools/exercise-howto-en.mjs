@@ -3765,5 +3765,19 @@ export const EN = {
       'Lower it with control to hip height. Do all your reps on one side, then switch.'],
   m: ['Bending the knee of the lifting leg.',
       'Rolling your hips back.',
-      'Dropping the leg instead of lowering it with control.'] }
+      'Dropping the leg instead of lowering it with control.'] },
+  'כפיפת בטן מהארכה לאחור על BOSU': {
+  s: ['Lie back over the BOSU dome with the middle of your back on top, hands behind your head, elbows wide, knees bent and feet flat on the floor.',
+      'Arch back over the dome, letting your head lower toward the floor.',
+      'Curl up into a crunch with your chin to your chest, then lower back through lying over the dome.'],
+  m: ['Pulling on your head with your hands.',
+      'Dropping back over the dome instead of lowering with control.',
+      'Letting your feet lift off the floor.'] },
+  'מעגלי רגל עליונה בשכיבה על הצד על BOSU': {
+  s: ['Lie on your side with your hip on the BOSU dome, the bottom arm straight with the hand on the floor in front of the dome and the top hand on the dome. The bottom leg is long on the floor.',
+      'Lift the top leg, straight with your toes pointed, a little above hip height.',
+      'Draw small circles in the air with it. After a few circles switch direction, then switch sides.'],
+  m: ['Making the circles so big your hips move.',
+      'Bending the knee of the top leg.',
+      'Rolling your torso forward or back.'] }
 };

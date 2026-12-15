@@ -1,7 +1,8 @@
 # usage: python -I loop-check.py <loop.mp4> --rep=<her rep, s> --kind=control|strength [--expect=<s>] [--her-returns=0] [--json=<out>]
 #   The final check on every loop (Asaf, 15 Dec). Reps in the loop = 1 exactly. Its length: her rep length (rep-lengths.py, over
 #   several consecutive reps of hers) is the starting point, held inside the demo's range - control (Pilates, BOSU, abs,
-#   stretches) 2.5-6 s, strength and jumps 1.5-4 s; outside it, the nearest end (Asaf, 15 Dec, the evening: "+-10% of the
+#   stretches) 2.5-6 s, strength and jumps 1.5-4 s; outside it, the nearest end - for control moves aimed into 2.5-4.5 s, where
+#   every pace he picked landed (vJCex3OdKtE 6 at 4.5, 15 at 3.0, 14 at 2.5) (Asaf, 15 Dec, the evening: "+-10% of the
 #   trainer is too rigid", and it had contradicted the 2.5 s floor on vJCex3OdKtE 15). --expect = a length he chose himself on
 #   a page (overrides). Then +-10% of that. A loop that fails does not go on a page. Reps: the figure's silhouette (grey > 55 after a 1.5 px blur, 180 px), its difference to the FIRST frame (% of the
 #   union) over the loop; the loop closes on that pose, so one rep has no return to it inside. A return = a local minimum
@@ -16,7 +17,8 @@ FF = os.environ['TEMP'] + '/fftool/node_modules/ffmpeg-static/ffmpeg.exe'
 args = [a for a in sys.argv[1:] if not a.startswith('--')]; opt = dict((a[2:] + '=').split('=')[:2] for a in sys.argv[1:] if a.startswith('--'))
 src = args[0]; rep = float(opt['rep'])
 RANGE = {'control': (2.5, 6.0), 'strength': (1.5, 4.0)}[opt['kind']]
-expect = float(opt['expect']) if opt.get('expect') else min(max(rep, RANGE[0]), RANGE[1])
+AIM = {'control': (2.5, 4.5), 'strength': (1.5, 4.0)}[opt['kind']]
+expect = float(opt['expect']) if opt.get('expect') else (rep if RANGE[0] <= rep <= RANGE[1] else min(max(rep, AIM[0]), AIM[1]))
 d = tempfile.mkdtemp(); subprocess.run([FF, '-v', 'error', '-y', '-i', src, '-vf', 'scale=180:-2,format=gray', d + '/g%04d.png'], check=True)
 info = subprocess.run([FF, '-i', src], capture_output=True, text=True).stderr
 import re
