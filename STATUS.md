@@ -38,7 +38,7 @@ BOSU (`tools/patches/bosu-tag.mjs`, `tools/lang-bosu.mjs`).
 ### מחכה לאסף
 1. בדיקה בטלפון של ארבעת האימונים ב-dev (3guGRzS1oLA, AnYl6Nk9GOA, M0nREQKiAdo, vJCex3OdKtE) על `exercise-sheets/workouts/phone-check.html`.
 1א. הדמיית מסך אימון חדש (15.12): `exercise-sheets/workouts/overview-mock.html` (נבנה מ-`overview-mock.mjs`) - 6 רכיבים × 2 גרסאות, M0nREQKiAdo ו-AnYl6Nk9GOA, הכול מתחיל "לא נבחר". אחרי הבחירה: הנבחר ל-dev, 11 שפות. האפליקציה לא נגעה.
-1ב. הבא וחזור בנגן האימון (15.12): `exercise-sheets/workouts/player-skip-mock.html` - שתי גרסאות שעובדות על החימום של M0nREQKiAdo (א: שלושה כפתורים עגולים, "סיים" כקישור; ב: חצים ליד השם והחלקה). עצור/המשך כבר קיים. אחרי הבחירה: לנגן ב-dev, 11 שפות.
+1ב. נגן האימון (15.12): אסף בחר א בהבא/חזור (שלושה כפתורים עגולים, "סיים" כקישור). עכשיו מחכה: איך מראים את התרגיל הבא 10 שניות לפני הסוף - `exercise-sheets/workouts/player-next-mock.html` (1 כרטיס מתחת להדגמה, 2 חלון בתוך ההדגמה, 3 שורה מתחת לשם, 4 גם בקול). אחרי הבחירה: הכול לנגן ב-dev, 11 שפות.
 2. שחרור ליציב (`./release.sh`): מחכה לו. אחרי כל `--go` מחזירים את הספרייה ואת `workouts.json` של stable (ראו 3348bbb).
 
 ### איך ממשיכים מכאן (הפקודות המדויקות)
