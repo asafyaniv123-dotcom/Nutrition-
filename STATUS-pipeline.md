@@ -90,7 +90,15 @@ balance at the end of each stage.
 - Structure read: 20 sets in 10 blocks of 2 x 30 s; 11 distinct moves (goblet squat, alternating lunge pass unders, uneven lunge
   (+ opposite leg), Romanian deadlift, bent over row (+ switch arm), overhead press, upright row, tricep press) and kettlebell
   swings between every pair (9 repeats).
-- Machine time so far: download 4.4 min, scan 4-8 min a pass (the ring pass decodes again at 2 fps and OCRs 3 frames a set).
+- **Stage 1 done (15 Dec, 17:04): the gate page is on the server** (`/review/p/VCcar3MA07w/gate.html`, behind the key). 9 distinct
+  moves: 1 exists (2 swings = x167), 2 similar (1 goblet squat ~ x130, whose demo shows a DUMBBELL - so it is produced; 9 RDL ~ x167),
+  6 new. 3 exceptions (1, 3 the alternating lunge: no closed repetition + the timer left in its clip, 9). Pilot: 1 goblet squat (close
+  to the body), 15 overhead press (overhead); the swing category is x167 already. ~16 credits for the pilot, ~64 for all 8 clips.
+- Machine time of the free stages, last pass of each: download 4.4 min, scan 5.8, structure 3.5, ranges 6.4, motion 2.1 (with the
+  demos' motion read once), clips 5.4, gate 0.5 = **~28 min** to the page from nothing. Wall clock today 15:17-17:04, because the
+  tool was being fixed on this video (7 failures, in the table).
+- **Waiting for Asaf's decisions on the page.** Before prod: `exercise-sheets/workouts/VCcar3MA07w/w/notes.json` with shoes, posture
+  per move and the kettlebell hold per move (prod refuses without them); Higgsfield 2 in parallel.
 
 ## Remaining, in order
 

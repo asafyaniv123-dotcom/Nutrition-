@@ -50,6 +50,13 @@ export const FAILURES = [
   { id: 'label-dropped', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'LUNGE OPENER OPP. (a 30 s move) missing from the scan: its label sat over a camera change and every piece was under 3 s', check: 'OPEN - scan: pieces of 1 s join a group by ink; only a group of 3 s is read. Still missing after that, so the gate page lists every gap over 20 s that no rest explains (M0nREQKiAdo: 5, incl. 241-282; AnYl6Nk9GOA: 0)' },
   { id: 'label-split', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'KICK BACK read as three segments (957-969, 982-1012) and DL for RDL', check: 'OPEN - scan: same text within 15 s is one segment; the gaps here are longer' },
   { id: 'names-dont-match', date: '2026-12-15', video: 'AnYl6Nk9GOA', what: 'a video already produced (x434-x445 in dev) read as 3 new + 4 similar: the library names describe the motion, her labels do not', check: 'match: a video whose src is in data/workouts.json maps by position (AnYl6Nk9GOA: 15 of 15 exist, each id as in dev). OPEN for a new video: names stay a proposal, the gate shows her beside our demo' },
+  { id: 'no-label-ring', date: '2026-12-15', video: 'VCcar3MA07w', what: 'no name on screen while she works (only NEXT in the rest, a caption at the start): the scan found 0 moves', check: 'scan: a timer-ring mode - the set is the rise of the ring\'s fill, the ring with the most resets; the name by OCR round the start' },
+  { id: 'timer-in-label', date: '2026-12-15', video: 'VCcar3MA07w', what: 'the timer\'s digits chained into the label region and the opening \'15 MINS\' moved the ring\'s centre 100 px', check: 'scan: digits cluster only with digits; the ring centre is the median digit box' },
+  { id: 'mask-chained', date: '2026-12-15', video: 'VCcar3MA07w', what: 'one text region grew over most of the frame: every range read as a hold, every move \'label on the body\'', check: 'OVER: a region over 15% of the frame is masked by its own boxes' },
+  { id: 'hinge-floor', date: '2026-12-15', video: 'VCcar3MA07w', what: 'Romanian deadlift and bent-over row read as \'floor\'', check: 'range + motion: standing = hips well above the ankles' },
+  { id: 'alternating-half', date: '2026-12-15', video: 'VCcar3MA07w', what: 'an alternating lunge cut to half a cycle (r 17.6)', check: 'ranges: --nohalf for ALT / ALTERNATING' },
+  { id: 'short-set-window', date: '2026-12-15', video: 'VCcar3MA07w', what: 'a 27 s set left no window after 12 s of setting up', check: 'ranges: the window starts at min(12 s, 20% of the set)' },
+  { id: 'goblet-is-swing', date: '2026-12-15', video: 'VCcar3MA07w', what: 'a goblet squat matched the swing demo; KETTLEBELLSWINGS (OCR glued) matched no name', check: 'motion: every moving joint\'s range must agree; match: the name score also compares letters without spaces' },
 ];
 
 const R = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..', '..');
@@ -182,6 +189,8 @@ let match = await stage('match', async () => {
   const STOP = new Set(['WITH', 'AND', 'THE', 'TO', 'W', 'OPP', 'RIGHT', 'LEFT', 'ONE', 'ARM', 'LEG', 'BANDED', 'BAND', 'DB', 'KB']);
   const toks = (t) => new Set(String(t).toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).map((w) => w.replace(/S$/, '')).filter((w) => w.length > 1 && !STOP.has(w)));
   const jac = (a, b) => { const i = [...a].filter((x) => b.has(x)).length; return i / (a.size + b.size - i || 1); };
+  const glue = (t) => [...toks(t)].sort().join(''), flat = (t) => String(t).toUpperCase().replace(/[^A-Z]/g, '').replace(/S\b|S$/g, '');
+  const nameScore = (a, b) => Math.max(jac(toks(a), toks(b)), flat(a) && flat(b) && (flat(a).includes(flat(b)) || flat(b).includes(flat(a))) ? 0.9 : 0);
   // a video already produced is in data/workouts.json by its src: its moves map by position, and the library's descriptive
   //   names ('Floor-to-Crunch, Hands Behind Head') would never match her labels ('CRUNCH') - AnYl6Nk9GOA read 3 new, 4 similar
   const prevW = (JSON.parse(fs.readFileSync(path.join(R, 'data', 'workouts.json'), 'utf8')).workouts || []).find((w) => String(w.src || '').includes(ID));
@@ -202,7 +211,7 @@ let match = await stage('match', async () => {
       if (q.some((x) => !kit.has(x) && !WEIGHTS.has(x))) return 'no';               // a bench, a machine she does not use
       return dW.some((x) => !herW.includes(x)) ? 'alt' : 'ok'; };
     const GRIP = (t) => ({ one: /\b(SINGLE|ONE|1)[ -]?(ARM|HAND)|\bSA\b|UNILATERAL/i.test(t), two_bells: /\bDOUBLE\b|\b2 ?(KB|KETTLEBELL)S?\b|\bTWO KETTLEBELL/i.test(t) });
-    const cands = lib.filter((e) => demos.has(e.id)).map((e) => ({ id: e.id, en: e.en, q: e.q || [], demo: true, score: +jac(tk, toks(e.en)).toFixed(2), kit: kitTest(e.q || []) }))
+    const cands = lib.filter((e) => demos.has(e.id)).map((e) => ({ id: e.id, en: e.en, q: e.q || [], demo: true, score: +nameScore(m.label, e.en).toFixed(2), kit: kitTest(e.q || []) }))
       .filter((c) => c.kit !== 'no').map((c) => { const g1 = GRIP(m.label), g2 = GRIP(c.en); return { ...c, kit_ok: c.kit === 'ok', grip_ok: g1.one === g2.one && g1.two_bells === g2.two_bells }; })
       .sort((a, b) => b.score - a.score).slice(0, herW.length ? 8 : 6);   // the motion stage reads each; a weight narrows the library to a few
     const best = cands.find((c) => c.demo && c.kit_ok);
@@ -215,7 +224,11 @@ let match = await stage('match', async () => {
 // 5 ─ ranges
 const OVER = () => {   // the overlay boxes as fractions of the frame, grown by half a line; text regions, bars, and previews
   const [W, H] = scan.ocr_size, g = (b, p) => [Math.max(0, (b[0] - p) / W), Math.max(0, (b[1] - p) / H), Math.min(1, (b[2] + p) / W), Math.min(1, (b[3] + p) / H)];
-  return [...scan.regions.map((r) => ({ kind: r.kind, box: g(r.box, (r.h || 12) * 0.6) })), ...scan.bars.map((b) => ({ kind: 'bar', box: g(b, 6) }))];
+  // a region that grew over 15% of the frame (VCcar3MA07w: NEXT, the captions and the title chained into one box over her body)
+  //   is masked by its own text boxes, never by the union
+  const big = (b) => (b[2] - b[0]) * (b[3] - b[1]) > 0.15 * W * H;
+  return [...scan.regions.flatMap((r) => big(r.box) && r.boxes ? r.boxes.map((b) => ({ kind: r.kind, box: g(b, (r.h || 12) * 0.6) })) : [{ kind: r.kind, box: g(r.box, (r.h || 12) * 0.6) }]),
+    ...scan.bars.map((b) => ({ kind: 'bar', box: g(b, 6) }))];
 };
 const prodMoves = () => match.items.filter((i) => i.status !== 'exists');
 const ranges = await stage('ranges', async () => {
@@ -224,13 +237,14 @@ const ranges = await stage('ranges', async () => {
     const m = structure.moves.find((x) => x.n === it.n);
     // the window: 12 s into the set (setting up, the preview) to 2 s before its end, without preview seconds; the longest
     //   stretch between camera cuts, and from that its middle 15 s (mid-set, in rhythm)
-    let lo = m.start + 12, hi = m.end - 2; const cut = [...m.cuts, ...m.pip.flatMap((p) => p)].filter((c) => c > lo && c < hi).sort((a, b) => a - b);
+    // a 30 s set (VCcar3MA07w 19) cannot spend 12 s setting up: min(12 s, 20% of the set)
+    let lo = m.start + Math.min(12, (m.end - m.start) * 0.2), hi = m.end - 2; const cut = [...m.cuts, ...m.pip.flatMap((p) => p)].filter((c) => c > lo && c < hi).sort((a, b) => a - b);
     const parts = [lo, ...cut, hi].slice(1).map((e, i, a) => [i ? a[i - 1] : lo, e]).filter(([a, b]) => !m.pip.some(([p0, p1]) => a >= p0 - 0.5 && b <= p1 + 0.5));
     const [a, b] = parts.sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0] || [lo, hi];
     const c = (a + b) / 2, w = Math.min(b - a, 15), A = +(c - w / 2).toFixed(2), B = +(c + w / 2).toFixed(2);
     if (B - A < 3) return { n: it.n, window: [A, B], error: 'no 3 s of one shot mid-set' };
     const jpg = path.join(WK, `ends-${it.n}.jpg`);
-    const j = lastJson(await pyAsync([path.join(S, 'workout-range.py'), dl.light, String(A), String(B), '--mask=' + mask, '--jpg=' + jpg]));
+    const j = lastJson(await pyAsync([path.join(S, 'workout-range.py'), dl.light, String(A), String(B), '--mask=' + mask, '--jpg=' + jpg, ...(/\bALT(ERNATING)?\b|ALTERNATE/i.test(it.label) ? ['--nohalf'] : [])]));
     return { n: it.n, ...j, best: (j.cands || [])[0] || null, ends: jpg };
   });
   return { items: res };
@@ -306,11 +320,16 @@ function reasons(it) {
   if (it.status === 'similar') why.push(`דומה ל-${it.ref}${it.note ? ' (' + it.note + ')' : ''} - צריך החלטה: להשתמש בהדגמה הקיימת או להפיק`);
   if (it.status === 'exists') return why;
   if (!r || r.error || !r.best) return [...why, 'לא נמצא טווח: ' + ((r && r.error) || 'אין מועמד')];
-  if (r.hold) why.push(`החזקה סטטית (תנועה ${r.motion}): לפי הסקיל פריים FLUX אחד, לא עריכת וידאו`);
+  // a hold is a body whose joints do not move: the pixel measure was calibrated where she filled the frame (AnYl6Nk9GOA) and read
+  //   every VCcar3MA07w move as one - an upright row moves the elbow 150 deg
+  const joints = (it.her_motion && !it.her_motion.error ? it.her_motion.moving : r.best.moving) || [];
+  if (r.hold && !joints.length) why.push(`החזקה סטטית (תנועה ${r.motion}, אף מפרק לא זז): לפי הסקיל פריים FLUX אחד, לא עריכת וידאו`);
   if (r.best.r > 1.2) why.push(`הקצוות לא נסגרים: r ${r.best.r} (עד 1.2)`);
   if (Math.abs(r.best.zoom - 1) > 0.08) why.push(`זום בין הקצוות: ${r.best.zoom}`);
   if (r.best.edge_frames) why.push(`הגוף נוגע בקצה הפריים ב-${r.best.edge_frames} פריימים`);
-  if (o && o.on_body.length) why.push(`כיתוב שהגוף נכנס אליו (${o.on_body.map((b) => b.kind).join(', ')}) - לא כוסה`);
+  // text whose box crosses her body is left uncovered; it matters only if it is IN what we send (captions show at the start of a set,
+  //   not mid-set where the range is) - the sent clip's own OCR answers that, two lines down
+  if (o && o.on_body.length && c && c.verify.text.length) why.push(`כיתוב שהגוף נכנס אליו (${[...new Set(o.on_body.map((b) => b.kind))].join(', ')}) - לא כוסה`);
   if (c && !c.crop.check.pass) why.push(`בדיקת הקצוות אחרי החיתוך נכשלה: ${c.crop.check.touching}/${c.crop.check.frames}`);
   if (c && c.verify.text.length) why.push('נשאר טקסט בקטע: ' + [...new Set(c.verify.text.map((t) => t.text))].slice(0, 3).join(' · '));
   if (c && c.figures && c.figures.multi_pose) why.push(`אדם שני בקטע ב-${c.figures.multi_pose} פריימים (מראה?) - חיתוך צר יותר או ve-mirror-cover.py`);
@@ -349,10 +368,15 @@ const PILOT_CAT = [
 function pilotPick() {
   const out = {};
   for (const kind of [...new Set(match.items.flatMap(PILOT_KINDS))]) {
-    const pool_ = match.items.filter((it) => it.status !== 'exists' && PILOT_KINDS(it).includes(kind) && clips.items.some((c) => c.n === it.n) && !(reasons(it).length));
+    // producible: a range that closes, and joints that move (the same hold rule as reasons() - the pixel measure alone said hold)
+    const okR = (it) => { const r = ranges.items.find((x) => x.n === it.n); const j = (it.her_motion && !it.her_motion.error ? it.her_motion.moving : r && r.best && r.best.moving) || [];
+      return r && r.best && r.best.pass && j.length > 0; };
+    const pool_ = match.items.filter((it) => it.status !== 'exists' && PILOT_KINDS(it).includes(kind) && clips.items.some((c) => c.n === it.n) && okR(it));
     const taken = new Set(), pick = [];
     for (const [cat, he, rx, fm] of PILOT_CAT) {
       const ok = (it) => !taken.has(it.n) && (rx.test(it.label) || (it.her_motion && !it.her_motion.error && fm(it.her_motion)));
+      const done = match.items.find((x) => x.status === 'exists' && PILOT_KINDS(x).includes(kind) && rx.test(x.label));
+      if (done) { pick.push({ n: done.n, cat, he, exists: done.ref }); continue; }   // the swing is x167 already: it proves this one
       const it = pool_.find((x) => rx.test(x.label) && ok(x)) || pool_.find(ok);
       if (it) { taken.add(it.n); pick.push({ n: it.n, cat, he }); }
     }
@@ -371,12 +395,12 @@ const gate = await stage('gate', async () => {
   const nNew = match.items.filter((i) => i.status !== 'exists').length, cost = clips.items.reduce((s, c) => s + c.est, 0);
   const ex = match.items.filter((i) => !verdict[i.n].pre);
   const pilot = pilotPick(), inPilot = (n) => Object.entries(pilot).find(([k, v]) => v.some((p) => p.n === n));
-  const pilotCost = Object.values(pilot).flat().reduce((s, p) => s + ((clips.items.find((c) => c.n === p.n) || {}).est || 0), 0);
+  const pilotCost = Object.values(pilot).flat().filter((p) => !p.exists).reduce((s, p) => s + ((clips.items.find((c) => c.n === p.n) || {}).est || 0), 0);
   let body = '';
   for (const it of match.items) {
     const m = structure.moves.find((x) => x.n === it.n), c = clips.items.find((x) => x.n === it.n), r = ranges.items.find((x) => x.n === it.n);
     const head = `<h3>${it.n}. <span dir="ltr">${esc(it.label)}</span> <span class="n"><bdi dir="ltr">${mmss(m.start)}–${mmss(m.end)}</bdi> · ${it.kinds.join(', ')}</span></h3>`;
-    const pk = inPilot(it.n), pp = pk && pk[1].find((p) => p.n === it.n);
+    const pk = inPilot(it.n), pp = pk && pk[1].find((p) => p.n === it.n && !p.exists);
     const why = (pp ? `<p class="pilot">🧪 פיילוט ${esc(pk[0])}: ${esc(pp.he)} - מופק ראשון</p>` : PILOT_KINDS(it).length && it.status !== 'exists' ? `<p class="n">ממתין לפיילוט של ${esc(PILOT_KINDS(it).join(', '))}: מופק רק אחרי שהפיילוט עבר</p>` : '') +
       (verdict[it.n].why.length ? `<p class="why">${verdict[it.n].why.map(esc).join('<br>')}</p>` : '');
     if (it.status === 'exists' || it.status === 'similar') {
@@ -402,7 +426,7 @@ ${kit.box(String(it.n), it.status === 'exists' ? 'להשתמש בהדגמה הק
 <h1>${esc(dl.channel)} - <span dir="ltr">${esc(dl.title)}</span></h1>
 <p><b>המבנה:</b> ${structure.moves.length} תרגילים, ${structure.work_s} ש' עבודה / ${structure.rest_s} ש' מנוחה, ${structure.blocks.length} חלקים. המקור ${dl.uhd_size.join('×')}; הקטעים נחתכו ממנו. חוזרים / צד שני: ${rep || 'אין'}.</p>
 <p><b>ספירה:</b> ${match.items.filter((i) => i.status === 'exists').length} קיימים · ${match.items.filter((i) => i.status === 'similar').length} דומים · ${match.items.filter((i) => i.status === 'new').length} חדשים · <b>עלות משוערת ${cost} קרדיטים</b> (${nNew} להפקה, עד ${CAP_MOVE} לתרגיל, ${CAP_VIDEO} לסרטון).</p>
-${Object.keys(pilot).length ? `<div class="pil"><b>🧪 פיילוט - מופקים ראשונים, ורק אם עברו ממשיכים לשאר:</b><ul>${Object.entries(pilot).map(([k, v]) => `<li>${esc(k)}: ${v.map((p) => `<a href="#s${p.n}">${p.n}. <span dir="ltr">${esc(match.items.find((i) => i.n === p.n).label)}</span></a> (${esc(p.he)})`).join(' · ') || 'לא נמצא תרגיל מתאים'}</li>`).join('')}</ul>עלות הפיילוט: ~${pilotCost} קרדיטים.</div>` : ''}${ex.length ? `<div class="ex"><b>${ex.length} חריגים - רק אלה צריכים את העין שלך:</b><ul>${ex.map((i) => `<li><a href="#s${i.n}">${i.n}. <span dir="ltr">${esc(i.label)}</span></a> - ${esc(verdict[i.n].why.join(' · '))}</li>`).join('')}</ul></div>` : '<p>✅ אין חריגים: כל הקטעים עברו את כל הבדיקות.</p>'}
+${Object.keys(pilot).length ? `<div class="pil"><b>🧪 פיילוט - מופקים ראשונים, ורק אם עברו ממשיכים לשאר:</b><ul>${Object.entries(pilot).map(([k, v]) => `<li>${esc(k)}: ${v.map((p) => `<a href="#s${p.n}">${p.n}. <span dir="ltr">${esc(match.items.find((i) => i.n === p.n).label)}</span></a> (${esc(p.he)}${p.exists ? ` - קיים כבר כ-${p.exists}, לא מופק` : ''})`).join(' · ') || 'לא נמצא תרגיל מתאים'}</li>`).join('')}</ul>עלות הפיילוט: ~${pilotCost} קרדיטים.</div>` : ''}${ex.length ? `<div class="ex"><b>${ex.length} חריגים - רק אלה צריכים את העין שלך:</b><ul>${ex.map((i) => `<li><a href="#s${i.n}">${i.n}. <span dir="ltr">${esc(i.label)}</span></a> - ${esc(verdict[i.n].why.join(' · '))}</li>`).join('')}</ul></div>` : '<p>✅ אין חריגים: כל הקטעים עברו את כל הבדיקות.</p>'}
 ${body.replace(/<section><h3>(\d+)\./g, '<section id="s$1"><h3>$1.')}${kit.bar}${kit.js}`;
   const page = path.join(pageDir, 'gate.html'); fs.writeFileSync(page, html); files.push(page);
   const url = await publish('gate.html', files);

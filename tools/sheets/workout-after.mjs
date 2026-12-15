@@ -64,7 +64,7 @@ export async function after(c) {
       if (!cl) { deferred.push({ n, why: 'no clip' }); continue; }
       const pilot = it.kinds.find((k) => EQ.kinds[k] && EQ.kinds[k].status === 'pilot');
       // the pilot moves the gate chose go first; the rest of that kind wait until it passed and was promoted (--promote <kind>)
-      if (pilot && !((gate.pilot || {})[pilot] || []).some((p) => p.n === n)) { deferred.push({ n, why: `after the pilot of ${pilot} (moves ${((gate.pilot || {})[pilot] || []).map((p) => p.n).join(', ')})` }); continue; }
+      if (pilot && !((gate.pilot || {})[pilot] || []).some((p) => p.n === n && !p.exists)) { deferred.push({ n, why: `after the pilot of ${pilot} (moves ${((gate.pilot || {})[pilot] || []).map((p) => p.n).join(', ')})` }); continue; }
       const posture = (notes.posture || {})[n];
       if (!posture) { miss.push(`notes.posture["${n}"]: one positive sentence, opening with the body's state`); continue; }
       if (!POSTURE_OPEN.test(posture)) miss.push(`notes.posture["${n}"] must open with the body's state (Standing / Lying on the back / Seated ...)`);

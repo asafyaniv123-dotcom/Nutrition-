@@ -24,9 +24,16 @@ if 'compare' in o:
     ca, cb = classes(A), classes(B); why = []
     if A['posture'] != B['posture']: why.append(f"posture {A['posture']} / {B['posture']}")
     if jac < 0.5: why.append(f"moving {sorted(sa)} / {sorted(sb)}")
+    for j in sa | sb:   # a goblet squat and a swing both move knee and hip; the swing's shoulder travels 50 deg, the squat's 5
+        x, y = A['rom'][j], B['rom'][j]
+        if abs(x - y) > max(20, 0.35 * max(x, y)): why.append(f"{j} {x:.0f} / {y:.0f} deg")
     for k in ca:
         if ca[k] != cb[k]: why.append(f"{k} {ca[k]} / {cb[k]}")
-    print(json.dumps({'same': not why, 'close': A['posture'] == B['posture'] and jac >= 0.34, 'jaccard': round(jac, 2), 'why': why})); sys.exit(0)
+    # close: the same posture and overhead class, a third of the moving joints, at most one joint's range off (VCcar3MA07w: the Turkish
+    #   get-up was 'close' to a row, a press and an upright row on joints alone)
+    nrom = sum(1 for w in why if w.endswith(' deg'))
+    close = A['posture'] == B['posture'] and jac >= 0.34 and ca['overhead'] == cb['overhead'] and nrom <= 1
+    print(json.dumps({'same': not why, 'close': close, 'jaccard': round(jac, 2), 'why': why})); sys.exit(0)
 
 src = a_[0]
 info = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width,height:format=duration', '-of', 'json', src],
@@ -61,7 +68,7 @@ one_side = abs(arm[0] - arm[1]) / (max(arm) or 1e-6)
 def standing(q):
     tl = np.linalg.norm((q[11, :2] + q[12, :2]) / 2 - (q[23, :2] + q[24, :2]) / 2) or 1e-6
     hipy, shy, anky = (q[23, 1] + q[24, 1]) / 2, (q[11, 1] + q[12, 1]) / 2, (q[27, 1] + q[28, 1]) / 2
-    return hipy < anky - 0.6 * tl and shy < hipy - 0.5 * tl
+    return hipy < anky - 0.6 * tl   # a hinge (RDL, bent-over row) is standing too
 overhead = float(np.mean([min(q[15, 1], q[16, 1]) < q[0, 1] for q in P]))
 # by the torso, not the shoulder width: seen from the side the shoulders are narrow and a two-hand swing read 0.7 (x167)
 tl = np.median([np.linalg.norm((q[11, :2] + q[12, :2]) / 2 - (q[23, :2] + q[24, :2]) / 2) for q in P]) or 1e-6

@@ -46,7 +46,7 @@ if not cd: print(json.dumps({'error': 'window too short', 'window': [A, B]})); s
 coarse = cd[0][1] / 5
 # a whole number of repetitions dips as deep as one (AnYl6Nk9GOA 7: 4.96 s = two roll-ins of 2.48): a dip near half the period that
 #   is nearly as deep (within 25% of the median) is the repetition itself
-while True:
+while 'nohalf' not in o:   # --nohalf: an ALTERNATING move, whose repetition is both sides (VCcar3MA07w 3)
     half = [d for d in cd if abs(d[1] / 5 - coarse / 2) <= 0.25 and d[0] <= cd[0][0] + 0.25]
     if not half or coarse / 2 < PMIN: break
     coarse = half[0][1] / 5
@@ -117,7 +117,7 @@ for pr, i, j in cands:
         rng[name] = round(float(max(vals)), 1)
     q0 = P[x]; hipy = (q0[23, 1] + q0[24, 1]) / 2; shy = (q0[11, 1] + q0[12, 1]) / 2; anky = (q0[27, 1] + q0[28, 1]) / 2
     tl = np.linalg.norm((q0[11, :2] + q0[12, :2]) / 2 - (q0[23, :2] + q0[24, :2]) / 2) or 1e-6
-    standing = (hipy < anky - 0.6 * tl) and (shy < hipy - 0.5 * tl)
+    standing = bool(hipy < anky - 0.6 * tl)   # hips over the ankles; a hinge (RDL, bent-over row) keeps the shoulders level with them
     sw = abs(q0[11, 0] - q0[12, 0]) * PW / PH / tl            # shoulder width / torso: ~0.6+ facing, ~0.2 profile
     out.append({'start': round(t0 + x / 25, 2), 'end': round(t0 + y / 25, 2), 'len': round((y - x) / 25, 2), 'r': round(r, 2),
                 'pixel_r': round(pr, 2), 'zoom': round(zoom, 3), 'edge_frames': edge, 'frames': len(seg),

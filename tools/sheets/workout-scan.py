@@ -64,7 +64,8 @@ for R in regions:
     distinct = len(set(norm(b['text']) for b in R['items']))
     kind = 'timer' if digits > len(R['items']) / 2 else 'static' if distinct == 1 else 'label'   # static: a logo, the same every time
     REG.append({'kind': kind, 'box': [round(v, 1) for v in R['box']], 'hits': len(ts), 'h': round(float(np.median([b['h'] for b in R['items'] if not re.fullmatch(r'[\d:\s.]+', b['text'])] or [R['h']])), 1),
-                'distinct': distinct, 'samples': [b['text'] for b in R['items']][:6]})
+                'distinct': distinct, 'samples': [b['text'] for b in R['items']][:6],
+                'boxes': [[round(v, 1) for v in bb] for bb in sorted(set(tuple(b['box']) for b in R['items']))]})
 # the move's name is the label region that changes most often (a logo never changes; 'NXT' changes as often but in smaller letters)
 labels = sorted([R for R in REG if R['kind'] == 'label'], key=lambda R: (-R['distinct'], -R['h']))
 for i, R in enumerate(labels): R['role'] = 'name' if i == 0 else 'other'
