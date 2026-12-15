@@ -105,7 +105,13 @@ balance at the end of each stage.
   (3) Move 3 (alternating lunge pass-under): the full two-sided cycle is now found (188.88-195.04, 6.16 s, r 0.73), its timer
   blanked by the ring mask, the loop paced to 6 s. Also: the swing range was 3 swings (5 s) -> one (1.68 s); the pace rule
   1.5-4 s a rep (alt <= 6) and `loop-reps.py` (one rep in the loop) are in post/products. Balance before stage 2: 431.29.
-- Pilot running (17:59): 1 and 2 sent (8 credits each by estimate), 15 next (quote 8). Rest (3 5 9 11 17 19) after the pilot passes.
+- **Pilot done (18:25): 1 of 3 passed - STOPPED, waiting for Asaf.** Charged 24 (3 x 8, as quoted); balance 431.29 -> 407.29.
+  2 swing PASS: one bell, round body and handle, in the hands, whole at the top; the model swung twice in its 4 s (a second figure
+  flashing in the second swing) - the loop is now the result's FIRST repetition at her pace (1.79 s), automatic in postOne.
+  1 goblet squat REAL FAIL: down, half up, down again in one repetition. 15 overhead press REAL FAIL: stays at the chest ~2.5 s,
+  presses at the end, never lowers; the loop closes with a bridge (r 2.93). Kettlebell itself right in all three. Both fails look
+  like the model filling 4 paid seconds with a 3.1 s clip - proposal: send the clip at exactly the paid length (4.0 s). Not re-run
+  (no retry without Asaf). Products page on the server: `/review/p/VCcar3MA07w/products.html`.
 - Earlier: **Waiting for Asaf's decisions on the page.** Before prod: `exercise-sheets/workouts/VCcar3MA07w/w/notes.json` with shoes, posture
   per move and the kettlebell hold per move (prod refuses without them); Higgsfield 2 in parallel.
 

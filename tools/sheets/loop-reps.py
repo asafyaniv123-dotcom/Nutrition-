@@ -35,5 +35,19 @@ for i in range(int(n * 0.1), int(n * 0.9)):
     if armed and d[i] < 0.25 and d[i] <= np.nanmin(d[max(0, i - 3):i + 4]) and np.nanmax(d[i:int(n * 0.9)], initial=0) > 0.5:
         rets.append(round(i / fps, 2)); armed = False
 reps = len(rets) + 1
-print(json.dumps({'frames': n, 'read': len(ok), 'len': round(n / fps, 2), 'returns': rets, 'reps': reps if not ALT else (reps + 1) // 2,
-                  'pass': bool(len(rets) <= (1 if ALT else 0))}))
+# a second repetition that never comes home (VCcar3MA07w 1: down, half up, down again, up - the start pose only at the end): the
+#   body's distance from the start has two PEAKS with a valley between them at least 0.25 deep
+pk, up, ext = 0, True, 0.0
+for v in d[~np.isnan(d)]:
+    if up:
+        ext = max(ext, v)
+        if ext >= 0.5 and v <= ext - 0.25: pk += 1; up = False; ext = v
+    else:
+        ext = min(ext, v)
+        if v >= ext + 0.25: up = True; ext = v
+peaks = max(1, pk)
+# peaks is a hint for the eye, not a verdict: on the approved AnYl6Nk9GOA loops the pose of the glowing figure is noisy enough to
+#   read 2 on four single repetitions (a crunch, a bridge); a return to the start pose is the verdict
+ok_ = len(rets) <= (1 if ALT else 0)
+print(json.dumps({'frames': n, 'read': len(ok), 'len': round(n / fps, 2), 'returns': rets, 'peaks': peaks, 'reps': reps if not ALT else (reps + 1) // 2,
+                  'pass': bool(ok_)}))

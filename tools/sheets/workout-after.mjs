@@ -117,6 +117,8 @@ export async function after(c) {
     const verdict = {}, init = {};
     for (const it of prod.items) {
       const p = posts[it.n], w = [];
+      // a real fail is judged by eye on the strip and written in notes.real_fail (one = marked and on; two in a row = stop)
+      if ((notes.real_fail || {})[it.n]) w.push('כישלון אמיתי: ' + notes.real_fail[it.n]);
       if (p.verdict === 'fail') w.push('בדיקת התנוחה נכשלה: ' + (p.why || []).join(', '));
       if (p.verdict === 'eye') w.push('לעין שלך: ' + (p.why || []).join(', '));
       if (p.figures.flag) w.push(`יותר מדמות אחת (${p.figures.multi_pose} פריימים בתנוחות, ${p.figures.multi_blob} בגופים)`);
@@ -124,6 +126,7 @@ export async function after(c) {
       if (p.unflip) w.push('היפוך תוקן מקומית - לבדוק את פריימי המעבר');
       if (p.loop.r > 1.5 && p.loop.mode !== 'bridge') w.push(`הלולאה לא נסגרת: r ${p.loop.r}`);
       if (p.reps && !p.reps.error && !p.reps.pass) w.push(`לעין: הלולאה נראית כמו ${p.reps.reps} חזרות (חזרה לתנוחת הפתיחה ב-${p.reps.returns.join(', ')} ש')`);
+      if (p.reps && !p.reps.error && p.reps.pass && p.reps.peaks > (it.alt ? 2 : 1)) w.push(`לעין: ${p.reps.peaks} שיאים בתנועה - אולי חזרה כפולה שלא חוזרת להתחלה`);
       if (p.reps && p.reps.error) w.push('ספירת החזרות בלולאה לא נקראה: ' + p.reps.error);
       const lim = it.alt ? [3, 6.3] : [1.45, 4.1];
       if (p.loop.len < lim[0] || p.loop.len > lim[1]) w.push(`קצב: חזרה של ${p.loop.len} ש' (צריך ${it.alt ? 'עד 6' : '1.5-4'})`);
@@ -204,7 +207,22 @@ export async function postOne(it, dir, { S, pyAsync, ff }) {
     if (L.len < it.len * 0.9) { tool = `ve-loop (ve-final cut ${L.len} s < rep ${it.len} s)`; L = await veLoop(); }
   }
   // exactly one repetition in the loop (Asaf, 15 Dec), and its pace
-  const reps = JSON.parse((await step('loop-reps', [path.join(S, 'loop-reps.py'), loop, ...(it.alt ? ['--alt'] : [])])).trim().split('\n').pop());
-  return { n: it.n, dir, took: T, reps, figures: { flag: cnt.flag, multi_pose: cnt.multi_pose.length, multi_blob: cnt.multi_blob.length },
+  const R_ = async (f) => JSON.parse((await step('loop-reps', [path.join(S, 'loop-reps.py'), f, ...(it.alt ? ['--alt'] : [])])).trim().split('\n').pop());
+  let reps = await R_(loop), cut = null;
+  // more than one repetition (VCcar3MA07w 2: the model swung twice in its 4 s, a second figure flashing in the second swing): the
+  //   loop is the result's FIRST repetition - from its start to its first return to the start pose - at the pace rule
+  if (!reps.error && !reps.pass) {
+    const raw_ = await R_(edit), t1 = raw_.returns && raw_.returns[0];
+    if (t1 && t1 >= it.sent_s * 0.4) {
+      const k = it.len / t1;
+      ff(['-i', edit, '-an', '-vf', `trim=end=${t1.toFixed(3)},setpts=(PTS-STARTPTS)*${k.toFixed(4)}`, '-r', '24', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', loop]);
+      cut = { at: t1, pace: it.len }; reps = { ...(await R_(loop)), cut_at: t1 };
+      L = { ...L, mode: 'first-rep', len: it.len, r: null };
+    }
+  }
+  // what happens after the cut is not in the loop: a second figure or a jump there does not count
+  const fps_ = 24, inLoop = (fr) => !cut || fr / fps_ < cut.at;
+  cnt.multi_pose = cnt.multi_pose.filter(inLoop); cnt.multi_blob = cnt.multi_blob.filter(inLoop); if (cut) cnt.flag = !!(cnt.multi_pose.length || cnt.multi_blob.length);
+  return { n: it.n, dir, took: T, reps, cut, figures: { flag: cnt.flag, multi_pose: cnt.multi_pose.length, multi_blob: cnt.multi_blob.length },
     jumps: jumps.filter((j) => j.t < it.sent_s), unflip, verdict: ck.verdict, why: ck.why, loop: { tool, mode: L.mode || 'cut', r: L.r, len: L.len } };
 }
