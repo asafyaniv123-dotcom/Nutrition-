@@ -47,6 +47,8 @@ export const FAILURES = [
   { id: 'mirror-figure', date: '2026-12-14', video: 'AnYl6Nk9GOA', what: 'her reflection can come back as a second figure', check: 'prod: the one-figure sentence; post: ve-count.py on every frame' },
   { id: 'flip-mid-clip', date: '2026-12-14', video: 'AnYl6Nk9GOA', what: '2 and 12 flipped head-left to head-right at frame 49', check: 'post: ve-jumps.py; a flip is fixed by ve-unflip.py, never re-run' },
   { id: 'loop-short', date: '2026-12-14', video: 'AnYl6Nk9GOA', what: 've-final cut 4 at 1.3 s of a 1.88 s repetition', check: 'post: a loop under 90% of her repetition goes to ve-loop.py' },
+  { id: 'label-dropped', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'LUNGE OPENER OPP. (a 30 s move) missing from the scan: its label sat over a camera change and every piece was under 3 s', check: 'OPEN - scan: pieces of 1 s join a group by ink; only a group of 3 s is read. Still missing after that; the structure page must list every gap over 20 s between moves' },
+  { id: 'label-split', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'KICK BACK read as three segments (957-969, 982-1012) and DL for RDL', check: 'OPEN - scan: same text within 15 s is one segment; the gaps here are longer' },
 ];
 
 const R = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..', '..');

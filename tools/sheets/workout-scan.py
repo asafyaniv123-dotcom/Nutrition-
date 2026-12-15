@@ -148,7 +148,7 @@ if name and masks:
         on = lambda q: y0 - 2 <= q[:, 1].mean() <= y1 + 2
         line = ' '.join(t for q, t in sorted([x for x in bx if on(x[0])], key=lambda x: x[0][:, 0].min()))
         return line.strip(), [t for q, t in bx if not on(q)]
-    for a, b, m in grp:
+    for a, b, m in [g for g in grp if g[1] - g[0] >= 3]:   # a short group is a flash; its OCR is 3 s we do not spend
         txt, also = read(full(m))
         segs.append({'start': a, 'end': b, 'text': txt, 'also': also, 'rest': bool(re.search(r'\b(REST|BREAK|GET READY|PAUSE|RECOVER)', ' '.join([txt] + also), re.I)),
                      'cuts': [c for c in cuts if a < c < b], 'pip': [[p['start'], p['end']] for p in pips if p['start'] < b and p['end'] > a]})
