@@ -32,3 +32,11 @@
   it is reported, not re-run.
 - A result with a clean repetition plus idle time (1: 1.4 s standing before the squat) is cut to the repetition for free
   (ve-loop --keep at the seam pair vc-seam finds), at her pace, before anything is paid for again.
+
+## An alternating move: the whole side is the demo (Asaf, 15 Dec, VCcar3MA07w 3)
+
+- When one side of an alternating move is whole and right and the other is not, the demo is the whole side; the exercise and
+  the workout say "alternating". No new run because of the other side.
+- The one side still has to close as a loop by the seam rule (r up to 1.2, no in-between frames that change the body). A move
+  that HANDS the equipment over (a lunge with a pass-under) cannot: after one side the bell is in the other hand and the body
+  has turned (3: best seam r 2.3-2.6). That is reported, not looped - and mirroring is for front views only.

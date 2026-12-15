@@ -118,6 +118,7 @@ export async function after(c) {
   { const have = load('products'), want = prod.items.map((i) => String(i.n)).sort().join(' ');
     if (have && (Object.keys(have.verdict || {}).sort().join(' ') !== want || prod.items.some((i) => (posts[i.n].at || '') > (have.at || '')))) { fs.rmSync(path.join(OUT, '13-products.json'), { force: true }); log('  products page is older than the results - rebuilding'); } }
   const products = await stage('products', async () => {
+    const at = new Date().toISOString();
     const pageDir = path.join(WK, 'products'); fs.mkdirSync(pageDir, { recursive: true });
     const files = [], put = (f, name) => { if (!fs.existsSync(f)) return ''; const d = path.join(pageDir, name); fs.copyFileSync(f, d); files.push(d); return name; };
     const verdict = {}, init = {};
@@ -145,7 +146,7 @@ export async function after(c) {
         if (!a) w.push(`ציוד (${k}): שאלות הבדיקה עוד לא נענו מול החיתוכים`); else if (Object.values(a).some((v) => !/^כן/.test(v))) w.push(`ציוד (${k}): ` + Object.entries(a).filter(([q, v]) => !/^כן/.test(v)).map(([q, v]) => q + ' - ' + v).join('; ')); }
       verdict[it.n] = { pre: !w.length, why: w }; if (w.length) init[it.n] = { no: true, note: w[0].slice(0, 80) };
     }
-    const kit = reviewKit('products-' + ID, ID, { post: `/review/d/${ID}/products`, init });
+    const kit = reviewKit('products-' + ID, ID, { post: `/review/d/${ID}/products`, init, version: at });
     let body = '';
     for (const it of prod.items) {
       const p = posts[it.n], v = verdict[it.n], kinds = match.items.find((x) => x.n === it.n).kinds;
@@ -167,7 +168,7 @@ ${body}${kit.bar}${kit.js}`;
     const page = path.join(pageDir, 'products.html'); fs.writeFileSync(page, html); files.push(page);
     const url = await publish('products.html', files);
     log('  products page:', url || page);
-    return { page, url, verdict, exceptions: ex.map((i) => i.n), at: new Date().toISOString() };
+    return { page, url, verdict, exceptions: ex.map((i) => i.n), at };
   });
   if (opt.decide !== 'products') { log('next: node tools/sheets/workout.mjs', ID, '--decide=products'); return; }
 

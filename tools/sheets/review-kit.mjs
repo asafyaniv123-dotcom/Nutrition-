@@ -9,7 +9,9 @@ export const TAGS = ['רגליים', 'ידיים', 'כיוון', 'ציוד', 'ל
 //   Optional third argument (15 Dec, the fast workout tool): {post, init}. post = a same-origin path on the review server
 //   (/review/d/<video>/<page>): every change is saved there a moment later, and a 'send' button sends the whole set - so a page he
 //   approves untouched still reaches the server. init = the starting state per item ({no:true, note}), used until he touches it:
-//   the gate pre-marks its exceptions as rejected with the reason.
+//   the gate pre-marks its exceptions as rejected with the reason. version = when this build of the page was made: the saved
+//   choices are kept per version (VCcar3MA07w, 15 Dec: the rebuilt products page opened with the PILOT page's choices - its
+//   note on 1 - and, since saved choices replaced init wholesale, without the new page's marks on 15 and 19).
 export function reviewKit(pageKey, videoId, opts = {}) {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const css = `
@@ -37,9 +39,9 @@ body{padding-bottom:96px!important}
     (opts.post ? `<button class="rk-copy" type="button" id="rk-send">שלח</button>` : '') +
     `<button class="rk-copy" type="button" id="rk-copy">העתק החלטות</button></div>`;
   const js = `<script>(function(){
-var KEY='review:${esc(pageKey)}',VID=${JSON.stringify(videoId)},POST=${JSON.stringify(opts.post || '')},S=null;
+var KEY='review:${esc(pageKey)}${opts.version ? '@' + esc(opts.version) : ''}',VID=${JSON.stringify(videoId)},POST=${JSON.stringify(opts.post || '')},S=null;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){S=null;}
-if(!S)S=${JSON.stringify(opts.init || {})};
+S=Object.assign(${JSON.stringify(opts.init || {})},S||{});   /* the page's own marks for every item he has not touched */
 var tm=null;function send(btn){if(!POST)return;var b=btn||document.getElementById('rk-send');
   fetch(POST,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({line:line(),decisions:S})})
   .then(function(r){if(b)b.textContent=r.ok?'נשלח ✓':'לא נשלח ('+r.status+')';})['catch'](function(){if(b)b.textContent='אין חיבור';});}
