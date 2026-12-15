@@ -73,6 +73,25 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
+## The first real run: VCcar3MA07w (Caroline Girvan, 15 min kettlebell, Asaf 15 Dec) - IN PROGRESS
+
+Asaf's brief for it (15 Dec): stage 1 free to a gate page on the server; match by motion and equipment, never by name (a kettlebell
+swing or row is not the dumbbell one; one bell or two, one hand or two, differ); a kettlebell pilot of three moves marked on the
+page (close to the body / a swing / overhead or hand to hand), produced first, the rest only if they pass; on top: new, existing,
+exceptions with why, cost. Production (stage 2) only after he presses the page: Higgsfield allows **2 in parallel, not 4**; caps 10
+a move, 150 a video; price check before each run; one real fail = mark and go on, two in a row = stop and report. Stage 3 (dev):
+**not alone** - after he approves the products, stop and report; he decides when the branch merges. Report time, real charge and
+balance at the end of each stage.
+
+- Media: `$TEMP/yt-VCcar3MA07w/` (uhd 1920x1080 vp9, light 1280x720). Stage files: `exercise-sheets/workouts/VCcar3MA07w/w/`.
+- New in the tool for it: a **timer-ring** scan mode (no label while she works; the set = the rise of the ring's dark fill, the
+  name by OCR around each set's start), `workout-motion.py` + a **motion** stage after ranges, the pilot on the gate, the exact
+  kettlebell sentence + its check in `equipment.json`, prod refusing a kettlebell move without `notes.hold[n]`.
+- Structure read: 20 sets in 10 blocks of 2 x 30 s; 11 distinct moves (goblet squat, alternating lunge pass unders, uneven lunge
+  (+ opposite leg), Romanian deadlift, bent over row (+ switch arm), overhead press, upright row, tricep press) and kettlebell
+  swings between every pair (9 repeats).
+- Machine time so far: download 4.4 min, scan 4-8 min a pass (the ring pass decodes again at 2 fps and OCRs 3 frames a set).
+
 ## Remaining, in order
 
 1. Run the new figure count on a sent clip (AnYl clip 1 from `$TEMP/yt-AnYl6Nk9GOA/w/`), and see it flag a clip with
