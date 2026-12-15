@@ -3646,5 +3646,12 @@ export const EN = {
       'Walk your hands back to your feet and rise to standing tall.'],
   m: ['Landing with straight knees.',
       'Letting your hips sag in the plank.',
-      'Walking too fast to keep your body in control.'] }
+      'Walking too fast to keep your body in control.'] },
+  'חתירה ברכינה לסירוגין בגומייה': {
+  s: ['Stand on the middle of a long band and hold one side of it in each hand.',
+      'Push your hips back and tip your straight back forward, knees softly bent and arms hanging straight down.',
+      'Pull one elbow back past your ribs and lower it slowly, then the other elbow. Keep your torso still.'],
+  m: ['Twisting your torso toward the pulling arm.',
+      'Rounding your back.',
+      'Shrugging the shoulder instead of driving the elbow back.'] }
 };
