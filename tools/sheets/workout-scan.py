@@ -135,10 +135,10 @@ if name and masks:
                                      f'crop={cw}:{chh}:{FX0}:{FY0}', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'], capture_output=True, check=True).stdout, np.uint8).reshape(chh, cw, 3)
     # pieces whose middles carry the same ink are one segment BEFORE any OCR: a preview window or a flash split them, and OCR
     #   at ~3 s a call is the other slow part
-    pieces = [[a, b] for a, b in zip(starts, starts[1:]) if b - a >= 3 and masks[a + (b - a) // 2].sum() >= 20]
+    pieces = [[a, b] for a, b in zip(starts, starts[1:]) if b - a >= 1 and masks[a + (b - a) // 2].sum() >= 20]
     grp = []
     for a, b in pieces:
-        if grp and a - grp[-1][1] <= 8 and diff(masks[a + (b - a) // 2], masks[grp[-1][2]]) < 0.15: grp[-1][1] = b
+        if grp and a - grp[-1][1] <= 12 and diff(masks[a + (b - a) // 2], masks[grp[-1][2]]) < 0.15: grp[-1][1] = b
         else: grp.append([a, b, a + (b - a) // 2])
     def read(im):
         r, _ = ocr(im)
@@ -154,8 +154,8 @@ if name and masks:
                      'cuts': [c for c in cuts if a < c < b], 'pip': [[p['start'], p['end']] for p in pips if p['start'] < b and p['end'] > a]})
     norm = lambda t: re.sub(r'[^A-Z0-9]', '', t.upper().replace('L', 'I'))
     merged = []
-    for s in segs:            # neighbours that read the same (OCR's spaces and l/I aside) are one segment
-        if merged and norm(s['text']) == norm(merged[-1]['text']) and s['start'] - merged[-1]['end'] <= 8:
+    for s in [s for s in segs if s['text'].strip()]:   # (an unreadable piece joins nothing) neighbours that read the same (OCR's spaces and l/I aside) are one segment
+        if merged and norm(s['text']) == norm(merged[-1]['text']) and s['start'] - merged[-1]['end'] <= 15:
             merged[-1]['end'] = s['end']; merged[-1]['cuts'] += s['cuts']; merged[-1]['pip'] += s['pip']
         else: merged.append(s)
     segs = merged

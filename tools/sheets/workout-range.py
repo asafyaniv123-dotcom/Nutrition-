@@ -44,6 +44,12 @@ C = grey(5, W, H, A, B)
 cd = dips(C, 5)
 if not cd: print(json.dumps({'error': 'window too short', 'window': [A, B]})); sys.exit(0)
 coarse = cd[0][1] / 5
+# a whole number of repetitions dips as deep as one (AnYl6Nk9GOA 7: 4.96 s = two roll-ins of 2.48): a dip near half the period that
+#   is nearly as deep (within 25% of the median) is the repetition itself
+while True:
+    half = [d for d in cd if abs(d[1] / 5 - coarse / 2) <= 0.25 and d[0] <= cd[0][0] + 0.25]
+    if not half or coarse / 2 < PMIN: break
+    coarse = half[0][1] / 5
 # 2. fine: 25 fps over the whole window, the lag within 0.3 s of the coarse period that dips most
 F = grey(25, W, H, A, B); n = len(F)
 cand_L = range(max(2, int((coarse - 0.3) * 25)), min(n - 2, int((coarse + 0.3) * 25)) + 1)
@@ -120,7 +126,10 @@ for pr, i, j in cands:
                 'posture': 'standing' if standing else 'floor', 'facing': 'front' if sw > 0.45 else 'side',
                 'pass': bool(r <= 1.2 and abs(zoom - 1) <= 0.08 and edge == 0)})
 out.sort(key=lambda c: (not c.get('pass', False), c.get('r', 99)))
-res = {'window': [A, B], 'period': round(per / 25, 2), 'coarse': coarse, 'dips': [[round(v, 2), L / 5] for v, L in cd[:4]], 'cands': out}
+# a hold barely moves - a FLUX still (skill), not a video edit. Calibrated on AnYl6Nk9GOA: the hollow hold 0.26, a crunch filmed
+#   small and far 0.65, a roll-in 2.66 (grey step, 160x90, 25 fps); or no joint of the best range moves 20 deg
+hold = bool(med < 0.4 or (out and 'moving' in out[0] and not out[0]['moving']))
+res = {'window': [A, B], 'hold': hold, 'motion': round(med, 2), 'period': round(per / 25, 2), 'coarse': coarse, 'dips': [[round(v, 2), L / 5] for v, L in cd[:4]], 'cands': out}
 if o.get('jpg') and out and 'r' in out[0]:
     import io
     from PIL import Image, ImageDraw

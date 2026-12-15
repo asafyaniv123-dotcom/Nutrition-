@@ -249,6 +249,7 @@ function reasons(it) {
   if (it.status === 'similar') why.push(`דומה ל-${it.ref} - צריך החלטה: להשתמש בהדגמה הקיימת או להפיק`);
   if (it.status === 'exists') return why;
   if (!r || r.error || !r.best) return [...why, 'לא נמצא טווח: ' + ((r && r.error) || 'אין מועמד')];
+  if (r.hold) why.push(`החזקה סטטית (תנועה ${r.motion}): לפי הסקיל פריים FLUX אחד, לא עריכת וידאו`);
   if (r.best.r > 1.2) why.push(`הקצוות לא נסגרים: r ${r.best.r} (עד 1.2)`);
   if (Math.abs(r.best.zoom - 1) > 0.08) why.push(`זום בין הקצוות: ${r.best.zoom}`);
   if (r.best.edge_frames) why.push(`הגוף נוגע בקצה הפריים ב-${r.best.edge_frames} פריימים`);
@@ -273,7 +274,7 @@ async function publish(page, files) {
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
-const CSS = `body{font:15px system-ui;background:#111;color:#eee;max-width:1100px;margin:auto;padding:12px}section{border-top:1px solid #333;padding:12px 0}
+const CSS = `*{box-sizing:border-box}img,video{max-width:100%}h1,h3,p,li{overflow-wrap:anywhere}body{font:15px system-ui;background:#111;color:#eee;max-width:1100px;margin:auto;padding:12px}section{border-top:1px solid #333;padding:12px 0}
 .n{color:#aaa;font-size:13px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}video{width:540px;max-width:100%;border-radius:8px;background:#000}
 .ph{display:flex;gap:6px;flex-wrap:wrap}.ph figure{margin:0;width:160px}.ph img{width:160px;border-radius:4px}figcaption{font-size:12px;color:#ccc}
 .ends{max-width:100%;border-radius:4px}.ex{background:#2a1a1a;border:1px solid #733;border-radius:10px;padding:8px 12px}.ex li{margin:4px 0}
@@ -291,7 +292,7 @@ const gate = await stage('gate', async () => {
   let body = '';
   for (const it of match.items) {
     const m = structure.moves.find((x) => x.n === it.n), c = clips.items.find((x) => x.n === it.n), r = ranges.items.find((x) => x.n === it.n);
-    const head = `<h3>${it.n}. <span dir="ltr">${esc(it.label)}</span> <span class="n">${mmss(m.start)}–${mmss(m.end)} · ${it.kinds.join(', ')}</span></h3>`;
+    const head = `<h3>${it.n}. <span dir="ltr">${esc(it.label)}</span> <span class="n"><bdi dir="ltr">${mmss(m.start)}–${mmss(m.end)}</bdi> · ${it.kinds.join(', ')}</span></h3>`;
     const why = verdict[it.n].why.length ? `<p class="why">${verdict[it.n].why.map(esc).join('<br>')}</p>` : '';
     if (it.status === 'exists' || it.status === 'similar') {
       const her = path.join(WK, `her-${it.n}.mp4`); ff(['-ss', String(m.start + 12), '-t', '5', '-i', dl.light, '-an', '-vf', 'scale=540:-2', '-c:v', 'libx264', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', her]);
