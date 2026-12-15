@@ -9,7 +9,7 @@
 
 ## סשן תרגילים (הדגמות תרגילים מסרטונים)
 
-**עודכן:** 15.12.2026, 16:30 · **יתרת Higgsfield:** 431.29 קרדיטים (תוכנית Starter: עד 2 ג'ובים במקביל) · **סרטון חדש לא מתחילים עד שאסף יגיד** (אולי ירוץ בכלי החדש של הסשן השני)
+**עודכן:** 15.12.2026, 17:40 · **יתרת Higgsfield:** 431.29 קרדיטים (תוכנית Starter: עד 2 ג'ובים במקביל) · **סרטון חדש לא מתחילים, ולא מפיקים בלי לשאול אותו קודם** (הסשן השני מפיק עכשיו את סרטון הקטלבל בכלי החדש, והחשבון מרשה 2 הפקות במקביל)
 
 **מה הסשן הזה נוגע בו:** `exercise-sheets/`, `assets/exdemo/` (וגם `stable/assets/exdemo/` באישור), שורת `EX_DEMO`
 ב-`dev/index.html` (וב-`index.html` רק לפי הכלל בסקיל), `data/exercises*.json`, `data/exsteps/`, `data/workouts.json`,
@@ -22,31 +22,30 @@
 
 | סרטון | שלב | דף אחרון |
 |---|---|---|
-| **M0nREQKiAdo** (KayKay, גומייה) | ב-dev, שלם: x446-x457, הדגמות גם ל-x318 ו-x354, האימון `w-M0nREQKiAdo`: חימום 30/0 (5), עיקרי 45/15 (24), סיום 30/0 (3), שחרור 30/0 (6) - 23 שורות, 31 דק'. **4 מחכה לבחירה** (טווח מהסט השני) | [retry4.html](https://asafyaniv123-dotcom.github.io/Nutrition-/exercise-sheets/workouts/M0nREQKiAdo/retry4.html) |
+| **M0nREQKiAdo** (KayKay, גומייה) | **הושלם, ב-dev** (15.12): x446-x457, הדגמות גם ל-x318 ו-x354, האימון `w-M0nREQKiAdo`: חימום 30/0 (5), עיקרי 45/15 (24), סיום 30/0 (3), שחרור 30/0 (6) - 23 שורות, 31 דק'. בחוץ: 4 (שני הטווחים יוצאים מהפריים), 12, 14, f3, w2, w4, w7 | [retry4.html](https://asafyaniv123-dotcom.github.io/Nutrition-/exercise-sheets/workouts/M0nREQKiAdo/retry4.html) |
 | **AnYl6Nk9GOA** (בטן 10 דק') | ב-dev (x434-x445). מחכה לבדיקה של אסף בטלפון | - |
-| **vJCex3OdKtE** | נשאר מחוץ ל-dev (החלטת אסף) | [loops-v2](https://asafyaniv123-dotcom.github.io/Nutrition-/exercise-sheets/workouts/loops-v2-vJCex3OdKtE.html) |
+| **vJCex3OdKtE** (BOSU, 20 דק') | **דף החלטה אחד מחכה לאסף**: 15 תרגילים + 2 החזקות, הלולאה שבשימוש ולמה (`decide-loops.mjs` -> `loops-now.json`), 13 פסול מראש | [decision.html](https://asafyaniv123-dotcom.github.io/Nutrition-/exercise-sheets/workouts/vJCex3OdKtE/decision.html) |
 | fJQmoPKvjTg, 3guGRzS1oLA | ב-dev | - |
 
 ### מחכה לאסף
-1. **M0nREQKiAdo 4** (Zercher Squat Twist): לבחור טווח א או ב ב-retry4.html, לפני הפקה (8 קרדיטים).
-2. בדיקה בטלפון של האימונים AnYl6Nk9GOA ו-M0nREQKiAdo ב-dev (כולל החימום והשחרור החדשים).
+1. **vJCex3OdKtE**: ✅/❌ על דף ההחלטה, ואז "העתק החלטות".
+2. בדיקה בטלפון של האימונים AnYl6Nk9GOA ו-M0nREQKiAdo ב-dev (כולל החימום והשחרור).
 3. שחרור ליציב (`./release.sh`): מחכה לו. אחרי כל `--go` מחזירים את הספרייה ואת `workouts.json` של stable (ראו 3348bbb).
 
 ### איך ממשיכים מכאן (הפקודות המדויקות)
-- **אם אסף בוחר טווח ל-4:** הטווח ב-`exercise-sheets/workouts/M0nREQKiAdo/ve/4b/ranges.json` (כ-9.5 ש', מאיצים לכ-6 לפי
-  הסקיל, `factor`). רשומה "4" חדשה ב-`posture.json` (צילום מלפנים, figure-standing; תרגיל לסירוגין: סיבוב לצד אחד, סקוואט,
-  סיבוב לצד השני, סקוואט; הגומייה מתחת לכפות הרגליים ועד הידיים מול החזה), `ve/4/range.json` מהטווח, `node mkprod.mjs`,
-  הערכת מחיר, הרצה (8 קרדיטים), `node post.mjs 4 <url>`. **לולאה:** תרגיל לסירוגין - בלי הלוך-חזור; `ve-wrists.py` לשני
-  הצדדים, ואז `ve-loop.py` ישיר על המחזור המלא. דף לאישורו, ואחריו x458 בדפוס של `tools/patches/x457-src.mjs`
-  (`-into-build`, `-add`; העוגנים אחרי x457), ובאימון אחרי 3 (`tools/patches/w-M0nREQKiAdo.mjs`, המספר בתיאור ב-11 השפות).
+- **אחרי ההחלטות על vJCex3OdKtE:** הלולאה של כל תרגיל לפי `exercise-sheets/workouts/vJCex3OdKtE/loops-now.json`
+  (`use`: old = `loop.mp4`, v2 = `loop-v2.mp4`, בתיקייה `dir`); ההחזקות 2 ו-3 = `holds/<n>-*/final.png` (תמונה, כמו
+  ההחזקות של 3guGRzS1oLA ב-EX_DEMO). שורות ספרייה מ-x458 בדפוס של `tools/patches/x446-x455-src.mjs` (`-into-build`, `-add`,
+  `-sl.json` ב-9 שפות), `node tools/split-exercises.mjs`, mp4 ל-`assets/exdemo/`, EX_DEMO ב-`dev/index.html`, האימון
+  `tools/patches/w-vJCex3OdKtE.mjs` בדפוס של `w-M0nREQKiAdo.mjs` (24 = ההדגמה של 23, פולסים = התרגיל שלהם, 26 = x297 בשחרור),
+  בדיקת שפות, ו-`walkM.cjs he|en|ar`.
 - **בדיקה בדפדפן:** `node tools/sheets/browser/srv.cjs <repo> 8765` ואז
   `node tools/sheets/browser/walkM.cjs he|en|ar <out.png> w-M0nREQKiAdo` (כותרות החלקים, שורות, הדגמות, הנגן).
 - **סרטון חדש:** רק כשאסף אומר. אז הסקיל מהשלב הראשון, או הכלי החדש של הסשן השני אם יהיה מוכן.
 
 ### בעיות פתוחות ומה כבר נוסה
 - **M0nREQKiAdo 14 (Standing Flys):** בסרטון יש לו סט אחד (1872-1917; כיתוב כל 15 ש' בין 1640 ל-1925), הכי טוב r 1.8. ויתרנו.
-- **M0nREQKiAdo 4:** בסט הראשון הטווח (750.38-754.42) הכיל סיבוב לצד אחד, ולכן נדחה (כיוון, לולאה). בסט השני: א 795.56-804.92
-  r 0.61, ב 818.68-828.32 r 0.51, מצלמה רציפה (ve-jumps: 0), מלפנים.
+- **M0nREQKiAdo 4:** שני טווחים מהסט השני (retry4.html) יוצאים מהפריים - ויתרנו (אסף, 15.12).
 - **נשארים בחוץ:** 12, f3, w2, w4, w7, 14. c5 (שכיבה ונשימה) לא נכנס לשחרור.
 - **7 ו-2:** נפתרו בלולאה ישירה (7 בקצב שלה, 3.88 ש'; 2 שתי הידיים). הכללים בסקיל, שלב 5.
 - **`rep-period.py` נתקע על lag המינימום** בתרגילים עם עצירה (w2, w3, w4, w7). במקרה כזה: `rep-find.py`, רצועות פריימים בעין,
