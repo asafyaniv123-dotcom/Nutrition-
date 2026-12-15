@@ -1,0 +1,121 @@
+# STATUS-pipeline - the fast workout tool (workout.mjs)
+
+The state of the work on the one-command pipeline "YouTube workout -> exercises in dev". Updated at every milestone and
+pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs to the other session - not touched from this branch.
+
+- **Branch:** `worktree-bridge-cse_017EqyLAyUobSZWn8M16PWaZ` (on GitHub). Never pushed to main, never merged into main,
+  until Asaf has checked the tool on a whole video (Asaf, 15 Dec).
+- **Last pushed commit:** see `git log -1 origin/worktree-bridge-cse_017EqyLAyUobSZWn8M16PWaZ` (this file is committed
+  with it; the hash of the commit that carries this file cannot be written inside it).
+- **The brief:** Asaf's message of 15 Dec (the opening of this work) - one command from the link to dev, one gate page,
+  an equipment catalogue with pilots, buttons on the server behind a key, a failures table inside the tool. No credits
+  while building. Its rules are below under "Rules".
+
+## Rules (Asaf, 15 Dec) - they hold for every session that continues this
+
+1. **No Higgsfield at all** from this work: no production, no upload, no price check, no history. The account allows
+   2 parallel runs and the first session uses them. The first real run of the tool is on the NEXT video, not on one
+   already produced.
+2. Work only in this branch / its worktree. Do not touch the first session's files: the M0nREQKiAdo and AnYl6Nk9GOA
+   folders (read only), `dev/index.html`, `data/`, `.claude/skills/exercise-animation/SKILL.md` (changes to it go into
+   `tools/sheets/SKILL-PROPOSAL.md`), the open-tasks memory file. `push-server/` is this work's.
+3. Heavy steps (4K, OCR, MediaPipe over many frames) only when the first session is not cutting or processing, and one
+   at a time. Check with `tasklist //FI "IMAGENAME eq python.exe"` and `... ffmpeg.exe`.
+4. No 4K or other large media in commits. Everything large is rebuilt (see "Recreate").
+5. The review key is never written anywhere in the repo, a commit message, memory or this file.
+6. Push at every milestone and at least every hour. Update this file at every milestone.
+7. Answer Asaf in Hebrew; end each report with "מחכה לך".
+
+## Server (push-server, worker `nutrition-push`)
+
+- **Deployed 15 Dec** with Asaf's approval: R2 bucket `olimei-review`, secret `REVIEW_KEY`, `wrangler deploy`.
+  Current version `3b6f5de9-106c-4b16-b47b-767f01507084`.
+- **Rollback:** the version before it is `d8e53834-6539-4d35-8c60-720cffce42e3` (meal prep, 14 Dec):
+  `cd push-server && npx wrangler rollback d8e53834-6539-4d35-8c60-720cffce42e3`.
+  Asaf's condition: **if the daily reminder does not arrive on the evening of 15 Dec, roll back.**
+- Checked on the live server after the deploy: `/subscribe` answers exactly as before (GET 404, OPTIONS 204, POST {} 400);
+  `/review/*` without a key or with a wrong key is 404; a page with a video served from `/review/p/probe/` plays
+  (headless Chrome: `playing` fired); the cron ran twice with outcome ok and no exception (`wrangler tail`).
+- **The key:** only as the Cloudflare secret `REVIEW_KEY`, and in one local file outside the repo on Asaf's computer,
+  `%TEMP%\wk-test\review-key.txt`, which the tools read through the env var `REVIEW_KEY`. If that file is lost: make a
+  new key and `npx wrangler secret put REVIEW_KEY` (the old links stop working; nothing else depends on it).
+  Asaf got the link with the key in a chat message only.
+- Use from the tool: `REVIEW_BASE=https://nutrition-push.nutrition-push.workers.dev REVIEW_KEY=$(cat "$TEMP/wk-test/review-key.txt")`
+  - pages go up with PUT `/review/p/<video>/<file>`, his buttons write to `/review/d/<video>/<page>`.
+- Code: `push-server/src/review.js`, 4 lines in `src/worker.js`, the binding in `wrangler.toml`.
+  Test: `cd push-server && node test/review.test.mjs` (local wrangler dev, local R2+KV; 26 checks incl. /subscribe and the cron).
+
+## Built and checked, in order
+
+1. `tools/sheets/workout.mjs <link|id>` - stages download, scan, structure, match, ranges, overlay, clips, gate, then
+   (with `--decide`) decide, prod, post, products, ship (`workout-after.mjs`, `workout-ship.mjs`). Each stage writes
+   `<out>/NN-stage.json`; a re-run continues; `--from=<stage>` redoes from there; `--to=<stage>` stops after one.
+   `--failures` prints the failures table.
+2. Scan (`workout-scan.py`): cuts, OCR regions, the name label, picture-in-picture previews, thin bars; `--cache` makes a
+   re-run fast. AnYl6Nk9GOA: all 20 moves read correctly.
+3. Ranges (`workout-range.py`): period search with the half-period rule, zoom / edge / pose checks, hold detection.
+   AnYl: 7 now 2.48 s (was 4.96), 19 a hold (exception).
+4. Structure: repeats / other side confirmed by torso angle (`workout-same.py`); AnYl 12 is its own move (seated, not 9).
+5. Match: a video already in `data/workouts.json` (by `src`) maps by position. AnYl after merging main: **15 of 15
+   exist, each id as in dev (x434-x445 ...), 0 new** - by name alone it read 3 new + 4 similar.
+6. Clips from the full-quality file, OCR coverage check on the sent clip (`workout-verify.py`), crop check. AnYl: all pass.
+   New, not yet run: `ve-count.py` on the sent clip - a second person (mirror) is a gate exception.
+7. Gate page: one page, exceptions on top with the reason, everything else pre-approved; fits a phone; lists any gap of
+   over 20 s between moves that no rest explains (M0nREQKiAdo: 5, incl. the missed LUNGE OPENER OPP.; AnYl: 0).
+8. Post stage = `postOne()` in `workout-after.mjs`, dry run `tools/sheets/workout-post-dry.mjs` on results already paid for.
+   **AnYl6Nk9GOA, all 13 results: verdict, loop tool and figure flags identical to the first session's**; the flips in 2
+   and 12 found at frame 49 and fixed automatically from `edit-raw.mp4`. One difference: `--bridge=auto` put 4 in-between
+   frames at the join where the first session used 2 (101 vs 99 frames).
+9. **Time per move in the post stage: ~60 s**, not 20 min: ve-count ~20 s, ve-pose-check ~15 s, ve-loop 9-17 s,
+   ve-feet ~5.5 s, ve-jumps <1 s, ve-unflip ~7 s when needed. At 4 in parallel, 13 moves are ~4 min.
+   So the ~20 min a move the first session saw was not these tools - to find out where it went (see "Remaining").
+10. `tools/sheets/equipment.json`: catalogue (bodyweight, mat, dumbbells, BOSU both ways) and pilots (kettlebell,
+    bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
+11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
+
+## Remaining, in order
+
+1. Run the new figure count on a sent clip (AnYl clip 1 from `$TEMP/yt-AnYl6Nk9GOA/w/`), and see it flag a clip with
+   the mirror in it.
+2. Find where the first session's ~20 min a move went (its products.mjs / post.mjs, ve-mirror-cover on 4K, waits) and
+   shorten that. Our post tools are ~1 min.
+3. Automate the he/en/ar browser walk at the end of `workout-ship.mjs` (now by hand).
+4. Reference images for the pilot equipment (`equipment.json` ref: null) - needs Asaf; no credits.
+5. The first real run, on the next video Asaf names: free stages to the gate page, published to the server.
+6. After Asaf checks the tool on a whole video: merge into main (his call).
+
+## Open failures (also in the tool: `node tools/sheets/workout.mjs --failures`)
+
+| id | video | what | tried |
+|---|---|---|---|
+| label-dropped | M0nREQKiAdo | a 30 s move missing from the scan (label over a camera change) | 1 s pieces joined by ink, OCR only groups of 3 s; still missing -> the gate lists the gap |
+| label-split | M0nREQKiAdo | KICK BACK as three segments; RDL read DL | same text within 15 s joins; these gaps are longer |
+| names-dont-match | AnYl6Nk9GOA | library names describe the motion, her labels do not | a produced video maps by position; a new video's names stay a proposal, the gate shows her beside our demo |
+
+## How to continue from here
+
+```bash
+# the worktree, if it was deleted (from the main checkout C:\Projects\Nutrition-)
+git fetch origin worktree-bridge-cse_017EqyLAyUobSZWn8M16PWaZ
+git worktree add .claude/worktrees/pipeline worktree-bridge-cse_017EqyLAyUobSZWn8M16PWaZ
+cd .claude/worktrees/pipeline && cat STATUS-pipeline.md
+
+# the free run on a video, to the gate page (stops there)
+node tools/sheets/workout.mjs <youtube link or id>
+#   media in $TEMP/yt-<id>/ (downloaded again if missing), stage files in exercise-sheets/workouts/<id>/w (--out= to move)
+#   tests here used: --out=$TEMP/wk-test/an-out --uhd=$TEMP/yt-AnYl6Nk9GOA/hd.mp4 --light=$TEMP/yt-AnYl6Nk9GOA/hd.mp4
+
+# the post stage on results already produced, no Higgsfield
+node tools/sheets/workout-post-dry.mjs exercise-sheets/workouts/AnYl6Nk9GOA [n ...] [--out=<dir>]
+
+# the server test
+cd push-server && node test/review.test.mjs
+```
+
+## Recreate what is not in the repo
+
+- Python: venv at `$TEMP/rbg` with numpy 2, opencv, mediapipe, yt_dlp; `rapidocr_onnxruntime` installed with
+  `--no-deps` (otherwise pip tries to replace opencv). MediaPipe pose model at `$TEMP/mp/pose.task`.
+- Videos: stage 1 downloads them again (`yt-dlp`, full quality + a light copy) into `$TEMP/yt-<id>/`.
+- Scan cache, stage files, test outputs (`$TEMP/wk-test/`, `$TEMP/wk-post-dry/`): rebuilt by re-running the stages.
+- The review key: see "Server".
