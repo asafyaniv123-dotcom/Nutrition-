@@ -1532,6 +1532,11 @@ summary.who-hd::after{content:"";width:7px;height:7px;flex-shrink:0;align-self:c
 .wtr-demo{width:min(176px,44vw);aspect-ratio:1;margin:14px auto 0;border-radius:22px;overflow:hidden;
   background:#2b1b13;box-shadow:-3px -3px 7px var(--nu-lit),3px 4px 9px var(--nu-shade-soft)}
 .wtr-demo video{width:100%;height:100%;object-fit:cover;display:block}
+/* an exercise with no demo yet: the frame says so, on its own dark ground, instead of keeping the last one */
+.wtr-demo.nod{position:relative}.wtr-demo.nod #wt-vid{visibility:hidden}
+.wtr-nod{display:none;position:absolute;inset:0;align-items:center;justify-content:center;padding:18px;text-align:center;
+  font-size:16px;font-weight:700;line-height:1.35;color:#d9c7a3}
+.wtr-demo.nod .wtr-nod{display:flex}
 .wtr.st .wtr-ringw{width:min(236px,100%)}
 /* a stretch's name is long and carries its side, so it gets two lines in the
    ring rather than one that cuts "צד 2" off the end */
@@ -30206,10 +30211,12 @@ function stVidSet(at){
      on every tick, so a loop the phone paused stands for a moment, not a set */
   if(v.getAttribute('data-s')===src){if(src&&v.paused){var pk=v.play();if(pk&&pk.catch)pk.catch(function(){});}return;}
   v.setAttribute('data-s',src);
+  /* no demo: say so, rather than leave the last one playing (16 Dec) */
+  if(v.parentNode&&v.parentNode.classList)v.parentNode.classList.toggle('nod',!src);
   /* muted as a property too: a phone plays a video by itself only when it is
      muted, and markup written through innerHTML is not every engine's word */
   if(src){v.muted=true;v.defaultMuted=true;v.playsInline=true;v.src=src;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});}
-  else v.removeAttribute('src');
+  else{v.removeAttribute('src');v.load();}
 }
 function stListHTML(ids){
   var h='<div class="st-list">',i,e;
@@ -35046,7 +35053,7 @@ function wtScreenHTML(run,at){
            '<div class="wtr-track"><div class="wtr-fill" id="wt-fill" style="width:0"></div></div></div>'+
            '<div class="gt-hd"><div class="gt-lb" id="gt-lb"></div><div class="gt-nm" id="gt-nm"></div></div>';
   if(plan&&(_wtPlan.kind==='stretch'||gt))
-    h+='<div class="wtr-demo"><video id="wt-vid" muted loop playsinline autoplay aria-hidden="true"></video>'+(gt?'<div class="gt-pip" id="gt-pip" aria-hidden="true"><video muted loop playsinline></video><b>'+_t('בהמשך')+'</b></div>':'')+'</div>';
+    h+='<div class="wtr-demo"><video id="wt-vid" muted loop playsinline autoplay aria-hidden="true"></video><div class="wtr-nod">'+_t('אין עדיין הדגמה לתרגיל הזה')+'</div>'+(gt?'<div class="gt-pip" id="gt-pip" aria-hidden="true"><video muted loop playsinline></video><b>'+_t('בהמשך')+'</b></div>':'')+'</div>';
   if(gt)h+='<div class="gt-mt" id="gt-mt"></div>';
   if(gt){/* its clock is at the top */}else if(plan){
     h+='<div class="wtr-mid"><div class="wtr-ringw">'+
