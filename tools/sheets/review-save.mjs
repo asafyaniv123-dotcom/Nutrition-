@@ -53,6 +53,14 @@ const rec = {
     return { id: it.id, name: it.name, link: link ? link + '#rkb-' + it.id : '',
       decision: untouched ? 'לא נגע (הדף התחיל: ' + it.pre + ')' : s.pending ? 'לא נבחר' : s.alt && !s.no ? 'מאושר - החדשה' : s.fix ? 'התנועה מאושרת, לתקן את הלולאה בלי קרדיטים' : s.no ? 'נפסל' : 'מאושר', tags: s.tags || [], note: it.pre != null && (s.note || '') === it.pre ? '' : s.note || '' }; }),
 };
+// KEEP WHAT OTHERS ADDED (16 Dec): a session may write its own fields into the file (his words from the chat, what a "no" means on
+//   that page); a later save keeps every field it does not itself write - top level and per item - and only refreshes its own.
+let prev = null; try { prev = JSON.parse(fs.readFileSync(out, 'utf8')); } catch (e) {}
+if (prev && typeof prev === 'object') {
+  for (const k of Object.keys(prev)) if (!(k in rec)) rec[k] = prev[k];
+  const pi = Object.fromEntries((prev.items || []).map((x) => [x.id, x]));
+  rec.items = rec.items.map((x) => { const o = pi[x.id]; if (!o) return x; const m = { ...x }; for (const k of Object.keys(o)) if (!(k in m)) m[k] = o[k]; return m; });
+}
 const txt = JSON.stringify(rec, null, 1) + '\n';
 if (K && txt.includes(K)) throw new Error('the key would be written - refusing');
 const old = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
