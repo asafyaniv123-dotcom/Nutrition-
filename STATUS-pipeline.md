@@ -79,7 +79,17 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (16 Dec, 21:00): r3 done - three pages wait for his click; the match stage fixed
+## NOW (16 Dec, 21:20): fix3 - 14 crawl, 23 seated row, 3 half get-up, on one page; no credits
+- His answers (chat, 20:40): 14 was never rejected (recorded 'no' without a note by mistake); 23 rejected for a clip too long;
+  3 rejected for the caption only - the movement is approved.
+- Page review/p/L-opex-puregym/fix3.html (record w/fix3.json, decisions /review/d/L-opex-puregym/fix3):
+  - 14: one full gait cycle 2.67-4.87 (period 2.2 s from the limbs relative to the hips, tools/sheets/gait-period.py), caption out.
+  - 23: one rep 43.3-47.6 from the wide shot, beside the old set-up clip; subtitles out (tools/sheets/subtitle-median.py).
+  - 3: the round-2 result with the caption out, the shoe filled from frame 0 (tools/sheets/caption-plate-first.py), zoom before/after
+    embedded; same loop (seam 5.97); three buttons. Fallback 3s: the source clip covered (tools/sheets/caption-plate.py), default לא.
+  - 14, 23, 3s: 'להפיק (כ-8 קרדיטים)' / 'לא להפיק', default לא - at most 24 credits, nothing runs before his click.
+
+## Earlier (16 Dec, 21:00): r3 done - three pages wait for his click; the match stage fixed
 - His r3 click (18:10:03Z, w/decisions-r3.json): 4 into dev -> shipped as **x486** Counterbalance Pistol Squat (3e864b4; walked in
   he/en/ar/ja/de). 5: "הלולאה לא נקייה מספיק" = local repair: **r3b** (review/p/L-opex-puregym/r3b.html) - the 2nd repetition of
   the result at 2.0 s, seam 1.91 -> 0.23, no invented frames, beside the current loop; 'להכניס ל-dev' / 'לא להכניס'.
