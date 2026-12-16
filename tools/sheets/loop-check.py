@@ -30,8 +30,15 @@ def md(a, b):
     u = (S[a] | S[b]).sum(); return float((S[a] ^ S[b]).sum() * 100 / u) if u else 0.0
 c = [md(k, 0) for k in range(N)]; pk = max(c) or 1e-6; edge = max(1, int(0.15 * N))
 ret = [k for k in range(edge, N - edge) if c[k] <= c[k - 1] and c[k] <= c[k + 1] and c[k] < 0.3 * pk]
-# neighbouring frames of one flat minimum count once
-returns = [k for i, k in enumerate(ret) if i == 0 or k - ret[i - 1] > 2]
+# a return counts only after the body has really gone away since the last one (or the start): above 0.35 of the peak in between
+#   (16 Dec, seam-fix x426 and x407 - one rep each by eye, counted 3 and 4: a figure HOLDING the start pose makes every flicker of
+#   noise a local minimum below 0.3, and the same holds counted the loops in use as failing too). Neighbouring frames of one flat
+#   minimum count once, as before. 0.35, not 0.5: at 0.5 the approved vJCex3OdKtE 6 (4.5 s) failed and itself played twice passed.
+#   Proved at 0.35: the approved 6 (4.5), 14 (2.5) and 15 (3.0) pass; the rejected 6 at 5.5 and the old loops fail; each of
+#   them and x426 played twice fail with reps 2.
+returns, last = [], 0
+for k in ret:
+    if max(c[last:k + 1]) > 0.35 * pk: returns.append(k); last = k
 hr = int(opt.get('her-returns', '0') or 0); reps = (1 + len(returns)) / (1 + hr); ratio = L / expect
 ok = reps == 1 and abs(ratio - 1) <= 0.10
 out = {'file': os.path.basename(src), 'len': round(L, 3), 'rep': rep, 'kind': opt['kind'], 'range': RANGE, 'expect': expect, 'in_range': RANGE[0] <= L <= RANGE[1], 'ratio': round(ratio, 3), 'reps': round(reps, 2), 'her_returns': hr,
