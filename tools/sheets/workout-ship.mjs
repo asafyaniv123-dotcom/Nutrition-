@@ -43,12 +43,17 @@ for (const r of ROWS) {
     if ([...v.s, ...v.k].some((x) => typeof x !== 'string' || !x.trim() || HEB.test(x))) throw new Error(r[0] + ' ' + l + ': empty or Hebrew'); }
 }
 const approved = new Set(ship.decided.approved.map(Number)), newIds = new Set(ROWS.map((r) => r[0]));
+// the tags (Asaf, 16 Dec): pattern, primary and secondary muscles, equipment - for every new exercise, or the tool refuses
+{ const { checkTags } = await import('./workout-dups.mjs');
+  for (const r of ROWS) { const t = (lib.tags || {})[r[0]], miss = checkTags(t, EX.muscles); if (miss.length) throw new Error(r[0] + ' (' + r[4] + '): no tags - ' + miss.join(', ') + ' (library.json tags.' + r[0] + ' = {pt, m, m2, q})');
+    if (String(t.m) !== String(r[2]) || String(t.q) !== String(r[3])) throw new Error(r[0] + ': tags.m / tags.q differ from the row\'s muscles / kit'); } }
 // the equipment tag (Asaf, 16 Dec): an exercise that needs gym equipment carries it in its kit, so the workout generator - which
 //   asks for every kit item - never gives it to someone without that equipment
 { const GYM = { barbell: 'מוט', bench: 'ספסל', cable: 'פולי', machine: 'מכונה', 'battle-ropes': 'חבל קרב' }, mot = J('06-motion.json');
   for (const n of approved) { const it = mot.items.find((x) => x.n === n), row = ROWS.find((r) => r[0] === lib.map[n]); if (!it || !row) continue;
     for (const k of it.kinds) if (GYM[k] && !row[3].includes(GYM[k])) throw new Error(row[0] + ' (product ' + n + ') uses ' + k + ' but its kit lacks ' + GYM[k] + ': the generator would give it to someone without one'); } }
 const map = { ...Object.fromEntries(Object.entries(dec.use_existing || {}).map(([n, id]) => [n, id])), ...lib.map };
+for (const [n, first] of Object.entries(dec.same_as || {})) if (!map[n] && map[first]) map[n] = map[first];   // a dup plays what its first got
 for (const n of approved) if (!map[n]) throw new Error('approved product ' + n + ' has no exercise in library.json map');
 for (const m of structure.moves) { const first = m.repeat_of || m.other_side_of; if (!map[m.n] && !(first && map[first])) throw new Error('move ' + m.n + ' (' + m.label + ') plays nothing'); }
 for (const t of ['t', 'd']) for (const l of ALL11) if (!lib.workout || !lib.workout[t] || !lib.workout[t][l]) throw new Error('workout.' + t + '.' + l + ' missing');

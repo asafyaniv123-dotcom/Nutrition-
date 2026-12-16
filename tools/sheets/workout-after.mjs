@@ -6,6 +6,7 @@
 //   node tools/sheets/workout.mjs <id> --decide=gate --result=<n>:<url>   a result landed: post-checks run now, 4 at a time
 //   node tools/sheets/workout.mjs <id> --decide=products                  his products decisions -> ship (the same rule)
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
+import { dupCheck } from './workout-dups.mjs';
 
 export const BASE = 'The person in the video becomes the figure from the reference image: the same glowing amber translucent body, the same material, colour and shorts, the same smooth head. A smooth featureless head like a mannequin, a smooth rounded chin flowing into the neck. The whole room becomes the dark background of the reference image: the same dark floor with its warm reflection. One single figure alone in an empty dark space; the whole background is the plain dark floor of the reference image. The motion and the camera stay exactly as in the video. The figure keeps the same facing direction and camera angle as in the video. {POSTURE} The movement is one complete repetition that ends in exactly the same pose and position it starts in, so the video plays as a seamless loop. {EQUIPMENT} {FEET}';
 const FEET = { barefoot: 'The figure is barefoot, with both bare feet.', sneakers: 'The figure wears plain sneakers on both feet.' };
@@ -49,21 +50,25 @@ export async function after(c) {
   const dec = await stage('decide', async () => {
     const d = await decisions(c, 'gate', match.items.map((i) => String(i.n)), gate.at);
     if (!d) { log('no decisions on the server yet - waiting for Asaf'); return undefined; }
-    const produce = [], useExisting = {};
+    const produce = [], useExisting = {}, sameAs = {};
     for (const it of match.items) {
       const ok = d.approved.includes(String(it.n));
-      if (c.ALL) { if (ok) produce.push(it.n); continue; }   // notes.produce_all: approved = produced, an existing demo or not
-      if (it.status === 'exists') { if (ok) useExisting[it.n] = it.ref; else produce.push(it.n); }
+      if (it.status === 'dup') { sameAs[it.n] = it.ref; continue; }   // a second link of the same exercise: one production, the first's
+      if (it.status === 'exists') { if (ok) produce.push(it.n); else useExisting[it.n] = it.ref; continue; }   // 'produce anyway' only on his click
+      if (c.ALL) { if (ok) produce.push(it.n); continue; }   // notes.produce_all: approved = produced
       else if (it.status === 'similar') { if (ok) useExisting[it.n] = it.ref; else produce.push(it.n); }
       else if (ok) produce.push(it.n);
     }
-    return { ...d, produce, use_existing: useExisting };
+    return { ...d, produce, use_existing: useExisting, same_as: sameAs };
   });
   if (!dec) return;
 
   // 10 ─ prod: the queue, refused while anything it needs is missing
   const prod = await stage('prod', async () => {
     const miss = [];
+    const D = await dupCheck({ R, OUT, T: c.T, S, pyAsync, log, cacheDir: c.DM, items: match.items.filter((i) => dec.produce.includes(i.n) && i.status !== 'exists'),
+      herMotion: (n) => { const f = path.join(WK, `motion-${n}.json`); return fs.existsSync(f) ? f : null; } });
+    for (const [n, h] of Object.entries(D.items)) miss.push(`${n}: ${h.status === 'dup' ? 'the same exercise as ' + h.ref + ' in this list' : 'exists now as ' + h.ref + ' (' + h.where + ')'} - since the gate page; republish it (--from=gate) and let him decide`);
     if (!FEET[notes.shoes]) miss.push('notes.shoes: "barefoot" or "sneakers" (look at her feet on the gate page)');
     const pilotsUsed = {}, items = [], deferred = [];
     for (const n of dec.produce) {

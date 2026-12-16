@@ -1,0 +1,145 @@
+// Duplicates and tags, two standing rules of the workout tool (Asaf, 16 Dec). Loaded by workout.mjs (the gate) and workout-after.mjs
+//   (before every production); never run alone.
+//
+// DUPLICATES - "before the gate page and before every production: compare by motion and equipment against the up-to-date library in
+//   main, and against everything in your branch that has not gone in yet. Inside one list too: two links of the same exercise = one
+//   production. An existing exercise is never produced without my explicit approval on the page; its default is 'do not produce',
+//   and the top of the page says 'X exercises already exist'."
+//   - main: `git fetch origin main`, then its data/exercises.json and EX_DEMO (dev/index.html + index.html) read with git show - never
+//     the working copy, which can be behind. Its demos are read from main too (git show into the motion cache) when not on disk.
+//   - the branch: every other run under exercise-sheets/workouts/*/w whose moves were read (06-motion.json) and that has not shipped
+//     (no 14-ship.json), and every exercise in the working copy's library that main does not have yet.
+//   - the list itself: two moves with the same motion, the same equipment and a similar name - the later is 'dup' of the earlier.
+//   The same test as the motion stage: workout-motion.py --compare says 'same', the equipment is the same, the grip is the same, and
+//   the names meet (score >= 0.34). Her motion against a demo, or her motion against another trainer's motion.
+//
+// TAGS - "every new exercise, required before it goes in: movement pattern (horizontal push, vertical push, pull, squat, hinge, single
+//   leg, core, rotation, cardio), primary and secondary muscles, equipment. Without it the tool refuses to insert. The generator will
+//   use it to balance workouts." proposeTags() fills a proposal for the gate page; checkTags() is the refusal, in the decide stage and
+//   in workout-ship.mjs.
+import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { execFileSync } from 'node:child_process';
+
+export const PATTERNS = { 'push-h': 'דחיפה אופקית', 'push-v': 'דחיפה אנכית', pull: 'משיכה', squat: 'סקוואט', hinge: 'הינג׳', 'single-leg': 'רגל אחת', core: 'ליבה', rotation: 'סיבוב', cardio: 'קרדיו' };
+const LIBKIT = { barbell: ['מוט'], bench: ['ספסל'], cable: ['פולי'], machine: ['מכונה'], 'battle-ropes': ['חבל קרב'], bodyweight: ['משקל גוף'], mat: ['מזרן'], 'dumbbell-single': ['משקולות יד'], 'dumbbell-pair': ['משקולות יד'], kettlebell: ['קטלבל'],
+  'band-long': ['גומייה'], 'band-mini': ['גומייה'], 'ball-large': ['כדור פיזיו'], 'medicine-ball': ['כדור כוח'], trx: ['רצועות TRX'], 'bosu-dome-up': [], 'bosu-platform-up': [], 'ball-small': [], 'pilates-ring': [] };
+const WEIGHTS = new Set(['משקולות יד', 'קטלבל', 'מוט', 'כדור כוח', 'גומייה', 'רצועות TRX', 'כדור פיזיו', 'פולי', 'מכונה', 'חבל קרב', 'סמית׳', 'מוט EZ']);
+const STOP = new Set(['WITH', 'AND', 'THE', 'TO', 'W', 'OPP', 'RIGHT', 'LEFT', 'ONE', 'ARM', 'LEG', 'BANDED', 'BAND', 'DB', 'KB']);
+const toks = (t) => new Set(String(t).toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).map((w) => w.replace(/S$/, '')).filter((w) => w.length > 1 && !STOP.has(w)));
+const jac = (a, b) => { const i = [...a].filter((x) => b.has(x)).length; return i / (a.size + b.size - i || 1); };
+const flat = (t) => String(t).toUpperCase().replace(/[^A-Z]/g, '').replace(/S\b|S$/g, '');
+// an OCR label ('GOBLETSOUAT') still meets its name: the share of its letter pairs found in the other name, counted when 3 in 4 are
+const pairs = (t) => { const f = flat(t), o = []; for (let i = 0; i < f.length - 1; i++) o.push(f.slice(i, i + 2)); return o; };
+const inPairs = (a, b) => { const A = pairs(a), B = new Set(pairs(b)); return A.length ? A.filter((p) => B.has(p)).length / A.length : 0; };
+export const nameScore = (a, b) => { const p = Math.max(inPairs(a, b), inPairs(b, a));
+  return Math.max(jac(toks(a), toks(b)), flat(a) && flat(b) && (flat(a).includes(flat(b)) || flat(b).includes(flat(a))) ? 0.9 : 0, p >= 0.75 ? +(p * 0.9).toFixed(2) : 0); };
+// the same exercise: the same motion and a name that meets, or a close motion and a strong name. Measured 16 Dec on VCcar3MA07w
+//   against its own demos in main: a trainer and our demo of one exercise read 'same' once in six (knee depth, two hands or one
+//   differ between a person and the model) - and 'close' in four.
+const SAME = (m, s) => (m.same && s >= 0.34) || (m.close && s >= 0.6);
+const GRIP = (t) => ({ one: /\b(SINGLE|ONE|1)[ -]?(ARM|HAND)|\bSA\b|UNILATERAL/i.test(t), two_bells: /\bDOUBLE\b|\b2 ?(KB|KETTLEBELL)S?\b|\bTWO KETTLEBELL/i.test(t) });
+const weightsOf = (kinds) => new Set(kinds.flatMap((k) => LIBKIT[k] || []).filter((q) => WEIGHTS.has(q)));
+const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
+// the equipment is the same: the same weights held, and nothing the demo needs that she does not use (a bench, a machine)
+const kitSame = (kinds, q) => { const her = new Set(['מזרן', 'משקל גוף', ...kinds.flatMap((k) => LIBKIT[k] || [])]);
+  return sameSet(weightsOf(kinds), new Set(q.filter((x) => WEIGHTS.has(x)))) && q.every((x) => her.has(x)); };
+
+const git = (R, args, o = {}) => execFileSync('git', ['-C', R, ...args], { maxBuffer: 1 << 28, ...o });
+const demoIds = (html) => { const m = String(html).match(/EX_DEMO=\{([^}]*)\}/); return m ? m[1].match(/x\d+/g) || [] : []; };
+
+// main as it is now, plus what this working copy has that main does not
+export function libraries(R, log) {
+  try { git(R, ['fetch', '-q', 'origin', 'main'], { stdio: 'ignore' }); } catch (e) { throw new Error('git fetch origin main failed - the duplicate check needs main as it is now: ' + e.message); }
+  const sha = git(R, ['rev-parse', 'origin/main']).toString().trim();
+  const show = (f) => git(R, ['show', 'origin/main:' + f]).toString('utf8');
+  const mainEx = JSON.parse(show('data/exercises.json')), localEx = JSON.parse(fs.readFileSync(path.join(R, 'data', 'exercises.json'), 'utf8'));
+  const mainDemos = new Set([...demoIds(show('dev/index.html')), ...demoIds(show('index.html'))]);
+  const localDemos = new Set(['dev/index.html', 'index.html'].flatMap((f) => demoIds(fs.readFileSync(path.join(R, f), 'utf8'))));
+  const inMain = new Set(mainEx.exercises.map((e) => e.id));
+  const lib = [...mainEx.exercises.map((e) => ({ ...e, where: 'main', demo: mainDemos.has(e.id) })),
+    ...localEx.exercises.filter((e) => !inMain.has(e.id)).map((e) => ({ ...e, where: 'branch', demo: localDemos.has(e.id) }))];
+  if (log) log(`  duplicates: main ${sha.slice(0, 7)} (${mainEx.exercises.length} exercises, ${mainDemos.size} demos) + ${lib.length - mainEx.exercises.length} only in this branch`);
+  return { sha, lib, families: mainEx.families, muscles: mainEx.muscles, mainDemos, localDemos,
+    demoFile(id, cacheDir) { const f = path.join(R, 'assets', 'exdemo', id + '.mp4'); if (fs.existsSync(f)) return f;
+      const g = path.join(cacheDir, 'main-' + id + '.mp4'); if (!fs.existsSync(g)) fs.writeFileSync(g, git(R, ['show', 'origin/main:assets/exdemo/' + id + '.mp4'])); return g; } };
+}
+
+// the other runs on this branch that read their moves and have not shipped
+function pendingRuns(R, selfOut, T) {
+  const base = path.join(R, 'exercise-sheets', 'workouts'), out = [];
+  for (const d of fs.existsSync(base) ? fs.readdirSync(base) : []) {
+    const w = path.join(base, d, 'w'); if (path.resolve(w) === path.resolve(selfOut)) continue;
+    if (!fs.existsSync(path.join(w, '06-motion.json')) || fs.existsSync(path.join(w, '14-ship.json'))) continue;
+    const mot = JSON.parse(fs.readFileSync(path.join(w, '06-motion.json'), 'utf8'));
+    for (const it of mot.items || []) if (it.status !== 'exists') out.push({ run: d, n: it.n, label: it.label, kinds: it.kinds, motion: path.join(T, 'yt-' + d, 'w', `motion-${it.n}.json`) });
+  }
+  return out;
+}
+
+// the check itself. items: the match/motion items of this run; herMotion(n): the file of her repetition's motion, or null.
+export async function dupCheck({ R, OUT, T, items, herMotion, pyAsync, S, cacheDir, log, cands = 8 }) {
+  const L = libraries(R, log), cmp = async (a, b) => JSON.parse((await pyAsync([path.join(S, 'workout-motion.py'), '--compare', a, b])).trim().split('\n').pop());
+  const demoM = async (id) => { const file = L.demoFile(id, cacheDir), f = path.join(cacheDir, id + '-' + crypto.createHash('md5').update(fs.readFileSync(file)).digest('hex').slice(0, 10) + '.json');   // keyed by the file: a demo replaced is read again
+    if (!fs.existsSync(f)) fs.writeFileSync(f, (await pyAsync([path.join(S, 'workout-motion.py'), file])).trim().split('\n').pop()); return f; };
+  const pend = pendingRuns(R, OUT, T), res = {}, unread = [];
+  for (const it of items) {
+    const hf = herMotion(it.n);
+    if (!hf) { unread.push(it.n); continue; }
+    const g1 = GRIP(it.label);
+    // 1. main and the branch's library: the exercises with a demo and the same equipment, the closest names first
+    const lc = L.lib.filter((e) => e.demo && kitSame(it.kinds, e.q || [])).map((e) => ({ e, s: nameScore(it.label, e.en) })).sort((a, b) => b.s - a.s).slice(0, cands);
+    let hit = null;
+    for (const { e, s } of lc) {
+      const m = await cmp(hf, await demoM(e.id)), g2 = GRIP(e.en);
+      if (SAME(m, s) && g1.one === g2.one && g1.two_bells === g2.two_bells) { hit = { status: 'exists', ref: e.id, where: e.where, en: e.en, score: +s.toFixed(2) }; break; }
+    }
+    // 2. another run on this branch, not shipped yet: her motion against that trainer's
+    if (!hit) for (const p of pend) {
+      const ps = nameScore(it.label, p.label); if (!fs.existsSync(p.motion) || !sameSet(weightsOf(p.kinds), weightsOf(it.kinds)) || ps < 0.34) continue;
+      const m = await cmp(hf, p.motion);
+      if (SAME(m, ps)) { hit = { status: 'exists', ref: p.run + '#' + p.n, where: 'branch-run', en: p.label, score: +nameScore(it.label, p.label).toFixed(2) }; break; }
+    }
+    if (hit) res[it.n] = hit;
+  }
+  // 3. inside this list: the later of two moves with the same motion, equipment and name is 'dup' of the earlier - one production
+  const live = items.filter((it) => !res[it.n] && herMotion(it.n));
+  for (let j = 1; j < live.length; j++) for (let i = 0; i < j; i++) {
+    const a = live[i], b = live[j]; if (res[b.n] || res[a.n]) continue;
+    if (!sameSet(new Set(a.kinds), new Set(b.kinds)) || nameScore(a.label, b.label) < 0.34) continue;
+    if (SAME(await cmp(herMotion(b.n), herMotion(a.n)), nameScore(a.label, b.label))) res[b.n] = { status: 'dup', ref: a.n, where: 'list', en: a.label, score: +nameScore(a.label, b.label).toFixed(2) };
+  }
+  const v = { main: L.sha, at: new Date().toISOString(), items: res, unread, pending_runs: [...new Set(pend.map((p) => p.run))] };
+  fs.writeFileSync(path.join(OUT, 'dups.json'), JSON.stringify(v, null, 1) + '\n');
+  return { ...v, L };
+}
+
+// a proposal for the gate page: the pattern from the name and her motion, the muscles from the closest library exercise of the same
+//   motion (its own m, its family's m2), the equipment from the kinds. notes.tags[n] = {pt, m, m2, q} replaces any of it.
+const PT_RX = [['cardio', /BURPEE|JUMPING JACK|HIGH KNEE|MOUNTAIN CLIMBER|SKIP|ROPE|BATTLE|SPRINT|ROW(ING)? MACHINE|BIKE|ASSAULT|SKI ?ERG|SLAM/i],
+  ['rotation', /ROTAT|TWIST|WOODCHOP|WOOD CHOP|HALO|RUSSIAN|PALLOF|WINDMILL|LANDMINE ROTATION/i],
+  ['single-leg', /LUNGE|SPLIT SQUAT|STEP ?UP|PISTOL|SINGLE[ -]LEG|ONE[ -]LEG|BULGARIAN|SKATER|COSSACK/i],
+  ['hinge', /DEADLIFT|\bRDL\b|\bDL\b|GOOD ?MORNING|SWING|HIP THRUST|GLUTE BRIDGE|BRIDGE|HINGE|CLEAN|SNATCH|HYPEREXTENSION|BACK EXTENSION|KICKBACK/i],
+  ['squat', /SQUAT|LEG PRESS|HACK|WALL SIT|THRUSTER/i],
+  ['push-v', /OVERHEAD|SHOULDER PRESS|MILITARY|PUSH ?PRESS|JERK|ARNOLD|PIKE PUSH|HANDSTAND|LATERAL RAISE|FRONT RAISE|UPRIGHT ROW/i],
+  ['pull', /\bROW|PULL|CHIN|LAT |PULLDOWN|FACE ?PULL|CURL|SHRUG|REAR DELT|REVERSE FLY/i],
+  ['push-h', /BENCH|PUSH ?UP|PRESS-?UP|CHEST|FLY|FLYE|DIP|PEC|TRICEP|SKULL/i],
+  ['core', /PLANK|CRUNCH|SIT ?UP|HOLLOW|DEAD ?BUG|BIRD ?DOG|V ?UP|LEG RAISE|KNEE RAISE|AB |ABS|ROLL ?OUT|TOES TO BAR|CARRY|SUITCASE|FARMER/i]];
+export function proposeTags(it, L, notes = {}) {
+  const t = { ...((notes.tags || {})[it.n] || {}) }, src = {};
+  if (!t.pt) { const p = PT_RX.find(([, rx]) => rx.test(it.label)); if (p) { t.pt = p[0]; src.pt = 'name'; }
+    else if (it.her_motion && !it.her_motion.error && it.her_motion.overhead >= 0.2) { t.pt = 'push-v'; src.pt = 'motion'; } }
+  const ref = (it.cands || []).find((c) => c.same) || (it.cands || []).find((c) => c.close), e = ref && L.lib.find((x) => x.id === ref.id);
+  if (!t.m && e) { t.m = e.m; src.m = e.id; }
+  if (!t.m2 && e) { t.m2 = e.m2 || ((L.families || {})[e.f] || {}).m2 || []; src.m2 = e.id; }
+  if (!t.q) { t.q = [...new Set(it.kinds.flatMap((k) => LIBKIT[k] || []))]; if (!t.q.length) t.q = ['משקל גוף']; src.q = 'kinds'; }
+  return { tags: t, src, missing: checkTags(t, L.muscles) };
+}
+// the refusal: what is missing or not in the vocabulary
+export function checkTags(t, muscles) {
+  const miss = [], M = new Set(muscles || []);
+  if (!t || !PATTERNS[t.pt]) miss.push('דפוס תנועה (' + Object.keys(PATTERNS).join(' / ') + ')');
+  if (!t || !Array.isArray(t.m) || !t.m.length) miss.push('שרירים עיקריים');
+  else if (M.size && t.m.some((x) => !M.has(x))) miss.push('שריר עיקרי לא מהרשימה: ' + t.m.filter((x) => !M.has(x)).join(', '));
+  if (!t || !Array.isArray(t.m2) || !t.m2.length) miss.push('שרירים משניים');
+  if (!t || !Array.isArray(t.q) || !t.q.length) miss.push('ציוד');
+  return miss;
+}

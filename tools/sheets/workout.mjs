@@ -33,6 +33,7 @@
 //   Pages go to the server when REVIEW_BASE and REVIEW_KEY are set (push-server /review); otherwise they stay local.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync, spawn } from 'node:child_process';
 import { reviewKit } from './review-kit.mjs';
+import { dupCheck, proposeTags, PATTERNS } from './workout-dups.mjs'; import crypto from 'node:crypto';
 
 // ── THE FAILURE TABLE ── a failure that is new is written here, between videos, with the check that now catches it; never a new
 //   script. `check` names the place in this tool (or the tool it calls) that stops it.
@@ -113,10 +114,10 @@ const file = (st) => path.join(OUT, String(STAGES.indexOf(st) + 1).padStart(2, '
 const load = (st) => (fs.existsSync(file(st)) ? JSON.parse(fs.readFileSync(file(st), 'utf8')) : null);
 const save = (st, v) => { fs.writeFileSync(file(st), JSON.stringify(v, null, 1)); return v; };
 const notesF = path.join(OUT, 'notes.json'), notes = fs.existsSync(notesF) ? JSON.parse(fs.readFileSync(notesF, 'utf8')) : {};
-const py = (args, o = {}) => execFileSync(PY, ['-I', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', o.err ? 'inherit' : 'ignore'], maxBuffer: 1 << 28 }).trim();
+const py = (args, o = {}) => execFileSync(PY, ['-I', '-X', 'utf8', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', o.err ? 'inherit' : 'ignore'], maxBuffer: 1 << 28 }).trim();
 const lastJson = (s) => JSON.parse(s.trim().split('\n').filter((l) => l.startsWith('{')).pop());
-const pyAsync = (args) => new Promise((res, rej) => { const p = spawn(PY, ['-I', ...args]); let o = '', e = '';
-  p.stdout.on('data', (d) => (o += d)); p.stderr.on('data', (d) => (e += d)); p.on('close', (c) => (c ? rej(new Error(args[0] + ': ' + e.slice(-600))) : res(o))); });
+const pyAsync = (args) => new Promise((res, rej) => { const p = spawn(PY, ['-I', '-X', 'utf8', ...args]); const o = [], e = [];
+  p.stdout.on('data', (d) => o.push(d)); p.stderr.on('data', (d) => e.push(d)); p.on('close', (c) => (c ? rej(new Error(args[0] + ': ' + Buffer.concat(e).toString('utf8').slice(-600))) : res(Buffer.concat(o).toString('utf8')))); });
 async function pool(items, fn, n = POOL) { const out = new Array(items.length); let i = 0;
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } })); return out; }
 const probe = (f) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width,height,r_frame_rate,codec_name:format=duration', '-of', 'json', f], { encoding: 'utf8' }));
@@ -330,8 +331,8 @@ const ranges = await stage('ranges', async () => {
 //   the same equipment and grip; similar = the same motion with a kit that may differ, or a close motion; else new.
 const DM = path.join(os.tmpdir(), 'wk-demo-motion'); fs.mkdirSync(DM, { recursive: true });
 const motion = await stage('motion', async () => {
-  const demoM = async (id) => { const f = path.join(DM, id + '.json');
-    if (!fs.existsSync(f)) fs.writeFileSync(f, (await pyAsync([path.join(S, 'workout-motion.py'), path.join(R, 'assets', 'exdemo', id + '.mp4')])).trim().split('\n').pop());
+  const demoM = async (id) => { const mp = path.join(R, 'assets', 'exdemo', id + '.mp4'), f = path.join(DM, id + '-' + crypto.createHash('md5').update(fs.readFileSync(mp)).digest('hex').slice(0, 10) + '.json');
+    if (!fs.existsSync(f)) fs.writeFileSync(f, (await pyAsync([path.join(S, 'workout-motion.py'), mp])).trim().split('\n').pop());
     return f; };
   const items = await pool(match.items, async (it) => {
     if (it.status !== 'pending') return it;   // mapped by position from a workout already produced
@@ -477,13 +478,20 @@ function pilotPick() {
 // 8 ─ gate
 const gate = await stage('gate', async () => {
   const pageDir = path.join(WK, 'gate'); fs.mkdirSync(pageDir, { recursive: true });
+  for (const it of match.items) if ((notes.kinds || {})[it.n]) it.kinds = notes.kinds[it.n];   // a kind the words missed (L-opex-puregym 18: 'Battlerope', one word)
+  const DUP = await dupCheck({ R, OUT, T, S, pyAsync, log, cacheDir: DM, items: match.items.filter((i) => i.status !== 'exists'),
+    herMotion: (n) => { const f = path.join(WK, `motion-${n}.json`); return fs.existsSync(f) ? f : null; } });
+  for (const it of match.items) { const h = DUP.items[it.n]; if (h) Object.assign(it, { status: h.status, ref: h.ref, dup: h }); }
+  const TAGS = Object.fromEntries(match.items.filter((i) => i.status !== 'dup').map((i) => [i.n, proposeTags(i, DUP.L, notes)]));
+  const nExist = match.items.filter((i) => i.status === 'exists').length, nDup = match.items.filter((i) => i.status === 'dup').length;
   const files = [], put = (f, name) => { const d = path.join(pageDir, name); fs.copyFileSync(f, d); files.push(d); return name; };
   const init = {}, verdict = {};
-  for (const it of match.items) { const w = reasons(it); verdict[it.n] = { pre: !w.length, why: w }; if (w.length) init[it.n] = { no: true, note: w[0].slice(0, 80) }; }
+  for (const it of match.items) { const w = reasons(it); verdict[it.n] = { pre: !w.length && it.status !== 'exists' && it.status !== 'dup', why: w };
+    if (it.status === 'exists') init[it.n] = { no: true, note: 'קיים - לא להפיק' }; else if (it.status !== 'dup' && w.length) init[it.n] = { no: true, note: w[0].slice(0, 80) }; }
   const at = new Date().toISOString();   // the publish time: a decision saved before it is not an answer to this page
   const kit = reviewKit('gate-' + ID, ID, { post: `/review/d/${ID}/gate`, init, version: at });
-  const nNew = match.items.filter((i) => i.status !== 'exists').length, cost = clips.items.reduce((s, c) => s + c.est, 0);
-  const ex = match.items.filter((i) => !verdict[i.n].pre);
+  const nNew = match.items.filter((i) => i.status !== 'exists' && i.status !== 'dup').length, cost = clips.items.filter((c) => { const i = match.items.find((x) => x.n === c.n); return i && i.status !== 'exists' && i.status !== 'dup'; }).reduce((s, c) => s + c.est, 0);
+  const ex = match.items.filter((i) => !verdict[i.n].pre && i.status !== 'exists' && i.status !== 'dup');
   const pilot = pilotPick(), inPilot = (n) => Object.entries(pilot).find(([k, v]) => v.some((p) => p.n === n));
   const pilotCost = Object.values(pilot).flat().filter((p) => !p.exists).reduce((s, p) => s + ((clips.items.find((c) => c.n === p.n) || {}).est || 0), 0);
   let body = '';
@@ -493,17 +501,20 @@ const gate = await stage('gate', async () => {
     const head = `<h3>${it.n}. <span dir="ltr">${esc(it.label)}</span> <span class="n"><bdi dir="ltr">${LIST ? `<a href="${esc(m.src)}">${esc(m.src.split('/').pop())}</a> · ${m.len} s` : `${mmss(m.start)}–${mmss(m.end)}`}</bdi> · ${it.kinds.join(', ')} · קצב ${ALT(it.label) ? 'עד 6' : pr.join('–')} ש'</span></h3>`;
     const pk = inPilot(it.n), pp = pk && pk[1].find((p) => p.n === it.n && !p.exists);
     const why = (pp ? `<p class="pilot">🧪 פיילוט ${esc(pk[0])}: ${esc(pp.he)} - מופק ראשון</p>` : PILOT_KINDS(it).length && it.status !== 'exists' ? `<p class="n">ממתין לפיילוט של ${esc(PILOT_KINDS(it).join(', '))}: מופק רק אחרי שהפיילוט עבר</p>` : '') +
-      (verdict[it.n].why.length ? `<p class="why">${verdict[it.n].why.map(esc).join('<br>')}</p>` : '');
+      (verdict[it.n].why.length ? `<p class="why">${verdict[it.n].why.map(esc).join('<br>')}</p>` : '') +
+      (TAGS[it.n] ? `<p class="n">תיוג: <b>${esc(PATTERNS[TAGS[it.n].tags.pt] || '?')}</b> · עיקריים: ${esc((TAGS[it.n].tags.m || []).join(', ') || '?')} · משניים: ${esc((TAGS[it.n].tags.m2 || []).join(', ') || '?')} · ציוד: ${esc((TAGS[it.n].tags.q || []).join(', ') || '?')}${TAGS[it.n].missing.length ? ` <span class="why">- חסר: ${esc(TAGS[it.n].missing.join(', '))} (בלי זה לא נכנס)</span>` : ''}</p>` : '');
+    if (it.status === 'dup') { body += `<section>${head}<p>🔁 כפול של ${it.ref} (<span dir="ltr">${esc(it.dup.en)}</span>): אותה תנועה ואותו ציוד - הפקה אחת, של ${it.ref}. לא מופק.</p></section>`; continue; }
+    if (it.status === 'exists' && it.dup && it.dup.where === 'branch-run') { body += `<section>${head}${why}<p>✅ קיים בענף, עוד לא נכנס: ${esc(it.ref)} (<span dir="ltr">${esc(it.dup.en)}</span>). לא מופק.</p>${c ? kit.box(String(it.n), 'להפיק בכל זאת') : ''}</section>`; continue; }
     if (it.status === 'exists' || it.status === 'similar') {
       // her one repetition (the range the motion was read on) loops beside our demo; 5 s from mid-set when no range was found
       const hb = r && r.best, hs = hb ? hb.start : m.start + 12, hl = hb ? Math.max(1, hb.end - hb.start) : 5;
       const her = path.join(WK, `her-${it.n}.mp4`); ff(['-ss', String(hs), '-t', String(hl), '-i', SRC(it.n).light, '-an', '-vf', 'scale=540:-2', '-c:v', 'libx264', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', her]);
-      const demo = path.join(R, 'assets', 'exdemo', it.ref + '.mp4');
+      let demo = path.join(R, 'assets', 'exdemo', it.ref + '.mp4'); if (!fs.existsSync(demo) && it.dup && it.dup.where !== 'branch-run') try { demo = DUP.L.demoFile(it.ref, DM); } catch (e) {}
       body += `<section>${head}${why}<p>${it.status === 'exists' ? '✅ קיים' : '⚠️ דומה'}: ${it.ref} - ${esc((it.cands.find((x) => x.id === it.ref) || {}).en || '')}</p>
 <div class="row"><figure><video src="${put(her, `her-${it.n}.mp4`)}" autoplay loop muted playsinline></video><figcaption>המאמנת</figcaption></figure>
 ${fs.existsSync(demo) ? `<figure><video src="${put(demo, it.ref + '.mp4')}" autoplay loop muted playsinline></video><figcaption>ההדגמה שלנו, ${it.ref}</figcaption></figure>` : ''}</div>
-${kit.box(String(it.n), it.status === 'exists' ? 'להשתמש בהדגמה הקיימת' : 'אישור = ההדגמה הקיימת; פסילה = להפיק חדש')}</section>`;
-      if (it.status === 'exists' && !ALL) continue;
+${it.status === 'exists' ? (c ? kit.box(String(it.n), 'להפיק בכל זאת (קיים כ-' + it.ref + ')') : '<p class="n">לא מופק. אין לו קטע חתוך; להפקה בכל זאת - לומר לי, ואחתוך.</p>') : kit.box(String(it.n), 'אישור = ההדגמה הקיימת; פסילה = להפיק חדש')}</section>`;
+      if (it.status === 'exists') continue;
     }
     if (!c) { body += `<section>${head}${why}${kit.box(String(it.n), 'אין קטע')}</section>`; continue; }
     const b = r.best;
@@ -515,16 +526,18 @@ ${kit.box(String(it.n), it.status === 'exists' ? 'להשתמש בהדגמה הק
   const rep = structure.moves.filter((m) => m.repeat_of || m.other_side_of).map((m) => `${m.n}=${m.repeat_of || m.other_side_of}`).join(', ');
   const html = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(dl.title)} - שער</title><style>${CSS}${kit.css}</style>
 <h1>${esc(dl.channel)} - <span dir="ltr">${esc(dl.title)}</span></h1>
-${LIST ? `${(dl.failed || []).length ? `<div class="ex"><b>${dl.failed.length} קישורים לא ירדו:</b><ul>${dl.failed.map((x) => `<li>${x.n}. <a href="${esc(x.url)}">${esc(x.id)}</a> - <span dir="ltr">${esc(x.why)}</span></li>`).join('')}</ul></div>` : ''}<p><b>רשימה:</b> ${structure.moves.length} סרטונים, תרגיל אחד בכל אחד. כל קטע נחתך מהמקור באיכות המלאה שלו. ציוד חדר כושר (מוט, ספסל, כבל, מכונה) מקבל תגית ציוד בספרייה.</p>` : `<p><b>המבנה:</b> ${structure.moves.length} תרגילים, ${structure.work_s} ש' עבודה / ${structure.rest_s} ש' מנוחה, ${structure.blocks.length} חלקים. המקור ${dl.uhd_size.join('×')}; הקטעים נחתכו ממנו. חוזרים / צד שני: ${rep || 'אין'}.</p>`}
-<p><b>ספירה:</b> ${match.items.filter((i) => i.status === 'exists').length} קיימים · ${match.items.filter((i) => i.status === 'similar').length} דומים · ${match.items.filter((i) => i.status === 'new').length} חדשים · <b>עלות משוערת ${cost} קרדיטים</b> (${nNew} להפקה, עד ${CAP_MOVE} לתרגיל, ${CAP_VIDEO} לסרטון).</p>
+${nExist ? `<div class="ex" style="font-size:17px"><b>⚠️ ${nExist} תרגילים כבר קיימים</b> (בדיקה מול main ${DUP.main.slice(0, 7)}${DUP.pending_runs.length ? ' ומול ' + DUP.pending_runs.join(', ') + ' בענף' : ''}, לפי תנועה וציוד). ברירת המחדל: לא להפיק. מופק רק מה שתסמן 'להפיק בכל זאת'.<ul>${match.items.filter((i) => i.status === 'exists').map((i) => `<li><a href="#s${i.n}">${i.n}. <span dir="ltr">${esc(i.label)}</span></a> = ${esc(i.ref)}</li>`).join('')}</ul></div>` : ''}${nDup ? `<p><b>🔁 ${nDup} כפולים בתוך הרשימה</b> (שני קישורים של אותו תרגיל = הפקה אחת): ${match.items.filter((i) => i.status === 'dup').map((i) => `${i.n}=${i.ref}`).join(', ')}</p>` : ''}${DUP.unread.length ? `<p class="n">לא נבדקו לכפילות (אין קריאת תנועה): ${DUP.unread.join(', ')}</p>` : ''}${LIST ? `${(dl.failed || []).length ? `<div class="ex"><b>${dl.failed.length} קישורים לא ירדו:</b><ul>${dl.failed.map((x) => `<li>${x.n}. <a href="${esc(x.url)}">${esc(x.id)}</a> - <span dir="ltr">${esc(x.why)}</span></li>`).join('')}</ul></div>` : ''}<p><b>רשימה:</b> ${structure.moves.length} סרטונים, תרגיל אחד בכל אחד. כל קטע נחתך מהמקור באיכות המלאה שלו. ציוד חדר כושר (מוט, ספסל, כבל, מכונה) מקבל תגית ציוד בספרייה.</p>` : `<p><b>המבנה:</b> ${structure.moves.length} תרגילים, ${structure.work_s} ש' עבודה / ${structure.rest_s} ש' מנוחה, ${structure.blocks.length} חלקים. המקור ${dl.uhd_size.join('×')}; הקטעים נחתכו ממנו. חוזרים / צד שני: ${rep || 'אין'}.</p>`}
+<p><b>ספירה:</b> ${match.items.filter((i) => i.status === 'exists').length} קיימים · ${match.items.filter((i) => i.status === 'similar').length} דומים · ${match.items.filter((i) => i.status === 'new').length} חדשים · ${nDup} כפולים · <b>עלות משוערת ${cost} קרדיטים</b> (${nNew} להפקה, עד ${CAP_MOVE} לתרגיל, ${CAP_VIDEO} לסרטון).</p>
 ${Object.keys(pilot).length ? `<div class="pil"><b>🧪 פיילוט - מופקים ראשונים, ורק אם עברו ממשיכים לשאר:</b><ul>${Object.entries(pilot).map(([k, v]) => `<li>${esc(k)}: ${v.map((p) => `<a href="#s${p.n}">${p.n}. <span dir="ltr">${esc(match.items.find((i) => i.n === p.n).label)}</span></a> (${esc(p.he)}${p.exists ? ` - קיים כבר כ-${p.exists}, לא מופק` : ''})`).join(' · ') || 'לא נמצא תרגיל מתאים'}</li>`).join('')}</ul>עלות הפיילוט: ~${pilotCost} קרדיטים.</div>` : ''}${ex.length ? `<div class="ex"><b>${ex.length} חריגים - רק אלה צריכים את העין שלך:</b><ul>${ex.map((i) => `<li><a href="#s${i.n}">${i.n}. <span dir="ltr">${esc(i.label)}</span></a> - ${esc(verdict[i.n].why.join(' · '))}</li>`).join('')}</ul></div>` : '<p>✅ אין חריגים: כל הקטעים עברו את כל הבדיקות.</p>'}
 ${body.replace(/<section><h3>(\d+)\./g, '<section id="s$1"><h3>$1.')}${kit.bar}${kit.js}`;
   const page = path.join(pageDir, 'gate.html'); fs.writeFileSync(page, html); files.push(page);
   const url = await publish('gate.html', files);
   log('  gate page:', url || page, `- ${ex.length} exceptions, ~${cost} credits`);
-  return { page, url, verdict, cost, pilot, pilot_cost: pilotCost, exceptions: ex.map((i) => i.n), at };
+  return { page, url, verdict, cost, pilot, pilot_cost: pilotCost, exceptions: ex.map((i) => i.n), at, dups: { main: DUP.main, items: DUP.items }, tags: Object.fromEntries(Object.entries(TAGS).map(([n, t]) => [n, t.tags])) };
 });
 log('stopped at the gate. Next: node tools/sheets/workout.mjs', ID, '--decide=gate');
 if (!opt.decide) process.exit(0);
 // stages 9 onward: workout-after.mjs, so that this file stays the free half
-await import('./workout-after.mjs').then((m) => m.after({ ALL, ID, OUT, WK, R, S, PY, opt, load, save, stage, dl, scan, structure, match, ranges, clips, gate, EQ, pool, pyAsync, ff, esc, CSS, publish, log, reviewKit }));
+for (const it of match.items) if ((notes.kinds || {})[it.n]) it.kinds = notes.kinds[it.n];
+if (gate.dups) for (const it of match.items) { const h = gate.dups.items[it.n]; if (h) Object.assign(it, { status: h.status, ref: h.ref, dup: h }); }   // the statuses the page showed
+await import('./workout-after.mjs').then((m) => m.after({ ALL, ID, OUT, WK, R, S, PY, T, DM, opt, load, save, stage, dl, scan, structure, match, ranges, clips, gate, EQ, pool, pyAsync, ff, esc, CSS, publish, log, reviewKit }));

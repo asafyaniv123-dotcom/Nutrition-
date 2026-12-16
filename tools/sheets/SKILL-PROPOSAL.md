@@ -65,3 +65,18 @@
   structure and parts as the source.
 - An exercise with gym equipment (machine, cable, barbell, bench) carries it in its kit (q), so the workout generator never
   gives it to someone without it; workout-ship.mjs refuses a row without the tag.
+
+## Duplicates and tags - two standing rules (Asaf, 16 Dec)
+- Duplicates, before the gate page and again before every production (tools/sheets/workout-dups.mjs): by motion and equipment
+  against main as it is NOW (git fetch, then git show - never the working copy), against every run on the branch that read its
+  moves and has not shipped, and inside the list (two links of one exercise = one production, the second marked 'dup').
+  The same exercise = the same weights and nothing she does not use, the same grip, and either the same motion with a name that
+  meets (0.34) or a close motion with a strong name (0.6). Measured on VCcar3MA07w against its own demos in main: 5 of 8 found;
+  the 3 missed carry a name that does not meet ('UNEVEN LUNGE' / 'Offset Split Squat'). The demo motion cache is keyed by the
+  file's content - it was keyed by id, and five replaced demos were answered from the old files.
+- An existing exercise is never produced without his click: its box is 'produce anyway', off by default; the page opens with
+  'X exercises already exist'. notes.produce_all no longer overrides it.
+- Tags, required before insertion (workout-ship.mjs refuses without them): pattern (push-h, push-v, pull, squat, hinge, single-leg,
+  core, rotation, cardio), primary muscles (from the library's list), secondary muscles, equipment - library.json tags.<id>. The
+  gate page shows a proposal per move (pattern from the name or the motion, muscles from the closest library exercise).
+  Where the app keeps them for the generator is not decided yet: the build has no field for a pattern.
