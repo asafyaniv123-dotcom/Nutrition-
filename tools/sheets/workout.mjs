@@ -127,7 +127,7 @@ const base = (t) => norm(String(t).replace(SIDE, ''));
 const log = (...a) => console.log('[' + ID + ']', ...a);
 // one source per move: the video itself, or in LIST mode the move's own video (n = its place in the list) - every stage reads
 //   SRC(n) / SCAN(n) where it read dl / scan
-const SRC = (n) => (LIST ? dl.items[n - 1] : dl), SCAN = (n) => (LIST ? scan.items[n - 1] : scan);
+const SRC = (n) => (LIST ? dl.items.find((d) => d.n === n) : dl), SCAN = (n) => (LIST ? scan.items.find((d) => d.n === n) : scan);
 // a library title, not a sentence: 'How To Do A Barbell Back Squat | PureGym' -> 'Barbell Back Squat'
 const cleanTitle = (t) => String(t || '').replace(/\s*[|:–—-]\s*(OPEX|PureGym|Pure Gym)\b.*$/i, '').replace(/^(OPEX|PureGym)\s*(Exercise Library|Fitness)?\s*[:|–—-]\s*/i, '')
   .replace(/^(how to( properly| correctly)?( do| perform)?( an?| the)?|exercise (guide|library|demo)\s*[:|-]?)\s+/i, '').replace(/\s*\((tutorial|demo|how to)[^)]*\)\s*$/i, '').replace(/\s+/g, ' ').trim();
@@ -145,20 +145,23 @@ async function stage(st, fn) {
 // 1 ─ download
 const dl = await stage('download', async () => {
   if (LIST) {   // every link at full quality and a light copy, two at a time (the session rule: heavy work one or two at a time)
-    const items = await pool(LINKS, async (L, i) => { const M = path.join(T, 'yt-' + L.id); fs.mkdirSync(M, { recursive: true });
+    const failed = [], get = (args) => { try { execFileSync(PY, args, { stdio: ['ignore', 'inherit', 'pipe'] }); return null; } catch (e) { return String(e.stderr || e.message).split('\n').find((l) => /ERROR/.test(l)) || 'failed'; } };
+    const all = await pool(LINKS, async (L, i) => { const M = path.join(T, 'yt-' + L.id); fs.mkdirSync(M, { recursive: true });
       const fnd = (stem) => fs.readdirSync(M).find((f) => f.startsWith(stem + '.') && !/\.(json|vtt|part|ytdl)$/.test(f));
       const YT = ['-m', 'yt_dlp', '--no-playlist', '--no-progress', '-q'];
-      if (!fnd('uhd')) execFileSync(PY, ['-I', ...YT, '-f', 'bestvideo', '--write-info-json', '-o', path.join(M, 'uhd.%(ext)s'), 'https://youtu.be/' + L.id], { stdio: 'inherit' });
-      if (!fnd('light')) execFileSync(PY, ['-I', ...YT, '-f', 'bv*[height<=720][ext=mp4]/bv*[height<=720]', '-o', path.join(M, 'light.%(ext)s'), 'https://youtu.be/' + L.id], { stdio: 'inherit' });
+      for (const [stem, fmt, extra] of [['uhd', 'bestvideo', ['--write-info-json']], ['light', 'bv*[height<=720][ext=mp4]/bv*[height<=720]', []]]) {
+        if (fnd(stem)) continue; const args = ['-I', ...YT, '-f', fmt, ...extra, '-o', path.join(M, stem + '.%(ext)s'), 'https://youtu.be/' + L.id];
+        let err = get(args); if (err) { await new Promise((r) => setTimeout(r, 20000)); err = get(args); }
+        if (err) { log(`  ${i + 1}. ${L.id} NOT downloaded: ${err.slice(0, 120)}`); failed.push({ n: i + 1, id: L.id, url: 'https://youtu.be/' + L.id, why: err.slice(0, 300) }); return null; } }
       const infoF = fs.readdirSync(M).find((f) => f.endsWith('.info.json')), info = infoF ? JSON.parse(fs.readFileSync(path.join(M, infoF), 'utf8')) : {};
       const uhd = path.join(M, fnd('uhd')), light = path.join(M, fnd('light')), pu = probe(uhd), pl = probe(light), su = pu.streams[0], sl = pl.streams[0];
       log(`  ${i + 1}. ${L.id} ${su.width}x${su.height} ${(+pu.format.duration).toFixed(1)} s  ${info.title || ''}`);
       return { n: i + 1, id: L.id, group: L.group, url: 'https://youtu.be/' + L.id, title: info.title || '', channel: info.channel || info.uploader || L.group, description: (info.description || '').slice(0, 1500),
         duration: +pu.format.duration, uhd, uhd_size: [su.width, su.height], uhd_codec: su.codec_name, light, light_size: [sl.width, sl.height], dir: M };
-    }, 2);
+    }, 2), items = all.filter(Boolean);
     const long = items.filter((d) => d.duration > 30);
     if (long.length) log('  longer than one exercise (> 30 s), read as one move anyway:', long.map((d) => d.n + '. ' + d.id).join(', '));
-    return { list: LIST, id: ID, title: path.basename(LIST), channel: [...new Set(items.map((d) => d.group || d.channel))].join(' + '), description: '', items, checked: new Date().toISOString().slice(0, 10) };
+    return { list: LIST, id: ID, title: path.basename(LIST), channel: [...new Set(items.map((d) => d.group || d.channel))].join(' + '), description: '', items, failed, checked: new Date().toISOString().slice(0, 10) };
   }
   const find = (stem) => fs.readdirSync(MED).find((f) => f.startsWith(stem + '.') && !/\.(json|vtt|part|ytdl)$/.test(f));
   let uhd = opt.uhd || (find('uhd') && path.join(MED, find('uhd'))), light = opt.light || (find('light') && path.join(MED, find('light')));
@@ -510,7 +513,7 @@ ${kit.box(String(it.n), it.status === 'exists' ? 'להשתמש בהדגמה הק
   const rep = structure.moves.filter((m) => m.repeat_of || m.other_side_of).map((m) => `${m.n}=${m.repeat_of || m.other_side_of}`).join(', ');
   const html = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(dl.title)} - שער</title><style>${CSS}${kit.css}</style>
 <h1>${esc(dl.channel)} - <span dir="ltr">${esc(dl.title)}</span></h1>
-${LIST ? `<p><b>רשימה:</b> ${structure.moves.length} סרטונים, תרגיל אחד בכל אחד. כל קטע נחתך מהמקור באיכות המלאה שלו. ציוד חדר כושר (מוט, ספסל, כבל, מכונה) מקבל תגית ציוד בספרייה.</p>` : `<p><b>המבנה:</b> ${structure.moves.length} תרגילים, ${structure.work_s} ש' עבודה / ${structure.rest_s} ש' מנוחה, ${structure.blocks.length} חלקים. המקור ${dl.uhd_size.join('×')}; הקטעים נחתכו ממנו. חוזרים / צד שני: ${rep || 'אין'}.</p>`}
+${LIST ? `${(dl.failed || []).length ? `<div class="ex"><b>${dl.failed.length} קישורים לא ירדו:</b><ul>${dl.failed.map((x) => `<li>${x.n}. <a href="${esc(x.url)}">${esc(x.id)}</a> - <span dir="ltr">${esc(x.why)}</span></li>`).join('')}</ul></div>` : ''}<p><b>רשימה:</b> ${structure.moves.length} סרטונים, תרגיל אחד בכל אחד. כל קטע נחתך מהמקור באיכות המלאה שלו. ציוד חדר כושר (מוט, ספסל, כבל, מכונה) מקבל תגית ציוד בספרייה.</p>` : `<p><b>המבנה:</b> ${structure.moves.length} תרגילים, ${structure.work_s} ש' עבודה / ${structure.rest_s} ש' מנוחה, ${structure.blocks.length} חלקים. המקור ${dl.uhd_size.join('×')}; הקטעים נחתכו ממנו. חוזרים / צד שני: ${rep || 'אין'}.</p>`}
 <p><b>ספירה:</b> ${match.items.filter((i) => i.status === 'exists').length} קיימים · ${match.items.filter((i) => i.status === 'similar').length} דומים · ${match.items.filter((i) => i.status === 'new').length} חדשים · <b>עלות משוערת ${cost} קרדיטים</b> (${nNew} להפקה, עד ${CAP_MOVE} לתרגיל, ${CAP_VIDEO} לסרטון).</p>
 ${Object.keys(pilot).length ? `<div class="pil"><b>🧪 פיילוט - מופקים ראשונים, ורק אם עברו ממשיכים לשאר:</b><ul>${Object.entries(pilot).map(([k, v]) => `<li>${esc(k)}: ${v.map((p) => `<a href="#s${p.n}">${p.n}. <span dir="ltr">${esc(match.items.find((i) => i.n === p.n).label)}</span></a> (${esc(p.he)}${p.exists ? ` - קיים כבר כ-${p.exists}, לא מופק` : ''})`).join(' · ') || 'לא נמצא תרגיל מתאים'}</li>`).join('')}</ul>עלות הפיילוט: ~${pilotCost} קרדיטים.</div>` : ''}${ex.length ? `<div class="ex"><b>${ex.length} חריגים - רק אלה צריכים את העין שלך:</b><ul>${ex.map((i) => `<li><a href="#s${i.n}">${i.n}. <span dir="ltr">${esc(i.label)}</span></a> - ${esc(verdict[i.n].why.join(' · '))}</li>`).join('')}</ul></div>` : '<p>✅ אין חריגים: כל הקטעים עברו את כל הבדיקות.</p>'}
 ${body.replace(/<section><h3>(\d+)\./g, '<section id="s$1"><h3>$1.')}${kit.bar}${kit.js}`;

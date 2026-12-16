@@ -145,7 +145,7 @@ balance at the end of each stage.
   exercise-sheets/lists/opex-puregym.txt` (26 links, id L-opex-puregym). Pace ranges, kettlebell ballistic 2.2-3 s, post always
   ve-loop --target (the raw first-rep trim is gone), gym kinds barbell / bench / cable / machine / battle-ropes as pilots,
   the equipment tag checked in ship. VCcar3MA07w's gate rebuilt from a copy: the same verdict and exceptions.
-${b} (Asaf: "push"; main had not moved since d05f958 - a fast-forward, 395046c..6834c06).
+- **16 Dec 00:05: pushed to main** (Asaf: "push"; main had not moved since d05f958 - a fast-forward, 395046c..6834c06).
 - **Standing rule of the tool (Asaf, 16 Dec):** a decision ONLY from the server, ONLY newer than the page's publish time, ONLY
   if he clicked. `tools/patches/decide-click-only.mjs` (reverses byte for byte): --line refused, the gate page records its
   publish time, the review kit posts nothing before a trusted click and marks every save `_by.click`. Tested: the old
