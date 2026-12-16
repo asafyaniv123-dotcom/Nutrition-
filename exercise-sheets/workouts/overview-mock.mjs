@@ -140,7 +140,7 @@ const SEC = [['trailer', 'טריילר בראש המסך', 'לולאה שמחל�
   ['body', 'מפת גוף', 'השרירים מהספרייה, לפי כמה מרווחים עובדים עליהם (השריר הראשי 1, השאר חצי).', ['א · אור בתוך הגוף', 'ב · שלוש דרגות ורשימה']],
   ['bar', 'פס מבנה', 'החלקים באורכים יחסיים, עם הקצב של כל חלק.', ['א · פס צבעוני אחד', 'ב · שורה לכל חלק, אור בערוץ']],
   ['list', 'רשימה מקוצרת', '4 התרגילים הראשונים, וכפתור לכל התרגילים.', ['א · כמו הרשימה היום', 'ב · ארבעה אריחים גדולים']]];
-const kit = reviewKit('workout-overview-mock', 'overview');
+const kit = reviewKit('workout-overview-mock', 'overview', { post: '/review/d/overview/mock', version: 'srv1' });   // on the review server (16 Dec)
 let html = '';
 SEC.forEach(([k, title, sub, vn], si) => {
   html += `<h2>${si + 1}. ${title}</h2><p class="sub">${sub}</p>`;

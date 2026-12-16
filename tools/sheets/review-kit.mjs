@@ -33,7 +33,7 @@ body{padding-bottom:96px!important}
 .rk-msg{flex-basis:100%;font:700 16px/1.4 system-ui;padding:10px 12px;border-radius:10px;background:#1f4d33;color:#fff}.rk-msg.bad{background:#6b2222}
 .rk-c{color:#ddd}.rk-c b{color:#6c6}.rk-c i{font-style:normal;color:#e77}
 .rk-copy{font:700 16px system-ui;padding:12px 16px;border-radius:12px;border:0;background:#c9a227;color:#111;cursor:pointer}`;
-  const box = (id, label, pre) => `<div class="rk" data-rk="${esc(id)}"${pre != null ? ` data-pre="${esc(pre)}"` : ''}><div class="rk-t"><button class="rk-b" type="button">✅ מאושר</button>` +
+  const box = (id, label, pre) => `<div class="rk" id="rkb-${esc(id)}" data-rk="${esc(id)}"${pre != null ? ` data-pre="${esc(pre)}"` : ''}><div class="rk-t"><button class="rk-b" type="button">✅ מאושר</button>` +
     `<span class="rk-l">${esc(label)}</span></div><div class="rk-x"><div class="rk-tags">` +
     TAGS.map((t) => `<button class="rk-tag" type="button" data-t="${esc(t)}">${esc(t)}</button>`).join('') +
     `</div><input class="rk-n" type="text" maxlength="500" placeholder="הערה קצרה"></div></div>`;

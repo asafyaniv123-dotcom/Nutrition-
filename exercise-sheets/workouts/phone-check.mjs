@@ -23,7 +23,7 @@ const NOTE = {
   'w-VCcar3MA07w': 'קטלבל אחד: כל תרגיל ואחריו סווינג, 30/0 בלי מנוחה. הלאנג׳ (x476) עוד בלי הדגמה, ולכן במסגרת שלו כתוב "אין עדיין הדגמה לתרגיל הזה". זה המצב הנכון, לא באג.',
   'w-vJCex3OdKtE': 'שני חלקים עם כותרת: אימון ושחרור (x297, מתיחה בישיבה מפוסקת). 2 ו-3 הן החזקות, ומוצגות כתמונה עומדת. כל צד בנפרד, ופולס מופיע אחרי התרגיל שלו עם אותה הדגמה.',
 };
-const kit = reviewKit('phone-check-16dec', 'dev');
+const kit = reviewKit('phone-check-16dec', 'dev', { post: '/review/d/dev/phone-check', version: 'srv1' });   // on the review server (16 Dec)
 const ORDER = ['w-3guGRzS1oLA','w-AnYl6Nk9GOA','w-M0nREQKiAdo','w-vJCex3OdKtE','w-fJQmoPKvjTg','w-VCcar3MA07w'];
 // what a release carries, per workout: read from the two trees, not remembered
 const R0 = path.join(D,'../..'), rd = (p) => fs.readFileSync(path.join(R0,p),'utf8');
