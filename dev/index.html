@@ -36214,6 +36214,25 @@ function exLevelLabel(v){
   if(v==='בינוני')return _t('בינוני|רמת קושי');   // i18n-exempt: same
   return '';
 }
+/* the movement pattern (pt in the library, 16 Dec): stored values, compared - the label is exPatternLabel */
+var EX_PATTERNS=['push-h','push-v','pull','squat','hinge','single-leg','core','rotation','cardio','isolation','mobility'];   // i18n-exempt: stored keys
+function exPattern(e){if(typeof e==='string')e=exAll().find(function(x){return x.id===e;});return e&&EX_PATTERNS.indexOf(e.pt)>=0?e.pt:'';}
+function exPatternLabel(v){
+  switch(v){
+    case 'push-h':return _t('דחיפה אופקית|דפוס');
+    case 'push-v':return _t('דחיפה אנכית|דפוס');
+    case 'pull':return _t('משיכה|דפוס');
+    case 'squat':return _t('סקוואט|דפוס');
+    case 'hinge':return _t('הינג׳|דפוס');
+    case 'single-leg':return _t('רגל אחת|דפוס');
+    case 'core':return _t('ליבה|דפוס');
+    case 'rotation':return _t('סיבוב|דפוס');
+    case 'cardio':return _t('קרדיו|דפוס');
+    case 'isolation':return _t('בידוד|דפוס');
+    case 'mobility':return _t('מוביליות|דפוס');
+  }
+  return '';
+}
 function exOpen(){
   _exQ='';_exFilters=[];_exShow=false;_exTab='muscle';_exDetail=null;_exKind='all';
   // the sheet has to exist before anything can be painted into it. Loading
@@ -36537,7 +36556,7 @@ function exDetailHTML(e){
      '<span class="xd-name">'+esc(exTitle(e))+'</span></div>';
   h+='<div class="xd-meta">'+esc(e.m.map(_t).join(' · '))+' &middot; '+esc(e.q.map(_t).join(', '))+
      (e.en?' &middot; <span class="xd-en">'+esc(e.en)+'</span>':'')+'</div>';
-  if(e.f||e.lv)h+='<div class="xd-meta xd-fam">'+esc([e.f?exFamTitle(e.f):'',e.lv?exLevelLabel(e.lv):''].filter(Boolean).join(' · '))+'</div>';
+  if(e.f||e.lv||exPattern(e))h+='<div class="xd-meta xd-fam">'+esc([e.f?exFamTitle(e.f):'',exPatternLabel(exPattern(e)),e.lv?exLevelLabel(e.lv):''].filter(Boolean).join(' · '))+'</div>';
   if(e.m2&&e.m2.length)h+='<div class="xd-meta">'+esc(_t('שרירים משניים: {list}',{list:e.m2.map(_t).join(' · ')}))+'</div>';
   /* THE MOVEMENT FIRST, AND ONLY THE MOVEMENT (Asaf, 4 Nov). Choosing an
      exercise shows how it looks; how it is done is a door below. */
