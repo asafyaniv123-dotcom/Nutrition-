@@ -79,7 +79,37 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (17 Dec, ~00:30): his 22:34 answers carried out (chat, w/decisions-chat-2234.json); no credits
+## NOW (17 Dec): L-opex-puregym CLOSED - waiting for the next list, no production (Asaf, chat; w/decisions-chat-close.json)
+- x490's "R" on the bench leg: stays; no erase tool is built for it.
+- **What remains of L-opex-puregym:** only 18 (Battlerope - alternating waves, https://youtu.be/ZujykKeVZpM) and 19 (Battle rope -
+  power slams, https://youtu.be/7wDx6mZDxA8). They wait for a decision on keeping the ropes attached to an anchor point: in the r1 result
+  the ropes pass a small post by the feet and leave the frame, attached to nothing (w/notes.json 19; 19 was also "too fast" - his
+  r1 note). Not run again until he decides how the anchor is held. No credits spent on them since r1.
+- **What it gave the app (all dev, none stable; the list for the first session: exercise-sheets/RELEASE-from-pipeline.md):**
+  new x484-x490 (7), a demo for x476, demos replaced in place x68 x370 x56 x51 (EX_DEMO v2), x370's steps (11 languages),
+  a pattern for every exercise (exercise-sheets/patterns.json, 11 words). Credits: 160 on 16 Dec, 0 since the res3 runs.
+- **What it taught (each now a step or a check, not only this note):**
+  1. A tag must survive the build: workout-ship checked the m2 tag and the build then wrote the family's m2 over it (x486-x488
+     shipped wrong). Fixed: workout-ship writes the tag's m2 after the build, and the walk reads the secondary muscles on screen.
+  2. Replacing a demo is its own path (tools/sheets/ve-replace.mjs: same x, EX_DEMO version +1, reversed byte for byte), and three
+     things go with it: re-measure the EX_GUIDE (grep for it - I said x51 had none and it had one), compare the steps with the new
+     movement (x370 said a high plank, the new demo a forearm plank), and compare the equipment (x344 box vs bench = stop and ask;
+     his answer: a new exercise - every variant its own demo).
+  3. Measure a loop on the native frames: a minterpolate slow-down reported seam 3.61 for 23; native it was 0.79.
+  4. Before calling something an artefact, diff rest against motion frames: two of 23's three "extra bars" were fixed machine parts
+     that the lever and the arms uncover (my res3 note was wrong and had to be corrected on the page).
+  5. A generated result copies what is printed in the source: the caption on 3 (HALF TURKISH GET UP), the bench's "R" on 10. Look
+     for text and logos in every result before the page.
+  6. A page button means what its label says, not what it is stored as: on x476 'לאשר את הלולאה' is stored no:true. Every decisions
+     file carries the page's own words ("words"), and review-save keeps fields another session added.
+  7. A check that compares bytes must survive a CRLF checkout (patterns-record failed in the first session's copy only).
+  8. A vocabulary with holes leaves rows empty: PATTERNS had no word for single-joint work or a stretch (139 empty) until he added
+     בידוד and מוביליות.
+  9. A question on something he already decided is one worded question with a recommendation at the end of the report - never the
+     old page again (his rule, 16 Dec 22:34).
+- Next: the next list he names. Free stages to the gate page only after he sends it; nothing paid without his explicit word.
+
+## Earlier (17 Dec, ~00:30): his 22:34 answers carried out (chat, w/decisions-chat-2234.json); no credits
 - **x490** Glute Bridge with Feet on a Bench (new, kit ספסל, from move 10 = the cmp5 bench demo); x344 (box) untouched. w/library-2234.json.
 - **x51** Machine Row: the m23 demo replaced it in place (EX_DEMO v2); its EX_GUIDE re-measured (w/guide-x51.jpg).
 - **x370** steps rewritten to the forearm plank, 11 languages (tools/patches/x370-forearm-steps.mjs, reversed byte for byte; the build
