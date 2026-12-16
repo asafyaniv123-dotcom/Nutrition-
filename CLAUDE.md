@@ -107,6 +107,21 @@ exercise) reached the server, cut at 80 characters by the box's old limit,
 and no file in the repo held it; the move was matched to the chest press
 demo, and credits went on things he had already explained.
 
+**Every results page has three buttons, and none of them spends.** (Asaf,
+16 Dec.) Each produced demo on a page carries 'להכניס ל-dev' / 'התנועה
+מאושרת, לתקן את הלולאה בלי קרדיטים' / 'לא להכניס' -
+`kit.choice(id, {yes, fix, no})` in `review-kit.mjs`, stored as
+`{no:true, fix:true}` for the middle one. The middle one means local repair
+of the loop (another repetition from the result, another cut, a uniform
+speed of 2-4 s per repetition, seam up to 1.2, no invented frames), shown
+beside the current loop on a new page. 'לא להכניס' never starts a
+production. A 'produce again' button appears only when no local closure
+exists, with the reason and the seam measure beside it (the skill, step 7).
+
+Why: on r3 he wrote "הלולאה לא נקייה מספיק" under 'לא להכניס' - he meant
+"the movement is right, repair the loop", and the page offered no way to
+say it.
+
 **Don't stop to ask permission for other ordinary work.** Edit, run, test,
 commit, push. Ask only when the answer would genuinely change what gets
 built, or before something destructive.

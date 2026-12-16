@@ -51,7 +51,7 @@ const rec = {
     // a box the page started as rejected, with its own words as the note, and never touched: the page's words, not his
     const untouched = it.pre != null && s.no && (s.note || '') === it.pre && !(s.tags || []).length;
     return { id: it.id, name: it.name, link: link ? link + '#rkb-' + it.id : '',
-      decision: untouched ? 'לא נגע (הדף התחיל: ' + it.pre + ')' : s.no ? 'נפסל' : 'מאושר', tags: s.tags || [], note: it.pre != null && (s.note || '') === it.pre ? '' : s.note || '' }; }),
+      decision: untouched ? 'לא נגע (הדף התחיל: ' + it.pre + ')' : s.fix ? 'התנועה מאושרת, לתקן את הלולאה בלי קרדיטים' : s.no ? 'נפסל' : 'מאושר', tags: s.tags || [], note: it.pre != null && (s.note || '') === it.pre ? '' : s.note || '' }; }),
 };
 const txt = JSON.stringify(rec, null, 1) + '\n';
 if (K && txt.includes(K)) throw new Error('the key would be written - refusing');

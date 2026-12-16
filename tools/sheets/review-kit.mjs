@@ -40,15 +40,19 @@ body{padding-bottom:96px!important}
   // kit.choice(id, {yes, no, cost, noFirst}) - the decision in WORDS (Asaf, 16 Dec, the gate page: "instead of ✅/❌, a button in words
   //   on every card"): two buttons, the chosen one lit. yes = 'להפיק (כ-8 קרדיטים)', no = 'לא להפיק' or 'לא להפיק, יש כבר הדגמה (x478)';
   //   noFirst puts the 'no' on top (an existing exercise). Stored like a box: {no:true} = not produced. cost feeds the live sum.
-  const choice = (id, o) => { const no = `<button class="rc-b rc-no" type="button">${esc(o.no)}</button>`, yes = `<button class="rc-b rc-yes" type="button">${esc(o.yes)}</button>`;
-    return `<div class="rk rc" id="rkb-${esc(id)}" data-rk="${esc(id)}" data-cost="${+o.cost || 0}"><div class="rc-t">${o.noFirst ? no + yes : yes + no}</div>` +
+  //   o.fix = a third button between them (Asaf, 16 Dec, the rule for every RESULTS page: 'להכניס ל-dev' / 'התנועה מאושרת, לתקן את
+  //   הלולאה בלי קרדיטים' / 'לא להכניס'). Stored {no:true, fix:true}: not in dev yet, the movement approved, the loop repaired
+  //   locally. 'לא להכניס' never starts a production - a results page carries no credit button at all.
+  const choice = (id, o) => { const no = `<button class="rc-b rc-no" type="button">${esc(o.no)}</button>`, yes = `<button class="rc-b rc-yes" type="button">${esc(o.yes)}</button>`,
+      fix = o.fix ? `<button class="rc-b rc-fix" type="button">${esc(o.fix)}</button>` : '';
+    return `<div class="rk rc" id="rkb-${esc(id)}" data-rk="${esc(id)}" data-cost="${+o.cost || 0}"><div class="rc-t">${o.noFirst ? no + fix + yes : yes + fix + no}</div>` +
       `<span class="rk-l">${esc(o.label || id)}</span><input class="rk-n" type="text" maxlength="500" placeholder="הערה (לא חובה)"></div>`; };
   //   o.label = the item's name, hidden: review-save.mjs takes each item's name from its rk-l, as on a box (without it, a choice
   //   page read 'no review boxes', and a mixed page would have filed a choice under the NEXT box's name)
   const css2 = `
 .rk-copy2{background:#333;color:#eee;font-size:14px;padding:10px 12px}
 .rc-t{display:flex;flex-direction:column;gap:8px}.rc-b{font:700 18px system-ui;min-height:54px;border-radius:14px;cursor:pointer;color:#ddd;background:#222;border:2px solid #555;text-align:center;padding:8px 12px}
-.rk.rc:not(.no) .rc-yes{background:#2a7a4a;border-color:#2a7a4a;color:#fff}.rk.rc.no .rc-no{background:#3a3a3a;border-color:#bbb;color:#fff}
+.rk.rc:not(.no) .rc-yes{background:#2a7a4a;border-color:#2a7a4a;color:#fff}.rk.rc.no:not(.fix) .rc-no{background:#3a3a3a;border-color:#bbb;color:#fff}.rk.rc.fix .rc-fix{background:#7a5a1a;border-color:#c9a227;color:#fff}
 .rk.rc .rk-n{display:block}.rk.rc .rk-l{display:none}.rk-sum b{color:#fc6;font-size:18px}`;
   const bar = opts.words
     ? `<div class="rk-bar"><div id="rk-msg" class="rk-msg" dir="rtl" role="status" hidden></div><span class="rk-c rk-sum">${opts.sum || 'יופקו <b id="rk-y">0</b> תרגילים · כ-<b id="rk-cr">0</b> קרדיטים'}</span>` +
@@ -61,7 +65,7 @@ body{padding-bottom:96px!important}
 var KEY='review:${esc(pageKey)}${opts.version ? '@' + esc(opts.version) : ''}',VID=${JSON.stringify(videoId)},POST=${JSON.stringify(opts.post || '')},S=null;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){S=null;}
 S=Object.assign(${JSON.stringify(opts.init || {})},S||{});   /* the page's own marks for every item he has not touched */
-var WY=${JSON.stringify((opts.lineWords || ['להפיק', 'לא להפיק'])[0])},WN=${JSON.stringify((opts.lineWords || ['להפיק', 'לא להפיק'])[1])};
+var WY=${JSON.stringify((opts.lineWords || ['להפיק', 'לא להפיק'])[0])},WN=${JSON.stringify((opts.lineWords || ['להפיק', 'לא להפיק'])[1])},WF=${JSON.stringify((opts.lineWords || [])[2] || 'לתקן את הלולאה בלי קרדיטים')};
 var SAVED=${JSON.stringify(opts.saved || 'נשמר. Claude Code יקרא את ההחלטות ויתחיל להפיק לפי מה שסימנת.')};
 function msg(t,bad){var m=document.getElementById('rk-msg');if(!m)return;m.textContent=t;m.classList.toggle('bad',!!bad);m.hidden=false;}
 var tm=null,BY=null;function send(btn){if(!POST||!BY)return;var b=btn||document.getElementById('rk-send');   /* nothing leaves the page before his first real click */
@@ -73,19 +77,19 @@ function him(e){if(e&&e.isTrusted)BY={click:true,at:new Date().toISOString()};} 
 var boxes=[].slice.call(document.querySelectorAll('[data-rk]'));
 boxes.forEach(function(b){if(b.dataset.pre!=null&&!S[b.dataset.rk])S[b.dataset.rk]={no:true,note:b.dataset.pre};});
 function paint(){var y=0,n=0,cr=0;boxes.forEach(function(b){var s=S[b.dataset.rk]||{};var no=!!s.no;b.classList.toggle('no',no);
-  var tb=b.querySelector('.rk-b');if(tb)tb.textContent=no?'❌ נפסל':'✅ מאושר';if(!no)cr+=+(b.dataset.cost||0);
+  b.classList.toggle('fix',!!s.fix);var tb=b.querySelector('.rk-b');if(tb)tb.textContent=no?'❌ נפסל':'✅ מאושר';if(!no)cr+=+(b.dataset.cost||0);
   [].forEach.call(b.querySelectorAll('.rk-tag'),function(t){t.classList.toggle('on',(s.tags||[]).indexOf(t.dataset.t)>=0);});
   var inp=b.querySelector('.rk-n');if(document.activeElement!==inp)inp.value=s.note||'';
   if(no)n++;else if(!(${opts.costApart ? 1 : 0}&&+(b.dataset.cost||0)))y++;});
   document.getElementById('rk-y').textContent=y;document.getElementById('rk-n').textContent=n;var ce=document.getElementById('rk-cr');if(ce)ce.textContent=cr;}
 boxes.forEach(function(b){var id=b.dataset.rk;
   var tb=b.querySelector('.rk-b');if(tb)tb.addEventListener('click',function(e){him(e);var s=S[id]||{};s.no=!s.no;S[id]=s;save();paint();});
-  [['.rc-yes',false],['.rc-no',true]].forEach(function(p){var x=b.querySelector(p[0]);if(x)x.addEventListener('click',function(e){him(e);var s=S[id]||{};s.no=p[1];S[id]=s;save();paint();});});
+  [['.rc-yes',false,false],['.rc-no',true,false],['.rc-fix',true,true]].forEach(function(p){var x=b.querySelector(p[0]);if(x)x.addEventListener('click',function(e){him(e);var s=S[id]||{};s.no=p[1];if(p[2])s.fix=true;else delete s.fix;S[id]=s;save();paint();});});
   [].forEach.call(b.querySelectorAll('.rk-tag'),function(t){t.addEventListener('click',function(e){him(e);var s=S[id]||{};s.tags=s.tags||[];
     var i=s.tags.indexOf(t.dataset.t);if(i>=0)s.tags.splice(i,1);else s.tags.push(t.dataset.t);S[id]=s;save();paint();});});
   b.querySelector('.rk-n').addEventListener('input',function(e){him(e);var s=S[id]||{};s.note=e.target.value.trim();S[id]=s;save();paint();});});
-function line(){if(document.getElementById('rk-cr')){var y=[],n=[];boxes.forEach(function(b){var s=S[b.dataset.rk]||{};
-  (s.no?n:y).push(b.dataset.rk+(s.note?' ('+s.note+')':''));});return VID+' '+WY+': '+(y.join(', ')||'כלום')+' · '+WN+': '+(n.join(', ')||'כלום');}
+function line(){if(document.getElementById('rk-cr')){var y=[],n=[],f=[];boxes.forEach(function(b){var s=S[b.dataset.rk]||{};
+  (s.fix?f:s.no?n:y).push(b.dataset.rk+(s.note?' ('+s.note+')':''));});return VID+' '+WY+': '+(y.join(', ')||'כלום')+(f.length?' · '+WF+': '+f.join(', '):'')+' · '+WN+': '+(n.join(', ')||'כלום');}
   var bad=boxes.filter(function(b){return (S[b.dataset.rk]||{}).no;}).map(function(b){var s=S[b.dataset.rk]||{};
   var w=(s.tags||[]).join(', ')+(s.note?((s.tags||[]).length?': ':'')+s.note:'');return b.dataset.rk+(w?' ('+w+')':'');});
   return VID+' אושרו: '+(bad.length?(bad.length===boxes.length?'אף אחד: ':'הכול חוץ מ-')+bad.join(', '):'הכול');}

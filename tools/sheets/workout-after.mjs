@@ -56,7 +56,9 @@ async function decisions(c, page, all, since) {
   const rejected = new Set(Object.entries(D).filter(([k, v]) => k[0] !== '_' && v && v.no).map(([k]) => k));
   // yes: an explicit 'yes' on a key outside the candidates (L<n> a local loop, re<n> produce again) - a missing key is never a yes
   return { src: 'server ' + j.at + ', clicked ' + D._by.at, rejected: [...rejected], approved: all.filter((x) => !rejected.has(x)),
-    yes: Object.entries(D).filter(([k, v]) => k[0] !== '_' && v && v.no === false).map(([k]) => k) };
+    yes: Object.entries(D).filter(([k, v]) => k[0] !== '_' && v && v.no === false).map(([k]) => k),
+    // 'התנועה מאושרת, לתקן את הלולאה בלי קרדיטים' (Asaf, 16 Dec): not in dev yet, the loop repaired locally - never a production
+    fix: Object.entries(D).filter(([k, v]) => k[0] !== '_' && v && v.fix).map(([k]) => k) };
 }
 
 export async function after(c) {

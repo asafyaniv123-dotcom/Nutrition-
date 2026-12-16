@@ -80,7 +80,7 @@ ${txt ? `<p class="n">כיתוב: ${esc(txt)}</p>` : ''}
 <figure><video src="${loop}" autoplay loop muted playsinline></video><figcaption>ההדגמה (בלולאה, כמו באפליקציה)</figcaption></figure></div>
 <p class="n">בכל שלב - היא למעלה, ההדגמה למטה:</p><img class="ends" src="${put(path.join(p.dir, 'phases.jpg'), `ph${it.n}.jpg`)}">
 ${eqs.length ? `<p class="n">בדיקת הציוד:</p><ul class="eq">${eqs.join('')}</ul>` : ''}
-${NCl ? '' : c.kit.choice(String(it.n), { yes: lt && lt.loop ? 'להכניס את הסבב השני' : 'להכניס ל-dev', no: lt && lt.loop ? 'לא את הסבב השני' : 'לא להכניס', noFirst: block })}${extra}</section>`);
+${NCl ? '' : c.kit.choice(String(it.n), { yes: lt && lt.loop ? 'להכניס את הסבב השני' : 'להכניס ל-dev', fix: 'התנועה מאושרת, לתקן את הלולאה בלי קרדיטים', no: lt && lt.loop ? 'לא את הסבב השני' : 'לא להכניס', noFirst: block })}${extra}</section>`);
   }
   return { cards, recNo, recYes, ncCards, notClosed: nc, candidates: [...recYes, ...recNo], local, rerun };
 }
