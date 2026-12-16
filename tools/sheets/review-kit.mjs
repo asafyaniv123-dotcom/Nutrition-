@@ -52,7 +52,7 @@ body{padding-bottom:96px!important}
   const css2 = `
 .rk-copy2{background:#333;color:#eee;font-size:14px;padding:10px 12px}
 .rc-t{display:flex;flex-direction:column;gap:8px}.rc-b{font:700 18px system-ui;min-height:54px;border-radius:14px;cursor:pointer;color:#ddd;background:#222;border:2px solid #555;text-align:center;padding:8px 12px}
-.rk.rc:not(.no) .rc-yes{background:#2a7a4a;border-color:#2a7a4a;color:#fff}.rk.rc.no:not(.fix) .rc-no{background:#3a3a3a;border-color:#bbb;color:#fff}.rk.rc.fix .rc-fix{background:#7a5a1a;border-color:#c9a227;color:#fff}
+.rk.rc:not(.no) .rc-yes{background:#2a7a4a;border-color:#2a7a4a;color:#fff}.rk.rc.no:not(.fix):not(.pend) .rc-no{background:#3a3a3a;border-color:#bbb;color:#fff}.rk.rc.fix .rc-fix{background:#7a5a1a;border-color:#c9a227;color:#fff}
 .rk.rc .rk-n{display:block}.rk.rc .rk-l{display:none}.rk-sum b{color:#fc6;font-size:18px}`;
   const bar = opts.words
     ? `<div class="rk-bar"><div id="rk-msg" class="rk-msg" dir="rtl" role="status" hidden></div><span class="rk-c rk-sum">${opts.sum || 'יופקו <b id="rk-y">0</b> תרגילים · כ-<b id="rk-cr">0</b> קרדיטים'}</span>` +
@@ -77,19 +77,20 @@ function him(e){if(e&&e.isTrusted)BY={click:true,at:new Date().toISOString()};} 
 var boxes=[].slice.call(document.querySelectorAll('[data-rk]'));
 boxes.forEach(function(b){if(b.dataset.pre!=null&&!S[b.dataset.rk])S[b.dataset.rk]={no:true,note:b.dataset.pre};});
 function paint(){var y=0,n=0,cr=0;boxes.forEach(function(b){var s=S[b.dataset.rk]||{};var no=!!s.no;b.classList.toggle('no',no);
-  b.classList.toggle('fix',!!s.fix);var tb=b.querySelector('.rk-b');if(tb)tb.textContent=no?'❌ נפסל':'✅ מאושר';if(!no)cr+=+(b.dataset.cost||0);
+  b.classList.toggle('fix',!!s.fix);b.classList.toggle('pend',!!s.pending);   /* init {no:true,pending:true}: nothing lit until he picks (x476, 16 Dec: neither answer may be the page's) */
+var tb=b.querySelector('.rk-b');if(tb)tb.textContent=no?'❌ נפסל':'✅ מאושר';if(!no)cr+=+(b.dataset.cost||0);
   [].forEach.call(b.querySelectorAll('.rk-tag'),function(t){t.classList.toggle('on',(s.tags||[]).indexOf(t.dataset.t)>=0);});
   var inp=b.querySelector('.rk-n');if(document.activeElement!==inp)inp.value=s.note||'';
   if(no)n++;else if(!(${opts.costApart ? 1 : 0}&&+(b.dataset.cost||0)))y++;});
   document.getElementById('rk-y').textContent=y;document.getElementById('rk-n').textContent=n;var ce=document.getElementById('rk-cr');if(ce)ce.textContent=cr;}
 boxes.forEach(function(b){var id=b.dataset.rk;
   var tb=b.querySelector('.rk-b');if(tb)tb.addEventListener('click',function(e){him(e);var s=S[id]||{};s.no=!s.no;S[id]=s;save();paint();});
-  [['.rc-yes',false,false],['.rc-no',true,false],['.rc-fix',true,true]].forEach(function(p){var x=b.querySelector(p[0]);if(x)x.addEventListener('click',function(e){him(e);var s=S[id]||{};s.no=p[1];if(p[2])s.fix=true;else delete s.fix;S[id]=s;save();paint();});});
+  [['.rc-yes',false,false],['.rc-no',true,false],['.rc-fix',true,true]].forEach(function(p){var x=b.querySelector(p[0]);if(x)x.addEventListener('click',function(e){him(e);var s=S[id]||{};s.no=p[1];if(p[2])s.fix=true;else delete s.fix;delete s.pending;S[id]=s;save();paint();});});
   [].forEach.call(b.querySelectorAll('.rk-tag'),function(t){t.addEventListener('click',function(e){him(e);var s=S[id]||{};s.tags=s.tags||[];
     var i=s.tags.indexOf(t.dataset.t);if(i>=0)s.tags.splice(i,1);else s.tags.push(t.dataset.t);S[id]=s;save();paint();});});
   b.querySelector('.rk-n').addEventListener('input',function(e){him(e);var s=S[id]||{};s.note=e.target.value.trim();S[id]=s;save();paint();});});
 function line(){if(document.getElementById('rk-cr')){var y=[],n=[],f=[];boxes.forEach(function(b){var s=S[b.dataset.rk]||{};
-  (s.fix?f:s.no?n:y).push(b.dataset.rk+(s.note?' ('+s.note+')':''));});return VID+' '+WY+': '+(y.join(', ')||'כלום')+(f.length?' · '+WF+': '+f.join(', '):'')+' · '+WN+': '+(n.join(', ')||'כלום');}
+  if(s.pending)return;(s.fix?f:s.no?n:y).push(b.dataset.rk+(s.note?' ('+s.note+')':''));});return VID+' '+WY+': '+(y.join(', ')||'כלום')+(f.length?' · '+WF+': '+f.join(', '):'')+' · '+WN+': '+(n.join(', ')||'כלום');}
   var bad=boxes.filter(function(b){return (S[b.dataset.rk]||{}).no;}).map(function(b){var s=S[b.dataset.rk]||{};
   var w=(s.tags||[]).join(', ')+(s.note?((s.tags||[]).length?': ':'')+s.note:'');return b.dataset.rk+(w?' ('+w+')':'');});
   return VID+' אושרו: '+(bad.length?(bad.length===boxes.length?'אף אחד: ':'הכול חוץ מ-')+bad.join(', '):'הכול');}
