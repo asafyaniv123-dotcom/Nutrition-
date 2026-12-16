@@ -30,7 +30,13 @@ const MODULE = String.raw`
    What SHE sets - a tap on the grams, or "150 גרם אורז" in her words - has
    no limit at all. Far from an ordinary portion it gets a small question
    mark, which asks once and is quiet for that amount of that food after.
-   All of it only for someone who follows a target she set. */
+   All of it only for someone who follows a target she set.
+   (16 Dec, later) The parts, their grams and their values now come from the
+   nutrition CHAT - the same /coach, the same "אכלתי: …", her own products -
+   and are shown as the chat answers them: the plate a person eats, never
+   resized to a share of the day. Asaf: "תתחבר בדיוק לאותו מקור מידע שיש
+   לצ'אט של התזונה, ואיתו תעבוד". The tables now only name the state and
+   the uncooked weight beside it. */
 var MPQ_KINDS=['breakfast','lunch','dinner','snack'],MPQ_SPLIT={breakfast:25,lunch:35,dinner:30,snack:10};   // i18n-exempt: stored keys
 function mpqKind(s){return String(s).replace(/\d$/,'');}
 function mpqSnacks(x){var n=0,i,w;for(i=0;i<MPW_SLOTS.length;i++){w=x[MPW_SLOTS[i]];if(MPW_SLOTS[i].indexOf('snack')===0&&w&&w.t&&w.src!=='out')n++;}return n;}
@@ -131,6 +137,24 @@ function mpqPart(it){
   x.role=mpqRole(x);
   return x;
 }
+/* one item of the chat's answer: its grams and values as the chat gave them.
+   An amount she wrote herself ("150 גרם אורז") is hers - the chat keeps it,
+   and it is marked so a far one still gets its gentle question. */
+function mpqChatPart(i,text){
+  var g=Math.round(+i.approx_g||+i.whole_g||0),k=+i.calories||0;if(!(k>0))return null;
+  var x={n:String(i.name||''),k:k,p:+i.protein||0,c:+i.carbs||0,f:+i.fat||0,e:0,chat:1};
+  if(g>0){x.k=k*100/g;x.p=x.p*100/g;x.c=x.c*100/g;x.f=x.f*100/g;x.sv=g;x.u=g;}else{x.sv=100;x.u=100;x.fixed=1;}   // no grams: the values of the item as one piece
+  if(/\d/.test(String(i.quantity||''))&&/\d/.test(String(text||'')))x.us=1;
+  x.role=mpqRole(x);
+  /* the state and the uncooked weight, from the tables, when a cooked row agrees with the chat's values */
+  var said=String(i.assumption||'')+' '+x.n,raw=mpqIsRaw(said),row=null;
+  /* only what is weighed before cooking: meat, chicken, fish, grains, potato - never a can of tuna */
+  var kd=mpqFoodKind(x),weighed=kd==='grain'||kd==='potato'||(kd==='meat'&&!/טונה|סרדין|tuna|sardine/i.test(x.n));   // i18n-exempt: words matched, never shown
+  if(!raw&&weighed){row=mpqRow(x.n,false,true,{k:x.k,p:x.p,c:x.c});
+    if(row&&mpqIsCooked((row.t?(row.t.he||''):'')+' '+(row.n||''))){x.st='c';var rr=mpqRow(x.n,true,false,null,row);if(rr&&rr!==row)x.rk=rr.k;}}
+  else if(raw)x.st='r';
+  return x;
+}
 var _mpqBusy={},_mpqAsk='';
 function mpqWait(fn,n){
   if(_foodsState==='ready'||_foodsState==='error'||n>40){fn();return;}
@@ -144,17 +168,19 @@ function mpqRepaint(){
 /* her words taken apart, once; null until they are */
 function mpqParts(text){
   var key=String(text||'').trim().toLowerCase(),o=mpwLoad();
-  if(o.parts&&o.parts[key])return o.parts[key];
+  if(o.cparts&&o.cparts[key])return o.cparts[key];
   if(!key||_mpqBusy[key]||!SYNC_SERVER)return null;
   _mpqBusy[key]=1;
-  fetch(SYNC_SERVER+'/parse'+meterQ(),{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({text:String(text).slice(0,400),lang:appLang()})})
+  fetch(SYNC_SERVER+'/coach'+meterQ(),{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({day:todayStr(),lang:appLang(),units:APP_UNITS,gender:appGender()||'',
+      targets:{kcal:TARGETS.kcal,p:TARGETS.p,c:TARGETS.c,f:TARGETS.f},logged:[],history:[],weights:[],products:myProdForCoach(),
+      message:('אכלתי: '+String(text).replace(/;/g,',')).slice(0,400),uid:installId()})})   // i18n-exempt: an instruction to the server, the chat's own words
   .then(function(r){return r.json();}).then(function(j){
-    if(!j||!j.ok||!j.items||!j.items.length){delete _mpqBusy[key];return;}
+    if(!j||!Array.isArray(j.items)||!j.items.length){delete _mpqBusy[key];return;}
     mpqWait(function(){
-      var a=j.items.map(mpqPart).filter(Boolean);
+      var a=j.items.map(function(i){return mpqChatPart(i,text);}).filter(Boolean);
       if(!a.length){delete _mpqBusy[key];return;}
-      var o2=mpwLoad();o2.parts=o2.parts||{};o2.parts[key]=a;mpwSave(o2);
+      var o2=mpwLoad();o2.cparts=o2.cparts||{};o2.cparts[key]=a;mpwSave(o2);
       mpqRepaint();
     });
   },function(){delete _mpqBusy[key];});
@@ -169,8 +195,8 @@ function mpqFetchAll(o){
    the other's share. */
 function mpqSolve(parts,T){
   var g=[],i,x,n,fp=0,fk=0,pp,pk,cp,ck,sp,sc,need;
-  for(i=0;i<parts.length;i++){x=parts[i];g.push(mpqR10(x.sv));}
-  function adj(x){return !x.us&&(x.role==='p'||x.role==='c');}
+  for(i=0;i<parts.length;i++){x=parts[i];g.push(x.chat?x.sv:mpqR10(x.sv));}
+  function adj(x){return !x.us&&!x.chat&&(x.role==='p'||x.role==='c');}
   for(i=0;i<parts.length;i++){x=parts[i];if(!adj(x)){fp+=x.p*g[i]/100;fk+=x.k*g[i]/100;}}
   for(n=0;n<3;n++){
     cp=0;ck=0;pp=0;pk=0;
@@ -182,7 +208,7 @@ function mpqSolve(parts,T){
     ck=0;for(i=0;i<parts.length;i++){x=parts[i];if(adj(x)&&x.role==='c')ck+=x.k*x.sv/100;}
     need=T.kcal-fk-pk;sc=ck>0?need/ck:1;
     for(i=0;i<parts.length;i++){x=parts[i];if(adj(x)&&x.role==='c')g[i]=Math.min(mpqUsual(x),Math.max(mpqLeast(x),x.sv*sc));}}
-  for(i=0;i<parts.length;i++)g[i]=adj(parts[i])?Math.max(mpqFloor10(parts[i]),Math.min(mpqR10(g[i]),Math.max(10,Math.floor(mpqUsual(parts[i])/10)*10))):mpqR10(g[i]);
+  for(i=0;i<parts.length;i++)if(!parts[i].chat)g[i]=adj(parts[i])?Math.max(mpqFloor10(parts[i]),Math.min(mpqR10(g[i]),Math.max(10,Math.floor(mpqUsual(parts[i])/10)*10))):mpqR10(g[i]);
   /* never more than 60 g of protein in what the app offers - and never under one person's plate */
   var pr=0;for(i=0;i<parts.length;i++)pr+=parts[i].p*g[i]/100;
   for(i=0;i<parts.length&&pr>60;i++)if(adj(parts[i])&&parts[i].role==='p'){var cut=Math.ceil((pr-60)/(parts[i].p/100)/10)*10;
@@ -214,9 +240,9 @@ function mpqRowsHTML(it,o,d,s){
     var st=(x.role==='p'||x.role==='c')&&x.st?(x.st==='c'?_t('מבושל'):_t('לא מבושל')):'';
     var odd=q.mine[i]&&mpqOdd(o,x,g);
     h+='<div class="mpq-pt"><span class="mpq-pn">'+esc(x.n)+(x.e?' <i>'+_t('הערכה')+'</i>':'')+'</span>'+
-       '<span class="mpq-pg"><button class="mpq-g" id="mpqg-'+s+'-'+i+'" onclick="mpqEdit(this,\''+d+'\',\''+s+'\','+i+','+g+')">'+fmtGrams(g)+'</button>'+
+       (x.fixed?'<span class="mpq-pg"></span>':'<span class="mpq-pg"><button class="mpq-g" id="mpqg-'+s+'-'+i+'" onclick="mpqEdit(this,\''+d+'\',\''+s+'\','+i+','+g+')">'+fmtGrams(g)+'</button>'+
        (odd?'<button class="mpq-q" aria-label="'+esc(_t('התכוונת ל-{g}?',{g:fmtGrams(g)}))+'" onclick="_mpqAsk=\''+id+'\';mpwValuesRender()">?</button>':'')+
-       (st?' '+st:'')+(raw?' <small>'+esc(_t('(≈{g} לא מבושל)',{g:fmtGrams(raw)}))+'</small>':'')+'</span>'+
+       (st?' '+st:'')+(raw?' <small>'+esc(_t('(≈{g} לא מבושל)',{g:fmtGrams(raw)}))+'</small>':'')+'</span>')+
        '<span class="mpq-pv">'+esc(_t('{kcal} קק"ל · {g} חלבון',{kcal:Math.round(x.k*g/100),g:fmtGrams(Math.round(x.p*g/100))}))+'</span></div>';
     if(odd&&_mpqAsk===id)
       h+='<div class="mpq-ask"><span>'+esc(_t('התכוונת ל-{g}?',{g:fmtGrams(g)}))+'</span>'+
@@ -328,7 +354,7 @@ const PAIRS = [
   ["n++;v=mpwVals(it,o);\n    if(!v){miss++;continue;}",
    "n++;v=mpwVals(it,o,d,MPW_SLOTS[i]);\n    if(!v){miss++;continue;}"],
   ["function mpwEstimateAll(o){\n  if(!mpwTracks())return;\n",
-   "function mpwEstimateAll(o){\n  if(!mpwTracks())return;\n  mpqFetchAll(o);\n"],
+   "function mpwEstimateAll(o){\n  if(!mpwTracks())return;\n  mpqFetchAll(o);return;   // the parts ARE the chat's answer: asking it twice would cost twice\n"],
   // how the day will close: no week-wide protein note any more
   [B.lowd, "  /* (16 Dec) no week-wide note about protein: each day says it gently, under its own meals */\n"],
   // each meal's parts and the empty meals
