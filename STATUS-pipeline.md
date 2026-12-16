@@ -79,7 +79,17 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (17 Dec, ~00:00): his round of answers carried out; two items wait for him
+## NOW (17 Dec, ~00:30): his 22:34 answers carried out (chat, w/decisions-chat-2234.json); no credits
+- **x490** Glute Bridge with Feet on a Bench (new, kit ספסל, from move 10 = the cmp5 bench demo); x344 (box) untouched. w/library-2234.json.
+- **x51** Machine Row: the m23 demo replaced it in place (EX_DEMO v2); its EX_GUIDE re-measured (w/guide-x51.jpg).
+- **x370** steps rewritten to the forearm plank, 11 languages (tools/patches/x370-forearm-steps.mjs, reversed byte for byte; the build
+  from the sources agrees with the library).
+- Patterns: PATTERNS += isolation בידוד, mobility מוביליות; patterns.json gives all 488 a pattern (0 empty, --check passes).
+- Walked he/en/ar on x490/x51/x370: ALL OK. RELEASE-from-pipeline.md updated; סשן 1 told.
+- Open question for him (worded in the report, no page): the "R" mark on x490's bench leg.
+- Credits: 0; 160 today.
+
+## Earlier (17 Dec, ~00:00): his round of answers carried out; two items wait for him
 - In dev (main 8b688f6): **x489** Single Arm Dumbbell Thruster (r3b, chat), **x476**'s demo (click 21:06:51Z), cmp5 (click 21:05:18Z):
   **x68, x370, x56 replaced in place**, EX_DEMO v2, x68's EX_GUIDE re-measured. tools/sheets/ve-replace.mjs is the replace path.
 - Walked he/en/ar (all 7: found by name, demo decodes, muscles, equipment, secondary muscles; w-VCcar3MA07w builds). ALL OK.

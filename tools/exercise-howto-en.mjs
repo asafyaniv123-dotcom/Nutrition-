@@ -3032,10 +3032,10 @@ export const EN = {
       'The legs resting on the floor between reps.',
       'Pulling with the neck instead of the abs.'] },
   'מעבר מפלאנק לפלאנק צידי': {
-  s: ['Start in a high plank, hands under your shoulders and your body in a straight line.',
-      'Turn onto one hand and the sides of your feet, opening the top arm toward the ceiling.',
-      'Come back to the plank under control.',
-      'Turn to the other side and keep alternating.'],
+  s: ['Start in a forearm plank, elbows under your shoulders and your body in a straight line.',
+      'Press the floor away onto one straight arm, turn onto your side on that hand and the sides of your feet, and open your top arm to the ceiling.',
+      'Lower back under control into the forearm plank.',
+      'Do the same to the other side, and keep alternating.'],
   m: ['The hips sagging in the side plank.',
       'The supporting hand far from the line of the shoulder.',
       'Turning so fast that the body loses its line.'] },
@@ -3886,5 +3886,12 @@ export const EN = {
       'Drive up through your feet and, in the same motion, press the dumbbell straight overhead.',
       'Lower the dumbbell back to your shoulder as the next squat begins.'],
   m: ['Pressing before your legs have finished driving.',
-      'Arching your lower back with the dumbbell overhead.'] }
+      'Arching your lower back with the dumbbell overhead.'] },
+  'גשר ישבן עם רגליים על ספסל': {
+  s: ['Lie on your back facing a bench and place your feet on its edge, knees bent.',
+      'Rest your arms on the floor at your sides.',
+      'Drive through your heels and lift your hips until your knees, hips and shoulders form a straight line.',
+      'Pause at the top, then lower slowly until your hips almost touch the floor.'],
+  m: ['Arching the lower back instead of extending at the hip.',
+      'Pushing through the toes instead of the heels.'] }
 };

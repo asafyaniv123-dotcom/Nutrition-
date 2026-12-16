@@ -309,4 +309,5 @@ export const PART3 = {
 'Bear Crawl':{de:'Bärengang',es:'Gateo de oso',fr:'Marche de l’ours',it:'Camminata dell’orso',pt:'Caminhada do urso',ja:'ベアクロール','zh-Hans':'熊爬','zh-Hant':'熊爬',ar:'زحف الدب'},
 'Half Turkish Get Up':{de:'Halbes türkisches Aufstehen',es:'Media levantada turca',fr:'Demi turkish get-up',it:'Mezzo turkish get-up',pt:'Meio turkish get-up',ja:'ハーフ・ターキッシュゲットアップ','zh-Hans':'半程土耳其起立','zh-Hant':'半程土耳其起立',ar:'النهوض التركي النصفي'},
 'Single Arm Dumbbell Thruster':{de:'Einarmiger Kurzhantel-Thruster',es:'Thruster a una mano con mancuerna',fr:'Thruster à un bras avec haltère',it:'Thruster a un braccio con manubrio',pt:'Thruster unilateral com halter',ja:'ワンアーム・ダンベルスラスター','zh-Hans':'单臂哑铃推举深蹲','zh-Hant':'單臂啞鈴推舉深蹲',ar:'ثراستر بذراع واحدة بالدمبل'},
+'Glute Bridge with Feet on a Bench':{de:'Glute Bridge mit Füßen auf der Bank',es:'Puente de glúteos con los pies en el banco',fr:'Pont fessier pieds sur un banc',it:'Ponte glutei con i piedi sulla panca',pt:'Ponte de glúteos com os pés no banco',ja:'ベンチに足を乗せたグルートブリッジ','zh-Hans':'脚踩长凳臀桥','zh-Hant':'腳踩長凳臀橋',ar:'جسر الألوية مع القدمين على مقعد'},
 };
