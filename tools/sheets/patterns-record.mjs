@@ -25,7 +25,7 @@ const E = JSON.parse(fs.readFileSync('data/exercises.json', 'utf8')), tags = {};
 for (const dir of fs.readdirSync('exercise-sheets/workouts')) { const w = path.join('exercise-sheets/workouts', dir, 'w'); if (!fs.existsSync(w)) continue;
   for (const f of fs.readdirSync(w).filter((x) => /^library.*\.json$/.test(x))) { const t = JSON.parse(fs.readFileSync(path.join(w, f), 'utf8')).tags || {};
     for (const [id, v] of Object.entries(t)) if (v && v.pt) tags[id] = { pt: v.pt, src: path.join(w, f).replace(/\\/g, '/') }; } }
-const out = { _note: fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(0, 5).join(' ').replace(/\/\/\s*/g, ''), vocabulary: PATTERNS, exercises: {} };
+const out = { _note: fs.readFileSync(new URL(import.meta.url), 'utf8').replace(/\r/g, '').split('\n').slice(0, 5).join(' ').replace(/\/\/\s*/g, ''), vocabulary: PATTERNS, exercises: {} };
 const n = { tag: 0, one: 0, family: 0, rest: 0 };
 for (const e of E.exercises) {
   let r;
@@ -38,5 +38,6 @@ for (const e of E.exercises) {
   out.exercises[e.id] = { n: e.n, en: e.en, f: e.f, ...r };
 }
 const F = 'exercise-sheets/patterns.json', txt = JSON.stringify(out, null, 1) + '\n';
-if (process.argv.includes('--check')) { const cur = fs.existsSync(F) ? fs.readFileSync(F, 'utf8') : ''; if (cur !== txt) { console.error('patterns.json is stale - run without --check'); process.exit(1); } console.log('patterns.json current'); }
+if (process.argv.includes('--check')) { const cur = fs.existsSync(F) ? fs.readFileSync(F, 'utf8').replace(/\r\n/g, '\n') : '';   // a Windows checkout (autocrlf) is not stale
+  if (cur !== txt) { console.error('patterns.json is stale - run without --check'); process.exit(1); } console.log('patterns.json current'); }
 else { fs.writeFileSync(F, txt); console.log(`${E.exercises.length} exercises: ${n.tag} from a tag, ${n.one} per exercise (combined lifts), ${n.family} from the family, ${n.rest} isolation/mobility`); }
