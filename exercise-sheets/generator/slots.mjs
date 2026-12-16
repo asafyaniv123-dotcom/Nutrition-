@@ -152,7 +152,7 @@ function body(side, load) {
   return `<svg viewBox="0 0 120 250" class="bd"><defs><filter id="sh" x="-20%" y="-10%" width="140%" height="120%"><feDropShadow dx="2" dy="3" stdDeviation="3" flood-color="#b0a89c" flood-opacity=".45"/></filter></defs><g filter="url(#sh)">${BODY}</g>${g}</svg>`;
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const kit = reviewKit('gen-slots-16dec', 'generator');
+const kit = reviewKit('gen-slots-16dec', 'generator', { post: '/review/d/generator/slots', version: 'srv1' });   // on the review server (16 Dec): his clicks are saved there
 const NOT = 'עוד לא נבחר';
 const GC = ['#e8c162', '#9fc3a8', '#a9b8d8', '#d8a9c2', '#c2b59a', '#e0a07a', '#b8d0d6', '#cfc27a'];
 function card(s, i) {
