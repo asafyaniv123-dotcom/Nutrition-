@@ -60,9 +60,20 @@ function mpqUsual(x){
   var u=+x.u||+x.sv||100;
   switch(mpqFoodKind(x)){
     case 'grain':return 250;case 'potato':return 300;case 'meat':return 200;case 'dairy':return 250;
-    case 'bread':return 60;case 'bun':return u;case 'egg':return 3*Math.min(u,70);}
+    case 'bread':return 2*Math.min(u,60);case 'bun':return u;case 'egg':return 3*Math.min(u,70);}   // bread: two slices, of whatever a slice weighs
   return u;
 }
+/* and the least: one person's plate of it. "חזה עוף" is a piece of chicken a
+   person eats, never 67 g of it; a meal whose share is small comes out a
+   little over it rather than a portion nobody would serve (Asaf, 16 Dec) */
+function mpqLeast(x){
+  var u=+x.u||+x.sv||100;
+  switch(mpqFoodKind(x)){
+    case 'grain':return 100;case 'potato':return 150;case 'meat':return 100;case 'dairy':return 150;
+    case 'bread':return Math.min(u,60);case 'bun':return u;case 'egg':return 2*Math.min(u,70);}
+  return Math.max(10,Math.round(u*0.75));
+}
+function mpqFloor10(x){return Math.min(Math.ceil(mpqLeast(x)/10)*10,Math.max(10,Math.floor(mpqUsual(x)/10)*10));}
 /* a ministry row for one part, in the state the part is in, and the CLOSEST
    to what the model described - calories, protein and carbohydrate together.
    Calories alone matched "חזה עוף" to a breast in soy and honey and "אורז"
@@ -166,16 +177,16 @@ function mpqSolve(parts,T){
     for(i=0;i<parts.length;i++){x=parts[i];if(!adj(x))continue;
       if(x.role==='c'){cp+=x.p*g[i]/100;ck+=x.k*g[i]/100;}else{pp+=x.p*x.sv/100;}}
     need=T.p-fp-cp;sp=pp>0?need/pp:1;
-    for(i=0;i<parts.length;i++){x=parts[i];if(adj(x)&&x.role==='p')g[i]=Math.min(mpqUsual(x),Math.max(x.sv*0.25,x.sv*sp));}
+    for(i=0;i<parts.length;i++){x=parts[i];if(adj(x)&&x.role==='p')g[i]=Math.min(mpqUsual(x),Math.max(mpqLeast(x),x.sv*sp));}
     for(i=0;i<parts.length;i++){x=parts[i];if(adj(x)&&x.role==='p')pk+=x.k*g[i]/100;}
     ck=0;for(i=0;i<parts.length;i++){x=parts[i];if(adj(x)&&x.role==='c')ck+=x.k*x.sv/100;}
     need=T.kcal-fk-pk;sc=ck>0?need/ck:1;
-    for(i=0;i<parts.length;i++){x=parts[i];if(adj(x)&&x.role==='c')g[i]=Math.min(mpqUsual(x),Math.max(x.sv*0.25,x.sv*sc));}}
-  for(i=0;i<parts.length;i++)g[i]=adj(parts[i])?Math.min(mpqR10(g[i]),Math.max(10,Math.floor(mpqUsual(parts[i])/10)*10)):mpqR10(g[i]);
-  /* never more than 60 g of protein in what the app offers */
+    for(i=0;i<parts.length;i++){x=parts[i];if(adj(x)&&x.role==='c')g[i]=Math.min(mpqUsual(x),Math.max(mpqLeast(x),x.sv*sc));}}
+  for(i=0;i<parts.length;i++)g[i]=adj(parts[i])?Math.max(mpqFloor10(parts[i]),Math.min(mpqR10(g[i]),Math.max(10,Math.floor(mpqUsual(parts[i])/10)*10))):mpqR10(g[i]);
+  /* never more than 60 g of protein in what the app offers - and never under one person's plate */
   var pr=0;for(i=0;i<parts.length;i++)pr+=parts[i].p*g[i]/100;
   for(i=0;i<parts.length&&pr>60;i++)if(adj(parts[i])&&parts[i].role==='p'){var cut=Math.ceil((pr-60)/(parts[i].p/100)/10)*10;
-    var ng=Math.max(10,g[i]-cut);pr-=parts[i].p*(g[i]-ng)/100;g[i]=ng;}
+    var ng=Math.max(mpqFloor10(parts[i]),g[i]-cut);pr-=parts[i].p*(g[i]-ng)/100;g[i]=ng;}
   return g;
 }
 /* one planned meal of her own words, measured: null when it cannot be yet */
