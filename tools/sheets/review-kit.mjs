@@ -29,36 +29,42 @@ body{padding-bottom:96px!important}
 .rk-tag.on{background:#c9a227;border-color:#c9a227;color:#111}
 .rk-n{width:100%;margin-top:8px;font:16px system-ui;padding:10px;border-radius:10px;border:1px solid #555;background:#111;color:#eee}
 .rk-bar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;gap:10px;align-items:center;justify-content:space-between;
-  padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#0d0d0d;border-top:1px solid #444;font:600 15px system-ui}
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#0d0d0d;border-top:1px solid #444;font:600 15px system-ui;flex-wrap:wrap}
+.rk-msg{flex-basis:100%;font:700 16px/1.4 system-ui;padding:10px 12px;border-radius:10px;background:#1f4d33;color:#fff}.rk-msg.bad{background:#6b2222}
 .rk-c{color:#ddd}.rk-c b{color:#6c6}.rk-c i{font-style:normal;color:#e77}
 .rk-copy{font:700 16px system-ui;padding:12px 16px;border-radius:12px;border:0;background:#c9a227;color:#111;cursor:pointer}`;
   const box = (id, label, pre) => `<div class="rk" data-rk="${esc(id)}"${pre != null ? ` data-pre="${esc(pre)}"` : ''}><div class="rk-t"><button class="rk-b" type="button">✅ מאושר</button>` +
     `<span class="rk-l">${esc(label)}</span></div><div class="rk-x"><div class="rk-tags">` +
     TAGS.map((t) => `<button class="rk-tag" type="button" data-t="${esc(t)}">${esc(t)}</button>`).join('') +
-    `</div><input class="rk-n" type="text" maxlength="80" placeholder="הערה קצרה"></div></div>`;
+    `</div><input class="rk-n" type="text" maxlength="500" placeholder="הערה קצרה"></div></div>`;
   // kit.choice(id, {yes, no, cost, noFirst}) - the decision in WORDS (Asaf, 16 Dec, the gate page: "instead of ✅/❌, a button in words
   //   on every card"): two buttons, the chosen one lit. yes = 'להפיק (כ-8 קרדיטים)', no = 'לא להפיק' or 'לא להפיק, יש כבר הדגמה (x478)';
   //   noFirst puts the 'no' on top (an existing exercise). Stored like a box: {no:true} = not produced. cost feeds the live sum.
   const choice = (id, o) => { const no = `<button class="rc-b rc-no" type="button">${esc(o.no)}</button>`, yes = `<button class="rc-b rc-yes" type="button">${esc(o.yes)}</button>`;
     return `<div class="rk rc" data-rk="${esc(id)}" data-cost="${+o.cost || 0}"><div class="rc-t">${o.noFirst ? no + yes : yes + no}</div>` +
-      `<input class="rk-n" type="text" maxlength="80" placeholder="הערה (לא חובה)"></div>`; };
+      `<input class="rk-n" type="text" maxlength="500" placeholder="הערה (לא חובה)"></div>`; };
   const css2 = `
+.rk-copy2{background:#333;color:#eee;font-size:14px;padding:10px 12px}
 .rc-t{display:flex;flex-direction:column;gap:8px}.rc-b{font:700 18px system-ui;min-height:54px;border-radius:14px;cursor:pointer;color:#ddd;background:#222;border:2px solid #555;text-align:center;padding:8px 12px}
 .rk.rc:not(.no) .rc-yes{background:#2a7a4a;border-color:#2a7a4a;color:#fff}.rk.rc.no .rc-no{background:#3a3a3a;border-color:#bbb;color:#fff}
 .rk.rc .rk-n{display:block}.rk-sum b{color:#fc6;font-size:18px}`;
   const bar = opts.words
-    ? `<div class="rk-bar"><span class="rk-c rk-sum">יופקו <b id="rk-y">0</b> תרגילים · כ-<b id="rk-cr">0</b> קרדיטים</span>` +
-      (opts.post ? `<button class="rk-copy" type="button" id="rk-send">שלח</button>` : '') + `<i id="rk-n" hidden></i></div>`
-    : `<div class="rk-bar"><span class="rk-c">מאושרים <b id="rk-y">0</b> · נפסלים <i id="rk-n">0</i></span>` +
+    ? `<div class="rk-bar"><div id="rk-msg" class="rk-msg" dir="rtl" role="status" hidden></div><span class="rk-c rk-sum">יופקו <b id="rk-y">0</b> תרגילים · כ-<b id="rk-cr">0</b> קרדיטים</span>` +
+      (opts.post ? `<button class="rk-copy" type="button" id="rk-send">שלח</button>` : '') +
+      `<button class="rk-copy rk-copy2" type="button" id="rk-copy">העתק החלטות</button><i id="rk-n" hidden></i></div>`
+    : `<div class="rk-bar"><div id="rk-msg" class="rk-msg" dir="rtl" role="status" hidden></div><span class="rk-c">מאושרים <b id="rk-y">0</b> · נפסלים <i id="rk-n">0</i></span>` +
     (opts.post ? `<button class="rk-copy" type="button" id="rk-send">שלח</button>` : '') +
     `<button class="rk-copy" type="button" id="rk-copy">העתק החלטות</button></div>`;
   const js = `<script>(function(){
 var KEY='review:${esc(pageKey)}${opts.version ? '@' + esc(opts.version) : ''}',VID=${JSON.stringify(videoId)},POST=${JSON.stringify(opts.post || '')},S=null;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){S=null;}
 S=Object.assign(${JSON.stringify(opts.init || {})},S||{});   /* the page's own marks for every item he has not touched */
+var SAVED=${JSON.stringify(opts.saved || 'נשמר. Claude Code יקרא את ההחלטות ויתחיל להפיק לפי מה שסימנת.')};
+function msg(t,bad){var m=document.getElementById('rk-msg');if(!m)return;m.textContent=t;m.classList.toggle('bad',!!bad);m.hidden=false;}
 var tm=null,BY=null;function send(btn){if(!POST||!BY)return;var b=btn||document.getElementById('rk-send');   /* nothing leaves the page before his first real click */
   fetch(POST,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({line:line(),decisions:Object.assign({},S,{_by:BY})})})
-  .then(function(r){if(b)b.textContent=r.ok?'נשלח ✓':'לא נשלח ('+r.status+')';})['catch'](function(){if(b)b.textContent='אין חיבור';});}
+  .then(function(r){if(b)b.textContent=r.ok?'נשלח ✓':'לא נשלח ('+r.status+')';if(btn)msg(r.ok?SAVED:'לא נשמר בשרת ('+r.status+'). לחץ "העתק החלטות" והדבק לי בצ׳אט.',!r.ok);})
+  ['catch'](function(){if(b)b.textContent='אין חיבור';if(btn)msg('לא נשמר: אין חיבור. לחץ "העתק החלטות" והדבק לי בצ׳אט.',true);});}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(POST){clearTimeout(tm);tm=setTimeout(function(){send();},900);}}
 function him(e){if(e&&e.isTrusted)BY={click:true,at:new Date().toISOString()};}   /* a script's click is not his */
 var boxes=[].slice.call(document.querySelectorAll('[data-rk]'));
@@ -75,7 +81,9 @@ boxes.forEach(function(b){var id=b.dataset.rk;
   [].forEach.call(b.querySelectorAll('.rk-tag'),function(t){t.addEventListener('click',function(e){him(e);var s=S[id]||{};s.tags=s.tags||[];
     var i=s.tags.indexOf(t.dataset.t);if(i>=0)s.tags.splice(i,1);else s.tags.push(t.dataset.t);S[id]=s;save();paint();});});
   b.querySelector('.rk-n').addEventListener('input',function(e){him(e);var s=S[id]||{};s.note=e.target.value.trim();S[id]=s;save();paint();});});
-function line(){var bad=boxes.filter(function(b){return (S[b.dataset.rk]||{}).no;}).map(function(b){var s=S[b.dataset.rk]||{};
+function line(){if(document.getElementById('rk-cr')){var y=[],n=[];boxes.forEach(function(b){var s=S[b.dataset.rk]||{};
+  (s.no?n:y).push(b.dataset.rk+(s.note?' ('+s.note+')':''));});return VID+' להפיק: '+(y.join(', ')||'כלום')+' · לא להפיק: '+(n.join(', ')||'כלום');}
+  var bad=boxes.filter(function(b){return (S[b.dataset.rk]||{}).no;}).map(function(b){var s=S[b.dataset.rk]||{};
   var w=(s.tags||[]).join(', ')+(s.note?((s.tags||[]).length?': ':'')+s.note:'');return b.dataset.rk+(w?' ('+w+')':'');});
   return VID+' אושרו: '+(bad.length?(bad.length===boxes.length?'אף אחד: ':'הכול חוץ מ-')+bad.join(', '):'הכול');}
 var cpb=document.getElementById('rk-copy');if(cpb)cpb.addEventListener('click',function(){var t=line(),btn=this;

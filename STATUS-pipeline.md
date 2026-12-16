@@ -73,18 +73,17 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (16 Dec, 15:30): list L-opex-puregym at its gate, rebuilt in words - WAITING FOR ASAF
-- He had not clicked the first page ("not clear to me"). Rebuilt in words (tools/sheets/gate-page.mjs, patch tools/patches/gate-words.mjs):
-  one sentence on top, a button in words per card, a live sum at the bottom, problems in plain words with a recommendation.
-  Same address /review/p/L-opex-puregym/gate.html (key in the message only). 26 links: 11 exist (default 'not produced'), 6 similar
-  (default 'not produced', our demo beside her clip), 9 new; 23 can be produced, ~184 credits for all; marked by default: 6, ~48.
-- Words on every page from now: 'להפיק' = Higgsfield, for credits; 'הדגמה' = our figure's video; 'קטע' = the trainer's video
-  (workout.mjs header, SKILL-PROPOSAL.md).
-- A clip with writing on her body is not queued until it is covered and checked again (notes.cover[n]) - built only after his clicks.
-- Tags: the first session maps a movement pattern per family into its library build; the 26 hand tags (library.json) move there when
-  the field exists. Nothing to build here until then.
-- Next after his clicks: node tools/sheets/workout.mjs --list=exercise-sheets/lists/opex-puregym.txt --decide=gate (REVIEW env). No Higgsfield before.
-- Do not click the published page to test it: a real click saves a decision in his name. Test the local copy.
+## NOW (16 Dec, 15:50): L-opex-puregym - he clicked (13:35); production waits on ONE answer: covering writing on the body
+- His click (server, after the page): produce 3, 9, 10, 11, 12, 13, 16, 17, 18, 19 (10 moves, ~80 credits). The rest: our demo / not now.
+  His notes: 2 kettlebell out of the top edge; 4 her leg runs into the writing; 5, 8 writing; 25 "smeared, writing, and it is a
+  butterfly not ..." - cut off at 80 characters (the note box now takes 500). 3 was marked against the page's 'not' (the rep does not
+  return to its start: the demo will jump at every restart).
+- Written in notes.json: shoes = sneakers (seen), posture 13 and 19.
+- prod refuses 7 of the 10 (3, 9, 10, 11, 12, 16, 17): writing left in the clip. Covering writing ON the body is a new removal tool -
+  the standing rule says not without his yes. Asked 16 Dec 15:50. 13, 18, 19 need no cover.
+- Review kit (every page from now): after 'שלח' the message 'נשמר. Claude Code יקרא את ההחלטות ויתחיל להפיק לפי מה שסימנת.', red when
+  the save failed, and 'העתק החלטות' on every page as the backup (words mode copies 'להפיק: ... · לא להפיק: ...').
+- Next: node tools/sheets/workout.mjs --list=exercise-sheets/lists/opex-puregym.txt --decide=gate (REVIEW env) re-runs decide + prod.
 
 ## The first real run: VCcar3MA07w (Caroline Girvan, 15 min kettlebell, Asaf 15 Dec) - IN MAIN. 16 Dec, in main (99807fa): x167 = the 2.2 s swing with its re-measured guide, x477-x480 and x482 = the rebuilt loops (one rep, trainer pace, short bridge). Walked in he/en/ar.
 
