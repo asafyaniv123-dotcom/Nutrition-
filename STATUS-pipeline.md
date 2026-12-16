@@ -79,7 +79,18 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (16 Dec, 22:45): res3 - the three fix3 results on one page, waiting for his click
+## NOW (16 Dec, 23:30): x487 + x488 in dev; 23's machine on page m23, waiting for his click
+- His res3 click (20:47:38Z, w/decisions-res3.json): 14 and 3 into dev, 3 = the repaired loop (no alt flag in the record).
+  Shipped: **x487 Bear Crawl**, **x488 Half Turkish Get Up** (w/library-res3.json; d923ab2). Walked in he/en/ar/ja/de.
+- Found while shipping: workout-ship checked the secondary-muscle tag and then let the build write the family's m2 over it - fixed
+  (the tag lands), x486/x487/x488 corrected, reversed byte for byte. The pattern tag has no field in the app at all - open, his call.
+  ve-ship wrote a fixed date (13 Dec) on every ship - now today's.
+- 23: page review/p/L-opex-puregym/m23.html (record w/m23.json): two of the three "extra" bars are fixed machine parts uncovered by
+  the lever and the arms (my res3 note was wrong); the third is the far lever, pull only. No after: removing it is a new erase step
+  over 15 min - his click on fix starts it. 'להכניס ל-dev כמו שהיא' ships with kit מכונה.
+- Credits: 0 since the three res3 runs; 160 today.
+
+## Earlier (16 Dec, 22:45): res3 - the three fix3 results on one page, waiting for his click
 - His fix3 send (click 20:12:50Z, w/decisions-fix3.json): 14, 23, 3s produce; 3 "הלולאה לא יפה" -> local repair.
 - 3 runs, 24 credits (w/runs-fix3.json, prompts w/11-prod-fix3.json); all completed, all pass the post checks (w/post-items-fix3.json).
 - Page review/p/L-opex-puregym/res3.html (record w/res3.json, decisions /review/d/L-opex-puregym/res3), nothing lit until he picks:
