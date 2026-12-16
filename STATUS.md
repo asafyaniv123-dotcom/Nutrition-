@@ -39,6 +39,7 @@ BOSU (`tools/patches/bosu-tag.mjs`, `tools/lang-bosu.mjs`).
 1. בדיקה בטלפון של ארבעת האימונים ב-dev (3guGRzS1oLA, AnYl6Nk9GOA, M0nREQKiAdo, vJCex3OdKtE) על `exercise-sheets/workouts/phone-check.html`.
 1א. הדמיית מסך אימון חדש (15.12): `exercise-sheets/workouts/overview-mock.html` (נבנה מ-`overview-mock.mjs`) - 6 רכיבים × 2 גרסאות, M0nREQKiAdo ו-AnYl6Nk9GOA, הכול מתחיל "לא נבחר". אחרי הבחירה: הנבחר ל-dev, 11 שפות. האפליקציה לא נגעה.
 1ב. נגן האימון (15.12) - ב-dev: הקודם · עצור · הבא בכפתורים עגולים, "סיום האימון" כקישור מתחת (בחר א), בעשר השניות האחרונות ההדגמה הבאה בחלון קטן בתוך ההדגמה (בחר 2), והפס יורד חלק. `tools/patches/player-skip.mjs` (--undo מחזיר בייט לבייט), מפתח אחד חדש `tools/lang-player-skip.mjs`, נבדק ב-he/en/ar ב-`tools/sheets/browser/walkPlayer.cjs`. מחכה: שיבדוק בטלפון; ביציב רק בשחרור. תוקן 15.12: במצב "הקטן" לא הייתה דרך לסגור - עכשיו × ליד הכפתור כשהשעון עצור (`tools/patches/pill-close.mjs`).
+1ג. תוקן ב-dev (16.12): תרגיל בלי הדגמה כבר לא מציג את הקודם - המסגרת אומרת "אין עדיין הדגמה לתרגיל הזה" (11 שפות). `tools/patches/player-nodemo.mjs`, נבדק ב-w-VCcar3MA07w (x476) ב-he/en/ar ב-`tools/sheets/browser/walkNoDemo.cjs`.
 2. שחרור ליציב (`./release.sh`): מחכה לו. אחרי כל `--go` מחזירים את הספרייה ואת `workouts.json` של stable (ראו 3348bbb).
 
 ### איך ממשיכים מכאן (הפקודות המדויקות)
