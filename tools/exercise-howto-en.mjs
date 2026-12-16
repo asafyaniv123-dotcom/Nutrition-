@@ -3858,5 +3858,12 @@ export const EN = {
       'Lower until your hip is below your knee, heel on the floor.',
       'Push through your whole foot and stand all the way up.'],
   m: ['The knee caving inward.',
+      'The heel lifting off the floor at the bottom.'] },
+  'פיסטול עם משקל נגדי': {
+  s: ['Hold a kettlebell in both hands in front of your chest and stand on one leg, the other leg straight and slightly forward.',
+      'Push the kettlebell out in front and sit back and down on the standing leg as the free leg rises straight out in front.',
+      'Lower until your hip is below your knee; the kettlebell out in front keeps you balanced.',
+      'Push through your whole foot and stand all the way up, bringing the kettlebell back to your chest.'],
+  m: ['The knee caving inward.',
       'The heel lifting off the floor at the bottom.'] }
 };
