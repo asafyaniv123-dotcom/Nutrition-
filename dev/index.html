@@ -25463,15 +25463,35 @@ function sndEl(name){
 /* Always returns a promise, and a rejection here is ordinary - a missing file
    or a browser that is not ready to make noise both land in the same place,
    and neither is worth an error on screen. */
+/* The app's own sounds are AMBIENT, the way a game's clicks are, not media.
+   Played as media, iOS gave each chime the whole audio session: it stopped
+   the music the person had playing, and it rang through the silent switch
+   (a tester, 16 Dec - both complaints are this one fact). 'ambient' mixes
+   with whatever is playing and goes quiet on silent. A video the person
+   plays with sound is media again (sndMediaPlay below), so it still sounds
+   on silent the way every video on the phone does. */
+function sndAmbient(){
+  try{if(navigator.audioSession&&navigator.audioSession.type!=='ambient')navigator.audioSession.type='ambient';}catch(e){}
+}
+function sndMediaPlay(ev){
+  var m=ev.target;
+  if(!m||m.muted||!m.tagName)return;
+  for(var k in _sndEls)if(_sndEls[k]===m)return;
+  try{if(navigator.audioSession&&navigator.audioSession.type!=='auto')navigator.audioSession.type='auto';}catch(e){}
+}
+document.addEventListener('play',sndMediaPlay,true);
 function sndPlay(name,vol){
   if(!sndOn())return Promise.reject();
   var a;
   try{a=sndEl(name);}catch(e){return Promise.reject();}
   try{a.currentTime=0;}catch(e){}
   a.volume=(vol===undefined?0.7:vol);
+  sndAmbient();
   /* A sound puts the app in the phone's Now Playing card, and with nothing
-     said it printed the page's old title - "תזונה" (Asaf, 2 Nov). */
-  try{if(navigator.mediaSession&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({
+     said it printed the page's old title - "תזונה" (Asaf, 2 Nov). An ambient
+     sound never reaches that card, so the title is only for a phone too old
+     to know the word. */
+  try{if(!navigator.audioSession&&navigator.mediaSession&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({
     title:'Olimei',artwork:[{src:liveBase()+'assets/icon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}   // i18n-exempt: the app's own name
   var p;
   try{p=a.play();}catch(e){return Promise.reject();}
@@ -35385,6 +35405,7 @@ var _snd=null;
 function sndCtx(){
   if(typeof sndOn==='function'&&!sndOn())return null;
   try{
+    sndAmbient();   // a workout's beeps over the person's own music, not instead of it
     var C=window.AudioContext||window.webkitAudioContext;
     if(!C)return null;
     if(!_snd)_snd=new C();
