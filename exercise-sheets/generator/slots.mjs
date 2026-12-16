@@ -44,7 +44,12 @@ const gearOf = (e) => e.q.find((q) => !FREE.has(q)) || 'גוף';   // the thing 
 //   from dev/index.html so the study and the app cannot disagree. A set's place: mat -> none, band/dumbbells/kettlebell -> home.
 const SRC = fs.readFileSync(path.join(R, 'dev/index.html'), 'utf8');
 const GEN_GEAR = Function('return ' + SRC.match(/var GEN_GEAR=(\{[^;]*\});/)[1])();
-const EX = LIB.map((e) => ({ id: e.id, n: e.n, f: e.f, m: e.m, q: e.q, lv: LV[e.lv], pat: patOf(e), gear: gearOf(e) }));
+// NO EXERCISE WITHOUT A DEMO IN A WORKOUT (Asaf, 16 Dec): only rows with a demo in dev (EX_DEMO, or one borrowed through
+//   EX_DEMO_OF) are candidates. The rows without one are counted below, by equipment and pattern - they steer the next productions.
+const DEMO = new Set([...SRC.match(/var EX_DEMO=\{([^}]*)\}/)[1].matchAll(/(x\d+):/g)].map((m) => m[1]));
+const DEMO_OF = Function('return ' + SRC.match(/var EX_DEMO_OF=(\{[^}]*\})/)[1])();
+const hasDemo = (id) => DEMO.has(id) || (DEMO_OF[id] && DEMO.has(DEMO_OF[id]));
+const EX = LIB.map((e) => ({ demo: !!hasDemo(e.id), id: e.id, n: e.n, f: e.f, m: e.m, q: e.q, lv: LV[e.lv], pat: patOf(e), gear: gearOf(e) }));
 
 // ---------- the algorithm ----------
 // 1. Slots, not muscles: a full-body session is one movement of each pattern. Eight slots; the vertical one is a pull where a
@@ -66,7 +71,7 @@ const SLOTS = ['squat', 'hinge', 'hpush', 'hpull', 'single', 'vert', 'core', 'ro
 const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
 function generate(gears, opt = {}) {
   const place = opt.place, have = new Set([...gears, ...FREE]), maxLv = opt.maxLv || 2, seed = opt.seed || '';
-  const ok = EX.filter((e) => e.pat && e.pat !== 'stretch' && e.q.every((q) => have.has(q)) && e.lv <= maxLv
+  const ok = EX.filter((e) => e.pat && e.pat !== 'stretch' && e.demo && e.q.every((q) => have.has(q)) && e.lv <= maxLv
     && (!GEN_GEAR[e.id] || GEN_GEAR[e.id].includes(place)));
   const uses = {}, firstOf = {}, load = {}, fams = new Set(), out = [];
   const can = (p) => ok.some((e) => e.pat === p);
@@ -117,8 +122,11 @@ const cov = {}; for (const e of EX) cov[e.pat] = (cov[e.pat] || 0) + 1;
 const grid = SETS.map((s) => { const have = new Set([...s.g, ...FREE]);
   const okP = (e) => !GEN_GEAR[e.id] || GEN_GEAR[e.id].includes(s.place);
   return Object.fromEntries(Object.keys(P).filter((p) => p !== 'stretch' && p !== 'acc')
-    .map((p) => [p, EX.filter((e) => e.pat === p && e.lv <= (s.lv || 2) && e.q.every((q) => have.has(q)) && okP(e)).length])); });
-fs.writeFileSync(path.join(D, 'slots.json'), JSON.stringify({ cov, grid, sets: RES.map((s) => ({ k: s.k, ex: s.r.out.map((x) => x.id || null), load: s.r.load })) }, null, 1));
+    .map((p) => [p, EX.filter((e) => e.pat === p && e.lv <= (s.lv || 2) && e.demo && e.q.every((q) => have.has(q)) && okP(e)).length])); });
+// the rows with no demo, by the gear she has to pick up and by pattern (stretches apart: they are one still, not a loop)
+const NOD = EX.filter((e) => !e.demo), nodBy = {};
+for (const e of NOD) { const g = e.gear === 'גוף' ? 'משקל גוף / מזרן' : e.gear; nodBy[g] = nodBy[g] || {}; nodBy[g][e.pat] = (nodBy[g][e.pat] || 0) + 1; }
+fs.writeFileSync(path.join(D, 'slots.json'), JSON.stringify({ noDemo: { total: NOD.length, of: EX.length, byGearPattern: nodBy, ids: NOD.map((e) => e.id) }, cov, grid, sets: RES.map((s) => ({ k: s.k, ex: s.r.out.map((x) => x.id || null), load: s.r.load })) }, null, 1));
 
 // ---------- the page ----------
 const REG = {
@@ -197,7 +205,8 @@ td.z{color:#9a3b22;font-weight:700}.fam{font-size:12.5px;margin:4px 0;color:#5a5
 <br>• תרגיל מורכב לפני תרגיל של מפרק אחד: לחיצה לפני פרפר, חתירה לפני פרפר הפוך.
 <br>• אף פעם שני תרגילים מאותה משפחה.
 ${kit.box('algo', 'האלגוריתם עצמו (משבצות, ניקוד, זוגות)', NOT)}</div>
-<div class="box"><b>כמה תרגילים יש לכל דפוס, בכל שילוב ציוד</b> (בלי מתיחות; אדום = משבצת שאין לה מה לבחור)
+<div class="box"><b>רק תרגילים עם הדגמה</b> (אסף, 16.12: אין תרגיל בלי הדגמה באימון). ל-${NOD.length} מתוך ${EX.length} תרגילים בספרייה אין עדיין הדגמה, והמחולל לא בוחר בהם. הרשימה לפי ציוד ודפוס נמצאת ב-TODO.md.</div>
+<div class="box"><b>כמה תרגילים עם הדגמה יש לכל דפוס, בכל שילוב ציוד</b> (בלי מתיחות; אדום = משבצת שאין לה מה לבחור)
 <div class="wrap"><table><tr><th>דפוס</th><th>בספרייה</th>${SETS.map((s) => `<th>${esc(s.t)}</th>`).join('')}</tr>${covRows}</table></div>
 <details><summary>איזו משפחה שייכת לאיזה דפוס (ההצעה)</summary>${famRows}</details>
 ${kit.box('fam', 'מיפוי המשפחות לדפוסים', NOT)}</div>
@@ -206,4 +215,4 @@ ${RES.map(card).join('')}
 ${kit.bar}${kit.js}</body></html>`;
 fs.writeFileSync(path.join(D, 'index.html'), html);
 for (const s of RES) console.log(s.t, '|', s.r.out.map((x) => x.none ? '(' + x.pat + ' none)' : x.id + ' ' + x.gear + ' ' + x.m[0]).join(' ; '), '| changes', s.r.changes);
-console.log('coverage', JSON.stringify(cov)); console.log('grid', JSON.stringify(grid));
+console.log('no demo', NOD.length, JSON.stringify(nodBy)); console.log('coverage', JSON.stringify(cov)); console.log('grid', JSON.stringify(grid));
