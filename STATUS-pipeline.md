@@ -79,7 +79,16 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (16 Dec, 18:40): L-opex-puregym re-preparation page - waiting for his clicks, nothing produced
+## NOW (16 Dec, 19:55): L-opex-puregym round 3 - 4 and 5 produced, results page waits for his yes
+- His click on reprep (server, 17:48:31Z): produce 4, 5; not 2, 25 (w/decisions-reprep.json). Price check 8 + 8, sent, both
+  landed (w/runs-r3.json, 11-prod-r3.json; prompts built with workout-after's BASE; notes.posture/hold for 4, 5).
+- Post (postOne, w/post-items-r3.json): 4 pass, one rep, seam r 4.26 (bridge; the join picture looks identical); 5 pass, best of
+  2 reps, seam 1.91, the figure-count flag on frames 24/32 is a false double (one figure in the picture).
+- Page: review/p/L-opex-puregym/r3.html ('להכניס ל-dev' / 'לא להכניס', default לא, no credit button). Both are NEW
+  exercises (no counterbalance pistol, no single-arm dumbbell thruster in the library): ship as new x ids after his yes.
+- Credits today: 136 (120 + 16).
+
+## Earlier (16 Dec, 18:40): L-opex-puregym re-preparation page
 - Page: review/p/L-opex-puregym/reprep.html (decisions /review/d/L-opex-puregym/reprep; in review-pages.json, so review-save.mjs
   keeps them). Items 2, 4, 5, 25: his reason, old clip beside the new, one sentence of what changed, 'להפיק (כ-8 קרדיטים)' /
   'לא להפיק', default לא. Record: w/reprep.json (ranges, boxes, the clips in %TEMP%/yt-L-opex-puregym/w/n<n>/sent.mp4).
