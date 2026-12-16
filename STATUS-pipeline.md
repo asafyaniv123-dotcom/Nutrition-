@@ -79,12 +79,23 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (17 Dec): L-opex-puregym CLOSED - waiting for the next list, no production (Asaf, chat; w/decisions-chat-close.json)
+## NOW (17 Dec): the battle ropes on page rope - waiting for his click (Asaf, chat 17 Dec)
+- Page review/p/L-opex-puregym/rope.html (w/rope.html, record w/rope.json, decisions /review/d/L-opex-puregym/rope); 3 buttons each, no re-produce.
+- **19** power slams (https://youtu.be/7wDx6mZDxA8): his only r1 note was "התנועה מהירה מדי". The r1 result itself runs ~2.2 s a
+  repetition; the old loop played it at 1.5. New loop: the best-closing repetition (0.667-2.875, seam 0.12), slowed uniformly to 2.5 s,
+  53 frames all from the result (none made, none repeated). No credits.
+- **18** alternating waves (https://youtu.be/ZujykKeVZpM): approved on the gate page and never produced - the tool deferred it behind
+  the battle-ropes pilot (19), and then MY note in notes.json ("wait for the anchor point") blocked both. Produced now: 3 reps sent,
+  8 credits (quote 8), prompt = the tool's own (w/11-prod-r18.json, runs-r18.json, post-items-r18.json). Loop 0.17-1.71 (seam 0.71)
+  slowed uniformly 1.67 -> 2.0 s, 40 frames from the result. The tool's angle check reads 95 (fail), as 19 read 146 in r1.
+- Checked every list for "approved, never produced": none besides 18 (3guGRzS1oLA, AnYl6Nk9GOA, M0nREQKiAdo, fJQmoPKvjTg,
+  vJCex3OdKtE, VCcar3MA07w all produced what he approved).
+- Before the next ship: the library now has pt (first session, 0ecfe81) - a new row needs patterns-record, tools/add-patterns.mjs, split.
+- Credits 17 Dec: 8.
+
+## Earlier (17 Dec): L-opex-puregym CLOSED - waiting for the next list, no production (Asaf, chat; w/decisions-chat-close.json)
 - x490's "R" on the bench leg: stays; no erase tool is built for it.
-- **What remains of L-opex-puregym:** only 18 (Battlerope - alternating waves, https://youtu.be/ZujykKeVZpM) and 19 (Battle rope -
-  power slams, https://youtu.be/7wDx6mZDxA8). They wait for a decision on keeping the ropes attached to an anchor point: in the r1 result
-  the ropes pass a small post by the feet and leave the frame, attached to nothing (w/notes.json 19; 19 was also "too fast" - his
-  r1 note). Not run again until he decides how the anchor is held. No credits spent on them since r1.
+- (corrected 17 Dec: there was no anchor-point question of his - see NOW.)
 - **What it gave the app (all dev, none stable; the list for the first session: exercise-sheets/RELEASE-from-pipeline.md):**
   new x484-x490 (7), a demo for x476, demos replaced in place x68 x370 x56 x51 (EX_DEMO v2), x370's steps (11 languages),
   a pattern for every exercise (exercise-sheets/patterns.json, 11 words). Credits: 160 on 16 Dec, 0 since the res3 runs.
@@ -107,6 +118,8 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
      בידוד and מוביליות.
   9. A question on something he already decided is one worded question with a recommendation at the end of the report - never the
      old page again (his rule, 16 Dec 22:34).
+  10. A note of mine is not his decision: "the ropes wait for the anchor point" was my eye-check note, and it held back a move he had
+     approved (18) for a day. A deferral the tool makes (a pilot) must be released once the pilot is decided, and a hold needs his words.
 - Next: the next list he names. Free stages to the gate page only after he sends it; nothing paid without his explicit word.
 
 ## Earlier (17 Dec, ~00:30): his 22:34 answers carried out (chat, w/decisions-chat-2234.json); no credits
