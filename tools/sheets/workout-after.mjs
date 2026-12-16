@@ -56,7 +56,7 @@ export async function after(c) {
       if (it.status === 'dup') { sameAs[it.n] = it.ref; continue; }   // a second link of the same exercise: one production, the first's
       if (it.status === 'exists') { if (ok) produce.push(it.n); else useExisting[it.n] = it.ref; continue; }   // 'produce anyway' only on his click
       if (c.ALL) { if (ok) produce.push(it.n); continue; }   // notes.produce_all: approved = produced
-      else if (it.status === 'similar') { if (ok) useExisting[it.n] = it.ref; else produce.push(it.n); }
+      else if (it.status === 'similar') { if (ok) produce.push(it.n); else useExisting[it.n] = it.ref; }   // the words page (16 Dec): yes = 'להפיק'
       else if (ok) produce.push(it.n);
     }
     return { ...d, produce, use_existing: useExisting, same_as: sameAs };
@@ -74,6 +74,7 @@ export async function after(c) {
     for (const n of dec.produce) {
       const it = match.items.find((x) => x.n === n), cl = clips.items.find((x) => x.n === n), rg = ranges.items.find((x) => x.n === n);
       if (!cl) { deferred.push({ n, why: 'no clip' }); continue; }
+      if (cl.verify && cl.verify.text.length && !((notes.cover || {})[n])) { miss.push(`${n}: writing left in the clip (${[...new Set(cl.verify.text.map((t) => t.text))].slice(0, 2).join(' / ')}) - cover it, check the sent clip again, then notes.cover["${n}"] = true`); continue; }
       const pilot = it.kinds.find((k) => EQ.kinds[k] && EQ.kinds[k].status === 'pilot');
       // the pilot moves the gate chose go first; the rest of that kind wait until it passed and was promoted (--promote <kind>)
       if (pilot && !((gate.pilot || {})[pilot] || []).some((p) => p.n === n && !p.exists)) { deferred.push({ n, why: `after the pilot of ${pilot} (moves ${((gate.pilot || {})[pilot] || []).map((p) => p.n).join(', ')})` }); continue; }

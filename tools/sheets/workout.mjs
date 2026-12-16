@@ -2,6 +2,8 @@
 //   from the link to dev, the fast way (Asaf, 15 Dec: "one command, not a new script per video"). Every stage writes
 //   <out>/<NN-stage>.json; a re-run skips what is written and continues where it stopped (--from=<stage> redoes it and all after).
 //   Free until the gate. Nothing here spends a credit: the paid calls are Higgsfield tools, run by hand from prod-queue.json.
+//   Three words, on every page from 16 Dec (Asaf): 'להפיק' = made in Higgsfield with our figure, for credits; 'הדגמה' = the video
+//   of our figure; 'קטע' = the trainer's video. A page never says r, edge or similar: a problem is said in words, with a recommendation.
 //
 //   1 download   best quality there is (-f bestvideo -> uhd.*) + a light 720p copy on the same timeline (light.*)   $TEMP/yt-<id>/
 //   2 scan       workout-scan.py on the light copy: camera cuts, on-screen text regions (OCR), thin bars, preview windows, segments
@@ -33,7 +35,7 @@
 //   Pages go to the server when REVIEW_BASE and REVIEW_KEY are set (push-server /review); otherwise they stay local.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync, spawn } from 'node:child_process';
 import { reviewKit } from './review-kit.mjs';
-import { dupCheck, proposeTags, PATTERNS } from './workout-dups.mjs'; import crypto from 'node:crypto';
+import { dupCheck, proposeTags, PATTERNS } from './workout-dups.mjs'; import { buildGate } from './gate-page.mjs'; import crypto from 'node:crypto';
 
 // ── THE FAILURE TABLE ── a failure that is new is written here, between videos, with the check that now catches it; never a new
 //   script. `check` names the place in this tool (or the tool it calls) that stops it.
@@ -486,51 +488,11 @@ const gate = await stage('gate', async () => {
   const TAGS = Object.fromEntries(match.items.filter((i) => i.status !== 'dup').map((i) => [i.n, proposeTags(i, DUP.L, notes)]));
   const nExist = match.items.filter((i) => i.status === 'exists').length, nDup = match.items.filter((i) => i.status === 'dup').length;
   const files = [], put = (f, name) => { const d = path.join(pageDir, name); fs.copyFileSync(f, d); files.push(d); return name; };
-  const init = {}, verdict = {};
-  for (const it of match.items) { const w = reasons(it); verdict[it.n] = { pre: !w.length && it.status !== 'exists' && it.status !== 'dup', why: w };
-    if (it.status === 'exists') init[it.n] = { no: true, note: 'קיים - לא להפיק' }; else if (it.status !== 'dup' && w.length) init[it.n] = { no: true, note: w[0].slice(0, 80) }; }
   const at = new Date().toISOString();   // the publish time: a decision saved before it is not an answer to this page
-  const kit = reviewKit('gate-' + ID, ID, { post: `/review/d/${ID}/gate`, init, version: at });
-  const nNew = match.items.filter((i) => i.status !== 'exists' && i.status !== 'dup').length, cost = clips.items.filter((c) => { const i = match.items.find((x) => x.n === c.n); return i && i.status !== 'exists' && i.status !== 'dup'; }).reduce((s, c) => s + c.est, 0);
-  const ex = match.items.filter((i) => !verdict[i.n].pre && i.status !== 'exists' && i.status !== 'dup');
-  const pilot = pilotPick(), inPilot = (n) => Object.entries(pilot).find(([k, v]) => v.some((p) => p.n === n));
+  const pilot = pilotPick();
   const pilotCost = Object.values(pilot).flat().filter((p) => !p.exists).reduce((s, p) => s + ((clips.items.find((c) => c.n === p.n) || {}).est || 0), 0);
-  let body = '';
-  for (const it of match.items) {
-    const m = structure.moves.find((x) => x.n === it.n), c = clips.items.find((x) => x.n === it.n), r = ranges.items.find((x) => x.n === it.n);
-    const pr = PACE_RANGE(it.label, it.n);
-    const head = `<h3>${it.n}. <span dir="ltr">${esc(it.label)}</span> <span class="n"><bdi dir="ltr">${LIST ? `<a href="${esc(m.src)}">${esc(m.src.split('/').pop())}</a> · ${m.len} s` : `${mmss(m.start)}–${mmss(m.end)}`}</bdi> · ${it.kinds.join(', ')} · קצב ${ALT(it.label) ? 'עד 6' : pr.join('–')} ש'</span></h3>`;
-    const pk = inPilot(it.n), pp = pk && pk[1].find((p) => p.n === it.n && !p.exists);
-    const why = (pp ? `<p class="pilot">🧪 פיילוט ${esc(pk[0])}: ${esc(pp.he)} - מופק ראשון</p>` : PILOT_KINDS(it).length && it.status !== 'exists' ? `<p class="n">ממתין לפיילוט של ${esc(PILOT_KINDS(it).join(', '))}: מופק רק אחרי שהפיילוט עבר</p>` : '') +
-      (verdict[it.n].why.length ? `<p class="why">${verdict[it.n].why.map(esc).join('<br>')}</p>` : '') +
-      (TAGS[it.n] ? `<p class="n">תיוג: <b>${esc(PATTERNS[TAGS[it.n].tags.pt] || '?')}</b> · עיקריים: ${esc((TAGS[it.n].tags.m || []).join(', ') || '?')} · משניים: ${esc((TAGS[it.n].tags.m2 || []).join(', ') || '?')} · ציוד: ${esc((TAGS[it.n].tags.q || []).join(', ') || '?')}${TAGS[it.n].missing.length ? ` <span class="why">- חסר: ${esc(TAGS[it.n].missing.join(', '))} (בלי זה לא נכנס)</span>` : ''}</p>` : '');
-    if (it.status === 'dup') { body += `<section>${head}<p>🔁 כפול של ${it.ref} (<span dir="ltr">${esc(it.dup.en)}</span>): אותה תנועה ואותו ציוד - הפקה אחת, של ${it.ref}. לא מופק.</p></section>`; continue; }
-    if (it.status === 'exists' && it.dup && it.dup.where === 'branch-run') { body += `<section>${head}${why}<p>✅ קיים בענף, עוד לא נכנס: ${esc(it.ref)} (<span dir="ltr">${esc(it.dup.en)}</span>). לא מופק.</p>${c ? kit.box(String(it.n), 'להפיק בכל זאת') : ''}</section>`; continue; }
-    if (it.status === 'exists' || it.status === 'similar') {
-      // her one repetition (the range the motion was read on) loops beside our demo; 5 s from mid-set when no range was found
-      const hb = r && r.best, hs = hb ? hb.start : m.start + 12, hl = hb ? Math.max(1, hb.end - hb.start) : 5;
-      const her = path.join(WK, `her-${it.n}.mp4`); ff(['-ss', String(hs), '-t', String(hl), '-i', SRC(it.n).light, '-an', '-vf', 'scale=540:-2', '-c:v', 'libx264', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', her]);
-      let demo = path.join(R, 'assets', 'exdemo', it.ref + '.mp4'); if (!fs.existsSync(demo) && it.dup && it.dup.where !== 'branch-run') try { demo = DUP.L.demoFile(it.ref, DM); } catch (e) {}
-      body += `<section>${head}${why}<p>${it.status === 'exists' ? '✅ קיים' : '⚠️ דומה'}: ${it.ref} - <span dir="ltr">${esc((it.dup && it.dup.en) || (it.cands.find((x) => x.id === it.ref) || {}).en || '')}</span>${it.dup && it.dup.motion ? ` <span class="n">(תנועה: ${esc(it.dup.motion === 'same' ? 'זהה' : it.dup.motion === 'close' ? 'קרובה' : it.dup.motion === 'not read' ? 'לא נקראה' : 'לא נקראה זהה - לפי השם והציוד; לבדוק בעין')})</span>` : ''}</p>
-<div class="row"><figure><video src="${put(her, `her-${it.n}.mp4`)}" autoplay loop muted playsinline></video><figcaption>המאמנת</figcaption></figure>
-${fs.existsSync(demo) ? `<figure><video src="${put(demo, it.ref + '.mp4')}" autoplay loop muted playsinline></video><figcaption>ההדגמה שלנו, ${it.ref}</figcaption></figure>` : ''}</div>
-${it.status === 'exists' ? (c ? kit.box(String(it.n), 'להפיק בכל זאת (קיים כ-' + it.ref + ')') : '<p class="n">לא מופק. אין לו קטע חתוך; להפקה בכל זאת - לומר לי, ואחתוך.</p>') : kit.box(String(it.n), 'אישור = ההדגמה הקיימת; פסילה = להפיק חדש')}</section>`;
-      if (it.status === 'exists') continue;
-    }
-    if (!c) { body += `<section>${head}${why}${kit.box(String(it.n), 'אין קטע')}</section>`; continue; }
-    const b = r.best;
-    body += `<section>${head}${why}<p class="n" dir="ltr">${b.start}–${b.end} s · ${c.len} s → sent ${c.sent} s · r ${b.r} · zoom ${b.zoom} · ${b.posture}/${b.facing} · moving ${b.moving.join(',')} · ~${c.est} cr</p>
-<div class="row"><video src="${put(c.small, `c${it.n}.mp4`)}" autoplay loop muted playsinline></video>
-<div class="ph">${c.phases.map((p, i) => `<figure><img src="${put(p.f, `c${it.n}-p${i}.jpg`)}"><figcaption>${p.t} ש'</figcaption></figure>`).join('')}</div></div>
-<p class="n">הפריים הראשון והאחרון:</p><img class="ends" src="${put(r.ends, `c${it.n}-ends.jpg`)}">${it.status === 'new' || ALL ? kit.box(String(it.n), 'להפיק את הקטע הזה') : ''}</section>`;
-  }
-  const rep = structure.moves.filter((m) => m.repeat_of || m.other_side_of).map((m) => `${m.n}=${m.repeat_of || m.other_side_of}`).join(', ');
-  const html = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(dl.title)} - שער</title><style>${CSS}${kit.css}</style>
-<h1>${esc(dl.channel)} - <span dir="ltr">${esc(dl.title)}</span></h1>
-${nExist ? `<div class="ex" style="font-size:17px"><b>⚠️ ${nExist} תרגילים כבר קיימים</b> (בדיקה מול main ${DUP.main.slice(0, 7)}${DUP.pending_runs.length ? ' ומול ' + DUP.pending_runs.join(', ') + ' בענף' : ''}, לפי תנועה וציוד). ברירת המחדל: לא להפיק. מופק רק מה שתסמן 'להפיק בכל זאת'.<ul>${match.items.filter((i) => i.status === 'exists').map((i) => `<li><a href="#s${i.n}">${i.n}. <span dir="ltr">${esc(i.label)}</span></a> = ${esc(i.ref)}</li>`).join('')}</ul></div>` : ''}${nDup ? `<p><b>🔁 ${nDup} כפולים בתוך הרשימה</b> (שני קישורים של אותו תרגיל = הפקה אחת): ${match.items.filter((i) => i.status === 'dup').map((i) => `${i.n}=${i.ref}`).join(', ')}</p>` : ''}${DUP.unread.length ? `<p class="n">נבדקו לכפילות לפי השם והציוד בלבד (אין קריאת תנועה): ${DUP.unread.join(', ')}</p>` : ''}${LIST && !(dl.failed || []).length ? `<p>✅ כל ${structure.moves.length} הקישורים ירדו.</p>` : ''}${LIST ? `${(dl.failed || []).length ? `<div class="ex"><b>${dl.failed.length} קישורים לא ירדו:</b><ul>${dl.failed.map((x) => `<li>${x.n}. <a href="${esc(x.url)}">${esc(x.id)}</a> - <span dir="ltr">${esc(x.why)}</span></li>`).join('')}</ul></div>` : ''}<p><b>רשימה:</b> ${structure.moves.length} סרטונים, תרגיל אחד בכל אחד. כל קטע נחתך מהמקור באיכות המלאה שלו. ציוד חדר כושר (מוט, ספסל, כבל, מכונה) מקבל תגית ציוד בספרייה.</p>` : `<p><b>המבנה:</b> ${structure.moves.length} תרגילים, ${structure.work_s} ש' עבודה / ${structure.rest_s} ש' מנוחה, ${structure.blocks.length} חלקים. המקור ${dl.uhd_size.join('×')}; הקטעים נחתכו ממנו. חוזרים / צד שני: ${rep || 'אין'}.</p>`}
-<p><b>ספירה:</b> ${match.items.filter((i) => i.status === 'exists').length} קיימים · ${match.items.filter((i) => i.status === 'similar').length} דומים · ${match.items.filter((i) => i.status === 'new').length} חדשים · ${nDup} כפולים · <b>עלות משוערת ${cost} קרדיטים</b> (${nNew} להפקה, עד ${CAP_MOVE} לתרגיל, ${CAP_VIDEO} לסרטון).</p>
-${Object.keys(pilot).length ? `<div class="pil"><b>🧪 פיילוט - מופקים ראשונים, ורק אם עברו ממשיכים לשאר:</b><ul>${Object.entries(pilot).map(([k, v]) => `<li>${esc(k)}: ${v.map((p) => `<a href="#s${p.n}">${p.n}. <span dir="ltr">${esc(match.items.find((i) => i.n === p.n).label)}</span></a> (${esc(p.he)}${p.exists ? ` - קיים כבר כ-${p.exists}, לא מופק` : ''})`).join(' · ') || 'לא נמצא תרגיל מתאים'}</li>`).join('')}</ul>עלות הפיילוט: ~${pilotCost} קרדיטים.</div>` : ''}${ex.length ? `<div class="ex"><b>${ex.length} חריגים - רק אלה צריכים את העין שלך:</b><ul>${ex.map((i) => `<li><a href="#s${i.n}">${i.n}. <span dir="ltr">${esc(i.label)}</span></a> - ${esc(verdict[i.n].why.join(' · '))}</li>`).join('')}</ul></div>` : '<p>✅ אין חריגים: כל הקטעים עברו את כל הבדיקות.</p>'}
-${body.replace(/<section><h3>(\d+)\./g, '<section id="s$1"><h3>$1.')}${kit.bar}${kit.js}`;
+  const G = buildGate({ ID, match, structure, clips, ranges, overlay, dl, LIST, esc, put, reviewKit, at, TAGS, PATTERNS, DUP, pilot, PILOT_KINDS, PACE_RANGE, ALT, WK, R, DM, ff, SRC, CSS, CAP_MOVE, EQ });
+  const verdict = G.verdict, html = G.html, ex = G.notNow.map((n) => ({ n })), cost = G.canProduce.reduce((s, n) => s + ((clips.items.find((c) => c.n === n) || {}).est || 0), 0);
   const page = path.join(pageDir, 'gate.html'); fs.writeFileSync(page, html); files.push(page);
   const url = await publish('gate.html', files);
   log('  gate page:', url || page, `- ${ex.length} exceptions, ~${cost} credits`);

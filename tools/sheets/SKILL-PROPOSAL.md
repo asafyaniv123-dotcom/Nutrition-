@@ -80,3 +80,13 @@
   core, rotation, cardio), primary muscles (from the library's list), secondary muscles, equipment - library.json tags.<id>. The
   gate page shows a proposal per move (pattern from the name or the motion, muscles from the closest library exercise).
   Where the app keeps them for the generator is not decided yet: the build has no field for a pattern.
+
+## Three words, on every page (Asaf, 16 Dec - a standing rule)
+- 'להפיק' = made in Higgsfield with our figure, for credits. 'הדגמה' = the video of our figure. 'קטע' = the trainer's video.
+  A page uses these three words and no others for them; the gate page opens with one sentence: nothing has been produced yet, the
+  videos here are the trainers' clips, what he marks 'להפיק' is made in Higgsfield with our figure, for credits.
+- Every card has a button in words, never ✅/❌: a new exercise 'להפיק (כ-N קרדיטים)' / 'לא להפיק'; an existing one
+  'לא להפיק, יש כבר הדגמה (xNNN)' beside our demo, with 'להפיק בכל זאת (כ-N קרדיטים)' under it. A live sum at the bottom:
+  how many will be produced and how many credits, from what he has marked (tools/sheets/review-kit.mjs, words mode).
+- A problem is said in plain words with a recommendation ('the name is written on her body in the clip and the model may copy
+  it - recommendation: cover it and send'), never r, edge or similar. tools/sheets/gate-page.mjs holds the sentences.

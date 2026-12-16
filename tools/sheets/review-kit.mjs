@@ -36,7 +36,20 @@ body{padding-bottom:96px!important}
     `<span class="rk-l">${esc(label)}</span></div><div class="rk-x"><div class="rk-tags">` +
     TAGS.map((t) => `<button class="rk-tag" type="button" data-t="${esc(t)}">${esc(t)}</button>`).join('') +
     `</div><input class="rk-n" type="text" maxlength="80" placeholder="הערה קצרה"></div></div>`;
-  const bar = `<div class="rk-bar"><span class="rk-c">מאושרים <b id="rk-y">0</b> · נפסלים <i id="rk-n">0</i></span>` +
+  // kit.choice(id, {yes, no, cost, noFirst}) - the decision in WORDS (Asaf, 16 Dec, the gate page: "instead of ✅/❌, a button in words
+  //   on every card"): two buttons, the chosen one lit. yes = 'להפיק (כ-8 קרדיטים)', no = 'לא להפיק' or 'לא להפיק, יש כבר הדגמה (x478)';
+  //   noFirst puts the 'no' on top (an existing exercise). Stored like a box: {no:true} = not produced. cost feeds the live sum.
+  const choice = (id, o) => { const no = `<button class="rc-b rc-no" type="button">${esc(o.no)}</button>`, yes = `<button class="rc-b rc-yes" type="button">${esc(o.yes)}</button>`;
+    return `<div class="rk rc" data-rk="${esc(id)}" data-cost="${+o.cost || 0}"><div class="rc-t">${o.noFirst ? no + yes : yes + no}</div>` +
+      `<input class="rk-n" type="text" maxlength="80" placeholder="הערה (לא חובה)"></div>`; };
+  const css2 = `
+.rc-t{display:flex;flex-direction:column;gap:8px}.rc-b{font:700 18px system-ui;min-height:54px;border-radius:14px;cursor:pointer;color:#ddd;background:#222;border:2px solid #555;text-align:center;padding:8px 12px}
+.rk.rc:not(.no) .rc-yes{background:#2a7a4a;border-color:#2a7a4a;color:#fff}.rk.rc.no .rc-no{background:#3a3a3a;border-color:#bbb;color:#fff}
+.rk.rc .rk-n{display:block}.rk-sum b{color:#fc6;font-size:18px}`;
+  const bar = opts.words
+    ? `<div class="rk-bar"><span class="rk-c rk-sum">יופקו <b id="rk-y">0</b> תרגילים · כ-<b id="rk-cr">0</b> קרדיטים</span>` +
+      (opts.post ? `<button class="rk-copy" type="button" id="rk-send">שלח</button>` : '') + `<i id="rk-n" hidden></i></div>`
+    : `<div class="rk-bar"><span class="rk-c">מאושרים <b id="rk-y">0</b> · נפסלים <i id="rk-n">0</i></span>` +
     (opts.post ? `<button class="rk-copy" type="button" id="rk-send">שלח</button>` : '') +
     `<button class="rk-copy" type="button" id="rk-copy">העתק החלטות</button></div>`;
   const js = `<script>(function(){
@@ -50,26 +63,27 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(PO
 function him(e){if(e&&e.isTrusted)BY={click:true,at:new Date().toISOString()};}   /* a script's click is not his */
 var boxes=[].slice.call(document.querySelectorAll('[data-rk]'));
 boxes.forEach(function(b){if(b.dataset.pre!=null&&!S[b.dataset.rk])S[b.dataset.rk]={no:true,note:b.dataset.pre};});
-function paint(){var y=0,n=0;boxes.forEach(function(b){var s=S[b.dataset.rk]||{};var no=!!s.no;b.classList.toggle('no',no);
-  b.querySelector('.rk-b').textContent=no?'❌ נפסל':'✅ מאושר';
+function paint(){var y=0,n=0,cr=0;boxes.forEach(function(b){var s=S[b.dataset.rk]||{};var no=!!s.no;b.classList.toggle('no',no);
+  var tb=b.querySelector('.rk-b');if(tb)tb.textContent=no?'❌ נפסל':'✅ מאושר';if(!no)cr+=+(b.dataset.cost||0);
   [].forEach.call(b.querySelectorAll('.rk-tag'),function(t){t.classList.toggle('on',(s.tags||[]).indexOf(t.dataset.t)>=0);});
   var inp=b.querySelector('.rk-n');if(document.activeElement!==inp)inp.value=s.note||'';
   if(no)n++;else y++;});
-  document.getElementById('rk-y').textContent=y;document.getElementById('rk-n').textContent=n;}
+  document.getElementById('rk-y').textContent=y;document.getElementById('rk-n').textContent=n;var ce=document.getElementById('rk-cr');if(ce)ce.textContent=cr;}
 boxes.forEach(function(b){var id=b.dataset.rk;
-  b.querySelector('.rk-b').addEventListener('click',function(e){him(e);var s=S[id]||{};s.no=!s.no;S[id]=s;save();paint();});
+  var tb=b.querySelector('.rk-b');if(tb)tb.addEventListener('click',function(e){him(e);var s=S[id]||{};s.no=!s.no;S[id]=s;save();paint();});
+  [['.rc-yes',false],['.rc-no',true]].forEach(function(p){var x=b.querySelector(p[0]);if(x)x.addEventListener('click',function(e){him(e);var s=S[id]||{};s.no=p[1];S[id]=s;save();paint();});});
   [].forEach.call(b.querySelectorAll('.rk-tag'),function(t){t.addEventListener('click',function(e){him(e);var s=S[id]||{};s.tags=s.tags||[];
     var i=s.tags.indexOf(t.dataset.t);if(i>=0)s.tags.splice(i,1);else s.tags.push(t.dataset.t);S[id]=s;save();paint();});});
   b.querySelector('.rk-n').addEventListener('input',function(e){him(e);var s=S[id]||{};s.note=e.target.value.trim();S[id]=s;save();paint();});});
 function line(){var bad=boxes.filter(function(b){return (S[b.dataset.rk]||{}).no;}).map(function(b){var s=S[b.dataset.rk]||{};
   var w=(s.tags||[]).join(', ')+(s.note?((s.tags||[]).length?': ':'')+s.note:'');return b.dataset.rk+(w?' ('+w+')':'');});
   return VID+' אושרו: '+(bad.length?(bad.length===boxes.length?'אף אחד: ':'הכול חוץ מ-')+bad.join(', '):'הכול');}
-document.getElementById('rk-copy').addEventListener('click',function(){var t=line(),btn=this;
+var cpb=document.getElementById('rk-copy');if(cpb)cpb.addEventListener('click',function(){var t=line(),btn=this;
   function done(){btn.textContent='הועתק ✓';setTimeout(function(){btn.textContent='העתק החלטות';},1600);}
   function fall(){var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();
     try{document.execCommand('copy');done();}catch(e){prompt('העתק:',t);}document.body.removeChild(a);}
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fall);else fall();});
 if(POST)document.getElementById('rk-send').addEventListener('click',function(e){him(e);this.textContent='שולח...';send(this);});
 paint();})();</script>`;
-  return { css, box, bar, js };
+  return { css: opts.words ? css + css2 : css, box, choice, bar, js };
 }

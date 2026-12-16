@@ -73,12 +73,18 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (16 Dec, 11:50): list L-opex-puregym at its gate - WAITING FOR ASAF
-- Gate page /review/p/L-opex-puregym/gate.html (key in the message only). 26 links, all downloaded. 11 exist in main (default: not produced),
-  6 similar, 9 new; ~112 credits for 15 to produce; pilots barbell 8, bench 10, battle ropes 19 (~24). TRX, cable, machine: every one of
-  theirs in the list exists, or 23 has no clean stretch. 13 exceptions - most are OPEX labels burned onto the body.
+## NOW (16 Dec, 15:30): list L-opex-puregym at its gate, rebuilt in words - WAITING FOR ASAF
+- He had not clicked the first page ("not clear to me"). Rebuilt in words (tools/sheets/gate-page.mjs, patch tools/patches/gate-words.mjs):
+  one sentence on top, a button in words per card, a live sum at the bottom, problems in plain words with a recommendation.
+  Same address /review/p/L-opex-puregym/gate.html (key in the message only). 26 links: 11 exist (default 'not produced'), 6 similar
+  (default 'not produced', our demo beside her clip), 9 new; 23 can be produced, ~184 credits for all; marked by default: 6, ~48.
+- Words on every page from now: 'להפיק' = Higgsfield, for credits; 'הדגמה' = our figure's video; 'קטע' = the trainer's video
+  (workout.mjs header, SKILL-PROPOSAL.md).
+- A clip with writing on her body is not queued until it is covered and checked again (notes.cover[n]) - built only after his clicks.
+- Tags: the first session maps a movement pattern per family into its library build; the 26 hand tags (library.json) move there when
+  the field exists. Nothing to build here until then.
 - Next after his clicks: node tools/sheets/workout.mjs --list=exercise-sheets/lists/opex-puregym.txt --decide=gate (REVIEW env). No Higgsfield before.
-- New rules in the tool (16 Dec): duplicates (tools/sheets/workout-dups.mjs) before the gate and before production; tags required by ship.
+- Do not click the published page to test it: a real click saves a decision in his name. Test the local copy.
 
 ## The first real run: VCcar3MA07w (Caroline Girvan, 15 min kettlebell, Asaf 15 Dec) - IN MAIN. 16 Dec, in main (99807fa): x167 = the 2.2 s swing with its re-measured guide, x477-x480 and x482 = the rebuilt loops (one rep, trainer pace, short bridge). Walked in he/en/ar.
 
