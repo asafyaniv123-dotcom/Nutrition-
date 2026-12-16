@@ -306,4 +306,6 @@ export const PART3 = {
 'Single-Leg Glute Bridge':{de:'Einbeinige Glute Bridge',es:'Puente de glúteos a una pierna',fr:'Pont fessier sur une jambe',it:'Ponte glutei su una gamba',pt:'Ponte de glúteos numa perna',ja:'シングルレッグ・グルートブリッジ','zh-Hans':'单腿臀桥','zh-Hant':'單腿臀橋',ar:'جسر الألوية على ساق واحدة'},
 'Pistol Squat':{de:'Pistol Squat',es:'Sentadilla pistol',fr:'Pistol squat',it:'Pistol squat',pt:'Agachamento pistol',ja:'ピストルスクワット','zh-Hans':'手枪式深蹲','zh-Hant':'手槍式深蹲',ar:'سكوات المسدس'},
 'Counterbalance Pistol Squat':{de:'Pistol Squat mit Gegengewicht',es:'Sentadilla pistol con contrapeso',fr:'Pistol squat avec contrepoids',it:'Pistol squat con contrappeso',pt:'Agachamento pistol com contrapeso',ja:'カウンターバランス・ピストルスクワット','zh-Hans':'配重手枪式深蹲','zh-Hant':'配重手槍式深蹲',ar:'سكوات المسدس بثقل موازن'},
+'Bear Crawl':{de:'Bärengang',es:'Gateo de oso',fr:'Marche de l’ours',it:'Camminata dell’orso',pt:'Caminhada do urso',ja:'ベアクロール','zh-Hans':'熊爬','zh-Hant':'熊爬',ar:'زحف الدب'},
+'Half Turkish Get Up':{de:'Halbes türkisches Aufstehen',es:'Media levantada turca',fr:'Demi turkish get-up',it:'Mezzo turkish get-up',pt:'Meio turkish get-up',ja:'ハーフ・ターキッシュゲットアップ','zh-Hans':'半程土耳其起立','zh-Hant':'半程土耳其起立',ar:'النهوض التركي النصفي'},
 };

@@ -3865,5 +3865,19 @@ export const EN = {
       'Lower until your hip is below your knee; the kettlebell out in front keeps you balanced.',
       'Push through your whole foot and stand all the way up, bringing the kettlebell back to your chest.'],
   m: ['The knee caving inward.',
-      'The heel lifting off the floor at the bottom.'] }
+      'The heel lifting off the floor at the bottom.'] },
+  'זחילת דוב': {
+  s: ['Get on your hands and feet with your knees bent and lifted just off the floor, your back flat.',
+      'Step forward with one hand and the opposite foot together.',
+      'Then step with the other hand and its opposite foot.',
+      'Keep your knees low and your hips steady, without rocking from side to side.'],
+  m: ['Hips rising high or rocking.',
+      'Knees touching the floor.'] },
+  'חצי טורקיש גט אפ': {
+  s: ['Sit on the floor with one hand planted behind you and the kettlebell pressed straight up over your shoulder in the other hand.',
+      'Push through the planted hand and the heel of your bent leg and lift your hips high, the other leg straight.',
+      'Keep the kettlebell arm locked and vertical, your eyes on the kettlebell.',
+      'Lower your hips under control back to sitting.'],
+  m: ['The kettlebell arm bending or drifting.',
+      'The hips sagging at the top instead of lifting high.'] }
 };

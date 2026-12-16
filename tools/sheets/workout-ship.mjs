@@ -98,6 +98,7 @@ if (ROWS.length) {
   const add = () => { const L = JSON.parse(fs.readFileSync(exF, 'utf8'));
     for (const r of ROWS) { const e = B.find((x) => x.id === r[0]); if (!e) throw new Error(r[0] + ' not in the build');
       for (const l of LANGS9) e.sl[l] = { s: lib.sl[r[0]][l].s, k: lib.sl[r[0]][l].k };
+      e.m2 = lib.tags[r[0]].m2.slice();   // the secondary-muscle tag (16 Dec: the build gave the family's m2, and x486 shipped without its tag)
       if (Object.keys(e.sl).length !== 10) throw new Error(r[0] + ': ' + Object.keys(e.sl).length + ' step languages'); L.exercises.push(e); }
     fs.writeFileSync(exF, JSON.stringify(L)); };
   add();

@@ -20,6 +20,7 @@ for (const f of HTML) {
 }
 for (const d of DIRS) fs.copyFileSync(SRC, `${d}/${ID}.mp4`);
 const P = 'exercise-sheets/progress.json', p = JSON.parse(fs.readFileSync(P, 'utf8'));
-p[ID] = Object.assign(p[ID] || { id: ID }, { status: ONLY === 'dev' ? 'dev' : 'done', date: '2026-12-13', shipped: 'loop (video-edit, kling_4_0_flash)', page: PAGE });
+p[ID] = Object.assign(p[ID] || { id: ID }, { status: ONLY === 'dev' ? 'dev' : 'done', date: new Date().toISOString().slice(0, 10),   // was a fixed 2026-12-13 on every ship (16 Dec)
+    shipped: 'loop (video-edit, kling_4_0_flash)', page: PAGE });
 fs.writeFileSync(P, JSON.stringify(p, null, 2) + '\n');
 console.log('shipped', ID, ONLY || 'dev+stable');
