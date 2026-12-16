@@ -91,6 +91,22 @@ Why: on 16 Dec at 15:21 a session fixing the sounds released under the old
 rule, and carried the new workout player to stable along with it, before
 Asaf had checked it on his phone.
 
+**A note Asaf writes on a review page is an instruction, and it is in the
+repo right after his 'שלח'.** (Asaf, 16 Dec.) Every page made with
+`tools/sheets/review-kit.mjs` gives each item a text box that is sent with
+its decision. After every send: read the decisions AND every word he wrote
+from the server (`tools/sheets/review-notes.mjs <id> <page>`, or
+`review-save.mjs`), save them as `w/decisions-<page>.json` (the name, the
+YouTube link, the decision, his note, and whether the note is his or the
+page's own text), push at once, never with the key. Every report then opens
+by quoting his notes from the last send, each with what was done about it.
+A tool that reads only approve / reject is reading half the answer.
+
+Why: his note "צריך לשים לב שזה פרפר" (the rear-delt fly machine is its own
+exercise) reached the server, cut at 80 characters by the box's old limit,
+and no file in the repo held it; the move was matched to the chest press
+demo, and credits went on things he had already explained.
+
 **Don't stop to ask permission for other ordinary work.** Edit, run, test,
 commit, push. Ask only when the answer would genuinely change what gets
 built, or before something destructive.
