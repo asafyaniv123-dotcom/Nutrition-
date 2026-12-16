@@ -79,7 +79,15 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (16 Dec, 21:20): fix3 - 14 crawl, 23 seated row, 3 half get-up, on one page; no credits
+## NOW (16 Dec, 22:45): res3 - the three fix3 results on one page, waiting for his click
+- His fix3 send (click 20:12:50Z, w/decisions-fix3.json): 14, 23, 3s produce; 3 "הלולאה לא יפה" -> local repair.
+- 3 runs, 24 credits (w/runs-fix3.json, prompts w/11-prod-fix3.json); all completed, all pass the post checks (w/post-items-fix3.json).
+- Page review/p/L-opex-puregym/res3.html (record w/res3.json, decisions /review/d/L-opex-puregym/res3), nothing lit until he picks:
+  - 14 loop 2.12 s native, seam 1.69 (above 1.2; best of all cuts). 23 loop 2.21 s native, seam 0.79; extra machine bars mid-pull noted.
+  - 3: repaired round-2 loop (seam 5.97 -> 2.16) beside the new one (2.46); 'המתוקנת' / 'החדשה' / fix / no (kit.choice o.alt, new).
+- Next: read his click (review-save), then workout-ship what he approved - 23 with the machine equipment tag.
+
+## Earlier (16 Dec, 21:20): fix3 - 14 crawl, 23 seated row, 3 half get-up, on one page; no credits
 - His answers (chat, 20:40): 14 was never rejected (recorded 'no' without a note by mistake); 23 rejected for a clip too long;
   3 rejected for the caption only - the movement is approved.
 - Page review/p/L-opex-puregym/fix3.html (record w/fix3.json, decisions /review/d/L-opex-puregym/fix3):
