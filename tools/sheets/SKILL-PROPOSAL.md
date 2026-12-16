@@ -90,3 +90,11 @@
   how many will be produced and how many credits, from what he has marked (tools/sheets/review-kit.mjs, words mode).
 - A problem is said in plain words with a recommendation ('the name is written on her body in the clip and the model may copy
   it - recommendation: cover it and send'), never r, edge or similar. tools/sheets/gate-page.mjs holds the sentences.
+
+## Writing on the body, and the products page (Asaf, 16 Dec)
+- Writing printed on her clothes is not covered: no removal tool. The test he set - one clip, the largest writing, as it is, with
+  the positive sentence 'The figure's glowing body surface is plain and smooth.' (never 'no text') - came back clean (3, OCR at 7
+  points), so the model redraws the body as our figure. notes.as_is[n] runs a clip that way.
+- The products page is in words: a recommendation per card, every problem in a sentence, her clip beside our demo, the equipment
+  answers, and the buttons 'להכניס ל-dev' / 'לא להכניס'. A loop that does not close is shown without bridge frames and marked;
+  a small jump seen by eye is marked and does not block (notes.eye[n].seam), a visible one does (seam_block).

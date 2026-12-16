@@ -73,17 +73,21 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (16 Dec, 15:50): L-opex-puregym - he clicked (13:35); production waits on ONE answer: covering writing on the body
-- His click (server, after the page): produce 3, 9, 10, 11, 12, 13, 16, 17, 18, 19 (10 moves, ~80 credits). The rest: our demo / not now.
-  His notes: 2 kettlebell out of the top edge; 4 her leg runs into the writing; 5, 8 writing; 25 "smeared, writing, and it is a
-  butterfly not ..." - cut off at 80 characters (the note box now takes 500). 3 was marked against the page's 'not' (the rep does not
-  return to its start: the demo will jump at every restart).
-- Written in notes.json: shoes = sneakers (seen), posture 13 and 19.
-- prod refuses 7 of the 10 (3, 9, 10, 11, 12, 16, 17): writing left in the clip. Covering writing ON the body is a new removal tool -
-  the standing rule says not without his yes. Asked 16 Dec 15:50. 13, 18, 19 need no cover.
-- Review kit (every page from now): after 'שלח' the message 'נשמר. Claude Code יקרא את ההחלטות ויתחיל להפיק לפי מה שסימנת.', red when
-  the save failed, and 'העתק החלטות' on every page as the backup (words mode copies 'להפיק: ... · לא להפיק: ...').
-- Next: node tools/sheets/workout.mjs --list=exercise-sheets/lists/opex-puregym.txt --decide=gate (REVIEW env) re-runs decide + prod.
+## NOW (16 Dec, 16:30): L-opex-puregym - 9 demos produced, the products page waits for his click
+- His answer (16 Dec): 13, 18, 19 now (19 = the ropes pilot); the writing: no removal tool - a test, one of the 7 as it is with the
+  sentence 'The figure's glowing body surface is plain and smooth.'; 3 as he marked it, a jumping loop marked on the page, never bridged.
+- Produced (8 credits each, ~72): 19, 13, 3, 9, 10, 11, 12, 16, 17. Jobs in runs.json.
+- The writing test (3, as it is): OCR at 7 points found nothing, COACH and the caption are gone -> the other 6 ran as they are
+  (notes.as_is; tools/patches/as-is-test.mjs). No text in any result (OCR false positives: 10 '30', 11 'CC', 16 'GF').
+- Real failures (marked, never two in a row): 19 - the ropes are not attached to the anchor, and the scene is mirrored -> 18 is NOT
+  produced, it waits on the ropes pilot; 10 - an 'R' logo on the bench (from her clip), the head looks odd.
+- Loops: 3, 9, 11, 16 end with a small jump (last frame beside the first, by eye), marked in words and not blocking; 13 visibly
+  jumps (arm and head) -> recommended no. The page shows every loop WITHOUT bridge frames (loop-plain.mp4 = loop.json 'frames').
+- Products page in words (tools/sheets/products-page.mjs via tools/patches/products-words.mjs): recommends in to dev 3, 9, 11, 12,
+  16, 17; not 10, 13, 19. Published; walked locally with real clicks; the published one checked read-only.
+- 25: he sends it in a separate message.
+- Next: when he has sent, node tools/sheets/workout.mjs --list=exercise-sheets/lists/opex-puregym.txt --decide=products (REVIEW env)
+  reads his click; into dev only what he marked.
 
 ## The first real run: VCcar3MA07w (Caroline Girvan, 15 min kettlebell, Asaf 15 Dec) - IN MAIN. 16 Dec, in main (99807fa): x167 = the 2.2 s swing with its re-measured guide, x477-x480 and x482 = the rebuilt loops (one rep, trainer pace, short bridge). Walked in he/en/ar.
 

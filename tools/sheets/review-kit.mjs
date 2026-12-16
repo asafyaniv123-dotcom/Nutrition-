@@ -49,7 +49,7 @@ body{padding-bottom:96px!important}
 .rk.rc:not(.no) .rc-yes{background:#2a7a4a;border-color:#2a7a4a;color:#fff}.rk.rc.no .rc-no{background:#3a3a3a;border-color:#bbb;color:#fff}
 .rk.rc .rk-n{display:block}.rk-sum b{color:#fc6;font-size:18px}`;
   const bar = opts.words
-    ? `<div class="rk-bar"><div id="rk-msg" class="rk-msg" dir="rtl" role="status" hidden></div><span class="rk-c rk-sum">יופקו <b id="rk-y">0</b> תרגילים · כ-<b id="rk-cr">0</b> קרדיטים</span>` +
+    ? `<div class="rk-bar"><div id="rk-msg" class="rk-msg" dir="rtl" role="status" hidden></div><span class="rk-c rk-sum">${opts.sum || 'יופקו <b id="rk-y">0</b> תרגילים · כ-<b id="rk-cr">0</b> קרדיטים'}</span>` +
       (opts.post ? `<button class="rk-copy" type="button" id="rk-send">שלח</button>` : '') +
       `<button class="rk-copy rk-copy2" type="button" id="rk-copy">העתק החלטות</button><i id="rk-n" hidden></i></div>`
     : `<div class="rk-bar"><div id="rk-msg" class="rk-msg" dir="rtl" role="status" hidden></div><span class="rk-c">מאושרים <b id="rk-y">0</b> · נפסלים <i id="rk-n">0</i></span>` +
@@ -59,6 +59,7 @@ body{padding-bottom:96px!important}
 var KEY='review:${esc(pageKey)}${opts.version ? '@' + esc(opts.version) : ''}',VID=${JSON.stringify(videoId)},POST=${JSON.stringify(opts.post || '')},S=null;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){S=null;}
 S=Object.assign(${JSON.stringify(opts.init || {})},S||{});   /* the page's own marks for every item he has not touched */
+var WY=${JSON.stringify((opts.lineWords || ['להפיק', 'לא להפיק'])[0])},WN=${JSON.stringify((opts.lineWords || ['להפיק', 'לא להפיק'])[1])};
 var SAVED=${JSON.stringify(opts.saved || 'נשמר. Claude Code יקרא את ההחלטות ויתחיל להפיק לפי מה שסימנת.')};
 function msg(t,bad){var m=document.getElementById('rk-msg');if(!m)return;m.textContent=t;m.classList.toggle('bad',!!bad);m.hidden=false;}
 var tm=null,BY=null;function send(btn){if(!POST||!BY)return;var b=btn||document.getElementById('rk-send');   /* nothing leaves the page before his first real click */
@@ -82,7 +83,7 @@ boxes.forEach(function(b){var id=b.dataset.rk;
     var i=s.tags.indexOf(t.dataset.t);if(i>=0)s.tags.splice(i,1);else s.tags.push(t.dataset.t);S[id]=s;save();paint();});});
   b.querySelector('.rk-n').addEventListener('input',function(e){him(e);var s=S[id]||{};s.note=e.target.value.trim();S[id]=s;save();paint();});});
 function line(){if(document.getElementById('rk-cr')){var y=[],n=[];boxes.forEach(function(b){var s=S[b.dataset.rk]||{};
-  (s.no?n:y).push(b.dataset.rk+(s.note?' ('+s.note+')':''));});return VID+' להפיק: '+(y.join(', ')||'כלום')+' · לא להפיק: '+(n.join(', ')||'כלום');}
+  (s.no?n:y).push(b.dataset.rk+(s.note?' ('+s.note+')':''));});return VID+' '+WY+': '+(y.join(', ')||'כלום')+' · '+WN+': '+(n.join(', ')||'כלום');}
   var bad=boxes.filter(function(b){return (S[b.dataset.rk]||{}).no;}).map(function(b){var s=S[b.dataset.rk]||{};
   var w=(s.tags||[]).join(', ')+(s.note?((s.tags||[]).length?': ':'')+s.note:'');return b.dataset.rk+(w?' ('+w+')':'');});
   return VID+' אושרו: '+(bad.length?(bad.length===boxes.length?'אף אחד: ':'הכול חוץ מ-')+bad.join(', '):'הכול');}

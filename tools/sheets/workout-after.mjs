@@ -6,12 +6,13 @@
 //   node tools/sheets/workout.mjs <id> --decide=gate --result=<n>:<url>   a result landed: post-checks run now, 4 at a time
 //   node tools/sheets/workout.mjs <id> --decide=products                  his products decisions -> ship (the same rule)
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
-import { dupCheck } from './workout-dups.mjs';
+import { dupCheck } from './workout-dups.mjs'; import { productsHtml } from './products-page.mjs';
 
 export const BASE = 'The person in the video becomes the figure from the reference image: the same glowing amber translucent body, the same material, colour and shorts, the same smooth head. A smooth featureless head like a mannequin, a smooth rounded chin flowing into the neck. The whole room becomes the dark background of the reference image: the same dark floor with its warm reflection. One single figure alone in an empty dark space; the whole background is the plain dark floor of the reference image. The motion and the camera stay exactly as in the video. The figure keeps the same facing direction and camera angle as in the video. {POSTURE} The movement is one complete repetition that ends in exactly the same pose and position it starts in, so the video plays as a seamless loop. {EQUIPMENT} {FEET}';
 const FEET = { barefoot: 'The figure is barefoot, with both bare feet.', sneakers: 'The figure wears plain sneakers on both feet.' };
 const POSTURE_OPEN = /^(Standing|Lying|Seated|Sitting|On hands|On forearms|On knees|Kneeling|In a|Half-kneeling|Hanging)/;
 const NEGATIVE = /\b(no|not|without|never|don't|avoid)\b/i;
+const SMOOTH = "The figure's glowing body surface is plain and smooth.";   // a clip sent with its writing (notes.as_is, Asaf 16 Dec)
 const CAP_MOVE = 10, CAP_VIDEO = 150;
 
 // "<id> אושרו: הכול" | "... הכול חוץ מ-3 (כיוון), f3 (לולאה)" | "... אף אחד: 1, 2" -> the set rejected
@@ -74,10 +75,12 @@ export async function after(c) {
     for (const n of dec.produce) {
       const it = match.items.find((x) => x.n === n), cl = clips.items.find((x) => x.n === n), rg = ranges.items.find((x) => x.n === n);
       if (!cl) { deferred.push({ n, why: 'no clip' }); continue; }
-      if (cl.verify && cl.verify.text.length && !((notes.cover || {})[n])) { miss.push(`${n}: writing left in the clip (${[...new Set(cl.verify.text.map((t) => t.text))].slice(0, 2).join(' / ')}) - cover it, check the sent clip again, then notes.cover["${n}"] = true`); continue; }
+      if ((notes.wait || {})[n]) { deferred.push({ n, why: notes.wait[n] }); continue; }   // waits on a test, said why (Asaf 16 Dec)
+      if (cl.verify && cl.verify.text.length && !((notes.cover || {})[n]) && !((notes.as_is || {})[n])) { miss.push(`${n}: writing left in the clip (${[...new Set(cl.verify.text.map((t) => t.text))].slice(0, 2).join(' / ')}) - cover it, check the sent clip again, then notes.cover["${n}"] = true`); continue; }
       const pilot = it.kinds.find((k) => EQ.kinds[k] && EQ.kinds[k].status === 'pilot');
       // the pilot moves the gate chose go first; the rest of that kind wait until it passed and was promoted (--promote <kind>)
-      if (pilot && !((gate.pilot || {})[pilot] || []).some((p) => p.n === n && !p.exists)) { deferred.push({ n, why: `after the pilot of ${pilot} (moves ${((gate.pilot || {})[pilot] || []).map((p) => p.n).join(', ')})` }); continue; }
+      const pilots = (notes.pilot || {})[pilot] || (gate.pilot || {})[pilot] || [];   // notes.pilot: the gate's pilot is gone (pilot-notes.mjs)
+      if (pilot && !pilots.some((p) => p.n === n && !p.exists)) { deferred.push({ n, why: `after the pilot of ${pilot} (moves ${pilots.map((p) => p.n).join(', ')})` }); continue; }
       const posture = (notes.posture || {})[n];
       if (!posture) { miss.push(`notes.posture["${n}"]: one positive sentence, opening with the body's state`); continue; }
       if (!POSTURE_OPEN.test(posture)) miss.push(`notes.posture["${n}"] must open with the body's state (Standing / Lying on the back / Seated ...)`);
@@ -89,7 +92,7 @@ export async function after(c) {
         if (s0.includes('{POS}') && !pos) miss.push(`notes.pos["${n}"]: where the ${k} is (bench: flat / incline at 30 degrees; cable: the pulley's height), positive`);
         if (s0.includes('{MACHINE}') && !mach) miss.push(`notes.machine["${n}"]: which machine, as in the source (e.g. "seated leg press machine")`);
         return s0.replace('{HOLD}', hold).replace('{POS}', pos || '').replace('{MACHINE}', mach || ''); }).filter(Boolean).join(' ');
-      const prompt = BASE.replace('{POSTURE}', posture).replace('{EQUIPMENT}', eq || EQ.kinds.bodyweight.sentence).replace('{FEET}', FEET[notes.shoes] || '').replace(/\s+/g, ' ').trim();
+      const prompt = BASE.replace('{POSTURE}', posture + ((notes.as_is || {})[n] ? ' ' + SMOOTH : '')).replace('{EQUIPMENT}', eq || EQ.kinds.bodyweight.sentence).replace('{FEET}', FEET[notes.shoes] || '').replace(/\s+/g, ' ').trim();
       if (/[{}]/.test(prompt)) miss.push(`${n}: a placeholder left in the prompt: ${prompt.match(/\{[^}]*\}/) || '{'}`);
       const neg = (posture + ' ' + eq).match(NEGATIVE); if (neg) miss.push(`${n}: "${neg[0]}" in the prompt - the skill writes only what is wanted`);
       const b = rg.best, ref = (notes.ref || {})[n] || (b.posture === 'standing' ? (b.facing === 'side' ? 'figure-standing-side.png' : 'figure-standing.png') : 'figure-floor.png');
@@ -159,25 +162,8 @@ export async function after(c) {
         if (!a) w.push(`ציוד (${k}): שאלות הבדיקה עוד לא נענו מול החיתוכים`); else if (Object.values(a).some((v) => !/^כן/.test(v))) w.push(`ציוד (${k}): ` + Object.entries(a).filter(([q, v]) => !/^כן/.test(v)).map(([q, v]) => q + ' - ' + v).join('; ')); }
       verdict[it.n] = { pre: !w.length, why: w }; if (w.length) init[it.n] = { no: true, note: w[0].slice(0, 80) };
     }
-    const kit = reviewKit('products-' + ID, ID, { post: `/review/d/${ID}/products`, init, version: at });
-    let body = '';
-    for (const it of prod.items) {
-      const p = posts[it.n], v = verdict[it.n], kinds = match.items.find((x) => x.n === it.n).kinds;
-      const qs = kinds.flatMap((k) => (EQ.kinds[k] ? EQ.kinds[k].check.questions.map((q) => `<li>${esc(q)}: <b>${esc((((notes.eq || {})[it.n] || {})[k] || {})[q] || '?')}</b></li>`) : []));
-      body += `<section id="s${it.n}"><h3>${it.n}. <span dir="ltr">${esc(it.label)}</span></h3>${v.why.length ? `<p class="why">${v.why.map(esc).join('<br>')}</p>` : ''}
-<p class="n">${p.verdict} · loop ${p.loop.tool} ${p.loop.mode} r ${p.loop.r} · ${p.loop.len} s</p>
-<div class="row"><video src="${put(path.join(p.dir, 'loop.mp4'), `l${it.n}.mp4`)}" autoplay loop muted playsinline></video></div>
-<p class="n">המאמנת (למעלה) מול התוצאה (למטה), בכל שלב:</p><img class="ends" src="${put(path.join(p.dir, 'phases.jpg'), `ph${it.n}.jpg`)}">
-${fs.existsSync(path.join(p.dir, 'kb.jpg')) ? `<p class="n">הקטלבל - הידיים של המאמנת (שמאל) מול התוצאה (ימין), בכל שלב:</p><img class="ends" src="${put(path.join(p.dir, 'kb.jpg'), `kb${it.n}.jpg`)}">` : ''}
-${fs.existsSync(path.join(p.dir, 'feet.jpg')) ? `<p class="n">כפות הרגליים:</p><img class="ends" src="${put(path.join(p.dir, 'feet.jpg'), `ft${it.n}.jpg`)}">` : ''}
-${p.unflip ? `<p class="n">התיקון של ההיפוך:</p><img class="ends" src="${put(path.join(p.dir, 'unflip.jpg'), `uf${it.n}.jpg`)}">` : ''}
-${qs.length ? `<ul>${qs.join('')}</ul>` : ''}${kit.box(String(it.n), 'להכניס לאפליקציה')}</section>`;
-    }
-    const ex = prod.items.filter((i) => !verdict[i.n].pre);
-    const html = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(dl.title)} - תוצרים</title><style>${CSS}${kit.css}</style>
-<h1>תוצרים: <span dir="ltr">${esc(dl.title)}</span></h1><p>${prod.items.length} הופקו${prod.deferred.length ? `, ${prod.deferred.length} נדחו (${prod.deferred.map((d) => d.n + ': ' + d.why).join('; ')})` : ''}.</p>
-${ex.length ? `<div class="ex"><b>${ex.length} חריגים:</b><ul>${ex.map((i) => `<li><a href="#s${i.n}">${i.n}</a> - ${esc(verdict[i.n].why.join(' · '))}</li>`).join('')}</ul></div>` : '<p>✅ אין חריגים.</p>'}
-${body}${kit.bar}${kit.js}`;
+    const G = productsHtml({ ID, prod, posts, match, notes, EQ, esc, put, reviewKit, at, dl, CSS, WK, verdict, init, ff });   // products-page.mjs
+    const html = G.html, ex = prod.items.filter((i) => G.recNo.includes(i.n));
     const page = path.join(pageDir, 'products.html'); fs.writeFileSync(page, html); files.push(page);
     const url = await publish('products.html', files);
     log('  products page:', url || page);

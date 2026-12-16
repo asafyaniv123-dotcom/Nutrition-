@@ -1,0 +1,91 @@
+// The products page in words (Asaf, 16 Dec: "at the end: a products page with buttons in words. Into dev only after I approve").
+//   Loaded by workout-after.mjs (patch tools/patches/products-words.mjs); never run alone. The same rules as the gate page
+//   (gate-page.mjs): one sentence on top, a button in words on every card, a live sum at the bottom, every problem in plain words
+//   with what I recommend, and the three words - 'להפיק' (Higgsfield, credits), 'הדגמה' (our figure's video), 'קטע' (her video).
+//   Nothing here spends a credit; 'להכניס' means into dev, and only after his click.
+//   A loop whose repetition does not end where it began is shown WITHOUT in-between frames (Asaf, 16 Dec, about 3: "if the loop
+//   jumps, mark it on the products page and do not invent a connection"; and 15 Dec: a bridge over a large gap is a loop failure).
+//   The model's verdict lines (verdict[n].why) stay in the stage file for me; the page says the same things in words.
+import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
+
+export const TOP = 'אלה ההדגמות שהופקו ב-Higgsfield. מה שתסמן "להכניס" ייכנס ל-dev, ורק אחרי שתשלח. בדף הזה לא יוצאים קרדיטים.';
+
+// the words for one product: [{text, block}] - block = I recommend not inserting it as it is
+export function problems(it, p, notes) {
+  const out = [], n = it.n, eye = (notes.eye || {})[n];
+  if ((notes.real_fail || {})[n]) out.push({ text: notes.real_fail[n], block: true });
+  // eye.seam: I looked at the last frame beside the first (16 Dec) - a small jump is still marked, in my words, and does not block
+  if (eye && eye.seam) out.push({ text: eye.seam, block: !!eye.seam_block, mine: true });
+  else if ((p.loop.mode === 'bridge' && p.loop.r > 1.2) || (p.loop.mode !== 'bridge' && p.loop.r > 1.5)) out.push({ text: 'החזרה לא נגמרת בדיוק בתנוחה שבה התחילה, ולכן יש קפיצה ברגע שההדגמה מתחילה מחדש. לא חיברתי בפריימי מעבר - מה שרואים הוא מה שהופק.', block: true });
+  if (p.jumps.length) out.push({ text: `יש ${p.jumps.length === 1 ? 'רגע אחד' : p.jumps.length + ' רגעים'} שבהם התמונה מקפצת קצת באמצע ההדגמה. לבדוק בעין אם זה מפריע.`, block: false });
+  if (p.figures.flag && !(eye && eye.figures)) out.push({ text: 'המדידה האוטומטית ראתה יותר מדמות אחת בפריים אחד או שניים.', block: false });
+  if (p.verdict === 'fail' && !(eye && eye.motion)) out.push({ text: 'המדידה האוטומטית אומרת שהתנועה לא תואמת לשלה.', block: true });
+  if (eye && eye.motion) out.push({ text: eye.motion, block: false, mine: true });
+  if (eye && eye.figures) out.push({ text: eye.figures, block: false, mine: true });
+  if (eye && eye.other) out.push({ text: eye.other, block: !!eye.block, mine: true });
+  const lim = it.alt ? [3, 6.3] : [1.45, 4.6];
+  if (p.loop.len < lim[0] || p.loop.len > lim[1]) out.push({ text: `חזרה אחת נמשכת ${p.loop.len} שניות - מחוץ לטווח הקצב.`, block: false });
+  return out;
+}
+
+// the loop as it was produced, without the bridge frames: the last `bridge` frames of loop.mp4 are the invented ones
+function plainLoop(p, ff) {
+  const src = path.join(p.dir, 'loop.mp4'), out = path.join(p.dir, 'loop-plain.mp4');
+  // loop.json, not the post record: the record keeps only mode/r/len. ve-loop writes the real frames first and appends the bridge
+  //   (seq + bridge), so 'frames' is the count to keep - loop.mp4 holds frames + bridge (3: 95 = 91 + 4, measured 16 Dec)
+  const L = JSON.parse(fs.readFileSync(path.join(p.dir, 'loop.json'), 'utf8'));
+  if (!(L.mode === 'bridge' && L.bridge > 0)) return src;
+  if (!fs.existsSync(out) || fs.statSync(out).mtimeMs < fs.statSync(src).mtimeMs) {
+    const keep = L.frames;
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', src, '-vf', `select=lt(n\\,${keep}),setpts=N/FRAME_RATE/TB`, '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', out]);
+  }
+  return out;
+}
+
+export function buildProducts(c) {
+  const { ID, prod, posts, match, notes, EQ, esc, put, reviewKit, at, dl, CSS, WK, verdict, init, ff } = c;
+  const cards = [], recNo = [], recYes = [];
+  for (const it of prod.items) {
+    const p = posts[it.n], P = problems(it, p, notes), block = P.some((x) => x.block);
+    (block ? recNo : recYes).push(it.n);
+    init[it.n] = block ? { no: true } : { no: false };
+    const kinds = match.items.find((x) => x.n === it.n).kinds.filter((k) => EQ.kinds[k] && EQ.kinds[k].check.questions.length);
+    const eqs = kinds.flatMap((k) => (EQ.kinds[k] ? EQ.kinds[k].check.questions.map((q) => { const a = (((notes.eq || {})[it.n] || {})[k] || {})[q] || 'עוד לא נבדק';
+      return `<li>${esc(q)}: <b class="${/^כן/.test(a) ? 'ok' : 'bad'}">${esc(a)}</b></li>`; }) : []));
+    const txt = (notes.text_check || {})[it.n];
+    const herF = path.join(WK, 'c' + it.n, 'small.mp4'), her = put(fs.existsSync(herF) ? herF : path.join(WK, 'c' + it.n, 'sent.mp4'), `k${it.n}.mp4`);
+    const loop = put(plainLoop(p, ff), `d${it.n}.mp4`);
+    cards.push(`<section id="s${it.n}"><h3>${it.n}. <span dir="ltr">${esc(it.label)}</span></h3>
+<p class="rec ${block ? 'no' : 'yes'}">${block ? 'אני ממליץ לא להכניס כמו שזה.' : 'אני ממליץ להכניס.'}</p>
+${P.length ? `<ul class="pr">${P.map((x) => `<li>${x.mine ? 'בדקתי בעין: ' : ''}${esc(x.text)}</li>`).join('')}</ul>` : '<p class="n">לא מצאתי בעיה.</p>'}
+${txt ? `<p class="n">כיתוב: ${esc(txt)}</p>` : ''}
+<div class="pair"><figure><video src="${her}" autoplay loop muted playsinline></video><figcaption>הקטע שלה</figcaption></figure>
+<figure><video src="${loop}" autoplay loop muted playsinline></video><figcaption>ההדגמה (בלולאה, כמו באפליקציה)</figcaption></figure></div>
+<p class="n">בכל שלב - היא למעלה, ההדגמה למטה:</p><img class="ends" src="${put(path.join(p.dir, 'phases.jpg'), `ph${it.n}.jpg`)}">
+${eqs.length ? `<p class="n">בדיקת הציוד:</p><ul class="eq">${eqs.join('')}</ul>` : ''}
+${c.kit.choice(String(it.n), { yes: 'להכניס ל-dev', no: 'לא להכניס', noFirst: block })}</section>`);
+  }
+  return { cards, recNo, recYes };
+}
+
+export function productsHtml(c) {
+  const { ID, prod, esc, reviewKit, at, dl, CSS, notes } = c;
+  const kit = reviewKit('products-' + ID, ID, { post: `/review/d/${ID}/products`, init: c.init, version: at, words: true,
+    sum: 'ייכנסו ל-dev <b id="rk-y">0</b> הדגמות<i id="rk-cr" hidden></i>', lineWords: ['להכניס', 'לא להכניס'],
+    saved: 'נשמר. Claude Code יקרא את ההחלטות ויכניס ל-dev את מה שסימנת.' });
+  const B = buildProducts({ ...c, kit });
+  const credits = prod.items.reduce((s, i) => s + (i.est || 0), 0);
+  const label = (n) => { const it = prod.items.find((i) => i.n === n); return `<a href="#s${n}">${n}</a> <span dir="ltr">${esc(it.label)}</span>`; };
+  const deferred = (prod.deferred || []).map((d) => `<li>${d.n}: ${esc(/pilot of ([\w-]+) \(moves ([\d, ]+)\)/.test(d.why) ? `מחכה לפיילוט (${d.why.match(/moves ([\d, ]+)/)[1]}) - יופק רק אם תכניס אותו` : d.why)}</li>`).join('');
+  const css2 = `.rec{font-weight:700;margin:.3em 0}.rec.no{color:#f99}.rec.yes{color:#8d8}.pr li{margin:.25em 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pair figure{margin:0}.pair video{width:100%;border-radius:10px;background:#000}
+.pair figcaption{font-size:13px;color:#bbb;text-align:center}.eq b.ok{color:#8d8}.eq b.bad{color:#f99}img.ends{width:100%}`;
+  return { kit, ...B, html: `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(dl.title)} - הדגמות</title><style>${CSS}${kit.css}${css2}</style>
+<h1>הדגמות: <span dir="ltr">${esc(dl.title)}</span></h1>
+<div class="top"><p><b>${esc(TOP)}</b></p></div>
+<p>הופקו ${prod.items.length} הדגמות, כ-${credits} קרדיטים.</p>
+<p><b>אני ממליץ להכניס (${B.recYes.length}):</b> ${B.recYes.map(label).join(' · ') || 'אף אחת'}</p>
+<p><b>אני ממליץ לא להכניס כמו שזה (${B.recNo.length}):</b> ${B.recNo.map(label).join(' · ') || 'אף אחת'} - הסיבה כתובה בכל כרטיס.</p>
+${deferred ? `<p><b>לא הופקו עדיין:</b></p><ul>${deferred}</ul>` : ''}
+${B.cards.join('\n')}${kit.bar}${kit.js}` };
+}

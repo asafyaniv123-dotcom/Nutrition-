@@ -1,0 +1,19 @@
+    const kit = reviewKit('products-' + ID, ID, { post: `/review/d/${ID}/products`, init, version: at });
+    let body = '';
+    for (const it of prod.items) {
+      const p = posts[it.n], v = verdict[it.n], kinds = match.items.find((x) => x.n === it.n).kinds;
+      const qs = kinds.flatMap((k) => (EQ.kinds[k] ? EQ.kinds[k].check.questions.map((q) => `<li>${esc(q)}: <b>${esc((((notes.eq || {})[it.n] || {})[k] || {})[q] || '?')}</b></li>`) : []));
+      body += `<section id="s${it.n}"><h3>${it.n}. <span dir="ltr">${esc(it.label)}</span></h3>${v.why.length ? `<p class="why">${v.why.map(esc).join('<br>')}</p>` : ''}
+<p class="n">${p.verdict} · loop ${p.loop.tool} ${p.loop.mode} r ${p.loop.r} · ${p.loop.len} s</p>
+<div class="row"><video src="${put(path.join(p.dir, 'loop.mp4'), `l${it.n}.mp4`)}" autoplay loop muted playsinline></video></div>
+<p class="n">המאמנת (למעלה) מול התוצאה (למטה), בכל שלב:</p><img class="ends" src="${put(path.join(p.dir, 'phases.jpg'), `ph${it.n}.jpg`)}">
+${fs.existsSync(path.join(p.dir, 'kb.jpg')) ? `<p class="n">הקטלבל - הידיים של המאמנת (שמאל) מול התוצאה (ימין), בכל שלב:</p><img class="ends" src="${put(path.join(p.dir, 'kb.jpg'), `kb${it.n}.jpg`)}">` : ''}
+${fs.existsSync(path.join(p.dir, 'feet.jpg')) ? `<p class="n">כפות הרגליים:</p><img class="ends" src="${put(path.join(p.dir, 'feet.jpg'), `ft${it.n}.jpg`)}">` : ''}
+${p.unflip ? `<p class="n">התיקון של ההיפוך:</p><img class="ends" src="${put(path.join(p.dir, 'unflip.jpg'), `uf${it.n}.jpg`)}">` : ''}
+${qs.length ? `<ul>${qs.join('')}</ul>` : ''}${kit.box(String(it.n), 'להכניס לאפליקציה')}</section>`;
+    }
+    const ex = prod.items.filter((i) => !verdict[i.n].pre);
+    const html = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(dl.title)} - תוצרים</title><style>${CSS}${kit.css}</style>
+<h1>תוצרים: <span dir="ltr">${esc(dl.title)}</span></h1><p>${prod.items.length} הופקו${prod.deferred.length ? `, ${prod.deferred.length} נדחו (${prod.deferred.map((d) => d.n + ': ' + d.why).join('; ')})` : ''}.</p>
+${ex.length ? `<div class="ex"><b>${ex.length} חריגים:</b><ul>${ex.map((i) => `<li><a href="#s${i.n}">${i.n}</a> - ${esc(verdict[i.n].why.join(' · '))}</li>`).join('')}</ul></div>` : '<p>✅ אין חריגים.</p>'}
+${body}${kit.bar}${kit.js}`;
