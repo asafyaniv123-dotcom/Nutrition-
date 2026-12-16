@@ -56,5 +56,5 @@ const rec = {
 const txt = JSON.stringify(rec, null, 1) + '\n';
 if (K && txt.includes(K)) throw new Error('the key would be written - refusing');
 const old = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
-if (old === txt) { console.log('SAME ' + out); process.exit(0); }
+if (old.replace(/\r\n/g, '\n') === txt) { console.log('SAME ' + out); process.exit(0); }
 fs.writeFileSync(out, txt); console.log('CHANGED ' + out);
