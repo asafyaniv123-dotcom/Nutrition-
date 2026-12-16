@@ -11,19 +11,23 @@ import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } 
 export const TOP = 'אלה ההדגמות שהופקו ב-Higgsfield. מה שתסמן "להכניס" ייכנס ל-dev, ורק אחרי שתשלח. בדף הזה לא יוצאים קרדיטים.';
 
 // the words for one product: [{text, block}] - block = I recommend not inserting it as it is
+// the loop gate (Asaf, 16 Dec): no repetition of the result closes (r over 1.2), or by eye the body does not return to its pose ->
+//   'did not close', and the move is not on the page as a candidate - no button, so silence can never approve it
+export const notClosed = (p, notes, n) => p.loop.closed === false || !!(((notes.eye || {})[n] || {}).seam_block);
 export function problems(it, p, notes) {
   const out = [], n = it.n, eye = (notes.eye || {})[n];
   if ((notes.real_fail || {})[n]) out.push({ text: notes.real_fail[n], block: true });
+  if (p.loop.closed === false) out.push({ text: `${'לולאה לא נסגרה: אף חזרה בתוצאה לא נגמרת בתנוחה שבה התחילה, ולכן ההדגמה הייתה קופצת בכל התחלה מחדש. לא מוצג כמועמד להכנסה.'}`, block: true });
   // eye.seam: I looked at the last frame beside the first (16 Dec) - a small jump is still marked, in my words, and does not block
   if (eye && eye.seam) out.push({ text: eye.seam, block: !!eye.seam_block, mine: true });
-  else if ((p.loop.mode === 'bridge' && p.loop.r > 1.2) || (p.loop.mode !== 'bridge' && p.loop.r > 1.5)) out.push({ text: 'החזרה לא נגמרת בדיוק בתנוחה שבה התחילה, ולכן יש קפיצה ברגע שההדגמה מתחילה מחדש. לא חיברתי בפריימי מעבר - מה שרואים הוא מה שהופק.', block: true });
+  else if (p.loop.closed === undefined && (p.loop.mode === 'bridge' && p.loop.r > 1.2) || (p.loop.closed === undefined && p.loop.mode !== 'bridge' && p.loop.r > 1.5)) out.push({ text: 'החזרה לא נגמרת בדיוק בתנוחה שבה התחילה, ולכן יש קפיצה ברגע שההדגמה מתחילה מחדש. לא חיברתי בפריימי מעבר - מה שרואים הוא מה שהופק.', block: true });
   if (p.jumps.length) out.push({ text: `יש ${p.jumps.length === 1 ? 'רגע אחד' : p.jumps.length + ' רגעים'} שבהם התמונה מקפצת קצת באמצע ההדגמה. לבדוק בעין אם זה מפריע.`, block: false });
   if (p.figures.flag && !(eye && eye.figures)) out.push({ text: 'המדידה האוטומטית ראתה יותר מדמות אחת בפריים אחד או שניים.', block: false });
   if (p.verdict === 'fail' && !(eye && eye.motion)) out.push({ text: 'המדידה האוטומטית אומרת שהתנועה לא תואמת לשלה.', block: true });
   if (eye && eye.motion) out.push({ text: eye.motion, block: false, mine: true });
   if (eye && eye.figures) out.push({ text: eye.figures, block: false, mine: true });
   if (eye && eye.other) out.push({ text: eye.other, block: !!eye.block, mine: true });
-  const lim = it.alt ? [3, 6.3] : [1.45, 4.6];
+  const lim = it.alt ? [3, 6.3] : [1.95, 4.6];   // strength 2-4 s from 16 Dec
   if (p.loop.len < lim[0] || p.loop.len > lim[1]) out.push({ text: `חזרה אחת נמשכת ${p.loop.len} שניות - מחוץ לטווח הקצב.`, block: false });
   return out;
 }
@@ -44,28 +48,29 @@ function plainLoop(p, ff) {
 
 export function buildProducts(c) {
   const { ID, prod, posts, match, notes, EQ, esc, put, reviewKit, at, dl, CSS, WK, verdict, init, ff } = c;
-  const cards = [], recNo = [], recYes = [];
+  const cards = [], recNo = [], recYes = [], ncCards = [], nc = [];
   for (const it of prod.items) {
-    const p = posts[it.n], P = problems(it, p, notes), block = P.some((x) => x.block);
-    (block ? recNo : recYes).push(it.n);
-    init[it.n] = block ? { no: true } : { no: false };
+    const p = posts[it.n], P = problems(it, p, notes), block = P.some((x) => x.block), NCl = notClosed(p, notes, it.n);
+    if (NCl) nc.push(it.n); else { (block ? recNo : recYes).push(it.n); init[it.n] = block ? { no: true } : { no: false }; }
     const kinds = match.items.find((x) => x.n === it.n).kinds.filter((k) => EQ.kinds[k] && EQ.kinds[k].check.questions.length);
     const eqs = kinds.flatMap((k) => (EQ.kinds[k] ? EQ.kinds[k].check.questions.map((q) => { const a = (((notes.eq || {})[it.n] || {})[k] || {})[q] || 'עוד לא נבדק';
       return `<li>${esc(q)}: <b class="${/^כן/.test(a) ? 'ok' : 'bad'}">${esc(a)}</b></li>`; }) : []));
     const txt = (notes.text_check || {})[it.n];
     const herF = path.join(WK, 'c' + it.n, 'small.mp4'), her = put(fs.existsSync(herF) ? herF : path.join(WK, 'c' + it.n, 'sent.mp4'), `k${it.n}.mp4`);
     const loop = put(plainLoop(p, ff), `d${it.n}.mp4`);
-    cards.push(`<section id="s${it.n}"><h3>${it.n}. <span dir="ltr">${esc(it.label)}</span></h3>
-<p class="rec ${block ? 'no' : 'yes'}">${block ? 'אני ממליץ לא להכניס כמו שזה.' : 'אני ממליץ להכניס.'}</p>
+    const sentLine = (it.reps_sent || 1) > 1 ? `<p class="n">נשלחו ${it.reps_sent} חזרות שלה ברצף, ${(it.span || 0).toFixed(1)} שניות שלה ב-${it.sent_s} שניות (מהירות אחידה, פי ${((it.span || it.sent_s) / it.sent_s).toFixed(2)}). ההדגמה היא החזרה שנסגרה הכי טוב מתוך התוצאה, בלי פריימי ביניים.</p>` : '';
+    (NCl ? ncCards : cards).push(`<section id="s${it.n}"><h3>${it.n}. <span dir="ltr">${esc(it.label)}</span></h3>
+<p class="rec ${NCl || block ? 'no' : 'yes'}">${NCl ? 'לולאה לא נסגרה - לא מועמד להכנסה.' : block ? 'אני ממליץ לא להכניס כמו שזה.' : 'אני ממליץ להכניס.'}</p>
+${sentLine}
 ${P.length ? `<ul class="pr">${P.map((x) => `<li>${x.mine ? 'בדקתי בעין: ' : ''}${esc(x.text)}</li>`).join('')}</ul>` : '<p class="n">לא מצאתי בעיה.</p>'}
 ${txt ? `<p class="n">כיתוב: ${esc(txt)}</p>` : ''}
 <div class="pair"><figure><video src="${her}" autoplay loop muted playsinline></video><figcaption>הקטע שלה</figcaption></figure>
 <figure><video src="${loop}" autoplay loop muted playsinline></video><figcaption>ההדגמה (בלולאה, כמו באפליקציה)</figcaption></figure></div>
 <p class="n">בכל שלב - היא למעלה, ההדגמה למטה:</p><img class="ends" src="${put(path.join(p.dir, 'phases.jpg'), `ph${it.n}.jpg`)}">
 ${eqs.length ? `<p class="n">בדיקת הציוד:</p><ul class="eq">${eqs.join('')}</ul>` : ''}
-${c.kit.choice(String(it.n), { yes: 'להכניס ל-dev', no: 'לא להכניס', noFirst: block })}</section>`);
+${NCl ? '' : c.kit.choice(String(it.n), { yes: 'להכניס ל-dev', no: 'לא להכניס', noFirst: block })}</section>`);
   }
-  return { cards, recNo, recYes };
+  return { cards, recNo, recYes, ncCards, notClosed: nc, candidates: [...recYes, ...recNo] };
 }
 
 export function productsHtml(c) {
@@ -86,6 +91,7 @@ export function productsHtml(c) {
 <p>הופקו ${prod.items.length} הדגמות, כ-${credits} קרדיטים.</p>
 <p><b>אני ממליץ להכניס (${B.recYes.length}):</b> ${B.recYes.map(label).join(' · ') || 'אף אחת'}</p>
 <p><b>אני ממליץ לא להכניס כמו שזה (${B.recNo.length}):</b> ${B.recNo.map(label).join(' · ') || 'אף אחת'} - הסיבה כתובה בכל כרטיס.</p>
+${B.notClosed.length ? `<p><b>לולאה לא נסגרה (${B.notClosed.length}) - לא מועמדים, בלי כפתור:</b> ${B.notClosed.map(label).join(' · ')}. הם בסוף הדף, לעיון בלבד.</p>` : ''}
 ${deferred ? `<p><b>לא הופקו עדיין:</b></p><ul>${deferred}</ul>` : ''}
-${B.cards.join('\n')}${kit.bar}${kit.js}` };
+${B.cards.join('\n')}${B.ncCards.length ? `<h2>לולאה לא נסגרה - לעיון בלבד</h2>${B.ncCards.join('\n')}` : ''}${kit.bar}${kit.js}` };
 }

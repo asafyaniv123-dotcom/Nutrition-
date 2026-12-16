@@ -97,7 +97,7 @@ export async function after(c) {
       const neg = (posture + ' ' + eq).match(NEGATIVE); if (neg) miss.push(`${n}: "${neg[0]}" in the prompt - the skill writes only what is wanted`);
       const b = rg.best, ref = (notes.ref || {})[n] || (b.posture === 'standing' ? (b.facing === 'side' ? 'figure-standing-side.png' : 'figure-standing.png') : 'figure-floor.png');
       // the loop plays at the pace rule (1.5-4 s a repetition, 6 s at most for an alternating cycle), not always at hers
-      items.push({ n, label: it.label, sent: cl.sentF, sent_s: cl.sent, factor: cl.pace_factor || cl.factor, len: cl.pace || cl.len, her_len: cl.len, kb: it.kinds.includes('kettlebell'), alt: /\bALT(ERNATING)?\b|ALTERNATE/i.test(it.label), duration: cl.duration, est: cl.est,
+      items.push({ n, label: it.label, sent: cl.sentF, sent_s: cl.sent, reps_sent: cl.reps_sent || 1, span: cl.span || cl.len, factor: cl.pace_factor || cl.factor, len: cl.pace || cl.len, her_len: cl.len, kb: it.kinds.includes('kettlebell'), alt: /\bALT(ERNATING)?\b|ALTERNATE/i.test(it.label), duration: cl.duration, est: cl.est,
         ref: path.join(R, 'exercise-sheets', 've-ref', ref), moving: (notes.moving || {})[n] || b.moving, prompt,
         params: { model: 'kling_4_0_flash', mode: 'video-edit', resolution: '720p', aspect_ratio: 'auto', duration: cl.duration } });
     }
@@ -148,15 +148,16 @@ export async function after(c) {
       if (p.figures.flag) w.push(`יותר מדמות אחת (${p.figures.multi_pose} פריימים בתנוחות, ${p.figures.multi_blob} בגופים)`);
       if (p.jumps.length) w.push('קפיצה בין פריימים: ' + p.jumps.map((j) => `${j.kind} ${j.t}s`).join(', '));
       if (p.unflip) w.push('היפוך תוקן מקומית - לבדוק את פריימי המעבר');
-      if (p.loop.r > 1.5 && p.loop.mode !== 'bridge') w.push(`הלולאה לא נסגרת: r ${p.loop.r}`);
+      if (p.loop.closed === false) w.push('לולאה לא נסגרה');
+      else if (p.loop.closed === undefined && p.loop.r > 1.5 && p.loop.mode !== 'bridge') w.push(`הלולאה לא נסגרת: r ${p.loop.r}`);
       // in-between frames only over a small gap (Asaf, 15 Dec: 3's figure "morphed" back to standing through a bridge at r 11):
       //   above 1.2 the bridge is a loop failure whatever r says, and a body that warps in the seam is one even below it
       if (p.loop.mode === 'bridge' && p.loop.r > 1.2) w.push(`כישלון לולאה: פער r ${p.loop.r} נסגר בפריימי ביניים (מותר עד 1.2) - הגוף משתנה במעבר`);
       if (p.reps && !p.reps.error && !p.reps.pass) w.push(`לעין: הלולאה נראית כמו ${p.reps.reps} חזרות (חזרה לתנוחת הפתיחה ב-${p.reps.returns.join(', ')} ש')`);
       if (p.reps && !p.reps.error && p.reps.pass && p.reps.peaks > (it.alt ? 2 : 1)) w.push(`לעין: ${p.reps.peaks} שיאים בתנועה - אולי חזרה כפולה שלא חוזרת להתחלה`);
       if (p.reps && p.reps.error) w.push('ספירת החזרות בלולאה לא נקראה: ' + p.reps.error);
-      const lim = it.alt ? [3, 6.3] : [1.45, 4.1];
-      if (p.loop.len < lim[0] || p.loop.len > lim[1]) w.push(`קצב: חזרה של ${p.loop.len} ש' (צריך ${it.alt ? 'עד 6' : '1.5-4'})`);
+      const lim = it.alt ? [3, 6.3] : [1.95, 4.1];   // strength 2-4 s from 16 Dec (workout.mjs PACE_RANGE)
+      if (p.loop.len < lim[0] || p.loop.len > lim[1]) w.push(`קצב: חזרה של ${p.loop.len} ש' (צריך ${it.alt ? 'עד 6' : '2-4'})`);
       const kinds = match.items.find((x) => x.n === it.n).kinds.filter((k) => EQ.kinds[k] && EQ.kinds[k].check.questions.length);
       for (const k of kinds) { const a = ((notes.eq || {})[it.n] || {})[k];
         if (!a) w.push(`ציוד (${k}): שאלות הבדיקה עוד לא נענו מול החיתוכים`); else if (Object.values(a).some((v) => !/^כן/.test(v))) w.push(`ציוד (${k}): ` + Object.entries(a).filter(([q, v]) => !/^כן/.test(v)).map(([q, v]) => q + ' - ' + v).join('; ')); }
@@ -167,12 +168,12 @@ export async function after(c) {
     const page = path.join(pageDir, 'products.html'); fs.writeFileSync(page, html); files.push(page);
     const url = await publish('products.html', files);
     log('  products page:', url || page);
-    return { page, url, verdict, exceptions: ex.map((i) => i.n), at };
+    return { page, url, verdict, exceptions: ex.map((i) => i.n), candidates: G.candidates, not_closed: G.notClosed, at };
   });
   if (opt.decide !== 'products') { log('next: node tools/sheets/workout.mjs', ID, '--decide=products'); return; }
 
   // 13 ─ ship
-  const d2 = await decisions(c, 'products', prod.items.map((i) => String(i.n)), products.at);
+  const d2 = await decisions(c, 'products', (products.candidates || prod.items.map((i) => i.n)).map(String), products.at);
   if (!d2) { log('no products decisions yet'); return; }
   save('ship', { decided: d2, at: new Date().toISOString(), next: `node tools/sheets/workout-ship.mjs ${ID}` });
   log('approved:', d2.approved.join(' ') || 'none', '- next: node tools/sheets/workout-ship.mjs', ID, '(needs', path.join(OUT, 'library.json') + ')');
@@ -208,8 +209,9 @@ export async function postOne(it, dir, { S, pyAsync, ff }) {
   //   uniform speed with interpolated frames, 24 fps, the square crop; always ve-loop.py --target (ve-final copied her pace as it
   //   was and could not hold a range). keep = the repetition's span in the result when it is not 0..the frame most like the first.
   const loop = path.join(dir, 'loop.mp4');
-  const veLoop = async (keep) => { await step('ve-loop', [path.join(S, 've-loop.py'), edit, loop, '--sent=' + it.sent_s, '--factor=' + it.factor, '--target=' + it.len,
-    ...(keep ? ['--keep=' + keep] : []), '--strip=' + path.join(dir, 'loop-strip.jpg')]); return J('loop.json'); };
+  const veLoop = async (keep, direct, o = loop) => { await step('ve-loop', [path.join(S, 've-loop.py'), edit, o, '--sent=' + it.sent_s, '--factor=' + it.factor, '--target=' + it.len,
+    ...(keep ? ['--keep=' + keep] : []), ...(direct ? ['--direct'] : []), '--strip=' + path.join(dir, 'loop-strip.jpg')]); return J(path.basename(o, '.mp4') + '.json'); };
+  if ((it.reps_sent || 1) > 1) return postMulti(it, dir, { S, step, J, veLoop, loop, edit, T, jumps, unflip, ck, cnt });
   let tool = 've-loop --target=' + it.len, L = await veLoop();
   // exactly one repetition in the loop (Asaf, 15 Dec), and its pace
   const R_ = async (f) => JSON.parse((await step('loop-reps', [path.join(S, 'loop-reps.py'), f, ...(it.alt ? ['--alt'] : [])])).trim().split('\n').pop());
@@ -231,4 +233,28 @@ export async function postOne(it, dir, { S, pyAsync, ff }) {
   const kbFrame = it.kb ? JSON.parse((await step('kb-frame', [path.join(S, 've-crop.py'), '--check', loop, '--kbenv'])).trim().split('\n').pop()) : null;
   return { n: it.n, dir, took: T, reps, cut, kb_frame: kbFrame, figures: { flag: cnt.flag, multi_pose: cnt.multi_pose.length, multi_blob: cnt.multi_blob.length },
     jumps: jumps.filter((j) => j.t < it.sent_s), unflip, verdict: ck.verdict, why: ck.why, loop: { tool, mode: L.mode || 'cut', r: L.r, len: L.len } };
+}
+
+// 2-3 repetitions were sent (Asaf, 16 Dec): best-rep.py ranks the result's repetitions by how close their two ends are; the three
+//   best each become a DIRECT loop (ve-loop --direct: no in-between frames, ever) at her pace, and the one whose finished loop has
+//   the smallest r is kept. The gate: r over 1.2 = 'did not close' - marked, and not on the products page as a candidate.
+//   What lies outside the chosen repetition is not in the loop: a second figure or a jump there does not count.
+const CLOSED = 1.2;
+async function postMulti(it, dir, { S, step, J, veLoop, loop, edit, T, jumps, unflip, ck, cnt }) {
+  const B = JSON.parse((await step('best-rep', [path.join(S, 'best-rep.py'), edit, '--sent=' + it.sent_s, '--reps=' + it.reps_sent, '--top=3'])).trim().split('\n').pop());
+  fs.writeFileSync(path.join(dir, 'best-rep.json'), JSON.stringify(B));
+  const tried = [];
+  for (const [i, cd] of B.cands.entries()) { const o = path.join(dir, 'loop-c' + i + '.mp4'); const L = await veLoop(cd.a.toFixed(3) + '-' + cd.b.toFixed(3), true, o); tried.push({ ...cd, o, L }); }
+  if (!tried.length) { const L = await veLoop(null, true); tried.push({ a: 0, b: it.sent_s, o: loop, L }); }
+  const best = tried.reduce((x, y) => (y.L.r < x.L.r ? y : x));
+  if (best.o !== loop) for (const ext of ['.mp4', '.json', '-join.jpg']) fs.copyFileSync(best.o.replace(/\.mp4$/, ext), loop.replace(/\.mp4$/, ext));
+  const L = J('loop.json'), cut = { from: best.a, at: best.b };
+  const reps = JSON.parse((await step('loop-reps', [path.join(S, 'loop-reps.py'), loop, ...(it.alt ? ['--alt'] : [])])).trim().split('\n').pop());
+  const fps_ = 24, inLoop = (fr) => fr / fps_ >= cut.from && fr / fps_ < cut.at;
+  cnt.multi_pose = cnt.multi_pose.filter(inLoop); cnt.multi_blob = cnt.multi_blob.filter(inLoop); cnt.flag = !!(cnt.multi_pose.length || cnt.multi_blob.length);
+  const kbFrame = it.kb ? JSON.parse((await step('kb-frame', [path.join(S, 've-crop.py'), '--check', loop, '--kbenv'])).trim().split('\n').pop()) : null;
+  return { n: it.n, dir, took: T, reps, cut, kb_frame: kbFrame, figures: { flag: cnt.flag, multi_pose: cnt.multi_pose.length, multi_blob: cnt.multi_blob.length },
+    jumps: jumps.filter((j) => j.t >= cut.from && j.t < cut.at), unflip, verdict: ck.verdict, why: ck.why,
+    loop: { tool: `best-rep (${it.reps_sent} sent) -> ve-loop --direct --keep=${best.a}-${best.b}`, mode: 'direct', r: L.r, len: L.len, closed: L.r <= CLOSED,
+      span: [best.a, best.b], tried: tried.map((t) => ({ a: t.a, b: t.b, rep_r: t.r, loop_r: t.L.r })) } };
 }

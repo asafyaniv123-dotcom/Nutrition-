@@ -40,6 +40,7 @@ import { dupCheck, proposeTags, PATTERNS } from './workout-dups.mjs'; import { b
 // ── THE FAILURE TABLE ── a failure that is new is written here, between videos, with the check that now catches it; never a new
 //   script. `check` names the place in this tool (or the tool it calls) that stops it.
 export const FAILURES = [
+  { id: 'seek-after-speed', date: '2026-12-16', video: 'L-opex-puregym', what: 'a clip sped 2.6x began 3 s late and ended on the end card: the output -ss was counted in sped-up time (every clip since the speed change was 2 x (speed - 1) s off its range)', check: 'clips: one input -ss/-t; the sent strip looked at before any credit' },
   { id: 'low-res', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'downloaded with a 720p cap while the source had 4K; the page looked poor', check: 'download: -f bestvideo, the resolution printed and stored' },
   { id: 'setup-not-reps', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'clips of her setting up the band, changing side, taking her place', check: 'ranges: window starts 12 s into the set, ends 2 s before; r <= 1.2 between two equal poses' },
   { id: 'preview-window', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'the next-move preview (picture in picture) inside a range', check: 'scan: framed-rectangle detector; ranges: preview seconds removed from the window' },
@@ -307,7 +308,9 @@ const ALT = (label) => /\bALT(ERNATING)?\b|ALTERNATE|^ALT/i.test(label);
 //   notes.control = [n...] marks a control move the label does not name.
 const KB = (n) => (match.items.find((i) => i.n === n) || { kinds: [] }).kinds.includes('kettlebell');
 const BALLISTIC = /SWING|SNATCH|CLEAN/i, CONTROL_RX = /PILATES|BIRD ?DOG|DEAD ?BUG|PLANK|HOLLOW|BALANCE|SLOW|TEMPO|STRETCH|MOBILITY|CAT ?COW|ROLL ?(UP|DOWN)|TEASER|CONTROLLED/i;
-const PACE_RANGE = (label, n) => KB(n) && BALLISTIC.test(label) ? [2.2, 3] : (CONTROL_RX.test(label) || (notes.control || []).includes(n)) ? [2.5, 4.5] : [1.5, 4];
+//   Strength from 16 Dec (Asaf): 2-4 s a repetition, 2-3 preferred - 11 and 19 came out too fast at 1.96 and 2.2 (was 1.5-4).
+//   A faster one is set to 2.5, the middle of the preferred 2-3: clamped to 2.0, 11 would play at 2.0 - his 'too fast' unchanged.
+const PACE_RANGE = (label, n) => KB(n) && BALLISTIC.test(label) ? [2.2, 3] : (CONTROL_RX.test(label) || (notes.control || []).includes(n)) ? [2.5, 4.5] : [2.5, 4];
 const PACE = (label, L, n) => { if (ALT(label)) return Math.min(L, 6); const [lo, hi] = PACE_RANGE(label, n); return Math.min(hi, Math.max(lo, L)); };
 const ranges = await stage('ranges', async () => {
   const maskOf = (n) => OVER(n).map((o) => o.box.map((v) => v.toFixed(3)).join(',')).join(';');
@@ -370,34 +373,56 @@ const overlay = await stage('overlay', async () => {
 });
 
 // 7 ─ clips: from the full-quality source, the range only
+// --reclip=3,9 (Asaf, 16 Dec: a second round of six with 2-3 repetitions): only those clips are cut again, the rest of 08-clips.json
+//   stays as it is - the gate he already clicked is not rebuilt (--from=clips would republish it and ask him again)
+const RECLIP = opt.reclip ? String(opt.reclip).split(',').map(Number) : null, OLDCLIPS = RECLIP ? load('clips') : null;
+if (RECLIP) fs.rmSync(path.join(OUT, '08-clips.json'), { force: true });
 const clips = await stage('clips', async () => {
   // only what will be produced: a range was read for every move (the motion stage needs it), a clip only for those not 'exists'
-  const res = await pool(ranges.items.filter((r) => r.best && prodMoves().some((i) => i.n === r.n)), async (r) => {
+  const res = await pool(ranges.items.filter((r) => r.best && prodMoves().some((i) => i.n === r.n) && (!RECLIP || RECLIP.includes(r.n))), async (r) => {
     // the clip is EXACTLY the paid length (Asaf, 15 Dec: at 3.1 s in a 4 s call the model filled the rest with motion she never
     //   made - a second dip in the goblet squat, a stall in the press): one uniform speed change to 4.0 s, or 5.0 s past 8 s
     //   notes.sent[n] picks the paid length for one move (Asaf, 15 Dec: 3's alternating cycle at 5.0 s, so the model has time
     //   to come back to standing after the second side - at 4.0 s it never did, and a loop is never built out of no return)
-    const b = r.best, L = +(b.end - b.start).toFixed(3), sent = +((notes.sent || {})[r.n] || (L > 8 ? 5 : 4)), sp = L / sent;
+    // 2-3 repetitions in a row, not one (Asaf, 16 Dec: "the main problem of the round: loops that do not close. The cause: every
+    //   clip sent holds one repetition, and the model does not end it in the start pose"). The SAME paid length, one uniform speed
+    //   change when needed; three when three fit with at most 1.3x, else two; notes.reps[n] decides for one move. The span starts at
+    //   the range's repetition, moved back by whole repetitions (then by less) when the shot ends first. After production
+    //   best-rep.py picks the repetition of the result that closes best and the loop is made from it, direct.
+    const b = r.best, L1 = +(b.end - b.start).toFixed(3), sent = +((notes.sent || {})[r.n] || (L1 > 8 ? 5 : 4));
+    const [W0, W1] = r.window || [b.start, b.end]; let k = +((notes.reps || {})[r.n] || (3 * L1 <= sent * 1.3 ? 3 : 2));
+    while (k > 1 && k * L1 > W1 - W0) k--;
+    let s0 = b.start; while (s0 + k * L1 > W1 && s0 - L1 >= W0) s0 -= L1;
+    s0 = +Math.max(W0, Math.min(s0, W1 - k * L1)).toFixed(3);
+    const L = +(k * L1).toFixed(3), sp = L / sent;
     const dir = path.join(WK, 'c' + r.n); fs.mkdirSync(dir, { recursive: true });
     const clip = path.join(dir, 'clip.mp4'), sentF = path.join(dir, 'sent.mp4');
     const ov = overlay.items.find((o) => o.n === r.n) || { blank: [] }, [UW, UH] = SRC(r.n).uhd_size;
-    const dl_ = ov.blank.map(([x0, y0, x1, y1]) => { const X = Math.max(1, Math.floor(x0 * UW)), Y = Math.max(1, Math.floor(y0 * UH));
+    // a logo or writing on equipment that stays put (Asaf, 16 Dec: the R on the bench in 10 - "cover it before sending; the equipment does
+    //   not move and does not touch the body, so it is safe"). notes.cover[n] = [[x0,y0,x1,y1] fractions]. Writing ON the body is never
+    //   covered: the model redraws the body as the figure and it disappears (tested on 3, 16 Dec - notes.as_is)
+    const cov = (notes.cover || {})[r.n];   // true = an older 'covered by hand' mark, not boxes
+    const dl_ = [...ov.blank, ...(Array.isArray(cov) ? cov : [])].map(([x0, y0, x1, y1]) => { const X = Math.max(1, Math.floor(x0 * UW)), Y = Math.max(1, Math.floor(y0 * UH));
       return `delogo=x=${X}:y=${Y}:w=${Math.min(UW - X - 2, Math.ceil((x1 - x0) * UW))}:h=${Math.min(UH - Y - 2, Math.ceil((y1 - y0) * UH))}`; });
-    const pre = Math.max(0, b.start - 2);   // fast seek to 2 s before, then exact: only the range is decoded
-    ff(['-ss', String(pre), '-i', SRC(r.n).uhd, '-ss', (b.start - pre).toFixed(3), '-t', String(L), '-an', '-vf', [...dl_, `setpts=${(sent / L).toFixed(5)}*PTS`, 'tpad=stop_mode=clone:stop_duration=0.3'].join(',')   /* the last frame of a short read held to the paid length (3.92 -> 4.00) */,
+    // ONE seek, on the input: exact (it decodes from the keyframe before and drops to the time) and only the span is read. 16 Dec:
+    //   the second, output-side -ss here was measured AFTER setpts - in sped-up time - so every clip began 2 x (speed - 1) s late:
+    //   at 2.6x the six of round 2 skipped 3 s and ended on OPEX's end card; round 1 was ~0.5 s off the range's repetition
+    ff(['-ss', s0.toFixed(3), '-t', String(L), '-i', SRC(r.n).uhd, '-an', '-vf', [...dl_, `setpts=${(sent / L).toFixed(5)}*PTS`, 'tpad=stop_mode=clone:stop_duration=0.3'].join(',')   /* the last frame of a short read held to the paid length (3.92 -> 4.00) */,
       '-r', '25', '-t', String(sent), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', clip]);
     const crop = lastJson(await pyAsync([path.join(S, 've-crop.py'), clip, sentF, '--headroom=0.15', ...(KB(r.n) ? ['--kb'] : [])]));
     const ver = lastJson(await pyAsync([path.join(S, 'workout-verify.py'), sentF]));
     // a second person in what we send (her reflection in a mirror, AnYl6Nk9GOA) comes back as a second figure: counted before a credit
     const fig = (await pyAsync([path.join(S, 've-count.py'), sentF, path.join(dir, 'count.jpg'), '--json=' + path.join(dir, 'count.json')]), JSON.parse(fs.readFileSync(path.join(dir, 'count.json'), 'utf8')));
     const phases = [0, 0.25, 0.5, 0.75, 0.98].map((f, i) => { const o = path.join(dir, `ph${i}.jpg`);
-      ff(['-ss', Math.min(f * sent, sent - 0.12).toFixed(3), '-i', sentF, '-frames:v', '1', '-vf', 'scale=320:-2', '-q:v', '4', o]); return { t: +(b.start + f * L).toFixed(2), f: o }; });
+      ff(['-ss', Math.min(f * sent, sent - 0.12).toFixed(3), '-i', sentF, '-frames:v', '1', '-vf', 'scale=320:-2', '-q:v', '4', o]); return { t: +(s0 + f * L).toFixed(2), f: o }; });
     const small = path.join(dir, 'small.mp4');
     ff(['-i', sentF, '-vf', 'scale=540:-2', '-c:v', 'libx264', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', small]);
     const dur = sent;
-    const label = (match.items.find((i) => i.n === r.n) || {}).label || '', pace = +PACE(label, L, r.n).toFixed(3);
-    return { n: r.n, start: b.start, end: b.end, len: L, sent, factor: +(L / sent).toFixed(4), pace, pace_factor: +(pace / sent).toFixed(4), duration: dur, est: dur * PRICE, dir, sentF, small, crop, verify: ver, figures: { multi_pose: fig.multi_pose.length, frames: fig.frames }, phases };
+    const label = (match.items.find((i) => i.n === r.n) || {}).label || '', pace = +PACE(label, L1, r.n).toFixed(3);
+    // len stays ONE repetition of hers (the pace, the page, the loop's target); span/reps_sent are what was sent
+    return { n: r.n, start: s0, end: +(s0 + L).toFixed(3), len: L1, span: L, reps_sent: k, rep_start: b.start, sent, factor: +(L / sent).toFixed(4), pace, pace_factor: +(pace / sent).toFixed(4), duration: dur, est: dur * PRICE, dir, sentF, small, crop, verify: ver, figures: { multi_pose: fig.multi_pose.length, frames: fig.frames }, phases };
   });
+  if (RECLIP && OLDCLIPS) return { items: [...OLDCLIPS.items.filter((x) => !RECLIP.includes(x.n)), ...res].sort((x, y) => x.n - y.n), reclip: { n: RECLIP, at: new Date().toISOString() } };
   return { items: res };
 });
 

@@ -1,5 +1,7 @@
 # usage: python -I ve-loop.py <edit.mp4> <loop.mp4> --sent=<s> --factor=<f> [--min=2.5] [--strip=<frames.jpg>]
-#                     [--keep=a-b[,c-d]] [--target=<s>]
+#                     [--keep=a-b[,c-d]] [--target=<s>] [--direct]
+#   --direct (Asaf, 16 Dec): never in-between frames - the end joins the start as it is and r is only reported; the caller
+#   (best-rep.py) has already picked the repetition that closes, and a loop over 1.2 is marked 'did not close', not bridged.
 #   15 Dec (Asaf: "the final loop is exactly one repetition, as long as the trainer's repetition"): --target = her rep length
 #   (rep-lengths.py); the pace is then the one uniform speed that makes the whole loop, seams included, that long - --min and the
 #   factor rule step aside. --keep = the repetition's own span in the result, in seconds, when it is not 0..the frame most like
@@ -44,6 +46,7 @@ rep_end = sum(b - a for a, b in KEEP)
 mult = f if f > 1 else 1.0                       # sped up before sending -> back to the source pace; slowed -> stays
 if rep_end * mult < mn: mult = mn / rep_end      # never a repetition shorter than --min
 TARGET = float(opt['target']) if opt.get('target') else None
+DIRECT = 'direct' in opt
 if TARGET: mult = TARGET / rep_end
 run = lambda a: subprocess.run([FF, '-v', 'error', '-y'] + a, check=True)
 info = subprocess.run([FF, '-i', src], capture_output=True, text=True).stderr
@@ -77,7 +80,7 @@ def make(mult, tag):
     step = float(np.median([md(sp[k], sp[k + 1]) for sp in spans for k in range(len(sp) - 1)])) or 1e-6
     def seam(pa, pb, name):   # in-between frames from pa to pb, as many as the motion itself needs for that gap
         r = md(pa, pb) / step
-        if r <= 1.5: return r, []
+        if r <= 1.5 or DIRECT: return r, []
         k = int(min(15, max(1, round(r) - 1))); span = (k + 1) / FPS; bd = f'{tmp}/{tag}{name}'
         os.makedirs(bd); Image.open(pa).save(bd + '/0.png'); Image.open(pb).save(bd + '/1.png'); Image.open(pb).save(bd + '/2.png')
         run(['-framerate', f'{1 / span:.6f}', '-i', bd + '/%d.png', '-vf',
@@ -89,7 +92,7 @@ def make(mult, tag):
         if si + 1 < len(spans):
             rr, bb = seam(sp[-1], spans[si + 1][0], f'j{si}'); seq += bb; splices.append({'r': round(rr, 2), 'bridge': len(bb)})
     diff = md(fr[-1], fr[0]); r, bridge = seam(fr[-1], fr[0], 'end')
-    if r <= 1.5:
+    if r <= 1.5 or DIRECT:
         mode = 'direct'
         if diff <= step * 0.5: seq = seq[:-1]
     else: seq, mode = seq + bridge, 'bridge'
