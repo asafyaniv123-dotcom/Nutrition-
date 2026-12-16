@@ -30,12 +30,30 @@ const flat = (t) => String(t).toUpperCase().replace(/[^A-Z]/g, '').replace(/S\b|
 // an OCR label ('GOBLETSOUAT') still meets its name: the share of its letter pairs found in the other name, counted when 3 in 4 are
 const pairs = (t) => { const f = flat(t), o = []; for (let i = 0; i < f.length - 1; i++) o.push(f.slice(i, i + 2)); return o; };
 const inPairs = (a, b) => { const A = pairs(a), B = new Set(pairs(b)); return A.length ? A.filter((p) => B.has(p)).length / A.length : 0; };
-export const nameScore = (a, b) => { const p = Math.max(inPairs(a, b), inPairs(b, a));
+// the names are compared without the equipment (the kit test answers that) and without the words of a title ('how to use the')
+const NOISE = /\b(KETTLEBELLS?|BARBELLS?|DUMBBELLS?|CABLES?|MACHINES?|KB|DB|BB|TRX|BANDS?|BANDED|EZ|WITH|ON|THE|A|AN|USE|USING|HOW|TO|DO|EXERCISE|LIBRARY|WONDERING)\b/gi;
+const bare = (t) => String(t).toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(NOISE, ' ').replace(/\s+/g, ' ').trim();
+// a variant is its own exercise (Asaf, 11 Dec: every variant its own demo): a word that makes one, in one name and not the other,
+//   and the two are not the same exercise. 'Push Up' / 'Decline Push Ups' read as the same on 16 Dec - 'PUSHUP' is inside the other.
+const VARIANT = ['DECLINE', 'INCLINE', 'ELEVATED', 'SINGLE', 'DOUBLE', 'WIDE', 'CLOSE', 'NARROW', 'SUMO', 'FRONT', 'REVERSE', 'OVERHEAD', 'SEATED',
+  'STANDING', 'LYING', 'KNEELING', 'HALF', 'ALTERNATING', 'PAUSE', 'HANDSTAND', 'PIKE', 'DIAMOND', 'LATERAL', 'REAR', 'CURTSY', 'WALKING', 'BULGARIAN',
+  'GOBLET', 'ZERCHER', 'HACK', 'PISTOL', 'COSSACK', 'SPLIT', 'DEFICIT', 'STIFF', 'ROMANIAN', 'SIDE', 'HAMMER', 'PREACHER', 'CONCENTRATION', 'UPRIGHT', 'ARNOLD', 'JUMP'];
+const SHORT = ['ONE', 'ISO'];
+const hasV = (t, v) => flat(t).includes(v);
+const variantDiff = (a, b) => VARIANT.some((v) => hasV(a, v) !== hasV(b, v)) || SHORT.some((v) => toks(a).has(v) !== toks(b).has(v));
+export const nameScore = (a0, b0) => { const a = bare(a0), b = bare(b0); if (!a || !b || variantDiff(a, b)) return 0;
+  const p = Math.max(inPairs(a, b), inPairs(b, a));
   return Math.max(jac(toks(a), toks(b)), flat(a) && flat(b) && (flat(a).includes(flat(b)) || flat(b).includes(flat(a))) ? 0.9 : 0, p >= 0.75 ? +(p * 0.9).toFixed(2) : 0); };
+// a strong name: the same once equipment and title words are out - equal letters, most of the words, or 3 in 4 letter pairs BOTH ways
+//   - or one inside the other, since a variant word in either has already said no ('Bent Over Barbell Row' / 'Barbell Row' is one
+//   exercise; 'Decline Push Ups' / 'Push Up' never gets here)
+export const strongName = (a0, b0) => { const a = bare(a0), b = bare(b0); if (!a || !b || variantDiff(a, b)) return 0;
+  const fa = flat(a), fb = flat(b);
+  return fa === fb ? 1 : Math.max(jac(toks(a), toks(b)), Math.min(inPairs(a, b), inPairs(b, a)), fa.includes(fb) || fb.includes(fa) ? 0.9 : 0); };
 // the same exercise: the same motion and a name that meets, or a close motion and a strong name. Measured 16 Dec on VCcar3MA07w
 //   against its own demos in main: a trainer and our demo of one exercise read 'same' once in six (knee depth, two hands or one
 //   differ between a person and the model) - and 'close' in four.
-const SAME = (m, s) => (m.same && s >= 0.34) || (m.close && s >= 0.6);
+const SAME = (m, s, a, b) => (m.same && s >= 0.34) || (m.close && strongName(a, b) >= 0.6);
 const GRIP = (t) => ({ one: /\b(SINGLE|ONE|1)[ -]?(ARM|HAND)|\bSA\b|UNILATERAL/i.test(t), two_bells: /\bDOUBLE\b|\b2 ?(KB|KETTLEBELL)S?\b|\bTWO KETTLEBELL/i.test(t) });
 const weightsOf = (kinds) => new Set(kinds.flatMap((k) => LIBKIT[k] || []).filter((q) => WEIGHTS.has(q)));
 const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
@@ -83,20 +101,37 @@ export async function dupCheck({ R, OUT, T, items, herMotion, pyAsync, S, cacheD
   const pend = pendingRuns(R, OUT, T), res = {}, unread = [];
   for (const it of items) {
     const hf = herMotion(it.n);
-    if (!hf) { unread.push(it.n); continue; }
+    if (!hf) unread.push(it.n);
     const g1 = GRIP(it.label);
+    // the name alone, when it is the same name (equipment and title words out, no variant word on one side only) and the same
+    //   equipment and grip: 'exists' even where the pose reader disagrees. Measured on L-opex-puregym, 16 Dec: against our own demo
+    //   of the same exercise it read our sit-up as not moving at all, a push-up as overhead, a hack squat as lying on the floor - 7
+    //   exercises with a demo in main came back 'new'. The default of 'exists' is 'do not produce', so this side costs a click,
+    //   the other costs credits and a second demo.
+    const byName = L.lib.filter((e) => e.demo && kitSame(it.kinds, e.q || []) && strongName(it.label, e.en) >= 0.9 && GRIP(e.en).one === g1.one && GRIP(e.en).two_bells === g1.two_bells)
+      .sort((a, b) => strongName(it.label, b.en) - strongName(it.label, a.en));
+    if (!hf) { if (byName[0]) res[it.n] = { status: 'exists', ref: byName[0].id, where: byName[0].where, en: byName[0].en, score: +strongName(it.label, byName[0].en).toFixed(2), motion: 'not read' }; continue; }
     // 1. main and the branch's library: the exercises with a demo and the same equipment, the closest names first
     const lc = L.lib.filter((e) => e.demo && kitSame(it.kinds, e.q || [])).map((e) => ({ e, s: nameScore(it.label, e.en) })).sort((a, b) => b.s - a.s).slice(0, cands);
-    let hit = null;
+    // every candidate is read and the best answer kept (the first that passed was 'Decline Push Ups' for a push up)
+    let hit = null, best = -1;
     for (const { e, s } of lc) {
-      const m = await cmp(hf, await demoM(e.id)), g2 = GRIP(e.en);
-      if (SAME(m, s) && g1.one === g2.one && g1.two_bells === g2.two_bells) { hit = { status: 'exists', ref: e.id, where: e.where, en: e.en, score: +s.toFixed(2) }; break; }
+      if (s < 0.34) continue;
+      const m = await cmp(hf, await demoM(e.id)), g2 = GRIP(e.en), k = (m.same ? 2 : 0) + s;
+      if (SAME(m, s, it.label, e.en) && g1.one === g2.one && g1.two_bells === g2.two_bells && k > best) { best = k; hit = { status: 'exists', ref: e.id, where: e.where, en: e.en, score: +s.toFixed(2), motion: m.same ? 'same' : 'close' }; }
     }
+    // ...unless the joints contradict it: both read as moving and under a third of them shared (L-opex-puregym 20: her hip and
+    //   knee against the elbow of x120, the triceps kickback; 19: her whole body against the shoulders of x223). A demo read as not
+    //   moving at all is a reader that failed, not a contradiction (x186, the sit-up).
+    const mov = (f) => { try { const j = JSON.parse(fs.readFileSync(f, 'utf8')); return j.error ? null : j.moving || []; } catch (e) { return null; } };
+    if (!hit) for (const e of byName) { const df = await demoM(e.id), m = await cmp(hf, df), a = mov(hf), b = mov(df);
+      if (a && b && a.length && b.length && m.jaccard < 0.34) continue;
+      hit = { status: 'exists', ref: e.id, where: e.where, en: e.en, score: +strongName(it.label, e.en).toFixed(2), motion: m.same ? 'same' : m.close ? 'close' : 'differs: ' + (m.why || []).slice(0, 2).join(', ') }; break; }
     // 2. another run on this branch, not shipped yet: her motion against that trainer's
     if (!hit) for (const p of pend) {
       const ps = nameScore(it.label, p.label); if (!fs.existsSync(p.motion) || !sameSet(weightsOf(p.kinds), weightsOf(it.kinds)) || ps < 0.34) continue;
       const m = await cmp(hf, p.motion);
-      if (SAME(m, ps)) { hit = { status: 'exists', ref: p.run + '#' + p.n, where: 'branch-run', en: p.label, score: +nameScore(it.label, p.label).toFixed(2) }; break; }
+      if (SAME(m, ps, it.label, p.label)) { hit = { status: 'exists', ref: p.run + '#' + p.n, where: 'branch-run', en: p.label, score: +nameScore(it.label, p.label).toFixed(2) }; break; }
     }
     if (hit) res[it.n] = hit;
   }
@@ -105,7 +140,7 @@ export async function dupCheck({ R, OUT, T, items, herMotion, pyAsync, S, cacheD
   for (let j = 1; j < live.length; j++) for (let i = 0; i < j; i++) {
     const a = live[i], b = live[j]; if (res[b.n] || res[a.n]) continue;
     if (!sameSet(new Set(a.kinds), new Set(b.kinds)) || nameScore(a.label, b.label) < 0.34) continue;
-    if (SAME(await cmp(herMotion(b.n), herMotion(a.n)), nameScore(a.label, b.label))) res[b.n] = { status: 'dup', ref: a.n, where: 'list', en: a.label, score: +nameScore(a.label, b.label).toFixed(2) };
+    if (SAME(await cmp(herMotion(b.n), herMotion(a.n)), nameScore(a.label, b.label), a.label, b.label)) res[b.n] = { status: 'dup', ref: a.n, where: 'list', en: a.label, score: +nameScore(a.label, b.label).toFixed(2) };
   }
   const v = { main: L.sha, at: new Date().toISOString(), items: res, unread, pending_runs: [...new Set(pend.map((p) => p.run))] };
   fs.writeFileSync(path.join(OUT, 'dups.json'), JSON.stringify(v, null, 1) + '\n');
@@ -114,7 +149,7 @@ export async function dupCheck({ R, OUT, T, items, herMotion, pyAsync, S, cacheD
 
 // a proposal for the gate page: the pattern from the name and her motion, the muscles from the closest library exercise of the same
 //   motion (its own m, its family's m2), the equipment from the kinds. notes.tags[n] = {pt, m, m2, q} replaces any of it.
-const PT_RX = [['cardio', /BURPEE|JUMPING JACK|HIGH KNEE|MOUNTAIN CLIMBER|SKIP|ROPE|BATTLE|SPRINT|ROW(ING)? MACHINE|BIKE|ASSAULT|SKI ?ERG|SLAM/i],
+const PT_RX = [['cardio', /BURPEE|JUMPING JACK|HIGH KNEE|MOUNTAIN CLIMBER|SKIP|ROPE|BATTLE|SPRINT|ROWING MACHINE|ROWER|\bERG\b|BIKE|ASSAULT|SKI ?ERG|SLAM/i],
   ['rotation', /ROTAT|TWIST|WOODCHOP|WOOD CHOP|HALO|RUSSIAN|PALLOF|WINDMILL|LANDMINE ROTATION/i],
   ['single-leg', /LUNGE|SPLIT SQUAT|STEP ?UP|PISTOL|SINGLE[ -]LEG|ONE[ -]LEG|BULGARIAN|SKATER|COSSACK/i],
   ['hinge', /DEADLIFT|\bRDL\b|\bDL\b|GOOD ?MORNING|SWING|HIP THRUST|GLUTE BRIDGE|BRIDGE|HINGE|CLEAN|SNATCH|HYPEREXTENSION|BACK EXTENSION|KICKBACK/i],
@@ -127,7 +162,8 @@ export function proposeTags(it, L, notes = {}) {
   const t = { ...((notes.tags || {})[it.n] || {}) }, src = {};
   if (!t.pt) { const p = PT_RX.find(([, rx]) => rx.test(it.label)); if (p) { t.pt = p[0]; src.pt = 'name'; }
     else if (it.her_motion && !it.her_motion.error && it.her_motion.overhead >= 0.2) { t.pt = 'push-v'; src.pt = 'motion'; } }
-  const ref = (it.cands || []).find((c) => c.same) || (it.cands || []).find((c) => c.close), e = ref && L.lib.find((x) => x.id === ref.id);
+  // the muscles of the exercise it IS when it exists; never of a 'close' one (L-opex-puregym 11: a single-leg hip thrust got the adductors)
+  const e = it.status === 'exists' && it.ref ? L.lib.find((x) => x.id === it.ref) : null;
   if (!t.m && e) { t.m = e.m; src.m = e.id; }
   if (!t.m2 && e) { t.m2 = e.m2 || ((L.families || {})[e.f] || {}).m2 || []; src.m2 = e.id; }
   if (!t.q) { t.q = [...new Set(it.kinds.flatMap((k) => LIBKIT[k] || []))]; if (!t.q.length) t.q = ['משקל גוף']; src.q = 'kinds'; }

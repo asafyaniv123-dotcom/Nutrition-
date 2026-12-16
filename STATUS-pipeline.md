@@ -73,7 +73,14 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## The first real run: VCcar3MA07w (Caroline Girvan, 15 min kettlebell, Asaf 15 Dec) - IN MAIN (6834c06). Swing: 2.2 s APPROVED (16 Dec) for x167, dev only. WAITING FOR ASAF: (1) x167 step guide re-measured on it - guide.mjs, /review/p/VCcar3MA07w/guide.html; read with guide.mjs --read, then copy s2.2.mp4 to assets/exdemo/x167.mp4 and NEW into dev EX_GUIDE.x167. (2) the five bridged loops rebuilt free (x477-x480, x482: one rep, trainer pace, bridges 2/5/3/4/1 frames, no direct join exists) - reloop.mjs, /review/p/VCcar3MA07w/reloop.html; read with reloop.mjs --read. (3) list L-opex-puregym: stages running to clips, then its gate page. Control pace is 2.5-4.5 (final, 16 Dec).
+## NOW (16 Dec, 11:50): list L-opex-puregym at its gate - WAITING FOR ASAF
+- Gate page /review/p/L-opex-puregym/gate.html (key in the message only). 26 links, all downloaded. 11 exist in main (default: not produced),
+  6 similar, 9 new; ~112 credits for 15 to produce; pilots barbell 8, bench 10, battle ropes 19 (~24). TRX, cable, machine: every one of
+  theirs in the list exists, or 23 has no clean stretch. 13 exceptions - most are OPEX labels burned onto the body.
+- Next after his clicks: node tools/sheets/workout.mjs --list=exercise-sheets/lists/opex-puregym.txt --decide=gate (REVIEW env). No Higgsfield before.
+- New rules in the tool (16 Dec): duplicates (tools/sheets/workout-dups.mjs) before the gate and before production; tags required by ship.
+
+## The first real run: VCcar3MA07w (Caroline Girvan, 15 min kettlebell, Asaf 15 Dec) - IN MAIN. 16 Dec, in main (99807fa): x167 = the 2.2 s swing with its re-measured guide, x477-x480 and x482 = the rebuilt loops (one rep, trainer pace, short bridge). Walked in he/en/ar.
 
 Asaf's brief for it (15 Dec): stage 1 free to a gate page on the server; match by motion and equipment, never by name (a kettlebell
 swing or row is not the dumbbell one; one bell or two, one hand or two, differ); a kettlebell pilot of three moves marked on the
