@@ -19,7 +19,7 @@
 //   7. dev-check.mjs on every new demo (headless Chrome: the video decodes a frame in dev).
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { execFileSync } from 'node:child_process';
 const ID = process.argv[2], opt = Object.fromEntries(process.argv.slice(3).filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.length ? v.join('=') : true]; }));
-if (!/^[\w-]{11}$/.test(ID || '')) throw new Error('usage: workout-ship.mjs <video id>');
+if (!/^([\w-]{11}|L-[\w-]+)$/.test(ID || '')) throw new Error('usage: workout-ship.mjs <video id | L-<list>>');
 if (!fs.existsSync('dev/index.html')) throw new Error('run from the repo root');
 const OUT = path.resolve(opt.out || path.join('exercise-sheets', 'workouts', ID, 'w'));
 const J = (f) => JSON.parse(fs.readFileSync(path.join(OUT, f), 'utf8'));
@@ -43,6 +43,11 @@ for (const r of ROWS) {
     if ([...v.s, ...v.k].some((x) => typeof x !== 'string' || !x.trim() || HEB.test(x))) throw new Error(r[0] + ' ' + l + ': empty or Hebrew'); }
 }
 const approved = new Set(ship.decided.approved.map(Number)), newIds = new Set(ROWS.map((r) => r[0]));
+// the equipment tag (Asaf, 16 Dec): an exercise that needs gym equipment carries it in its kit, so the workout generator - which
+//   asks for every kit item - never gives it to someone without that equipment
+{ const GYM = { barbell: 'מוט', bench: 'ספסל', cable: 'פולי', machine: 'מכונה', 'battle-ropes': 'חבל קרב' }, mot = J('06-motion.json');
+  for (const n of approved) { const it = mot.items.find((x) => x.n === n), row = ROWS.find((r) => r[0] === lib.map[n]); if (!it || !row) continue;
+    for (const k of it.kinds) if (GYM[k] && !row[3].includes(GYM[k])) throw new Error(row[0] + ' (product ' + n + ') uses ' + k + ' but its kit lacks ' + GYM[k] + ': the generator would give it to someone without one'); } }
 const map = { ...Object.fromEntries(Object.entries(dec.use_existing || {}).map(([n, id]) => [n, id])), ...lib.map };
 for (const n of approved) if (!map[n]) throw new Error('approved product ' + n + ' has no exercise in library.json map');
 for (const m of structure.moves) { const first = m.repeat_of || m.other_side_of; if (!map[m.n] && !(first && map[first])) throw new Error('move ' + m.n + ' (' + m.label + ') plays nothing'); }
@@ -116,6 +121,7 @@ for (const [id, x] of Object.entries(lib.extra_demo || {})) { if (!newIds.has(id
 step('dev EX_DEMO + assets/exdemo: ' + shipped.join(' ') + (kept.length ? ' · kept their existing demo: ' + kept.join(' ') : ''));
 
 // 6 ─ the timed workout
+if (structure.list) { step('a list: no timed workout - the exercises go into the library only'); execFileSync('node', ['tools/sheets/dev-check.mjs', ...shipped], { stdio: 'inherit', env: { ...process.env, DEVCHECK_ROOT: process.cwd() } }); process.exit(0); }
 const WF = 'data/workouts.json', WID = 'w-' + ID, raw = fs.readFileSync(WF, 'utf8'), W = JSON.parse(raw);
 const TAIL = '\n  ]\n}\n', MARK = ',\n    {\n      "id": "' + WID + '"';
 if (!raw.endsWith(TAIL)) throw new Error('unexpected end of ' + WF);

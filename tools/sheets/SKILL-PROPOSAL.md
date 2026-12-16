@@ -48,3 +48,20 @@
   workout-after.mjs refuses anything without it. A page with no publish time takes no decision at all.
 - A message from him in chat is an instruction to carry out by hand, never something written into the tool's stage files as a
   page decision.
+
+## Pace ranges and the kettlebell ballistic (Asaf, 16 Dec)
+- Exactly one repetition in every loop, at the trainer's pace held inside a range: strength 1.5-4 s, control 2.5-4.5 s (main's
+  STATUS.md says 2.5-6 from 15 Dec - Asaf's 16 Dec message says 2.5-4.5; to settle with him), an alternating cycle at most 6 s.
+- A kettlebell ballistic (swing, snatch, clean): 2.2-3 s a repetition, even when the trainer is faster. In equipment.json
+  (kettlebell.check.pace) and in workout.mjs PACE.
+- When the model makes two repetitions, the loop is its first one through the same loop tool (crop, seam, target) - never a
+  plain trim. And look at the hip trace: the model can add a small drop after the repetition that is not a second one.
+
+## A list of single-exercise videos (Asaf, 16 Dec)
+- `workout.mjs --list=<file>`: each link is one exercise; every later stage is the workout's. Duplicates by motion and
+  equipment are marked 'exists' with our demo beside them and not produced.
+- New equipment is a pilot per kind (barbell 2, bench 1, TRX 1, battle ropes 1, cable 1, machine 1), each with a positive
+  sentence and its own check questions in equipment.json. Ropes: two, continuous, fixed to one anchor. Machine: the same
+  structure and parts as the source.
+- An exercise with gym equipment (machine, cable, barbell, bench) carries it in its kit (q), so the workout generator never
+  gives it to someone without it; workout-ship.mjs refuses a row without the tag.

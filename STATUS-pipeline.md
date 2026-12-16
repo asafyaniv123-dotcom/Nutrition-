@@ -73,7 +73,7 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## The first real run: VCcar3MA07w (Caroline Girvan, 15 min kettlebell, Asaf 15 Dec) - IN MAIN (6834c06, 16 Dec 00:05). WAITING FOR ASAF: the swing page
+## The first real run: VCcar3MA07w (Caroline Girvan, 15 min kettlebell, Asaf 15 Dec) - IN MAIN (6834c06). WAITING FOR ASAF: the swing pace page (2.2 / 2.6 / 3.0)
 
 Asaf's brief for it (15 Dec): stage 1 free to a gate page on the server; match by motion and equipment, never by name (a kettlebell
 swing or row is not the dumbbell one; one bell or two, one hand or two, differ); a kettlebell pilot of three moves marked on the
@@ -137,7 +137,15 @@ balance at the end of each stage.
   the bell in the other hand at the two standings -> REAL FAIL, no artificial loop, not re-run. Small page with buttons:
   `/review/p/VCcar3MA07w/fix13.html` (`fix13.mjs`), saves to /review/d/VCcar3MA07w/fix13. Tool: a bridge over r 1.2 is a
   loop failure on the products page; the rule in SKILL-PROPOSAL.md.
-- **16 Dec 00:05: pushed to main** (Asaf: "push"; main had not moved since d05f958 - a fast-forward, 395046c..6834c06).
+- **16 Dec morning - swing pace** (Asaf: "the motion is good, too fast"): swing.mjs now publishes 2.2 / 2.6 / 3.0 s, each one
+  swing (frames 0-59 of p2/edit.mp4 - the model's extra drop f66-84 left out; the 1.67 s version had it), ve-loop --target,
+  direct seams r 0.59-0.86, loop-reps 1. `swing.mjs --read` -> the one he approves replaces assets/exdemo/x167.mp4 (dev only);
+  then x167's EX_GUIDE is measured again on it before it goes in. Not done yet - waiting for his click.
+- **List mode** (`tools/patches/list-mode.mjs`, `prod-placeholders.mjs`, both reverse byte for byte): `workout.mjs --list=
+  exercise-sheets/lists/opex-puregym.txt` (26 links, id L-opex-puregym). Pace ranges, kettlebell ballistic 2.2-3 s, post always
+  ve-loop --target (the raw first-rep trim is gone), gym kinds barbell / bench / cable / machine / battle-ropes as pilots,
+  the equipment tag checked in ship. VCcar3MA07w's gate rebuilt from a copy: the same verdict and exceptions.
+${b} (Asaf: "push"; main had not moved since d05f958 - a fast-forward, 395046c..6834c06).
 - **Standing rule of the tool (Asaf, 16 Dec):** a decision ONLY from the server, ONLY newer than the page's publish time, ONLY
   if he clicked. `tools/patches/decide-click-only.mjs` (reverses byte for byte): --line refused, the gate page records its
   publish time, the review kit posts nothing before a trusted click and marks every save `_by.click`. Tested: the old

@@ -21,6 +21,13 @@
 //   12 products  the products page, pre-approved where every check passed and the equipment questions are answered in notes.json
 //   13 ship      after --decide=products: workout-ship.mjs (library in 11 languages, EX_DEMO dev, the timed workout, browser check)
 //
+//   node tools/sheets/workout.mjs --list=<file.txt>       LIST mode (Asaf, 16 Dec): a file of links, one per line ('#' lines are
+//                                                         comments), each a video of ONE exercise (8-17 s, clean, no captions). The
+//                                                         list's id is L-<file name>; per link: download at full quality, scan (cuts,
+//                                                         text), one move = the whole video; then the SAME stages: one repetition
+//                                                         (r <= 1.2, body and equipment whole in the frame, 15% over the head), match
+//                                                         by motion and equipment ('exists' = our demo beside it, skipped), the clip,
+//                                                         ONE gate page. Caps: 220 credits for the list, 10 a move.
 //   node tools/sheets/workout.mjs --failures              the failure table (below): every failure seen, the check that now catches it
 //   node tools/sheets/workout.mjs --promote <kind> <id>   equipment from 'pilot' to 'catalog' after Asaf approved its pilot
 //   Pages go to the server when REVIEW_BASE and REVIEW_KEY are set (push-server /review); otherwise they stay local.
@@ -62,6 +69,8 @@ export const FAILURES = [
   { id: 'alt-one-side', date: '2026-12-15', video: 'VCcar3MA07w', what: 'the alternating lunge with a pass-under sent one side only (r 13.34): the cycle (~6-7 s) was beyond --max 7', check: 'ranges: ALT / ALTERNATING searches up to 12 s over the whole set; a cycle over 6 s is sped to 6' },
   { id: 'model-fills-time', date: '2026-12-15', video: 'VCcar3MA07w', what: 'a 3.1 s clip in a 4 s call: the goblet squat came back with a second dip, the press stalled at the chest and never lowered', check: 'clips: the sent clip is exactly the paid length (4.0 / 5.0 s), one uniform speed change' },
   { id: 'stale-decision', date: '2026-12-15', video: 'VCcar3MA07w', what: 'the products stage reused the pilot\'s page and its saved decision, and approved 8 results he never saw', check: 'decisions(..., since): a decision older than its page is none; the products page is rebuilt when its results change' },
+  { id: 'first-rep-raw', date: '2026-12-16', video: 'VCcar3MA07w', what: 'the swing (two swings in the result) was cut to its first one by a plain trim: 1280x720, no seam measured, her 1.68 s copied - and the cut still held the model\'s extra drop after the swing; Asaf: too fast', check: 'post: the first repetition goes through ve-loop.py --keep --target like any loop; workout.mjs PACE: a kettlebell ballistic plays at 2.2-3 s' },
+  { id: 'bridge-shipped', date: '2026-12-16', video: 'VCcar3MA07w', what: 'five loops in main are bridges over r 5-10.7 (x477-x480, x482), made before the r <= 1.2 rule; the products page did not flag them', check: 'post verdict: bridge with r > 1.2 = a loop failure (workout-after.mjs, 15 Dec)' },
   { id: 'decision-not-clicked', date: '2026-12-16', video: 'VCcar3MA07w', what: '14-ship was written from a line copied out of his message (--line), and an untouched page could save its own initial marks as if they were his', check: 'standing rule: decisions() reads the server only, refuses --line and a page with no publish time, and takes nothing without _by.click - set by the review kit from a trusted user event alone' },
   { id: 'kb-see-through', date: '2026-12-15', video: 'VCcar3MA07w', what: 'lying triceps (19): the kettlebell came out as outlines only, see-through, on the floor reference', check: 'by eye on the kettlebell crops (notes.eq); no automatic check yet' },
   { id: 'bridge-morph', date: '2026-12-15', video: 'VCcar3MA07w', what: 'alternating lunge (3): the loop closed with a 10-frame bridge at r 11 - the figure morphs back to standing', check: 'products: a bridge over r 1.2 is a loop failure; no artificial loop when the result never returns - one attempt at a longer paid length' },
@@ -75,7 +84,8 @@ const STAGES = ['download', 'scan', 'structure', 'match', 'ranges', 'motion', 'o
 const argv = process.argv.slice(2), opt = Object.fromEntries(argv.filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.length ? v.join('=') : true]; }));
 const pos = argv.filter((a) => !a.startsWith('--'));
 const EQ = JSON.parse(fs.readFileSync(path.join(S, 'equipment.json'), 'utf8'));
-const CAP_MOVE = 10, CAP_VIDEO = 150, PRICE = 2, POOL = 4;
+const CAP_MOVE = 10, CAP_LIST = 220, PRICE = 2, POOL = 4;
+const LIST = typeof opt.list === 'string' ? opt.list : null, CAP_VIDEO = LIST ? CAP_LIST : 150;
 
 if (opt.failures) { for (const f of FAILURES) console.log(`${f.date}  ${f.id.padEnd(18)} ${f.video.padEnd(12)} ${f.what}\n${' '.repeat(32)}-> ${f.check}`); process.exit(0); }
 if (opt.promote) {
@@ -84,8 +94,15 @@ if (opt.promote) {
   k.status = 'catalog'; k.since = new Date().toISOString().slice(0, 10); k.proven = [...new Set([...(k.proven || []), vid])];
   fs.writeFileSync(path.join(S, 'equipment.json'), JSON.stringify(EQ, null, 1) + '\n'); console.log(kind, '-> catalog', k.proven); process.exit(0);
 }
-const link = pos[0]; if (!link) { console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).join('\n')); process.exit(1); }
-const ID = (link.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/) || [])[1] || (/^[\w-]{11}$/.test(link) ? link : null);
+const vidOf = (s) => (String(s).match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/) || [])[1] || (/^[\w-]{11}$/.test(String(s).trim()) ? String(s).trim() : null);
+// LIST: the links, in the file's order; a '# name' line names the source of the links under it (OPEX, PureGym)
+const LINKS = LIST ? (() => { let grp = ''; const out = [];
+  for (const l of fs.readFileSync(LIST, 'utf8').split(/\r?\n/).map((x) => x.trim()).filter(Boolean)) {
+    if (l.startsWith('#')) { grp = l.replace(/^#+\s*/, ''); continue; }
+    const v = vidOf(l); if (!v) throw new Error('not a YouTube link or id in the list: ' + l); if (!out.some((x) => x.id === v)) out.push({ id: v, group: grp }); }
+  if (!out.length) throw new Error('the list is empty: ' + LIST); return out; })() : null;
+const link = LIST ? 'list' : pos[0]; if (!link) { console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).join('\n')); process.exit(1); }
+const ID = LIST ? 'L-' + path.basename(LIST).replace(/\.[^.]+$/, '').replace(/[^\w-]/g, '-') : vidOf(link);
 if (!ID) throw new Error('not a YouTube link or id: ' + link);
 const OUT = path.resolve(opt.out || path.join(R, 'exercise-sheets', 'workouts', ID, 'w')), MED = path.join(T, 'yt-' + ID), WK = path.join(MED, 'w');
 for (const d of [OUT, MED, WK]) fs.mkdirSync(d, { recursive: true });
@@ -108,6 +125,12 @@ const norm = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').repl
 const SIDE = /\(?\b(RIGHT|LEFT|R|L|OPP\.?|OPPOSITE ?(LEG|ARM|SIDE)?|SWITCH ?(LEG|ARM|SIDE)?|OTHER SIDE|\+ ?OPP\.?)\b\)?/gi;
 const base = (t) => norm(String(t).replace(SIDE, ''));
 const log = (...a) => console.log('[' + ID + ']', ...a);
+// one source per move: the video itself, or in LIST mode the move's own video (n = its place in the list) - every stage reads
+//   SRC(n) / SCAN(n) where it read dl / scan
+const SRC = (n) => (LIST ? dl.items[n - 1] : dl), SCAN = (n) => (LIST ? scan.items[n - 1] : scan);
+// a library title, not a sentence: 'How To Do A Barbell Back Squat | PureGym' -> 'Barbell Back Squat'
+const cleanTitle = (t) => String(t || '').replace(/\s*[|:–—-]\s*(OPEX|PureGym|Pure Gym)\b.*$/i, '').replace(/^(OPEX|PureGym)\s*(Exercise Library|Fitness)?\s*[:|–—-]\s*/i, '')
+  .replace(/^(how to( properly| correctly)?( do| perform)?( an?| the)?|exercise (guide|library|demo)\s*[:|-]?)\s+/i, '').replace(/\s*\((tutorial|demo|how to)[^)]*\)\s*$/i, '').replace(/\s+/g, ' ').trim();
 
 async function stage(st, fn) {
   const i = STAGES.indexOf(st); const have = load(st);
@@ -121,6 +144,22 @@ async function stage(st, fn) {
 
 // 1 ─ download
 const dl = await stage('download', async () => {
+  if (LIST) {   // every link at full quality and a light copy, two at a time (the session rule: heavy work one or two at a time)
+    const items = await pool(LINKS, async (L, i) => { const M = path.join(T, 'yt-' + L.id); fs.mkdirSync(M, { recursive: true });
+      const fnd = (stem) => fs.readdirSync(M).find((f) => f.startsWith(stem + '.') && !/\.(json|vtt|part|ytdl)$/.test(f));
+      const YT = ['-m', 'yt_dlp', '--no-playlist', '--no-progress', '-q'];
+      if (!fnd('uhd')) execFileSync(PY, ['-I', ...YT, '-f', 'bestvideo', '--write-info-json', '-o', path.join(M, 'uhd.%(ext)s'), 'https://youtu.be/' + L.id], { stdio: 'inherit' });
+      if (!fnd('light')) execFileSync(PY, ['-I', ...YT, '-f', 'bv*[height<=720][ext=mp4]/bv*[height<=720]', '-o', path.join(M, 'light.%(ext)s'), 'https://youtu.be/' + L.id], { stdio: 'inherit' });
+      const infoF = fs.readdirSync(M).find((f) => f.endsWith('.info.json')), info = infoF ? JSON.parse(fs.readFileSync(path.join(M, infoF), 'utf8')) : {};
+      const uhd = path.join(M, fnd('uhd')), light = path.join(M, fnd('light')), pu = probe(uhd), pl = probe(light), su = pu.streams[0], sl = pl.streams[0];
+      log(`  ${i + 1}. ${L.id} ${su.width}x${su.height} ${(+pu.format.duration).toFixed(1)} s  ${info.title || ''}`);
+      return { n: i + 1, id: L.id, group: L.group, url: 'https://youtu.be/' + L.id, title: info.title || '', channel: info.channel || info.uploader || L.group, description: (info.description || '').slice(0, 1500),
+        duration: +pu.format.duration, uhd, uhd_size: [su.width, su.height], uhd_codec: su.codec_name, light, light_size: [sl.width, sl.height], dir: M };
+    }, 2);
+    const long = items.filter((d) => d.duration > 30);
+    if (long.length) log('  longer than one exercise (> 30 s), read as one move anyway:', long.map((d) => d.n + '. ' + d.id).join(', '));
+    return { list: LIST, id: ID, title: path.basename(LIST), channel: [...new Set(items.map((d) => d.group || d.channel))].join(' + '), description: '', items, checked: new Date().toISOString().slice(0, 10) };
+  }
   const find = (stem) => fs.readdirSync(MED).find((f) => f.startsWith(stem + '.') && !/\.(json|vtt|part|ytdl)$/.test(f));
   let uhd = opt.uhd || (find('uhd') && path.join(MED, find('uhd'))), light = opt.light || (find('light') && path.join(MED, find('light')));
   const YT = ['-m', 'yt_dlp', '--no-playlist', '--no-progress', '-q'];
@@ -139,6 +178,8 @@ const dl = await stage('download', async () => {
 
 // 2 ─ scan
 const scan = await stage('scan', async () => {
+  if (LIST) return { items: await pool(dl.items, async (d) => { const wk = path.join(d.dir, 'w'); fs.mkdirSync(wk, { recursive: true }); const o = path.join(wk, 'scan.json');
+    await pyAsync([path.join(S, 'workout-scan.py'), d.light, o, '--probe=8', '--sheet=' + path.join(wk, 'labels.jpg')]); return { n: d.n, ...JSON.parse(fs.readFileSync(o, 'utf8')) }; }, 2) };
   const out = path.join(WK, 'scan.json');
   py([path.join(S, 'workout-scan.py'), dl.light, out, '--sheet=' + path.join(WK, 'labels.jpg'), '--cache=' + path.join(WK, 'scan-cache.npz')]);
   return JSON.parse(fs.readFileSync(out, 'utf8'));
@@ -146,6 +187,10 @@ const scan = await stage('scan', async () => {
 
 // 3 ─ structure
 const structure = await stage('structure', async () => {   // (async: workout-same.py per repeat)
+  // LIST: one move per video, the whole video, named from its title; nothing repeats - the same exercise twice in a list is two
+  //   links, and the motion stage marks the second 'exists' or 'similar' like any other
+  if (LIST) return { list: true, work_s: null, rest_s: null, blocks: [], dropped: [], moves: dl.items.map((d) => ({ n: d.n, label: cleanTitle(d.title) || d.id, title: d.title, src: d.url,
+    start: 0, end: +d.duration.toFixed(2), len: +d.duration.toFixed(2), side: null, cuts: SCAN(d.n).cuts || [], pip: SCAN(d.n).pip || [] })) };
   const caption = (s) => s.end - s.start < 12 || /[,.!?]$/.test(s.text.trim()) || s.text.split(/\s+/).length > 6;
   const segs = scan.segments.filter((s) => (s.text || s.by === 'ring') && !s.rest);
   const moves = [];
@@ -187,7 +232,7 @@ const structure = await stage('structure', async () => {   // (async: workout-sa
 
 // equipment: the video's words, then each move's label
 const kindsIn = (text) => Object.entries(EQ.kinds).filter(([k, v]) => (v.words || []).some((w) => new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + 's?\\b', 'i').test(text))).map(([k]) => k);
-const LIBKIT = { bodyweight: ['משקל גוף'], mat: ['מזרן'], 'dumbbell-single': ['משקולות יד'], 'dumbbell-pair': ['משקולות יד'], kettlebell: ['קטלבל'],
+const LIBKIT = { barbell: ['מוט'], bench: ['ספסל'], cable: ['פולי'], machine: ['מכונה'], 'battle-ropes': ['חבל קרב'], bodyweight: ['משקל גוף'], mat: ['מזרן'], 'dumbbell-single': ['משקולות יד'], 'dumbbell-pair': ['משקולות יד'], kettlebell: ['קטלבל'],
   'band-long': ['גומייה'], 'band-mini': ['גומייה'], 'ball-large': ['כדור פיזיו'], 'medicine-ball': ['כדור כוח'], trx: ['רצועות TRX'], 'bosu-dome-up': [], 'bosu-platform-up': [], 'ball-small': [], 'pilates-ring': [] };
 
 // 4 ─ match
@@ -208,12 +253,12 @@ let match = await stage('match', async () => {
   const byPos = prevEx && prevEx.length === structure.moves.length ? Object.fromEntries(structure.moves.map((m, i) => [m.n, prevEx[i]])) : null;
   if (prevW && !byPos) log(`  ${prevW.id} is in workouts.json with ${prevEx ? prevEx.length : 0} moves, the scan reads ${structure.moves.length}: matching by name`);
   const items = structure.moves.filter((m) => !m.repeat_of && !m.other_side_of).map((m) => {
-    const kinds = [...new Set([...kindsIn(m.label), ...(kindsIn(m.label).length ? [] : videoKinds)])];
+    const kinds = [...new Set([...kindsIn(m.label), ...(kindsIn(m.label).length ? [] : LIST ? kindsIn(SRC(m.n).description) : videoKinds)])];
     const kit = kitOf(kinds), tk = toks(m.label);
     // equipment first (Asaf, 15 Dec): a demo counts only if it needs no more equipment than she uses, and a weight she holds
     //   (kettlebell, dumbbells, bar...) is the same weight in the demo - a kettlebell swing is not a dumbbell swing. A demo whose
     //   kit lists her weight AND another (x130: dumbbells or kettlebell) may show the other one: at most 'similar', by eye.
-    const WEIGHTS = new Set(['משקולות יד', 'קטלבל', 'מוט', 'כדור כוח', 'גומייה', 'רצועות TRX', 'כדור פיזיו']);
+    const WEIGHTS = new Set(['משקולות יד', 'קטלבל', 'מוט', 'כדור כוח', 'גומייה', 'רצועות TRX', 'כדור פיזיו', 'פולי', 'מכונה', 'חבל קרב', 'סמית׳', 'מוט EZ']);
     const herW = [...kit].filter((q) => WEIGHTS.has(q));
     const kitTest = (q) => { const dW = q.filter((x) => WEIGHTS.has(x));
       if (herW.length && !dW.some((x) => herW.includes(x))) return 'no';            // she holds a weight, the demo another / none
@@ -232,7 +277,7 @@ let match = await stage('match', async () => {
 });
 
 // 5 ─ ranges
-const OVER = () => {   // the overlay boxes as fractions of the frame, grown by half a line; text regions, bars, and previews
+const OVER = (n) => { const scan = SCAN(n);   // the overlay boxes (of move n's video) as fractions of the frame, grown by half a line
   const [W, H] = scan.ocr_size, g = (b, p) => [Math.max(0, (b[0] - p) / W), Math.max(0, (b[1] - p) / H), Math.min(1, (b[2] + p) / W), Math.min(1, (b[3] + p) / H)];
   // a region that grew over 15% of the frame (VCcar3MA07w: NEXT, the captions and the title chained into one box over her body)
   //   is masked by its own text boxes, never by the union
@@ -250,24 +295,29 @@ const OVER = () => {   // the overlay boxes as fractions of the frame, grown by 
 const ALL = !!notes.produce_all;
 const prodMoves = () => match.items.filter((i) => ALL || i.status !== 'exists');
 const ALT = (label) => /\bALT(ERNATING)?\b|ALTERNATE|^ALT/i.test(label);
-// the pace (Asaf, 15 Dec): a strength repetition plays in 1.5-4 s; an alternating cycle (both sides) in at most 6 s
-const PACE = (label, L) => ALT(label) ? Math.min(L, 6) : Math.min(4, Math.max(1.5, L));
+// the pace (Asaf, 15-16 Dec): exactly one repetition in the loop, at her pace held inside a range - strength 1.5-4 s, control
+//   (pilates, holds turned into moves, balance, slow core) 2.5-4.5 s, a kettlebell ballistic (swing, snatch, clean) 2.2-3 s even when
+//   the trainer is faster (the swing at 1.7-1.8 s read too fast, 16 Dec); an alternating cycle (both sides) at most 6 s.
+//   notes.control = [n...] marks a control move the label does not name.
 const KB = (n) => (match.items.find((i) => i.n === n) || { kinds: [] }).kinds.includes('kettlebell');
+const BALLISTIC = /SWING|SNATCH|CLEAN/i, CONTROL_RX = /PILATES|BIRD ?DOG|DEAD ?BUG|PLANK|HOLLOW|BALANCE|SLOW|TEMPO|STRETCH|MOBILITY|CAT ?COW|ROLL ?(UP|DOWN)|TEASER|CONTROLLED/i;
+const PACE_RANGE = (label, n) => KB(n) && BALLISTIC.test(label) ? [2.2, 3] : (CONTROL_RX.test(label) || (notes.control || []).includes(n)) ? [2.5, 4.5] : [1.5, 4];
+const PACE = (label, L, n) => { if (ALT(label)) return Math.min(L, 6); const [lo, hi] = PACE_RANGE(label, n); return Math.min(hi, Math.max(lo, L)); };
 const ranges = await stage('ranges', async () => {
-  const mask = OVER().map((o) => o.box.map((v) => v.toFixed(3)).join(',')).join(';');
+  const maskOf = (n) => OVER(n).map((o) => o.box.map((v) => v.toFixed(3)).join(',')).join(';');
   const res = await pool(prodMoves(), async (it) => {
     const m = structure.moves.find((x) => x.n === it.n);
     // the window: 12 s into the set (setting up, the preview) to 2 s before its end, without preview seconds; the longest
     //   stretch between camera cuts, and from that its middle 15 s (mid-set, in rhythm)
     // a 30 s set (VCcar3MA07w 19) cannot spend 12 s setting up: min(12 s, 20% of the set)
     const alt = ALT(it.label);
-    let lo = m.start + Math.min(12, (m.end - m.start) * 0.2), hi = m.end - (alt ? 1 : 2); const cut = [...m.cuts, ...m.pip.flatMap((p) => p)].filter((c) => c > lo && c < hi).sort((a, b) => a - b);
+    let lo = m.start + Math.min(12, (m.end - m.start) * (LIST ? 0.1 : 0.2)), hi = m.end - (alt || LIST ? 1 : 2);   // a list video is the exercise: 10% and 1 s const cut = [...m.cuts, ...m.pip.flatMap((p) => p)].filter((c) => c > lo && c < hi).sort((a, b) => a - b);
     const parts = [lo, ...cut, hi].slice(1).map((e, i, a) => [i ? a[i - 1] : lo, e]).filter(([a, b]) => !m.pip.some(([p0, p1]) => a >= p0 - 0.5 && b <= p1 + 0.5));
     const [a, b] = parts.sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0] || [lo, hi];
     const c = (a + b) / 2, w = Math.min(b - a, alt ? 24 : 15), A = +(c - w / 2).toFixed(2), B = +(c + w / 2).toFixed(2);
     if (B - A < 3) return { n: it.n, window: [A, B], error: 'no 3 s of one shot mid-set' };
     const jpg = path.join(WK, `ends-${it.n}.jpg`);
-    const j = lastJson(await pyAsync([path.join(S, 'workout-range.py'), dl.light, String(A), String(B), '--mask=' + mask, '--jpg=' + jpg, ...(alt ? ['--nohalf', '--max=12'] : [])]));
+    const j = lastJson(await pyAsync([path.join(S, 'workout-range.py'), SRC(it.n).light, String(A), String(B), '--mask=' + maskOf(it.n), '--jpg=' + jpg, ...(alt ? ['--nohalf', '--max=12'] : [])]));
     return { n: it.n, ...j, best: (j.cands || [])[0] || null, ends: jpg };
   });
   return { items: res };
@@ -285,7 +335,7 @@ const motion = await stage('motion', async () => {
     const r = ranges.items.find((x) => x.n === it.n), b = r && r.best;
     if (!b || !it.cands.length) return { ...it, status: 'new', motion: b ? null : 'no range' };
     const hf = path.join(WK, `motion-${it.n}.json`);
-    fs.writeFileSync(hf, (await pyAsync([path.join(S, 'workout-motion.py'), dl.light, String(b.start), String(b.end)])).trim().split('\n').pop());
+    fs.writeFileSync(hf, (await pyAsync([path.join(S, 'workout-motion.py'), SRC(it.n).light, String(b.start), String(b.end)])).trim().split('\n').pop());
     const cmp = [];
     for (const c of it.cands) { const d = await demoM(c.id); cmp.push({ ...c, ...JSON.parse((await pyAsync([path.join(S, 'workout-motion.py'), '--compare', hf, d])).trim().split('\n').pop()) }); }
     const same = cmp.filter((c) => c.same).sort((a, b) => (b.kit_ok && b.grip_ok) - (a.kit_ok && a.grip_ok) || b.score - a.score);
@@ -302,20 +352,19 @@ match = motion;
 
 // 6 ─ overlay: blank a box only where the body never comes over the whole range
 const overlay = await stage('overlay', async () => {
-  const boxes = OVER(), M = 0.02, hit = (a, b) => a[0] < b[2] + M && a[2] > b[0] - M && a[1] < b[3] + M && a[3] > b[1] - M;
+  const M = 0.02, hit = (a, b) => a[0] < b[2] + M && a[2] > b[0] - M && a[1] < b[3] + M && a[3] > b[1] - M;
   // the kettlebell is part of the body here: a box it passes through is never blanked (VCcar3MA07w 19: a smear over it)
   const items = await pool(ranges.items.filter((r) => r.best && r.best.box && prodMoves().some((i) => i.n === r.n)), async (r) => {
-    const kb = KB(r.n) ? lastJson(await pyAsync([path.join(S, 've-crop.py'), '--kbscan', dl.light, String(r.best.start), String(r.best.end), '--jpg=' + path.join(WK, `kb-${r.n}.jpg`)])) : null;
-    const b = r.best.box, k = kb && kb.box, body = k ? [Math.min(b[0], k[0]), Math.min(b[1], k[1]), Math.max(b[2], k[2]), Math.max(b[3], k[3])] : b;
+    const kb = KB(r.n) ? lastJson(await pyAsync([path.join(S, 've-crop.py'), '--kbscan', SRC(r.n).light, String(r.best.start), String(r.best.end), '--jpg=' + path.join(WK, `kb-${r.n}.jpg`)])) : null;
+    const boxes = OVER(r.n), b = r.best.box, k = kb && kb.box, body = k ? [Math.min(b[0], k[0]), Math.min(b[1], k[1]), Math.max(b[2], k[2]), Math.max(b[3], k[3])] : b;
     const blank = boxes.filter((o) => !hit(o.box, body)), onBody = boxes.filter((o) => hit(o.box, body));
     return { n: r.n, kb, body, blank: blank.map((o) => o.box), on_body: onBody.map((o) => ({ kind: o.kind, box: o.box })) };
   });
-  return { boxes, items };
+  return { items };
 });
 
 // 7 ─ clips: from the full-quality source, the range only
 const clips = await stage('clips', async () => {
-  const [UW, UH] = dl.uhd_size;
   // only what will be produced: a range was read for every move (the motion stage needs it), a clip only for those not 'exists'
   const res = await pool(ranges.items.filter((r) => r.best && prodMoves().some((i) => i.n === r.n)), async (r) => {
     // the clip is EXACTLY the paid length (Asaf, 15 Dec: at 3.1 s in a 4 s call the model filled the rest with motion she never
@@ -325,11 +374,11 @@ const clips = await stage('clips', async () => {
     const b = r.best, L = +(b.end - b.start).toFixed(3), sent = +((notes.sent || {})[r.n] || (L > 8 ? 5 : 4)), sp = L / sent;
     const dir = path.join(WK, 'c' + r.n); fs.mkdirSync(dir, { recursive: true });
     const clip = path.join(dir, 'clip.mp4'), sentF = path.join(dir, 'sent.mp4');
-    const ov = overlay.items.find((o) => o.n === r.n) || { blank: [] };
+    const ov = overlay.items.find((o) => o.n === r.n) || { blank: [] }, [UW, UH] = SRC(r.n).uhd_size;
     const dl_ = ov.blank.map(([x0, y0, x1, y1]) => { const X = Math.max(1, Math.floor(x0 * UW)), Y = Math.max(1, Math.floor(y0 * UH));
       return `delogo=x=${X}:y=${Y}:w=${Math.min(UW - X - 2, Math.ceil((x1 - x0) * UW))}:h=${Math.min(UH - Y - 2, Math.ceil((y1 - y0) * UH))}`; });
     const pre = Math.max(0, b.start - 2);   // fast seek to 2 s before, then exact: only the range is decoded
-    ff(['-ss', String(pre), '-i', dl.uhd, '-ss', (b.start - pre).toFixed(3), '-t', String(L), '-an', '-vf', [...dl_, `setpts=${(sent / L).toFixed(5)}*PTS`, 'tpad=stop_mode=clone:stop_duration=0.3'].join(',')   /* the last frame of a short read held to the paid length (3.92 -> 4.00) */,
+    ff(['-ss', String(pre), '-i', SRC(r.n).uhd, '-ss', (b.start - pre).toFixed(3), '-t', String(L), '-an', '-vf', [...dl_, `setpts=${(sent / L).toFixed(5)}*PTS`, 'tpad=stop_mode=clone:stop_duration=0.3'].join(',')   /* the last frame of a short read held to the paid length (3.92 -> 4.00) */,
       '-r', '25', '-t', String(sent), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', clip]);
     const crop = lastJson(await pyAsync([path.join(S, 've-crop.py'), clip, sentF, '--headroom=0.15', ...(KB(r.n) ? ['--kb'] : [])]));
     const ver = lastJson(await pyAsync([path.join(S, 'workout-verify.py'), sentF]));
@@ -340,7 +389,7 @@ const clips = await stage('clips', async () => {
     const small = path.join(dir, 'small.mp4');
     ff(['-i', sentF, '-vf', 'scale=540:-2', '-c:v', 'libx264', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', small]);
     const dur = sent;
-    const label = (match.items.find((i) => i.n === r.n) || {}).label || '', pace = +PACE(label, L).toFixed(3);
+    const label = (match.items.find((i) => i.n === r.n) || {}).label || '', pace = +PACE(label, L, r.n).toFixed(3);
     return { n: r.n, start: b.start, end: b.end, len: L, sent, factor: +(L / sent).toFixed(4), pace, pace_factor: +(pace / sent).toFixed(4), duration: dur, est: dur * PRICE, dir, sentF, small, crop, verify: ver, figures: { multi_pose: fig.multi_pose.length, frames: fig.frames }, phases };
   });
   return { items: res };
@@ -435,14 +484,15 @@ const gate = await stage('gate', async () => {
   let body = '';
   for (const it of match.items) {
     const m = structure.moves.find((x) => x.n === it.n), c = clips.items.find((x) => x.n === it.n), r = ranges.items.find((x) => x.n === it.n);
-    const head = `<h3>${it.n}. <span dir="ltr">${esc(it.label)}</span> <span class="n"><bdi dir="ltr">${mmss(m.start)}–${mmss(m.end)}</bdi> · ${it.kinds.join(', ')}</span></h3>`;
+    const pr = PACE_RANGE(it.label, it.n);
+    const head = `<h3>${it.n}. <span dir="ltr">${esc(it.label)}</span> <span class="n"><bdi dir="ltr">${LIST ? `<a href="${esc(m.src)}">${esc(m.src.split('/').pop())}</a> · ${m.len} s` : `${mmss(m.start)}–${mmss(m.end)}`}</bdi> · ${it.kinds.join(', ')} · קצב ${ALT(it.label) ? 'עד 6' : pr.join('–')} ש'</span></h3>`;
     const pk = inPilot(it.n), pp = pk && pk[1].find((p) => p.n === it.n && !p.exists);
     const why = (pp ? `<p class="pilot">🧪 פיילוט ${esc(pk[0])}: ${esc(pp.he)} - מופק ראשון</p>` : PILOT_KINDS(it).length && it.status !== 'exists' ? `<p class="n">ממתין לפיילוט של ${esc(PILOT_KINDS(it).join(', '))}: מופק רק אחרי שהפיילוט עבר</p>` : '') +
       (verdict[it.n].why.length ? `<p class="why">${verdict[it.n].why.map(esc).join('<br>')}</p>` : '');
     if (it.status === 'exists' || it.status === 'similar') {
       // her one repetition (the range the motion was read on) loops beside our demo; 5 s from mid-set when no range was found
       const hb = r && r.best, hs = hb ? hb.start : m.start + 12, hl = hb ? Math.max(1, hb.end - hb.start) : 5;
-      const her = path.join(WK, `her-${it.n}.mp4`); ff(['-ss', String(hs), '-t', String(hl), '-i', dl.light, '-an', '-vf', 'scale=540:-2', '-c:v', 'libx264', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', her]);
+      const her = path.join(WK, `her-${it.n}.mp4`); ff(['-ss', String(hs), '-t', String(hl), '-i', SRC(it.n).light, '-an', '-vf', 'scale=540:-2', '-c:v', 'libx264', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', her]);
       const demo = path.join(R, 'assets', 'exdemo', it.ref + '.mp4');
       body += `<section>${head}${why}<p>${it.status === 'exists' ? '✅ קיים' : '⚠️ דומה'}: ${it.ref} - ${esc((it.cands.find((x) => x.id === it.ref) || {}).en || '')}</p>
 <div class="row"><figure><video src="${put(her, `her-${it.n}.mp4`)}" autoplay loop muted playsinline></video><figcaption>המאמנת</figcaption></figure>
@@ -460,7 +510,7 @@ ${kit.box(String(it.n), it.status === 'exists' ? 'להשתמש בהדגמה הק
   const rep = structure.moves.filter((m) => m.repeat_of || m.other_side_of).map((m) => `${m.n}=${m.repeat_of || m.other_side_of}`).join(', ');
   const html = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(dl.title)} - שער</title><style>${CSS}${kit.css}</style>
 <h1>${esc(dl.channel)} - <span dir="ltr">${esc(dl.title)}</span></h1>
-<p><b>המבנה:</b> ${structure.moves.length} תרגילים, ${structure.work_s} ש' עבודה / ${structure.rest_s} ש' מנוחה, ${structure.blocks.length} חלקים. המקור ${dl.uhd_size.join('×')}; הקטעים נחתכו ממנו. חוזרים / צד שני: ${rep || 'אין'}.</p>
+${LIST ? `<p><b>רשימה:</b> ${structure.moves.length} סרטונים, תרגיל אחד בכל אחד. כל קטע נחתך מהמקור באיכות המלאה שלו. ציוד חדר כושר (מוט, ספסל, כבל, מכונה) מקבל תגית ציוד בספרייה.</p>` : `<p><b>המבנה:</b> ${structure.moves.length} תרגילים, ${structure.work_s} ש' עבודה / ${structure.rest_s} ש' מנוחה, ${structure.blocks.length} חלקים. המקור ${dl.uhd_size.join('×')}; הקטעים נחתכו ממנו. חוזרים / צד שני: ${rep || 'אין'}.</p>`}
 <p><b>ספירה:</b> ${match.items.filter((i) => i.status === 'exists').length} קיימים · ${match.items.filter((i) => i.status === 'similar').length} דומים · ${match.items.filter((i) => i.status === 'new').length} חדשים · <b>עלות משוערת ${cost} קרדיטים</b> (${nNew} להפקה, עד ${CAP_MOVE} לתרגיל, ${CAP_VIDEO} לסרטון).</p>
 ${Object.keys(pilot).length ? `<div class="pil"><b>🧪 פיילוט - מופקים ראשונים, ורק אם עברו ממשיכים לשאר:</b><ul>${Object.entries(pilot).map(([k, v]) => `<li>${esc(k)}: ${v.map((p) => `<a href="#s${p.n}">${p.n}. <span dir="ltr">${esc(match.items.find((i) => i.n === p.n).label)}</span></a> (${esc(p.he)}${p.exists ? ` - קיים כבר כ-${p.exists}, לא מופק` : ''})`).join(' · ') || 'לא נמצא תרגיל מתאים'}</li>`).join('')}</ul>עלות הפיילוט: ~${pilotCost} קרדיטים.</div>` : ''}${ex.length ? `<div class="ex"><b>${ex.length} חריגים - רק אלה צריכים את העין שלך:</b><ul>${ex.map((i) => `<li><a href="#s${i.n}">${i.n}. <span dir="ltr">${esc(i.label)}</span></a> - ${esc(verdict[i.n].why.join(' · '))}</li>`).join('')}</ul></div>` : '<p>✅ אין חריגים: כל הקטעים עברו את כל הבדיקות.</p>'}
 ${body.replace(/<section><h3>(\d+)\./g, '<section id="s$1"><h3>$1.')}${kit.bar}${kit.js}`;

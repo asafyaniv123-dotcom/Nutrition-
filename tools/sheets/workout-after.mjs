@@ -79,8 +79,12 @@ export async function after(c) {
       //   notes.count[n] = 2 takes the kind's sentence for two (Asaf, 15 Dec)
       const eq = it.kinds.filter((k) => k !== 'mat').map((k) => { const e = EQ.kinds[k]; const hold = ((notes.hold || {})[n]) || e.hold_default || '';
         if (e.hold_default === null && !((notes.hold || {})[n])) miss.push(`notes.hold["${n}"]: how the ${k} is held (hands, handle or body, where), one positive sentence`);
-        return ((notes.count || {})[n] === 2 && e.sentence_two ? e.sentence_two : e.sentence).replace('{HOLD}', hold); }).filter(Boolean).join(' ');
+        const s0 = ((notes.count || {})[n] === 2 && e.sentence_two ? e.sentence_two : e.sentence), pos = (notes.pos || {})[n], mach = (notes.machine || {})[n];
+        if (s0.includes('{POS}') && !pos) miss.push(`notes.pos["${n}"]: where the ${k} is (bench: flat / incline at 30 degrees; cable: the pulley's height), positive`);
+        if (s0.includes('{MACHINE}') && !mach) miss.push(`notes.machine["${n}"]: which machine, as in the source (e.g. "seated leg press machine")`);
+        return s0.replace('{HOLD}', hold).replace('{POS}', pos || '').replace('{MACHINE}', mach || ''); }).filter(Boolean).join(' ');
       const prompt = BASE.replace('{POSTURE}', posture).replace('{EQUIPMENT}', eq || EQ.kinds.bodyweight.sentence).replace('{FEET}', FEET[notes.shoes] || '').replace(/\s+/g, ' ').trim();
+      if (/[{}]/.test(prompt)) miss.push(`${n}: a placeholder left in the prompt: ${prompt.match(/\{[^}]*\}/) || '{'}`);
       const neg = (posture + ' ' + eq).match(NEGATIVE); if (neg) miss.push(`${n}: "${neg[0]}" in the prompt - the skill writes only what is wanted`);
       const b = rg.best, ref = (notes.ref || {})[n] || (b.posture === 'standing' ? (b.facing === 'side' ? 'figure-standing-side.png' : 'figure-standing.png') : 'figure-floor.png');
       // the loop plays at the pace rule (1.5-4 s a repetition, 6 s at most for an alternating cycle), not always at hers
@@ -208,31 +212,24 @@ export async function postOne(it, dir, { S, pyAsync, ff }) {
   //   count, shape, in the hand, not gone or doubled at the top; and the hands' crop never leaves the frame
   // the result's kettlebell inside the frame in every frame (Asaf, 15 Dec, 15): the hands plus where the bell can be
   if (it.kb) try { await step('ve-feet', [path.join(S, 've-feet.py'), it.sent, edit, path.join(dir, 'kb.jpg'), '--part=hands', '--t=' + ph.map((x) => x.toFixed(3)).join(',')]); } catch {}
-  // the loop: ve-final by default; ve-loop when the model stretched the repetition (rep_end > sent +10%) or ve-final cut under 90% of her rep
-  const tryF = path.join(dir, 'vl-try.mp4');
-  await step('ve-loop', [path.join(S, 've-loop.py'), edit, tryF, '--sent=' + it.sent_s, '--factor=' + it.factor]);
-  const VL = JSON.parse(fs.readFileSync(tryF.replace(/\.mp4$/, '.json'), 'utf8')), loop = path.join(dir, 'loop.mp4');
-  const veLoop = async () => { await step('ve-loop', [path.join(S, 've-loop.py'), edit, loop, '--sent=' + it.sent_s, '--factor=' + it.factor, '--strip=' + path.join(dir, 'loop-strip.jpg')]); return J('loop.json'); };
-  let tool = 've-final', L;
-  if (VL.rep_end > it.sent_s * 1.1) { tool = 've-loop'; L = await veLoop(); }
-  else {
-    await step('ve-final', [path.join(S, 've-final.py'), edit, loop, '--factor=' + it.factor, '--trim=' + it.sent_s]); L = J('loop.json');
-    if (L.r > 3) { const a = L; await step('ve-final', [path.join(S, 've-final.py'), edit, loop, '--factor=' + it.factor, '--trim=' + it.sent_s, '--sym']); L = J('loop.json');
-      if (L.r > a.r) { await step('ve-final', [path.join(S, 've-final.py'), edit, loop, '--factor=' + it.factor, '--trim=' + it.sent_s]); L = J('loop.json'); } }
-    if (L.len < it.len * 0.9) { tool = `ve-loop (ve-final cut ${L.len} s < rep ${it.len} s)`; L = await veLoop(); }
-  }
+  // the loop (Asaf, 16 Dec): exactly one repetition, at it.len - her pace held inside the move's range (workout.mjs PACE) - one
+  //   uniform speed with interpolated frames, 24 fps, the square crop; always ve-loop.py --target (ve-final copied her pace as it
+  //   was and could not hold a range). keep = the repetition's span in the result when it is not 0..the frame most like the first.
+  const loop = path.join(dir, 'loop.mp4');
+  const veLoop = async (keep) => { await step('ve-loop', [path.join(S, 've-loop.py'), edit, loop, '--sent=' + it.sent_s, '--factor=' + it.factor, '--target=' + it.len,
+    ...(keep ? ['--keep=' + keep] : []), '--strip=' + path.join(dir, 'loop-strip.jpg')]); return J('loop.json'); };
+  let tool = 've-loop --target=' + it.len, L = await veLoop();
   // exactly one repetition in the loop (Asaf, 15 Dec), and its pace
   const R_ = async (f) => JSON.parse((await step('loop-reps', [path.join(S, 'loop-reps.py'), f, ...(it.alt ? ['--alt'] : [])])).trim().split('\n').pop());
   let reps = await R_(loop), cut = null;
-  // more than one repetition (VCcar3MA07w 2: the model swung twice in its 4 s, a second figure flashing in the second swing): the
-  //   loop is the result's FIRST repetition - from its start to its first return to the start pose - at the pace rule
+  // more than one repetition (VCcar3MA07w 2: the model swung twice in its 4 s): the loop is the result's FIRST repetition - from
+  //   its start to its first return to the start pose - through ve-loop like any loop (16 Dec: the plain trim this was before had no
+  //   square crop, no seam measure, and copied her too-fast pace: the swing came out 1280x720 at 1.68 s)
   if (!reps.error && !reps.pass) {
     const raw_ = await R_(edit), t1 = raw_.returns && raw_.returns[0];
     if (t1 && t1 >= it.sent_s * 0.4) {
-      const k = it.len / t1;
-      ff(['-i', edit, '-an', '-vf', `trim=end=${t1.toFixed(3)},setpts=(PTS-STARTPTS)*${k.toFixed(4)}`, '-r', '24', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', loop]);
-      cut = { at: t1, pace: it.len }; reps = { ...(await R_(loop)), cut_at: t1 };
-      L = { ...L, mode: 'first-rep', len: it.len, r: null };
+      L = await veLoop('0-' + t1.toFixed(3)); cut = { at: t1, pace: it.len }; reps = { ...(await R_(loop)), cut_at: t1 };
+      tool += ' --keep=0-' + t1.toFixed(2) + ' (first repetition)'; L = { ...L, mode: L.mode + ' first-rep' };
     }
   }
   // what happens after the cut is not in the loop: a second figure or a jump there does not count
