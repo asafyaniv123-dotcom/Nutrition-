@@ -314,10 +314,10 @@ const ranges = await stage('ranges', async () => {
     //   stretch between camera cuts, and from that its middle 15 s (mid-set, in rhythm)
     // a 30 s set (VCcar3MA07w 19) cannot spend 12 s setting up: min(12 s, 20% of the set)
     const alt = ALT(it.label);
-    let lo = m.start + Math.min(12, (m.end - m.start) * (LIST ? 0.1 : 0.2)), hi = m.end - (alt || LIST ? 1 : 2);   // a list video is the exercise: 10% and 1 s const cut = [...m.cuts, ...m.pip.flatMap((p) => p)].filter((c) => c > lo && c < hi).sort((a, b) => a - b);
+    let lo = m.start + Math.min(12, (m.end - m.start) * (LIST ? 0.1 : 0.2)), hi = m.end - (alt || LIST ? 1 : 2);   /* a list video is the exercise: 10% and 1 s */ const cut = [...m.cuts, ...m.pip.flatMap((p) => p)].filter((c) => c > lo && c < hi).sort((a, b) => a - b);
     const parts = [lo, ...cut, hi].slice(1).map((e, i, a) => [i ? a[i - 1] : lo, e]).filter(([a, b]) => !m.pip.some(([p0, p1]) => a >= p0 - 0.5 && b <= p1 + 0.5));
     const [a, b] = parts.sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0] || [lo, hi];
-    const c = (a + b) / 2, w = Math.min(b - a, alt ? 24 : 15), A = +(c - w / 2).toFixed(2), B = +(c + w / 2).toFixed(2);
+    const c = (a + b) / 2, w = Math.min(b - a, alt ? 24 : LIST ? 60 : 15), A = +(c - w / 2).toFixed(2), B = +(c + w / 2).toFixed(2);
     if (B - A < 3) return { n: it.n, window: [A, B], error: 'no 3 s of one shot mid-set' };
     const jpg = path.join(WK, `ends-${it.n}.jpg`);
     const j = lastJson(await pyAsync([path.join(S, 'workout-range.py'), SRC(it.n).light, String(A), String(B), '--mask=' + maskOf(it.n), '--jpg=' + jpg, ...(alt ? ['--nohalf', '--max=12'] : [])]));
@@ -407,6 +407,8 @@ function reasons(it) {
   // a hold is a body whose joints do not move: the pixel measure was calibrated where she filled the frame (AnYl6Nk9GOA) and read
   //   every VCcar3MA07w move as one - an upright row moves the elbow 150 deg
   const joints = (it.her_motion && !it.her_motion.error ? it.her_motion.moving : r.best.moving) || [];
+  const mv = structure.moves.find((x) => x.n === it.n);
+  if (LIST && mv && mv.len > 30 && (!joints.length || r.best.r > 1.2)) return [...why, `אין קטע נקי: בסרטון של ${Math.round(mv.len)} ש' לא נמצאה חזרה שלמה אחת ברצף, בלי חיתוך ועם תנועה (r ${r.best.r}, מפרקים זזים: ${joints.join(',') || 'אין'}) - לא מופק`];
   if (r.hold && !joints.length) why.push(`החזקה סטטית (תנועה ${r.motion}, אף מפרק לא זז): לפי הסקיל פריים FLUX אחד, לא עריכת וידאו`);
   if (r.best.r > 1.2) why.push(`הקצוות לא נסגרים: r ${r.best.r} (עד 1.2)`);
   if (Math.abs(r.best.zoom - 1) > 0.08) why.push(`זום בין הקצוות: ${r.best.zoom}`);

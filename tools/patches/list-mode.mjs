@@ -95,7 +95,7 @@ r(W, `const ranges = await stage('ranges', async () => {
 `const ranges = await stage('ranges', async () => {
   const maskOf = (n) => OVER(n).map((o) => o.box.map((v) => v.toFixed(3)).join(',')).join(';');`);
 r(W, `    let lo = m.start + Math.min(12, (m.end - m.start) * 0.2), hi = m.end - (alt ? 1 : 2);`,
-`    let lo = m.start + Math.min(12, (m.end - m.start) * (LIST ? 0.1 : 0.2)), hi = m.end - (alt || LIST ? 1 : 2);   // a list video is the exercise: 10% and 1 s`);
+`    let lo = m.start + Math.min(12, (m.end - m.start) * (LIST ? 0.1 : 0.2)), hi = m.end - (alt || LIST ? 1 : 2);   /* a list video is the exercise: 10% and 1 s */`);
 r(W, `[path.join(S, 'workout-range.py'), dl.light, String(A), String(B), '--mask=' + mask,`, `[path.join(S, 'workout-range.py'), SRC(it.n).light, String(A), String(B), '--mask=' + maskOf(it.n),`);
 r(W, `[path.join(S, 'workout-motion.py'), dl.light, String(b.start), String(b.end)]`, `[path.join(S, 'workout-motion.py'), SRC(it.n).light, String(b.start), String(b.end)]`);
 r(W, `  const boxes = OVER(), M = 0.02, hit =`, `  const M = 0.02, hit =`);

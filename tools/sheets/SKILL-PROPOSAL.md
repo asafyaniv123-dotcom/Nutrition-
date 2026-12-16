@@ -50,8 +50,8 @@
   page decision.
 
 ## Pace ranges and the kettlebell ballistic (Asaf, 16 Dec)
-- Exactly one repetition in every loop, at the trainer's pace held inside a range: strength 1.5-4 s, control 2.5-4.5 s (main's
-  STATUS.md says 2.5-6 from 15 Dec - Asaf's 16 Dec message says 2.5-4.5; to settle with him), an alternating cycle at most 6 s.
+- Exactly one repetition in every loop, at the trainer's pace held inside a range: strength 1.5-4 s, control 2.5-4.5 s (Asaf, 16 Dec:
+  "the current decision" - it replaces the 2.5-6 of 15 Dec), an alternating cycle at most 6 s.
 - A kettlebell ballistic (swing, snatch, clean): 2.2-3 s a repetition, even when the trainer is faster. In equipment.json
   (kettlebell.check.pace) and in workout.mjs PACE.
 - When the model makes two repetitions, the loop is its first one through the same loop tool (crop, seam, target) - never a
