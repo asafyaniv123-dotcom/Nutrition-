@@ -3844,5 +3844,19 @@ export const EN = {
       'Sink back down to the bottom.',
       'Stand all the way up - that is one rep.'],
   m: ['Rising too far in the middle, so the half becomes a full rep.',
-      'The kettlebell drifting away from your chest and pulling you forward.'] }
+      'The kettlebell drifting away from your chest and pulling you forward.'] },
+  'גשר ישבן ברגל אחת': {
+  s: ['Lie on your back with your knees bent, feet flat on the floor and arms by your sides.',
+      'Lift one leg straight up toward the ceiling.',
+      'Push through the heel of the foot on the floor and lift your hips until your knee, hips and shoulders form a straight line.',
+      'Lower with control until your hips almost touch the floor, and do all your reps before switching legs.'],
+  m: ['Hips dropping toward the side of the raised leg.',
+      'Pushing through the toes instead of the heel.'] },
+  'סקוואט פיסטול': {
+  s: ['Stand on one leg with the other leg straight and slightly forward, arms reaching out in front of you.',
+      'Sit back and down on the standing leg as the free leg rises straight out in front.',
+      'Lower until your hip is below your knee, heel on the floor.',
+      'Push through your whole foot and stand all the way up.'],
+  m: ['The knee caving inward.',
+      'The heel lifting off the floor at the bottom.'] }
 };

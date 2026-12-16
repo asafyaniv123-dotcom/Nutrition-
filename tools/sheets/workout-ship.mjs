@@ -55,8 +55,9 @@ const approved = new Set(ship.decided.approved.map(Number)), newIds = new Set(RO
 const map = { ...Object.fromEntries(Object.entries(dec.use_existing || {}).map(([n, id]) => [n, id])), ...lib.map };
 for (const [n, first] of Object.entries(dec.same_as || {})) if (!map[n] && map[first]) map[n] = map[first];   // a dup plays what its first got
 for (const n of approved) if (!map[n]) throw new Error('approved product ' + n + ' has no exercise in library.json map');
-for (const m of structure.moves) { const first = m.repeat_of || m.other_side_of; if (!map[m.n] && !(first && map[first])) throw new Error('move ' + m.n + ' (' + m.label + ') plays nothing'); }
-for (const t of ['t', 'd']) for (const l of ALL11) if (!lib.workout || !lib.workout[t] || !lib.workout[t][l]) throw new Error('workout.' + t + '.' + l + ' missing');
+// a list (L-...) is not a workout: a move he did not approve plays nothing, and there is no title (16 Dec, L-opex-puregym)
+if (!structure.list) for (const m of structure.moves) { const first = m.repeat_of || m.other_side_of; if (!map[m.n] && !(first && map[first])) throw new Error('move ' + m.n + ' (' + m.label + ') plays nothing'); }
+if (!structure.list) for (const t of ['t', 'd']) for (const l of ALL11) if (!lib.workout || !lib.workout[t] || !lib.workout[t][l]) throw new Error('workout.' + t + '.' + l + ' missing');
 for (const id of Object.values(map)) if (!have.has(id) && !newIds.has(id)) throw new Error(id + ' is neither in the library nor in rows');
 step(`checked: ${ROWS.length} new rows, ${approved.size} products, ${structure.moves.length} moves`);
 if (opt.dry) process.exit(0);
