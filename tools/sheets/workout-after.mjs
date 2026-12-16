@@ -8,6 +8,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
 import { dupCheck } from './workout-dups.mjs'; import { productsHtml } from './products-page.mjs';
 
+const MULTI_FROM = 'The movement is one complete repetition that ends in exactly the same pose and position it starts in, so the video plays as a seamless loop.', MULTI_TO = 'The movement repeats in a steady even rhythm, every repetition passing through exactly the same start pose and position.';
 export const BASE = 'The person in the video becomes the figure from the reference image: the same glowing amber translucent body, the same material, colour and shorts, the same smooth head. A smooth featureless head like a mannequin, a smooth rounded chin flowing into the neck. The whole room becomes the dark background of the reference image: the same dark floor with its warm reflection. One single figure alone in an empty dark space; the whole background is the plain dark floor of the reference image. The motion and the camera stay exactly as in the video. The figure keeps the same facing direction and camera angle as in the video. {POSTURE} The movement is one complete repetition that ends in exactly the same pose and position it starts in, so the video plays as a seamless loop. {EQUIPMENT} {FEET}';
 const FEET = { barefoot: 'The figure is barefoot, with both bare feet.', sneakers: 'The figure wears plain sneakers on both feet.' };
 const POSTURE_OPEN = /^(Standing|Lying|Seated|Sitting|On hands|On forearms|On knees|Kneeling|In a|Half-kneeling|Hanging)/;
@@ -29,6 +30,19 @@ export function parseLine(line, all) {
 //   decision: not a line pasted into the command (--line is gone - on 15 Dec a line written from his message became 14-ship),
 //   not an older page's answer (the pilot's "all but 15" read as approving eight results he never saw), not a page that saved
 //   its own initial marks. A page with no publish time takes no decision at all.
+// A STANDING RULE (Asaf, 16 Dec): his rejection, in any wording, is not a go to spend credits. A move he rejected is produced
+//   again only when BOTH are on record: notes.local_try[n] - the local repair was tried and failed (the seam measured, other cut
+//   points, another repetition of the result, a mirror where the camera faces her, a uniform slow-down or speed-up), with the
+//   reason in words - and his click on that move's 'להפיק מחדש' button on a products page (14-ship*.json rerun, read from the
+//   server like every decision). Round 2 of L-opex-puregym re-produced six on a rejection, 48 credits, with no local try.
+export function rerunBlock(OUT, notes, n) {
+  const ships = fs.readdirSync(OUT).filter((f) => /^14-ship.*\.json$/.test(f)).map((f) => JSON.parse(fs.readFileSync(path.join(OUT, f), 'utf8')));
+  if (!ships.some((s) => ((s.decided || {}).rejected || []).map(String).includes(String(n)))) return null;
+  const lt = (notes.local_try || {})[n];
+  if (!lt || lt.closed !== false || !lt.why || !(lt.tries || []).length) return `${n}: he rejected it - produce again only after the local repair was tried and failed: notes.local_try["${n}"] = {tries, closed:false, why} (rule of 16 Dec)`;
+  if (!ships.some((s) => (s.rerun || []).map(String).includes(String(n)))) return `${n}: the local repair failed, but there is no click of his on 'להפיק מחדש' - publish the products page with the button and wait`;
+  return null;
+}
 async function decisions(c, page, all, since) {
   if (c.opt.line) throw new Error('--line is not a decision: only his clicks on the page, read from the server (rule of 16 Dec)');
   if (!since) throw new Error('the ' + page + ' page has no publish time - republish it; no decision is taken without one');
@@ -40,7 +54,9 @@ async function decisions(c, page, all, since) {
   if (!(j.at > since)) { c.log('  the saved ' + page + ' decision (' + j.at + ') is older than the page (' + since + ') - waiting for his answer on this one'); return null; }
   if (!(D._by && D._by.click === true)) { c.log('  the saved ' + page + ' decision (' + j.at + ') carries no click of his - not a decision, waiting'); return null; }
   const rejected = new Set(Object.entries(D).filter(([k, v]) => k[0] !== '_' && v && v.no).map(([k]) => k));
-  return { src: 'server ' + j.at + ', clicked ' + D._by.at, rejected: [...rejected], approved: all.filter((x) => !rejected.has(x)) };
+  // yes: an explicit 'yes' on a key outside the candidates (L<n> a local loop, re<n> produce again) - a missing key is never a yes
+  return { src: 'server ' + j.at + ', clicked ' + D._by.at, rejected: [...rejected], approved: all.filter((x) => !rejected.has(x)),
+    yes: Object.entries(D).filter(([k, v]) => k[0] !== '_' && v && v.no === false).map(([k]) => k) };
 }
 
 export async function after(c) {
@@ -75,6 +91,7 @@ export async function after(c) {
     for (const n of dec.produce) {
       const it = match.items.find((x) => x.n === n), cl = clips.items.find((x) => x.n === n), rg = ranges.items.find((x) => x.n === n);
       if (!cl) { deferred.push({ n, why: 'no clip' }); continue; }
+      const rb = rerunBlock(OUT, notes, n); if (rb) { miss.push(rb); continue; }
       if ((notes.wait || {})[n]) { deferred.push({ n, why: notes.wait[n] }); continue; }   // waits on a test, said why (Asaf 16 Dec)
       if (cl.verify && cl.verify.text.length && !((notes.cover || {})[n]) && !((notes.as_is || {})[n])) { miss.push(`${n}: writing left in the clip (${[...new Set(cl.verify.text.map((t) => t.text))].slice(0, 2).join(' / ')}) - cover it, check the sent clip again, then notes.cover["${n}"] = true`); continue; }
       const pilot = it.kinds.find((k) => EQ.kinds[k] && EQ.kinds[k].status === 'pilot');
@@ -92,7 +109,9 @@ export async function after(c) {
         if (s0.includes('{POS}') && !pos) miss.push(`notes.pos["${n}"]: where the ${k} is (bench: flat / incline at 30 degrees; cable: the pulley's height), positive`);
         if (s0.includes('{MACHINE}') && !mach) miss.push(`notes.machine["${n}"]: which machine, as in the source (e.g. "seated leg press machine")`);
         return s0.replace('{HOLD}', hold).replace('{POS}', pos || '').replace('{MACHINE}', mach || ''); }).filter(Boolean).join(' ');
-      const prompt = BASE.replace('{POSTURE}', posture + ((notes.as_is || {})[n] ? ' ' + SMOOTH : '')).replace('{EQUIPMENT}', eq || EQ.kinds.bodyweight.sentence).replace('{FEET}', FEET[notes.shoes] || '').replace(/\s+/g, ' ').trim();
+      const prompt = BASE.replace('{POSTURE}', posture + ((notes.as_is || {})[n] ? ' ' + SMOOTH : '')).replace('{EQUIPMENT}', eq || EQ.kinds.bodyweight.sentence).replace('{FEET}', FEET[notes.shoes] || '')
+        // 2-3 repetitions sent (16 Dec): the one-repetition sentence would contradict the video it is sent with
+        .replace(MULTI_FROM, (cl.reps_sent || 1) > 1 ? MULTI_TO : MULTI_FROM).replace(/\s+/g, ' ').trim();
       if (/[{}]/.test(prompt)) miss.push(`${n}: a placeholder left in the prompt: ${prompt.match(/\{[^}]*\}/) || '{'}`);
       const neg = (posture + ' ' + eq).match(NEGATIVE); if (neg) miss.push(`${n}: "${neg[0]}" in the prompt - the skill writes only what is wanted`);
       const b = rg.best, ref = (notes.ref || {})[n] || (b.posture === 'standing' ? (b.facing === 'side' ? 'figure-standing-side.png' : 'figure-standing.png') : 'figure-floor.png');
@@ -168,14 +187,18 @@ export async function after(c) {
     const page = path.join(pageDir, 'products.html'); fs.writeFileSync(page, html); files.push(page);
     const url = await publish('products.html', files);
     log('  products page:', url || page);
-    return { page, url, verdict, exceptions: ex.map((i) => i.n), candidates: G.candidates, not_closed: G.notClosed, at };
+    return { page, url, verdict, exceptions: ex.map((i) => i.n), candidates: G.candidates, not_closed: G.notClosed, local: G.local, rerun: G.rerun, at };
   });
   if (opt.decide !== 'products') { log('next: node tools/sheets/workout.mjs', ID, '--decide=products'); return; }
 
   // 13 ─ ship
   const d2 = await decisions(c, 'products', (products.candidates || prod.items.map((i) => i.n)).map(String), products.at);
   if (!d2) { log('no products decisions yet'); return; }
-  save('ship', { decided: d2, at: new Date().toISOString(), next: `node tools/sheets/workout-ship.mjs ${ID}` });
+  const local = (products.local || []).filter((n) => d2.yes.includes('L' + n)), rerun = (products.rerun || []).filter((n) => d2.yes.includes('re' + n));
+  const both = local.filter((n) => d2.approved.includes(String(n)));
+  if (both.length) { log('both the produced loop and the local one are marked for ' + both.join(', ') + ' - ask him which; nothing saved'); return; }
+  save('ship', { decided: d2, local, rerun, at: new Date().toISOString(), next: `node tools/sheets/workout-ship.mjs ${ID}` });
+  if (rerun.length) log('he clicked להפיק מחדש for', rerun.join(' '), '- report the runs and credits before any of them');
   log('approved:', d2.approved.join(' ') || 'none', '- next: node tools/sheets/workout-ship.mjs', ID, '(needs', path.join(OUT, 'library.json') + ')');
 }
 
@@ -236,18 +259,18 @@ export async function postOne(it, dir, { S, pyAsync, ff }) {
 }
 
 // 2-3 repetitions were sent (Asaf, 16 Dec): best-rep.py ranks the result's repetitions by how close their two ends are; the three
-//   best each become a DIRECT loop (ve-loop --direct: no in-between frames, ever) at her pace, and the one whose finished loop has
-//   the smallest r is kept. The gate: r over 1.2 = 'did not close' - marked, and not on the products page as a candidate.
+//   best (the smallest gap between its first and last frame, on the model's own frames) becomes a DIRECT loop (ve-loop --direct: no
+//   in-between frames, ever) at her pace. The gate: that gap over 1.2 = 'did not close' - marked, and not on the products page as a
+//   candidate. Measured on the model's frames, not on the finished loop (16 Dec, 9 and 11): slowed to her pace the loop's median
+//   step shrinks and the floor's glow fills the difference - 9's rep at 0.63, seamless by eye, read 7.82 as a finished loop.
 //   What lies outside the chosen repetition is not in the loop: a second figure or a jump there does not count.
 const CLOSED = 1.2;
 async function postMulti(it, dir, { S, step, J, veLoop, loop, edit, T, jumps, unflip, ck, cnt }) {
   const B = JSON.parse((await step('best-rep', [path.join(S, 'best-rep.py'), edit, '--sent=' + it.sent_s, '--reps=' + it.reps_sent, '--top=3'])).trim().split('\n').pop());
   fs.writeFileSync(path.join(dir, 'best-rep.json'), JSON.stringify(B));
-  const tried = [];
-  for (const [i, cd] of B.cands.entries()) { const o = path.join(dir, 'loop-c' + i + '.mp4'); const L = await veLoop(cd.a.toFixed(3) + '-' + cd.b.toFixed(3), true, o); tried.push({ ...cd, o, L }); }
-  if (!tried.length) { const L = await veLoop(null, true); tried.push({ a: 0, b: it.sent_s, o: loop, L }); }
-  const best = tried.reduce((x, y) => (y.L.r < x.L.r ? y : x));
-  if (best.o !== loop) for (const ext of ['.mp4', '.json', '-join.jpg']) fs.copyFileSync(best.o.replace(/\.mp4$/, ext), loop.replace(/\.mp4$/, ext));
+  const cd = B.cands[0] || { a: 0, b: it.sent_s, r: Infinity };
+  await veLoop(cd.a.toFixed(3) + '-' + cd.b.toFixed(3), true);
+  const best = { ...cd }, tried = B.cands.map((c) => ({ a: c.a, b: c.b, rep_r: c.r }));
   const L = J('loop.json'), cut = { from: best.a, at: best.b };
   const reps = JSON.parse((await step('loop-reps', [path.join(S, 'loop-reps.py'), loop, ...(it.alt ? ['--alt'] : [])])).trim().split('\n').pop());
   const fps_ = 24, inLoop = (fr) => fr / fps_ >= cut.from && fr / fps_ < cut.at;
@@ -255,6 +278,6 @@ async function postMulti(it, dir, { S, step, J, veLoop, loop, edit, T, jumps, un
   const kbFrame = it.kb ? JSON.parse((await step('kb-frame', [path.join(S, 've-crop.py'), '--check', loop, '--kbenv'])).trim().split('\n').pop()) : null;
   return { n: it.n, dir, took: T, reps, cut, kb_frame: kbFrame, figures: { flag: cnt.flag, multi_pose: cnt.multi_pose.length, multi_blob: cnt.multi_blob.length },
     jumps: jumps.filter((j) => j.t >= cut.from && j.t < cut.at), unflip, verdict: ck.verdict, why: ck.why,
-    loop: { tool: `best-rep (${it.reps_sent} sent) -> ve-loop --direct --keep=${best.a}-${best.b}`, mode: 'direct', r: L.r, len: L.len, closed: L.r <= CLOSED,
-      span: [best.a, best.b], tried: tried.map((t) => ({ a: t.a, b: t.b, rep_r: t.r, loop_r: t.L.r })) } };
+    loop: { tool: `best-rep (${it.reps_sent} sent) -> ve-loop --direct --keep=${best.a}-${best.b}`, mode: 'direct', r: best.r, loop_r: L.r, len: L.len, closed: best.r <= CLOSED,
+      span: [best.a, best.b], tried } };
 }

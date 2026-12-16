@@ -98,3 +98,20 @@
 - The products page is in words: a recommendation per card, every problem in a sentence, her clip beside our demo, the equipment
   answers, and the buttons 'להכניס ל-dev' / 'לא להכניס'. A loop that does not close is shown without bridge frames and marked;
   a small jump seen by eye is marked and does not block (notes.eye[n].seam), a visible one does (seam_block).
+
+## A clip for production = 2-3 repetitions; the loop = the most closed one (Asaf, 16 Dec - a standing rule)
+- The clip sent holds 2-3 repetitions in a row, not one: three when they fit at no more than 1.3x, else two (notes.reps[n]
+  decides for one move). The same paid length; one uniform speed change when needed. The prompt says the movement repeats
+  in a steady rhythm - never 'one complete repetition', which would contradict the video it is sent with.
+- After production, tools/sheets/best-rep.py ranks the result's repetitions by how close their two ends are; the best three
+  each become a DIRECT loop (ve-loop.py --direct: never in-between frames) at her pace, and the smallest gap is kept.
+- A loop that did not close (gap over 1.2, or by eye the body does not return) is marked 'לולאה לא נסגרה' and is NOT on the
+  products page as a candidate - no button, so it can never be approved by silence.
+- The gap is the result's own (best-rep, 24 fps), not the finished loop's: slowing and the floor glow inflate the latter.
+- A rejection is not a go to spend credits: the local repair first (written into SKILL.md, step ז, rejection 3-4, 16 Dec).
+- Strength pace: 2-4 s a repetition, 2-3 preferred; a faster one plays at 2.5.
+- Writing on equipment that stays put (a logo on a bench, a wall, a box): covered before sending (notes.cover[n] = boxes).
+  Writing on the body: never covered - the model redraws the body.
+- Measured on round 2 (16 Dec): 2.6x was too fast for the half Turkish get-up (3): the model made one repetition and lay
+  down, and kept the screen caption. A long repetition (over ~4 s) at 2-3 repetitions needs a 5 s paid length or a
+  shorter span - ask before spending on one.

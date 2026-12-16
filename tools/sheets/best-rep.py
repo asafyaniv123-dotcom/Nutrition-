@@ -1,4 +1,4 @@
-# usage: python -I best-rep.py <edit.mp4> --sent=<s> --reps=<k> [--top=3]   - which repetition of the RESULT closes best.
+# usage: python -I best-rep.py <edit.mp4> --sent=<s> --reps=<k> [--top=3] [--lo=0.75] [--hi=1.3]   - which repetition of the RESULT closes best.
 #   Asaf, 16 Dec: "the clip we send holds 2-3 repetitions in a row, not one; after production the tool picks the repetition whose
 #   start and end are closest, and builds a direct loop from it, with no in-between frames". One repetition per clip was the cause
 #   of the round's loops that did not close: the model never ends it in the start pose. With k in a row it passes through the
@@ -23,7 +23,8 @@ N = len(G)
 def gd(a, b):
     u = (G[a] | G[b]).sum(); return float((G[a] ^ G[b]).sum() * 100 / u) if u else 0.0
 step = float(np.median([gd(i, i + 1) for i in range(N - 1)])) or 1e-6
-P = N / k; lo, hi, half = int(round(0.75 * P)), int(round(1.3 * P)), int(round(P / 2))
+# --lo/--hi: the span's length as a fraction of sent/k - the local repair (Asaf, 16 Dec) searches other cut points with --lo=0.5
+P = N / k; lo, hi, half = int(round(float(opt.get('lo') or 0.75) * P)), int(round(float(opt.get('hi') or 1.3) * P)), int(round(P / 2))
 far = float(np.percentile([gd(i, i + half) for i in range(N - half)], 90)) if N > half else 0.0
 C = []
 for i in range(N):

@@ -40,6 +40,7 @@ import { dupCheck, proposeTags, PATTERNS } from './workout-dups.mjs'; import { b
 // ── THE FAILURE TABLE ── a failure that is new is written here, between videos, with the check that now catches it; never a new
 //   script. `check` names the place in this tool (or the tool it calls) that stops it.
 export const FAILURES = [
+  { id: 'rerun-on-rejection', date: '2026-12-16', video: 'L-opex-puregym', what: 'six rejected for loops that did not close were produced again (48 credits) with no local try; 16 and 17 could have been closed from round 1', check: 'rerunBlock: --reclip and prod refuse a rejected move without notes.local_try (failed) and his click on להפיק מחדש' },
   { id: 'seek-after-speed', date: '2026-12-16', video: 'L-opex-puregym', what: 'a clip sped 2.6x began 3 s late and ended on the end card: the output -ss was counted in sped-up time (every clip since the speed change was 2 x (speed - 1) s off its range)', check: 'clips: one input -ss/-t; the sent strip looked at before any credit' },
   { id: 'low-res', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'downloaded with a 720p cap while the source had 4K; the page looked poor', check: 'download: -f bestvideo, the resolution printed and stored' },
   { id: 'setup-not-reps', date: '2026-12-15', video: 'M0nREQKiAdo', what: 'clips of her setting up the band, changing side, taking her place', check: 'ranges: window starts 12 s into the set, ends 2 s before; r <= 1.2 between two equal poses' },
@@ -376,6 +377,8 @@ const overlay = await stage('overlay', async () => {
 // --reclip=3,9 (Asaf, 16 Dec: a second round of six with 2-3 repetitions): only those clips are cut again, the rest of 08-clips.json
 //   stays as it is - the gate he already clicked is not rebuilt (--from=clips would republish it and ask him again)
 const RECLIP = opt.reclip ? String(opt.reclip).split(',').map(Number) : null, OLDCLIPS = RECLIP ? load('clips') : null;
+if (RECLIP) { const { rerunBlock } = await import('./workout-after.mjs'), b = RECLIP.map((n) => rerunBlock(OUT, notes, n)).filter(Boolean);
+  if (b.length) { console.error('--reclip refused (rule of 16 Dec):\n  ' + b.join('\n  ')); process.exit(1); } }
 if (RECLIP) fs.rmSync(path.join(OUT, '08-clips.json'), { force: true });
 const clips = await stage('clips', async () => {
   // only what will be produced: a range was read for every move (the motion stage needs it), a clip only for those not 'exists'

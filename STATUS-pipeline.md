@@ -25,6 +25,12 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
 5. The review key is never written anywhere in the repo, a commit message, memory or this file.
 6. Push at every milestone and at least every hour. Update this file at every milestone.
 7. Answer Asaf in Hebrew; end each report with "מחכה לך".
+8. **A rejection is not a go to spend credits (Asaf, 16 Dec - for ever).** Credits leave only after his click on 'להפיק' /
+   'להפיק מחדש' on a page. A move rejected for its loop, pace or a jump in the seam gets the local repair first (measure the
+   seam, another cut point, another repetition of the result, a mirror when the camera faces her, a uniform speed change),
+   recorded in notes.local_try; only if nothing closes without invented frames does the page show the reason, the seam and
+   the button. An instruction that says 're-run' still goes through the repair first; one that contradicts this = stop and
+   ask. Before any run: how many runs, which moves, how many credits. workout.mjs enforces it (rerunBlock, --reclip and prod).
 
 ## Server (push-server, worker `nutrition-push`)
 
@@ -73,21 +79,23 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (16 Dec, 16:30): L-opex-puregym - 9 demos produced, the products page waits for his click
-- His answer (16 Dec): 13, 18, 19 now (19 = the ropes pilot); the writing: no removal tool - a test, one of the 7 as it is with the
-  sentence 'The figure's glowing body surface is plain and smooth.'; 3 as he marked it, a jumping loop marked on the page, never bridged.
-- Produced (8 credits each, ~72): 19, 13, 3, 9, 10, 11, 12, 16, 17. Jobs in runs.json.
-- The writing test (3, as it is): OCR at 7 points found nothing, COACH and the caption are gone -> the other 6 ran as they are
-  (notes.as_is; tools/patches/as-is-test.mjs). No text in any result (OCR false positives: 10 '30', 11 'CC', 16 'GF').
-- Real failures (marked, never two in a row): 19 - the ropes are not attached to the anchor, and the scene is mirrored -> 18 is NOT
-  produced, it waits on the ropes pilot; 10 - an 'R' logo on the bench (from her clip), the head looks odd.
-- Loops: 3, 9, 11, 16 end with a small jump (last frame beside the first, by eye), marked in words and not blocking; 13 visibly
-  jumps (arm and head) -> recommended no. The page shows every loop WITHOUT bridge frames (loop-plain.mp4 = loop.json 'frames').
-- Products page in words (tools/sheets/products-page.mjs via tools/patches/products-words.mjs): recommends in to dev 3, 9, 11, 12,
-  16, 17; not 10, 13, 19. Published; walked locally with real clicks; the published one checked read-only.
-- 25: he sends it in a separate message.
-- Next: when he has sent, node tools/sheets/workout.mjs --list=exercise-sheets/lists/opex-puregym.txt --decide=products (REVIEW env)
-  reads his click; into dev only what he marked.
+## NOW (16 Dec, 17:45): L-opex-puregym round 2 - the products page waits for his click
+- Credits today (Higgsfield transactions, 16 Dec UTC): 15 runs x 8 = 120. Round 1 (72): 19, 13, 3, 9, 10, 11, 12, 16, 17.
+  Round 2 (48): 13, 3, 9, 11, 16, 17. Nothing is running and nothing waits to run.
+- Round 1, his click (14:29Z): 10 and 12 approved (14-ship-r1.json, not yet in dev - needs library.json); the rest rejected.
+- Round 2 = 2 repetitions per clip (08-clips.json), the loop = the most closed repetition of the result, gate on the
+  NATIVE gap (best-rep r <= 1.2; ve-loop's r on the finished loop is inflated by the slow-down and the floor glow).
+  Closed: 13 (0.57), 9 (0.63), 16 (0.55, but the pose check fails one moment by 36 degrees), 17 (0.43).
+  Not closed: 11 (3.31), 3 (2.1; and one repetition then lies down, the caption copied).
+- Local repair (the rule below), recorded in notes.local_try: 16 and 17 rebuilt from ROUND 1 at no cost (p16-local 2.19,
+  p17-local 1.27 - one repetition slowed to 3 s), shown beside round 2 with their own buttons (L16, L17); 11 and 3: every
+  try failed - the reasons and the seams on the page, and only there the 'להפיק מחדש (כ-8 קרדיטים)' button (re3, re11), 'no'
+  at first.
+- Found and fixed today: the clips' second seek was in sped-up time (clips started late, round 2 ended on the OPEX card);
+  the products page serialized its marks before the cards set them (the credit buttons would have opened on 'yes').
+- x476 and 25: his messages about them never reached this session - asked.
+- Next: node tools/sheets/workout.mjs --list=exercise-sheets/lists/opex-puregym.txt --decide=products (REVIEW env) reads his
+  click into 14-ship.json (local, rerun). A rerun: report the runs and credits first, then Higgsfield.
 
 ## The first real run: VCcar3MA07w (Caroline Girvan, 15 min kettlebell, Asaf 15 Dec) - IN MAIN. 16 Dec, in main (99807fa): x167 = the 2.2 s swing with its re-measured guide, x477-x480 and x482 = the rebuilt loops (one rep, trainer pace, short bridge). Walked in he/en/ar.
 

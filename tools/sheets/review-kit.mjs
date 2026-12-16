@@ -74,7 +74,7 @@ function paint(){var y=0,n=0,cr=0;boxes.forEach(function(b){var s=S[b.dataset.rk
   var tb=b.querySelector('.rk-b');if(tb)tb.textContent=no?'❌ נפסל':'✅ מאושר';if(!no)cr+=+(b.dataset.cost||0);
   [].forEach.call(b.querySelectorAll('.rk-tag'),function(t){t.classList.toggle('on',(s.tags||[]).indexOf(t.dataset.t)>=0);});
   var inp=b.querySelector('.rk-n');if(document.activeElement!==inp)inp.value=s.note||'';
-  if(no)n++;else y++;});
+  if(no)n++;else if(!(${opts.costApart ? 1 : 0}&&+(b.dataset.cost||0)))y++;});
   document.getElementById('rk-y').textContent=y;document.getElementById('rk-n').textContent=n;var ce=document.getElementById('rk-cr');if(ce)ce.textContent=cr;}
 boxes.forEach(function(b){var id=b.dataset.rk;
   var tb=b.querySelector('.rk-b');if(tb)tb.addEventListener('click',function(e){him(e);var s=S[id]||{};s.no=!s.no;S[id]=s;save();paint();});
