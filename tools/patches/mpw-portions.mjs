@@ -252,12 +252,27 @@ function mpqEmptyHTML(o,d){
 }
 /* the day, gently, and only two things: more than a tenth over the
    calories, or short on protein once every main meal is chosen. A day under
-   its calories says nothing (Asaf, 16 Dec: nothing here may put anyone off) */
+   its calories says nothing (Asaf, 16 Dec: nothing here may put anyone off).
+   Against the target the daily screen uses for that day (tgtOn), not one of its own */
 function mpqHintsHTML(o,d,dv){
   var x=o.days[d]||{},h='',main=['breakfast','lunch','dinner'].every(function(k){return x[k]&&x[k].t&&x[k].src!=='out';});   // i18n-exempt: stored keys
-  if(dv.t.kcal>TARGETS.kcal*1.1)h+='<div class="mpq-hint"><i aria-hidden="true"></i>'+_t('היום המתוכנן קצת מעל היעד')+'</div>';
-  if(main&&dv.t.p<TARGETS.p*0.85)h+='<div class="mpq-hint"><i aria-hidden="true"></i>'+_t('ביום הזה חסר קצת חלבון')+'</div>';
+  var T=tgtOn(d);
+  if(dv.t.kcal>T.kcal*1.1)h+='<div class="mpq-hint"><i aria-hidden="true"></i>'+_t('היום המתוכנן קצת מעל היעד')+'</div>';
+  if(main&&dv.t.p<T.p*0.85)h+='<div class="mpq-hint"><i aria-hidden="true"></i>'+_t('ביום הזה חסר קצת חלבון')+'</div>';
   return h;
+}
+/* she said yes to following the values, so she has a target. Who said yes
+   with none stored (from before the first questions) gets it from her
+   details, by the same formula as those questions; with details missing,
+   the questions once - only what is missing - ending on the same targets
+   page. Never treated as not following (Asaf, 16 Dec) */
+function mpqTgtEnsure(){
+  var o=mpwLoad();if(o.wiz||(o.track==null&&!o.last)||!mpwTracks()||targetsAreCustom())return;
+  try{targetsAutoApply();}catch(e){}
+  if(targetsAreCustom()||o.tgAsk||document.getElementById('as-ov'))return;
+  var st=asetSteps('nutrition',true);if(!st.length)return;
+  o.tgAsk=1;mpwSave(o);
+  asetOpen('nutrition',{steps:st});if(_aset){_aset.upd=false;asetPaint();}
 }
 `;
 
@@ -288,9 +303,14 @@ const PAIRS = [
   // the module, after the one-decimal helper the planner already has
   ["function mpwR1(v){return Math.round((+v||0)*10)/10;}\n",
    "function mpwR1(v){return Math.round((+v||0)*10)/10;}\n" + MODULE],
-  // a target nobody set is not followed: no number, gram or hint for her (Asaf, 16 Dec)
+  // one condition: her answer to "follow the values?" - yes always has a target (mpqTgtEnsure) (Asaf, 16 Dec)
   ["function mpwTracks(){var o=mpwLoad();return o.track!=null?!!o.track:!targetsAreGuessed();}",
-   "function mpwTracks(){var o=mpwLoad();if(targetsAreGuessed())return false;return o.track!=null?!!o.track:true;}"],
+   "function mpwTracks(){var o=mpwLoad();return o.track!=null?!!o.track:true;}"],
+  ["function renderWeekPlan(){\n  if(olpNeedsPro())return mpwProRender();\n",
+   "function renderWeekPlan(){\n  if(olpNeedsPro())return mpwProRender();\n  mpqTgtEnsure();\n"],
+  // the four pillars against the day's own target, the one the daily screen shows
+  ["  var dv=mpwDayVals(o,_mpwDay),t=dv.t,x=o.days[_mpwDay]||{},dn=",
+   "  TT=tgtOn(_mpwDay);\n  var dv=mpwDayVals(o,_mpwDay),t=dv.t,x=o.days[_mpwDay]||{},dn="],
   // a planned meal of her own words is measured when the day and the slot are known
   ["function mpwVals(it,o){\n  if(!it)return null;\n",
    "function mpwVals(it,o,d,s){\n  if(!it)return null;\n  var mq=it.src==='x'&&d&&s?mpqPortion(it,o||mpwLoad(),d,s):null;if(mq)return mq.v;\n"],

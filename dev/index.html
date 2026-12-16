@@ -23187,7 +23187,7 @@ function mpwSave(o){
 function mpwDays(){var a=[],i;for(i=0;i<7;i++)a.push(dayShift(i));return a;}
 function mpwDate(d){return new Date(d+'T12:00:00');}
 function mpwDayName(d){return d===todayStr()?_t('היום'):dfmt(mpwDate(d),{weekday:'long'});}
-function mpwTracks(){var o=mpwLoad();if(targetsAreGuessed())return false;return o.track!=null?!!o.track:true;}
+function mpwTracks(){var o=mpwLoad();return o.track!=null?!!o.track:true;}
 function mpwFilled(o,d){var x=o.days[d],n=0,k;if(x)for(k in x)if(x[k]&&x[k].t)n++;return n;}
 function mpwProd(id){var a=myProdLoad(),i;for(i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null;}
 function mpwR1(v){return Math.round((+v||0)*10)/10;}
@@ -23432,12 +23432,27 @@ function mpqEmptyHTML(o,d){
 }
 /* the day, gently, and only two things: more than a tenth over the
    calories, or short on protein once every main meal is chosen. A day under
-   its calories says nothing (Asaf, 16 Dec: nothing here may put anyone off) */
+   its calories says nothing (Asaf, 16 Dec: nothing here may put anyone off).
+   Against the target the daily screen uses for that day (tgtOn), not one of its own */
 function mpqHintsHTML(o,d,dv){
   var x=o.days[d]||{},h='',main=['breakfast','lunch','dinner'].every(function(k){return x[k]&&x[k].t&&x[k].src!=='out';});   // i18n-exempt: stored keys
-  if(dv.t.kcal>TARGETS.kcal*1.1)h+='<div class="mpq-hint"><i aria-hidden="true"></i>'+_t('היום המתוכנן קצת מעל היעד')+'</div>';
-  if(main&&dv.t.p<TARGETS.p*0.85)h+='<div class="mpq-hint"><i aria-hidden="true"></i>'+_t('ביום הזה חסר קצת חלבון')+'</div>';
+  var T=tgtOn(d);
+  if(dv.t.kcal>T.kcal*1.1)h+='<div class="mpq-hint"><i aria-hidden="true"></i>'+_t('היום המתוכנן קצת מעל היעד')+'</div>';
+  if(main&&dv.t.p<T.p*0.85)h+='<div class="mpq-hint"><i aria-hidden="true"></i>'+_t('ביום הזה חסר קצת חלבון')+'</div>';
   return h;
+}
+/* she said yes to following the values, so she has a target. Who said yes
+   with none stored (from before the first questions) gets it from her
+   details, by the same formula as those questions; with details missing,
+   the questions once - only what is missing - ending on the same targets
+   page. Never treated as not following (Asaf, 16 Dec) */
+function mpqTgtEnsure(){
+  var o=mpwLoad();if(o.wiz||(o.track==null&&!o.last)||!mpwTracks()||targetsAreCustom())return;
+  try{targetsAutoApply();}catch(e){}
+  if(targetsAreCustom()||o.tgAsk||document.getElementById('as-ov'))return;
+  var st=asetSteps('nutrition',true);if(!st.length)return;
+  o.tgAsk=1;mpwSave(o);
+  asetOpen('nutrition',{steps:st});if(_aset){_aset.upd=false;asetPaint();}
 }
 /* the values of one portion, when they are known: a recipe's own estimate per
    serving, a saved product's label for one unit (or the package, or 100 g),
@@ -23500,6 +23515,7 @@ function mpwValuesRender(){
   if(!days.length)days=mpwDays();
   mpwEstimateAll(o);
   if(days.indexOf(_mpwDay)<0)_mpwDay=days[Math.min(_mpwDayIx||0,days.length-1)];
+  TT=tgtOn(_mpwDay);
   var dv=mpwDayVals(o,_mpwDay),t=dv.t,x=o.days[_mpwDay]||{},dn=dfmt(mpwDate(_mpwDay),{weekday:'long'});
   h+='<div class="mpw"><button class="mpw-back" onclick="_mpwView=\'week\';renderWeekPlan()">&lsaquo; '+_t('השבוע שלך')+'</button>';
   h+='<div class="mpw-h1">'+_t('איך היום ייסגר')+'</div><div class="mpw-h2">'+esc(_t('{day} · מה שתוכנן, מול היעד',{day:mpwDayName(_mpwDay)}))+'</div>';
@@ -23750,6 +23766,7 @@ function mpwProRender(){
 }
 function renderWeekPlan(){
   if(olpNeedsPro())return mpwProRender();
+  mpqTgtEnsure();
   if(_mpwView==='values'&&mpwTracks())return mpwValuesRender();
   if(_mpwView==='shop')return mpwShopRender();
   var o=mpwLoad();
