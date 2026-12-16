@@ -79,23 +79,18 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (16 Dec, 17:45): L-opex-puregym round 2 - the products page waits for his click
-- Credits today (Higgsfield transactions, 16 Dec UTC): 15 runs x 8 = 120. Round 1 (72): 19, 13, 3, 9, 10, 11, 12, 16, 17.
-  Round 2 (48): 13, 3, 9, 11, 16, 17. Nothing is running and nothing waits to run.
-- Round 1, his click (14:29Z): 10 and 12 approved (14-ship-r1.json, not yet in dev - needs library.json); the rest rejected.
-- Round 2 = 2 repetitions per clip (08-clips.json), the loop = the most closed repetition of the result, gate on the
-  NATIVE gap (best-rep r <= 1.2; ve-loop's r on the finished loop is inflated by the slow-down and the floor glow).
-  Closed: 13 (0.57), 9 (0.63), 16 (0.55, but the pose check fails one moment by 36 degrees), 17 (0.43).
-  Not closed: 11 (3.31), 3 (2.1; and one repetition then lies down, the caption copied).
-- Local repair (the rule below), recorded in notes.local_try: 16 and 17 rebuilt from ROUND 1 at no cost (p16-local 2.19,
-  p17-local 1.27 - one repetition slowed to 3 s), shown beside round 2 with their own buttons (L16, L17); 11 and 3: every
-  try failed - the reasons and the seams on the page, and only there the 'להפיק מחדש (כ-8 קרדיטים)' button (re3, re11), 'no'
-  at first.
-- Found and fixed today: the clips' second seek was in sped-up time (clips started late, round 2 ended on the OPEX card);
-  the products page serialized its marks before the cards set them (the credit buttons would have opened on 'yes').
-- x476 and 25: his messages about them never reached this session - asked.
-- Next: node tools/sheets/workout.mjs --list=exercise-sheets/lists/opex-puregym.txt --decide=products (REVIEW env) reads his
-  click into 14-ship.json (local, rerun). A rerun: report the runs and credits first, then Higgsfield.
+## NOW (16 Dec, 18:20): L-opex-puregym - x484 and x485 in dev (main); 3 stopped on its caption
+- His products click (15:45:47Z) and his message: 9, 13, 16, 17 from round 2; not L16/L17; 11 as it is (his note on re11);
+  3: no credits, remove the caption locally, then a page with לאשר / לא לאשר. Saved word for word: w/decisions-products.json.
+- In dev (e88b4f2 + merge, pushed to main): x484 Single-Leg Glute Bridge (move 11, round 2, seam 3.31 - approved as it is,
+  2.54 s), x485 Pistol Squat (move 12, round 1, 3.63 s). Words in 11 languages, tags; walked by typing into the library in
+  he/en/ar/ja/de (tools/sheets/browser/walkLibEx.cjs, WALK_PORT - 8765 is the other session's server).
+- NOT shipped, waiting for him: 9 = x68, 13 = x370, 16 = x186, 17 = x56 and 10 = x344 already have demos in dev AND stable
+  (the gate called them new; the library has them). Replace or keep is his call.
+- 3: the caption's P lies on the planted shoe; a local removal (OpenCV inpaint of the white pixels) damages the shoe -> stopped,
+  reported with pictures on review/p/L-opex-puregym/caption3.html. No credits. (Also: the kettlebell touches the top edge.)
+- Credits today: 120 (72 round 1 + 48 round 2). None since. Nothing running.
+- Next: his answer on 3 and on the five existing demos; ship 10/12-style words for 3 only after his לאשר.
 
 ## The first real run: VCcar3MA07w (Caroline Girvan, 15 min kettlebell, Asaf 15 Dec) - IN MAIN. 16 Dec, in main (99807fa): x167 = the 2.2 s swing with its re-measured guide, x477-x480 and x482 = the rebuilt loops (one rep, trainer pace, short bridge). Walked in he/en/ar.
 
