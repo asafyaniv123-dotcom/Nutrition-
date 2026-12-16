@@ -79,7 +79,18 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (16 Dec, 23:30): x487 + x488 in dev; 23's machine on page m23, waiting for his click
+## NOW (17 Dec, ~00:00): his round of answers carried out; two items wait for him
+- In dev (main 8b688f6): **x489** Single Arm Dumbbell Thruster (r3b, chat), **x476**'s demo (click 21:06:51Z), cmp5 (click 21:05:18Z):
+  **x68, x370, x56 replaced in place**, EX_DEMO v2, x68's EX_GUIDE re-measured. tools/sheets/ve-replace.mjs is the replace path.
+- Walked he/en/ar (all 7: found by name, demo decodes, muscles, equipment, secondary muscles; w-VCcar3MA07w builds). ALL OK.
+- exercise-sheets/patterns.json (tools/sheets/patterns-record.mjs): the pattern of every exercise until the app's field exists.
+- exercise-sheets/RELEASE-from-pipeline.md: the list for the first session; message sent to סשן 1 (x476 ready, the list, patterns).
+- WAITING ON HIM: **x344** (new demo on a bench, old on a box - his rule: different equipment = stop and ask); **23** = x51 Machine
+  Row already has a demo (same exercise: replace x51, keep x51, or its own variant); x370's steps say a high plank, the new demo a
+  forearm plank. Decisions: w/decisions-cmp5.json, VCcar3MA07w/w/decisions-x476.json, w/decisions-chat-m23-r3b.json.
+- Credits: 0 since the res3 runs; 160 today.
+
+## Earlier (16 Dec, 23:30): x487 + x488 in dev; 23's machine on page m23, waiting for his click
 - His res3 click (20:47:38Z, w/decisions-res3.json): 14 and 3 into dev, 3 = the repaired loop (no alt flag in the record).
   Shipped: **x487 Bear Crawl**, **x488 Half Turkish Get Up** (w/library-res3.json; d923ab2). Walked in he/en/ar/ja/de.
 - Found while shipping: workout-ship checked the secondary-muscle tag and then let the build write the family's m2 over it - fixed
