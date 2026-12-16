@@ -37,7 +37,7 @@ for (const id of ORDER) {
   const w = W.find((x) => x.id === id), u = uniq(w.timed), ne = u.filter((x) => !SE.has(x)).length, nd = u.filter((x) => DD.has(x) && !SD.has(x)).length;
   top += `<li><b>${w.t.he}</b>: ${SW.has(id) ? 'כבר ביציב' : 'אימון חדש ליציב'}, ${ne ? ne + ' תרגילים חדשים לספרייה' : 'בלי תרגילים חדשים'}${nd ? ', ' + nd + ' הדגמות חדשות' : ', ההדגמות כבר ביציב'}.</li>`;
 }
-top += '<li><b>הנגן</b> (לכל האימונים): חימום ושחרור כחלקים, הקודם · עצור · הבא, חלון "בהמשך" ב-10 השניות האחרונות, פס שיורד חלק, × במצב הקטן, ו"אין עדיין הדגמה" לתרגיל בלי הדגמה.</li>';
+top += '<li><b>הנגן</b> (לכל האימונים' + (rd('index.html').includes('gt-sk') ? ', <b>כבר ביציב</b>: שוחרר עם תיקון הצלילים, 16.12 15:21' : '') + '): חימום ושחרור כחלקים, הקודם · עצור · הבא, חלון "בהמשך" ב-10 השניות האחרונות, פס שיורד חלק, × במצב הקטן, ו"אין עדיין הדגמה" לתרגיל בלי הדגמה.</li>';
 // the loops, measured: tools/sheets/seam-scan.py over every demo the six workouts use
 const by = {}; const OF = eval('(' + rd('dev/index.html').match(/var EX_DEMO_OF=(\{[^}]*\})/)[1] + ')');
 for (const id of ORDER) for (const x of uniq(W.find((w) => w.id === id).timed)) { const d = DD.has(x) ? x : (OF[x] && DD.has(OF[x]) ? OF[x] : null); if (d) (by[d] = by[d] || []).push(id); }
@@ -50,7 +50,7 @@ if (todo.length) { execFileSync(path.join(process.env.TEMP,'rbg/Scripts/python.e
 const SEAM = Object.fromEntries(Object.keys(by).map((x) => [x+'.mp4', SEAM0[x+'.mp4']])), J = Object.entries(SEAM).filter(([,o]) => o.flag.startsWith('jump')).map(([f]) => f.replace('.mp4',''));
 const jw = ORDER.map((id) => [W.find((w)=>w.id===id).t.he, J.filter((x) => by[x].includes(id)).length]).filter(([,n]) => n).map(([t,n]) => t + ' ' + n).join(', ');
 const start = Object.values(SEAM).filter((o) => o.start).length, audio = Object.values(SEAM).filter((o) => o.audio).length;
-const LOOPS = `נמדדו ${Object.keys(SEAM).length} לולאות: ל-${J.length} יש קפיצה בתפר (${jw}), השאר חלקות או תמונה עומדת. תוקן קודם: פלג גוף עליון (13.12) ו-BOSU/גוף מלא עם גומייה (קצב, 15.12), ועכשיו לא תוקן דבר. בקבצים אין מה שעוצר את הנגן באייפון בתפר (זמן התחלה ${start ? 'לא 0 ב-' + start : '0 בכולם'}, ${audio ? 'קול ב-' + audio : 'בלי קול'}). פתוח: ה-${J.length} האלה (תיקון מקומי בלי קרדיטים, באישורך), והבדיקה באייפון עצמו, שאני לא יכול להריץ מכאן.`;
+const LOOPS = `נמדדו ${Object.keys(SEAM).length} לולאות: ל-${J.length} יש קפיצה בתפר (${jw}), השאר חלקות או תמונה עומדת. תוקן קודם: פלג גוף עליון (13.12) ו-BOSU/גוף מלא עם גומייה (קצב, 15.12), וב-16.12 הוחלפו 9 שסימנת (x407 x423 x426 x454 x462 x392 x393 x395, ו-x192 כתמונה עומדת); x391 ו-x427 נשארו כמו שהם. בקבצים אין מה שעוצר את הנגן באייפון בתפר (זמן התחלה ${start ? 'לא 0 ב-' + start : '0 בכולם'}, ${audio ? 'קול ב-' + audio : 'בלי קול'}). ${J.length ? `עדיין עם קפיצה: ה-${J.length} האלה, לפי ההחלטה שלך. ` : ''}פתוח: הבדיקה באייפון עצמו, שאני לא יכול להריץ מכאן.`;
 const JL = J.map((x) => `${x} ×${SEAM[x+'.mp4'].ratio}`).join(' · ');
 let body = '';
 for (const id of ORDER) {
