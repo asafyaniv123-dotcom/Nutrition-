@@ -41,13 +41,15 @@ body{padding-bottom:96px!important}
   //   on every card"): two buttons, the chosen one lit. yes = 'להפיק (כ-8 קרדיטים)', no = 'לא להפיק' or 'לא להפיק, יש כבר הדגמה (x478)';
   //   noFirst puts the 'no' on top (an existing exercise). Stored like a box: {no:true} = not produced. cost feeds the live sum.
   const choice = (id, o) => { const no = `<button class="rc-b rc-no" type="button">${esc(o.no)}</button>`, yes = `<button class="rc-b rc-yes" type="button">${esc(o.yes)}</button>`;
-    return `<div class="rk rc" data-rk="${esc(id)}" data-cost="${+o.cost || 0}"><div class="rc-t">${o.noFirst ? no + yes : yes + no}</div>` +
-      `<input class="rk-n" type="text" maxlength="500" placeholder="הערה (לא חובה)"></div>`; };
+    return `<div class="rk rc" id="rkb-${esc(id)}" data-rk="${esc(id)}" data-cost="${+o.cost || 0}"><div class="rc-t">${o.noFirst ? no + yes : yes + no}</div>` +
+      `<span class="rk-l">${esc(o.label || id)}</span><input class="rk-n" type="text" maxlength="500" placeholder="הערה (לא חובה)"></div>`; };
+  //   o.label = the item's name, hidden: review-save.mjs takes each item's name from its rk-l, as on a box (without it, a choice
+  //   page read 'no review boxes', and a mixed page would have filed a choice under the NEXT box's name)
   const css2 = `
 .rk-copy2{background:#333;color:#eee;font-size:14px;padding:10px 12px}
 .rc-t{display:flex;flex-direction:column;gap:8px}.rc-b{font:700 18px system-ui;min-height:54px;border-radius:14px;cursor:pointer;color:#ddd;background:#222;border:2px solid #555;text-align:center;padding:8px 12px}
 .rk.rc:not(.no) .rc-yes{background:#2a7a4a;border-color:#2a7a4a;color:#fff}.rk.rc.no .rc-no{background:#3a3a3a;border-color:#bbb;color:#fff}
-.rk.rc .rk-n{display:block}.rk-sum b{color:#fc6;font-size:18px}`;
+.rk.rc .rk-n{display:block}.rk.rc .rk-l{display:none}.rk-sum b{color:#fc6;font-size:18px}`;
   const bar = opts.words
     ? `<div class="rk-bar"><div id="rk-msg" class="rk-msg" dir="rtl" role="status" hidden></div><span class="rk-c rk-sum">${opts.sum || 'יופקו <b id="rk-y">0</b> תרגילים · כ-<b id="rk-cr">0</b> קרדיטים'}</span>` +
       (opts.post ? `<button class="rk-copy" type="button" id="rk-send">שלח</button>` : '') +

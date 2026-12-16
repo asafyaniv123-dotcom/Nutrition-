@@ -79,7 +79,20 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (16 Dec, 18:20): L-opex-puregym - x484 and x485 in dev (main); 3 stopped on its caption
+## NOW (16 Dec, 18:40): L-opex-puregym re-preparation page - waiting for his clicks, nothing produced
+- Page: review/p/L-opex-puregym/reprep.html (decisions /review/d/L-opex-puregym/reprep; in review-pages.json, so review-save.mjs
+  keeps them). Items 2, 4, 5, 25: his reason, old clip beside the new, one sentence of what changed, 'להפיק (כ-8 קרדיטים)' /
+  'לא להפיק', default לא. Record: w/reprep.json (ranges, boxes, the clips in %TEMP%/yt-L-opex-puregym/w/n<n>/sent.mp4).
+  - 2: no new clip - the kettlebell is outside the SOURCE frame whenever he stands. 4: caption painted out locally, one full rep.
+    5: caption painted out, two reps. 25: ve-crop stretched the 9:16 source to 16:9 ('התמונה נמרחה') - fixed in ve-crop.py (a tall
+    source is cropped to the body's height and padded, never stretched; a 16:9 clip gives the identical result, checked on c4).
+    25 is a pec deck = x17, which already has a demo in dev and stable; 10-decide.json now says x17, not x7.
+  - 14 and 23: no reason stored on the server (his gate send had none) -> asked him, not guessed.
+- The note round trip proved on a probe copy (reprep-probe): a real click + a 160-character note with commas and quotes, sent,
+  read back from /review/d word for word, and review-save.mjs wrote it (kit.choice now has rkb- ids and a hidden rk-l name).
+- If he clicks להפיק: run ONLY those items from w/reprep.json's sent clips, 8 credits each, after the price check.
+
+## Earlier (16 Dec, 18:20): L-opex-puregym - x484 and x485 in dev (main); 3 stopped on its caption
 - His products click (15:45:47Z) and his message: 9, 13, 16, 17 from round 2; not L16/L17; 11 as it is (his note on re11);
   3: no credits, remove the caption locally, then a page with לאשר / לא לאשר. Saved word for word: w/decisions-products.json.
 - In dev (e88b4f2 + merge, pushed to main): x484 Single-Leg Glute Bridge (move 11, round 2, seam 3.31 - approved as it is,

@@ -145,7 +145,11 @@ while True:
     if cw / ch < 16 / 9: cw = ch * 16 / 9
     else: ch = cw * 9 / 16
     full = bool(cw >= VW or ch >= VH)
-    if full:
+    if full and VW / VH < 16 / 9 - 0.01 and ch < VH:
+        # a tall source (a phone video, 9:16): the body's height is cropped and the sides are filled in pad below - scaling the whole
+        #   1080x1920 frame to 1280x720 squashed the trainer to a third of his height (Asaf, 16 Dec, L-opex-puregym 25: 'התמונה נמרחה')
+        W, H, X = VW // 2 * 2, int(ch) // 2 * 2, 0; Y = int(round(min(max((y0 + y1) / 2 - H / 2, 0), VH - H))) // 2 * 2
+    elif full:
         W, H, X, Y = VW // 2 * 2, VH // 2 * 2, 0, 0
     else:
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
@@ -163,6 +167,10 @@ while True:
         p_ = int(np.ceil((HR * H - (TOP - Y)) / (1 - HR))) // 2 * 2 + 2; H2 = H + p_; W2 = max(W, int(np.ceil(H2 * 16 / 9)) // 2 * 2)
         f0 = F[0][:max(2, int(F.shape[1] * 0.04))]; col = '0x%02x%02x%02x' % tuple(int(v) for v in np.median(f0.reshape(-1, 3), axis=0))
         pad = f',pad={W2}:{H2}:{(W2 - W) // 2}:{p_}:color={col}'
+    elif W / H < 16 / 9 - 0.01:   # never stretched to 16:9: the sides are filled with the colour of the frame's own side edges
+        W2 = int(np.ceil(H * 16 / 9)) // 2 * 2; e = max(2, int(F.shape[2] * 0.03))
+        f0 = np.concatenate([F[0][:, :e], F[0][:, -e:]], axis=1); col = '0x%02x%02x%02x' % tuple(int(v) for v in np.median(f0.reshape(-1, 3), axis=0))
+        pad = f',pad={W2}:{H}:{(W2 - W) // 2}:0:color={col}'
     subprocess.run([FF, '-y', '-v', 'error', '-i', src, '-an', '-vf', f'crop={W}:{H}:{X}:{Y}{pad},scale=1280:720:flags=lanczos,setsar=1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', out], check=True)
     ck = check(out)
     res = {'crop': [W, H, X, Y], 'pad': pad, 'overhead': OVERHEAD, 'headroom': round(float(room), 3), 'margin': round(m, 2), 'uncropped': full, 'kb_frames': len(KB), 'fill': round(float(bh / H), 2), 'check': ck}
