@@ -51,7 +51,7 @@ export const FAMILIES = [
     'Shoulder Internal Rotation', 'Innenrotation der Schulter', 'Rotación interna de hombro', 'Rotation interne de l’épaule', 'Intrarotazione della spalla', 'Rotação interna do ombro', '肩の内旋', '肩内旋', '肩內旋', 'التدوير الداخلي للكتف'],
   ['חתירה אנכית', 'כתפיים', ['טרפז עליון', 'יד קדמית'], '89 90 391 481',
     'Upright Row', 'Aufrechtes Rudern', 'Remo al mentón', 'Rowing menton', 'Tirate al mento', 'Remada alta', 'アップライトロウ', '直立划船', '直立划船', 'التجديف العمودي'],
-  ['הרמה אולימפית ומשולבת', 'כתפיים', ['ארבע ראשי', 'ישבן', 'טרפז עליון', 'זוקפי גב'], '225 227 228 386 388 448',
+  ['הרמה אולימפית ומשולבת', 'כתפיים', ['ארבע ראשי', 'ישבן', 'טרפז עליון', 'זוקפי גב'], '225 227 228 386 388 448 489',
     'Olympic & Combined Lifts', 'Olympische und kombinierte Übungen', 'Levantamientos olímpicos y combinados', 'Haltérophilie et mouvements combinés', 'Sollevamenti olimpici e combinati', 'Levantamentos olímpicos e combinados', 'オリンピックリフト・複合種目', '奥举与复合动作', '奧舉與複合動作', 'رفعات أولمبية ومركبة'],
   ['כפיפת מרפק', 'יד קדמית', ['אמה'], '94 95 96 99 100 101 102 103 104 107 232 245',
     'Biceps Curl', 'Bizepscurl', 'Curl de bíceps', 'Curl biceps', 'Curl per bicipiti', 'Rosca bíceps', 'アームカール', '弯举', '彎舉', 'ثني الذراع'],

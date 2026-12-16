@@ -308,4 +308,5 @@ export const PART3 = {
 'Counterbalance Pistol Squat':{de:'Pistol Squat mit Gegengewicht',es:'Sentadilla pistol con contrapeso',fr:'Pistol squat avec contrepoids',it:'Pistol squat con contrappeso',pt:'Agachamento pistol com contrapeso',ja:'カウンターバランス・ピストルスクワット','zh-Hans':'配重手枪式深蹲','zh-Hant':'配重手槍式深蹲',ar:'سكوات المسدس بثقل موازن'},
 'Bear Crawl':{de:'Bärengang',es:'Gateo de oso',fr:'Marche de l’ours',it:'Camminata dell’orso',pt:'Caminhada do urso',ja:'ベアクロール','zh-Hans':'熊爬','zh-Hant':'熊爬',ar:'زحف الدب'},
 'Half Turkish Get Up':{de:'Halbes türkisches Aufstehen',es:'Media levantada turca',fr:'Demi turkish get-up',it:'Mezzo turkish get-up',pt:'Meio turkish get-up',ja:'ハーフ・ターキッシュゲットアップ','zh-Hans':'半程土耳其起立','zh-Hant':'半程土耳其起立',ar:'النهوض التركي النصفي'},
+'Single Arm Dumbbell Thruster':{de:'Einarmiger Kurzhantel-Thruster',es:'Thruster a una mano con mancuerna',fr:'Thruster à un bras avec haltère',it:'Thruster a un braccio con manubrio',pt:'Thruster unilateral com halter',ja:'ワンアーム・ダンベルスラスター','zh-Hans':'单臂哑铃推举深蹲','zh-Hant':'單臂啞鈴推舉深蹲',ar:'ثراستر بذراع واحدة بالدمبل'},
 };

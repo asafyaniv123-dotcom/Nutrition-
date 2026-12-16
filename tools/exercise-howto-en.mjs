@@ -3879,5 +3879,12 @@ export const EN = {
       'Keep the kettlebell arm locked and vertical, your eyes on the kettlebell.',
       'Lower your hips under control back to sitting.'],
   m: ['The kettlebell arm bending or drifting.',
-      'The hips sagging at the top instead of lifting high.'] }
+      'The hips sagging at the top instead of lifting high.'] },
+  'ת׳ראסטר ביד אחת עם משקולת': {
+  s: ['Stand with your feet shoulder-width apart, one dumbbell at your shoulder and the other arm reaching straight forward.',
+      'Squat down until your thighs are level with the floor, keeping the dumbbell at your shoulder.',
+      'Drive up through your feet and, in the same motion, press the dumbbell straight overhead.',
+      'Lower the dumbbell back to your shoulder as the next squat begins.'],
+  m: ['Pressing before your legs have finished driving.',
+      'Arching your lower back with the dumbbell overhead.'] }
 };

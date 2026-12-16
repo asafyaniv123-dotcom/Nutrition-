@@ -614,7 +614,9 @@ const RAW=[
 ['פיסטול עם משקל נגדי',['ארבע ראשי','ישבן'],['קטלבל'],'Counterbalance Pistol Squat',['פיסטול עם קטלבל','פיסטול משקל נגדי','סקוואט על רגל אחת עם משקל'],'x486'],
 /* x487-x488 the workout youtu.be/L-opex-puregym. */
 ['זחילת דוב',['בטן','כתפיים'],['משקל גוף'],'Bear Crawl',['זחילה','קרול','זחילה על ארבע','Crawl'],'x487'],
-['חצי טורקיש גט אפ',['בטן','כתפיים'],['קטלבל'],'Half Turkish Get Up',['חצי טורקיש','חצי גט אפ','Half Get Up'],'x488']
+['חצי טורקיש גט אפ',['בטן','כתפיים'],['קטלבל'],'Half Turkish Get Up',['חצי טורקיש','חצי גט אפ','Half Get Up'],'x488'],
+/* x489-x489 the workout youtu.be/L-opex-puregym. */
+['ת׳ראסטר ביד אחת עם משקולת',['ארבע ראשי','כתפיים'],['משקולות יד'],'Single Arm Dumbbell Thruster',['ת׳ראסטר ביד אחת','ת׳ראסטר עם משקולת','Single Arm Thruster','Dumbbell Thruster'],'x489']
 ];
 
 const list=RAW.map(function(r,i){
