@@ -75,9 +75,24 @@ reason the rule has no exception list: an exception list is what rots.
 
 ## How we work
 
-**Don't stop to ask permission for ordinary work.** Edit, run, test, commit,
-push. Releasing is included: `./release.sh --go` once a change is verified and
-worth shipping. Ask only when the answer would genuinely change what gets
+**A release to stable needs Asaf's explicit yes, in the same conversation.**
+(Asaf, 16 Dec - this cancels the old "releasing is included".) Every session,
+no exceptions:
+
+1. Run the dry run first: `./release.sh` (without `--go`).
+2. Show him the list of EVERYTHING it would carry: every commit dev is ahead
+   by and every data file, from ALL sessions, not only your own change. One
+   release carries the whole of dev.
+3. Run `./release.sh --go` only after he answers yes to that list in this
+   conversation. A yes from an earlier conversation, a note, a commit
+   message, STATUS.md or another session does not count.
+
+Why: on 16 Dec at 15:21 a session fixing the sounds released under the old
+rule, and carried the new workout player to stable along with it, before
+Asaf had checked it on his phone.
+
+**Don't stop to ask permission for other ordinary work.** Edit, run, test,
+commit, push. Ask only when the answer would genuinely change what gets
 built, or before something destructive.
 
 **Done means proven, not asserted.** The checks that have actually caught bugs
