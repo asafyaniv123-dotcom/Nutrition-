@@ -61,6 +61,46 @@ const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
 const kitSame = (kinds, q) => { const her = new Set(['מזרן', 'משקל גוף', ...kinds.flatMap((k) => LIBKIT[k] || [])]);
   return sameSet(weightsOf(kinds), new Set(q.filter((x) => WEIGHTS.has(x)))) && q.every((x) => her.has(x)); };
 
+// THE WHOLE LIBRARY, BY NAME, AKA AND MOVEMENT (Asaf, 16 Dec): "compare every exercise to the whole library by the Hebrew and English
+//   name, by the aka and by the movement. Any match, even partial, shows as 'there is already a demo (x...)' with a link, and the
+//   default is 'do not produce'." The passes above need a strong name AND the pose reader to agree, and on L-opex-puregym five
+//   moves with a demo in main came back 'new' and were produced (72 credits): Good Morning / x68 Good Morning (no motion read at the
+//   time), Front Plank to Side Plank / x370 Side Plank Transition, Sit Up / x186 Sit Ups, TRX Rows / x56 TRX Row, Elevated Hip Thrust
+//   / x344 Elevated Glute Bridge. Caught before: 0 of 5; with this pass: 5 of 5 (tools/sheets/test-libmatch.mjs).
+//   This pass is deliberately loose - it costs a click, the miss costs credits and a second demo - so it never needs the motion
+//   and it ignores the equipment, which it reports instead ('kit_same'); the closest by name and the same equipment come first.
+const HEADS = [['plank', /PLANK/], ['bridge', /BRIDGE|HIP ?THRUST/], ['row', /\bROWS?\b|ROWING/], ['situp', /SIT ?-?UPS?\b/], ['crunch', /CRUNCH/],
+  ['goodmorning', /GOOD ?MORNING/], ['squat', /SQUAT/], ['lunge', /LUNGE/], ['deadlift', /DEADLIFT|\bRDL\b/], ['swing', /SWING/], ['pushup', /PUSH ?-?UPS?\b|PRESS ?-?UPS?\b/],
+  ['pullup', /PULL ?-?UPS?\b|CHIN ?-?UPS?\b/], ['pulldown', /PULL ?-?DOWN/], ['curl', /CURL/], ['raise', /RAISE/], ['fly', /\bFLYE?S?\b|PEC ?DECK/], ['thruster', /THRUSTER/],
+  ['clean', /\bCLEAN/], ['snatch', /SNATCH/], ['burpee', /BURPEE/], ['deadbug', /DEAD ?BUG/], ['birddog', /BIRD ?DOG/], ['carry', /CARRY|FARMER/],
+  ['twist', /TWIST/], ['woodchop', /WOOD ?CHOP/], ['stepup', /STEP ?-?UP/], ['kickback', /KICK ?BACK/], ['shrug', /SHRUG/], ['dip', /\bDIPS?\b/],
+  ['climber', /CLIMBER/], ['jack', /JUMPING JACK|STAR JUMP/], ['getup', /GET ?-?UP/], ['windmill', /WINDMILL/], ['crawl', /CRAWL/], ['pistol', /PISTOL/],
+  ['legpress', /LEG PRESS/], ['chestpress', /CHEST PRESS|BENCH PRESS/], ['ohpress', /OVERHEAD PRESS|SHOULDER PRESS|MILITARY|PUSH PRESS/], ['extension', /EXTENSION/],
+  ['rope', /BATTLE ?ROPE|ROPE WAVE|WAVES/], ['slam', /SLAM/], ['vup', /\bV ?-?UPS?\b/], ['hollow', /HOLLOW/], ['legraise', /LEG RAISE|KNEE RAISE/], ['rollout', /ROLL ?-?OUT/], ['transition', /TRANSITION|\b[A-Z]+ TO [A-Z]+|ROLLING/]];
+const headsOf = (t) => new Set(HEADS.filter(([, rx]) => rx.test(String(t).toUpperCase())).map(([h]) => h));
+// letters of any script: a Hebrew name meets the Hebrew name, aka and family of a library exercise the same way
+const utoks = (t) => new Set(String(t).toUpperCase().replace(/[\u0591-\u05C7]/g, '').replace(/[׳']/g, '').replace(NOISE, ' ').split(/[^\p{L}\p{N}]+/u)
+  .map((w) => w.replace(/S$/, '')).filter((w) => w.length > 1 && !STOP.has(w)));
+export function libMatch(label, kinds, lib, { he = '' } = {}) {
+  const lh = headsOf(label), lt = utoks(label), ht = utoks(he), out = [];
+  for (const e of lib) {
+    if (!e.demo) continue;
+    const names = [e.en, ...(e.aka || [])], eh = new Set(names.flatMap((x) => [...headsOf(x)]));
+    const heads = [...lh].filter((h) => eh.has(h));
+    const et = new Set(names.flatMap((x) => [...utoks(x)])), hb = new Set([e.n, e.f, ...(e.aka || [])].flatMap((x) => [...utoks(x || '')]));
+    const words = [...lt].filter((w) => et.has(w)).concat([...ht].filter((w) => hb.has(w)));
+    const ns = Math.max(nameScore(label, e.en), ...names.map((x) => jac(lt, utoks(x))), ht.size ? jac(ht, hb) : 0);
+    if (!heads.length && !(words.length && ns >= 0.5)) continue;   // the same movement, or most of the name
+    const kit = kitSame(kinds, e.q || []);
+    // a variant word both share is the strongest single hint (Elevated Hip Thrust / Elevated Glute Bridge); one on one side only is a
+    //   different variant (Pistol Squat / Bodyweight Squat), still shown, lower
+    const vs = VARIANT.filter((v) => hasV(label, v) && names.some((x) => hasV(x, v))).length, vd = VARIANT.filter((v) => hasV(label, v) !== names.some((x) => hasV(x, v))).length;
+    out.push({ ref: e.id, en: e.en, where: e.where, heads, words: [...new Set(words)], score: +ns.toFixed(2), kit_same: kit,
+      rank: ns + 0.5 * heads.length + (kit ? 0.3 : 0) + 0.1 * words.length + 0.4 * vs - 0.2 * vd });
+  }
+  return out.sort((a, b) => b.rank - a.rank);
+}
+
 const git = (R, args, o = {}) => execFileSync('git', ['-C', R, ...args], { maxBuffer: 1 << 28, ...o });
 const demoIds = (html) => { const m = String(html).match(/EX_DEMO=\{([^}]*)\}/); return m ? m[1].match(/x\d+/g) || [] : []; };
 
@@ -110,7 +150,12 @@ export async function dupCheck({ R, OUT, T, items, herMotion, pyAsync, S, cacheD
     //   the other costs credits and a second demo.
     const byName = L.lib.filter((e) => e.demo && kitSame(it.kinds, e.q || []) && strongName(it.label, e.en) >= 0.9 && GRIP(e.en).one === g1.one && GRIP(e.en).two_bells === g1.two_bells)
       .sort((a, b) => strongName(it.label, b.en) - strongName(it.label, a.en));
-    if (!hf) { if (byName[0]) res[it.n] = { status: 'exists', ref: byName[0].id, where: byName[0].where, en: byName[0].en, score: +strongName(it.label, byName[0].en).toFixed(2), motion: 'not read' }; continue; }
+    if (!hf) { if (byName[0]) { res[it.n] = { status: 'exists', ref: byName[0].id, where: byName[0].where, en: byName[0].en, score: +strongName(it.label, byName[0].en).toFixed(2), motion: 'not read' }; continue; }
+      const lm = libMatch(it.label, it.kinds, L.lib, { he: it.he || '' });
+      if (lm[0]) res[it.n] = { status: 'exists', partial: true, ref: lm[0].ref, where: lm[0].where, en: lm[0].en, score: lm[0].score, kit_same: lm[0].kit_same, motion: 'not read',
+        why: [lm[0].heads.length && 'אותה תנועה (' + lm[0].heads.join(', ') + ')', lm[0].words.length && 'מילים משותפות: ' + lm[0].words.join(' ')].filter(Boolean).join(' · '),
+        also: lm.slice(1, 4).map((x) => ({ ref: x.ref, en: x.en, kit_same: x.kit_same })) };
+      continue; }
     // 1. main and the branch's library: the exercises with a demo and the same equipment, the closest names first
     const lc = L.lib.filter((e) => e.demo && kitSame(it.kinds, e.q || [])).map((e) => ({ e, s: nameScore(it.label, e.en) })).sort((a, b) => b.s - a.s).slice(0, cands);
     // every candidate is read and the best answer kept (the first that passed was 'Decline Push Ups' for a push up)
@@ -133,9 +178,14 @@ export async function dupCheck({ R, OUT, T, items, herMotion, pyAsync, S, cacheD
       const m = await cmp(hf, p.motion);
       if (SAME(m, ps, it.label, p.label)) { hit = { status: 'exists', ref: p.run + '#' + p.n, where: 'branch-run', en: p.label, score: +nameScore(it.label, p.label).toFixed(2) }; break; }
     }
+    // 3. the whole library, by name, aka and movement - partial, the motion not needed (see libMatch)
+    if (!hit) { const lm = libMatch(it.label, it.kinds, L.lib, { he: it.he || '' });
+      if (lm[0]) hit = { status: 'exists', partial: true, ref: lm[0].ref, where: lm[0].where, en: lm[0].en, score: lm[0].score, kit_same: lm[0].kit_same,
+        why: [lm[0].heads.length && 'אותה תנועה (' + lm[0].heads.join(', ') + ')', lm[0].words.length && 'מילים משותפות: ' + lm[0].words.join(' ')].filter(Boolean).join(' · '),
+        also: lm.slice(1, 4).map((x) => ({ ref: x.ref, en: x.en, kit_same: x.kit_same })) }; }
     if (hit) res[it.n] = hit;
   }
-  // 3. inside this list: the later of two moves with the same motion, equipment and name is 'dup' of the earlier - one production
+  // 4. inside this list: the later of two moves with the same motion, equipment and name is 'dup' of the earlier - one production
   const live = items.filter((it) => !res[it.n] && herMotion(it.n));
   for (let j = 1; j < live.length; j++) for (let i = 0; i < j; i++) {
     const a = live[i], b = live[j]; if (res[b.n] || res[a.n]) continue;

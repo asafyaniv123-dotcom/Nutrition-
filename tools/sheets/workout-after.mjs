@@ -87,7 +87,8 @@ export async function after(c) {
     const miss = [];
     const D = await dupCheck({ R, OUT, T: c.T, S, pyAsync, log, cacheDir: c.DM, items: match.items.filter((i) => dec.produce.includes(i.n) && i.status !== 'exists'),
       herMotion: (n) => { const f = path.join(WK, `motion-${n}.json`); return fs.existsSync(f) ? f : null; } });
-    for (const [n, h] of Object.entries(D.items)) miss.push(`${n}: ${h.status === 'dup' ? 'the same exercise as ' + h.ref + ' in this list' : 'exists now as ' + h.ref + ' (' + h.where + ')'} - since the gate page; republish it (--from=gate) and let him decide`);
+    // a partial library match the gate page already showed him, with the same demo, is his to have overruled with 'produce anyway'
+    for (const [n, h] of Object.entries(D.items)) if (!(h.partial && gate.dups && gate.dups.items && gate.dups.items[n] && gate.dups.items[n].ref === h.ref)) miss.push(`${n}: ${h.status === 'dup' ? 'the same exercise as ' + h.ref + ' in this list' : 'exists now as ' + h.ref + ' (' + h.where + ')'} - since the gate page; republish it (--from=gate) and let him decide`);
     if (!FEET[notes.shoes]) miss.push('notes.shoes: "barefoot" or "sneakers" (look at her feet on the gate page)');
     const pilotsUsed = {}, items = [], deferred = [];
     for (const n of dec.produce) {

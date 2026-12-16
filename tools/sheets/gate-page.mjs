@@ -84,7 +84,9 @@ export function buildGate(c) {
     if (it.status === 'dup') card = `<p>אותו תרגיל כמו ${it.ref} ברשימה הזו. יופק פעם אחת, שם.</p>`;
     else if (it.status === 'exists') {
       const demo = it.dup && it.dup.where === 'branch-run' ? null : ourDemo(it.ref);
-      card = `<p><b>יש לנו כבר הדגמה לתרגיל הזה: ${esc(it.ref)}</b> (<span dir="ltr">${esc((it.dup && it.dup.en) || '')}</span>).</p>
+      const P = it.dup && it.dup.partial ? it.dup : null;   // the library-wide pass: a partial match, said as one (Asaf, 16 Dec)
+      card = `<p><b>יש כבר הדגמה (<a href="${demo ? esc(it.ref) + '.mp4' : '#'}">${esc(it.ref)}</a>)</b> (<span dir="ltr">${esc((it.dup && it.dup.en) || '')}</span>).</p>` +
+        (P ? `<p class="n">התאמה חלקית: ${esc(P.why || '')} · ציוד: ${P.kit_same ? 'אותו ציוד' : 'ציוד אחר'}${(P.also || []).length ? ` · עוד דומים: ${P.also.map((x) => `${esc(x.ref)} <span dir="ltr">${esc(x.en)}</span>`).join(', ')}` : ''}</p>` : '') + `
 <div class="row"><figure><video src="${put(herClip(it), `her-${it.n}.mp4`)}" autoplay loop muted playsinline></video><figcaption>הקטע שלה</figcaption></figure>
 ${demo ? `<figure><video src="${put(demo, it.ref + '.mp4')}" autoplay loop muted playsinline></video><figcaption>ההדגמה שלנו, ${esc(it.ref)}</figcaption></figure>` : '<p class="n">ההדגמה שלו עוד בענף, לא בדף הזה.</p>'}</div>
 ${cl ? kit.choice(String(it.n), { no: `לא להפיק, יש כבר הדגמה (${it.ref})`, yes: `להפיק בכל זאת (כ-${c8} קרדיטים)`, cost: c8, noFirst: true })

@@ -79,7 +79,24 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (16 Dec, 19:55): L-opex-puregym round 3 - 4 and 5 produced, results page waits for his yes
+## NOW (16 Dec, 21:00): r3 done - three pages wait for his click; the match stage fixed
+- His r3 click (18:10:03Z, w/decisions-r3.json): 4 into dev -> shipped as **x486** Counterbalance Pistol Squat (3e864b4; walked in
+  he/en/ar/ja/de). 5: "הלולאה לא נקייה מספיק" = local repair: **r3b** (review/p/L-opex-puregym/r3b.html) - the 2nd repetition of
+  the result at 2.0 s, seam 1.91 -> 0.23, no invented frames, beside the current loop; 'להכניס ל-dev' / 'לא להכניס'.
+- **Three buttons on every results page** (CLAUDE.md, SKILL.md, review-kit choice fix, review-save, products-page, b30e034).
+- **x476** (VCcar3MA07w): mirror loop from the paid result - no closure (best seam 4.29, end->start 3.13, camera at three-quarter
+  side). Page review/p/VCcar3MA07w/x476.html: 'לאשר את הלולאה' / 'לא, להפיק מחדש (כ-10 קרדיטים)', nothing chosen. No production before his click.
+- **cmp5** (review/p/L-opex-puregym/cmp5.html): x68, x370, x186, x56, x344 - old demo beside the new, the YouTube link, same
+  equipment (x344 no: box vs bench); 'להשאיר את הישנה' (default) / 'להחליף בחדשה'.
+- **The match stage**: workout-dups.mjs libMatch - the whole library by he/en name, aka and movement (head words), partial, no motion
+  needed, equipment reported not required; last pass of dupCheck -> 'exists' + partial (gate card: 'יש כבר הדגמה (x…)' + link, why,
+  equipment, up to 3 more; default 'לא להפיק'). workout-after does not block a partial match the gate already showed (his 'produce anyway').
+  Test: tools/sheets/test-libmatch.mjs against 81e49a8 (main as the check saw it): **before 0/5, after 5/5**; flags 24 of the 26.
+  Not yet walked on a real gate page (needs a new run).
+- Waiting on him: r3b, x476, cmp5 clicks; reasons for 14 and 23 and the half get-up (3) he answers separately.
+- Credits: 0 since 18:00; 136 today.
+
+## Earlier (16 Dec, 19:55): L-opex-puregym round 3 - 4 and 5 produced, results page waits for his yes
 - His click on reprep (server, 17:48:31Z): produce 4, 5; not 2, 25 (w/decisions-reprep.json). Price check 8 + 8, sent, both
   landed (w/runs-r3.json, 11-prod-r3.json; prompts built with workout-after's BASE; notes.posture/hold for 4, 5).
 - Post (postOne, w/post-items-r3.json): 4 pass, one rep, seam r 4.26 (bridge; the join picture looks identical); 5 pass, best of
