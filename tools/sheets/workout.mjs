@@ -376,6 +376,8 @@ const overlay = await stage('overlay', async () => {
 // 7 ─ clips: from the full-quality source, the range only
 // --reclip=3,9 (Asaf, 16 Dec: a second round of six with 2-3 repetitions): only those clips are cut again, the rest of 08-clips.json
 //   stays as it is - the gate he already clicked is not rebuilt (--from=clips would republish it and ask him again)
+for (const [k, mr] of Object.entries(notes.range || {})) { const r = ranges.items.find((x) => x.n === +k); if (!r || r.best) continue;   // notes.range: by hand, only where none was found (manual-range.mjs)
+  Object.assign(r, { window: mr.window || [mr.start, mr.end], manual: mr.src || true, best: { start: mr.start, end: mr.end, len: +(mr.end - mr.start).toFixed(3), moving: mr.moving || ['hip', 'knee'], posture: mr.posture || 'standing', facing: mr.facing || 'front', pass: true, manual: true } }); }
 const RECLIP = opt.reclip ? String(opt.reclip).split(',').map(Number) : null, OLDCLIPS = RECLIP ? load('clips') : null;
 if (RECLIP) { const { rerunBlock } = await import('./workout-after.mjs'), b = RECLIP.map((n) => rerunBlock(OUT, notes, n)).filter(Boolean);
   if (b.length) { console.error('--reclip refused (rule of 16 Dec):\n  ' + b.join('\n  ')); process.exit(1); } }

@@ -83,7 +83,7 @@ export function buildGate(c) {
   const tagLine = (n) => { const t = TAGS[n]; if (!t) return '';
     return `<p class="n">תיוג: ${esc(PATTERNS[t.tags.pt] || 'חסר דפוס')} · שרירים עיקריים: ${esc((t.tags.m || []).join(', ') || 'חסר')} · משניים: ${esc((t.tags.m2 || []).join(', ') || 'חסר')} · ציוד: ${esc((t.tags.q || []).join(', ') || 'חסר')}</p>`; };
   const herClip = (it) => { const r = ranges.items.find((x) => x.n === it.n), m = structure.moves.find((x) => x.n === it.n), hb = r && r.best;
-    const hs = hb ? hb.start : m.start + 12, hl = hb ? Math.max(1, hb.end - hb.start) : 5, f = path.join(WK, `her-${it.n}.mp4`);
+    const hs = hb ? hb.start : m.start + Math.max(0, Math.min(12, m.end - m.start - 6)), hl = hb ? Math.max(1, hb.end - hb.start) : Math.min(5, m.end - m.start), f = path.join(WK, `her-${it.n}.mp4`);
     if (!fs.existsSync(f)) ff(['-ss', String(hs), '-t', String(hl), '-i', SRC(it.n).light, '-an', '-vf', 'scale=540:-2', '-c:v', 'libx264', '-crf', '26', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', f]);
     return f; };
   const ourDemo = (id) => { let f = path.join(R, 'assets', 'exdemo', id + '.mp4'); if (!fs.existsSync(f)) try { f = DUP.L.demoFile(id, DM); } catch (e) { return null; } return f; };
@@ -132,16 +132,17 @@ ${probs}${cl && v.rec !== 'none' ? kit.choice(String(it.n), { yes: `להפיק (
     return `<li>${esc(EQ_HE[k] || k)}: ${p.length ? p.map((x) => `<a href="#s${x.n}">${x.n}. <span dir="ltr">${esc(match.items.find((i) => i.n === x.n).label)}</span></a> (כ-${cost(x.n)} קרדיטים)`).join(' · ') : 'אין - כל התרגילים עם הציוד הזה ברשימה כבר קיימים אצלנו, או שאי אפשר להפיק אותם'}</li>`; }).join('');
   // THE SWIPE MODE (Asaf, 17 Dec): one card per move, decided by a swipe; nothing on it produces
   if (NOTES.swipe) {
-    const vid = (f, nm) => `<video data-src="${put(f, nm)}" loop muted playsinline autoplay></video>`;
+    const vid = (f, nm) => (!f || !fs.existsSync(f) || fs.statSync(f).size < 20000) ? `<p class="sw-miss"><b>הסרטון לא נוצר (${nm})</b> - תקלה שלי, לא בתרגיל</p>` : `<video data-src="${put(f, nm)}" loop muted playsinline autoplay></video>`;
     const swCards = match.items.filter((it) => it.status !== 'dup').map((it) => {
       const m = structure.moves.find((x) => x.n === it.n), cl = clips.items.find((x) => x.n === it.n), v = verdict[it.n], cn = (NOTES.cleaned || {})[it.n];
       const sc = cl && cl.scan, cap = cn ? 'כיתוב: ' + cn.t : sc ? (sc.pass ? 'נבדק: אין כיתוב בקטע שיישלח' : 'נמצא כיתוב בקטע: ' + sc.boxes.map((b) => '"' + b.text + '"').join(', ')) : 'בלי קטע חתוך';
       const demo = (it.status === 'exists' || it.status === 'similar') && !(it.dup && it.dup.where === 'branch-run') ? ourDemo(it.ref) : null;
       const her = vid(cl ? cl.small : herClip(it), (cl ? 'c' : 'her-') + it.n + '.mp4');
-      const what = it.status === 'exists' ? `יש כבר הדגמה: ${it.ref}` : it.status === 'similar' ? `דומה להדגמה ${it.ref}, לא אותו תרגיל בדיוק` : it.status === 'target' ? `קיים בספרייה בלי הדגמה (${it.ref}): ההדגמה תיכנס אליו` : '';
+      const what = it.status === 'exists' ? (it.dup && it.dup.kit_same === false ? `דומה ל-${it.ref} (${it.dup.en || ''}), אבל עם ציוד אחר: לפי הכלל שלך זה תרגיל נפרד עם הדגמה משלו. ההדגמה הקיימת לידו, להשוואה` : `יש כבר הדגמה: ${it.ref}`) : it.status === 'similar' ? `דומה להדגמה ${it.ref}, לא אותו תרגיל בדיוק` : it.status === 'target' ? `קיים בספרייה בלי הדגמה (${it.ref}): ההדגמה תיכנס אליו` : '';
       const show = (NOTES.show || {})[it.n];
       return { id: String(it.n), name: `${it.n}. ${it.label}`, link: LIST ? m.src : '', kit: it.kinds.map((k) => EQ_HE[k] || k).join(', '), cost: cl ? cost(it.n) : 0,
         checked: [cap, v.why[0]].filter(Boolean).join(' · '), media: demo ? `<div class="sw-row">${her}${vid(demo, it.ref + '.mp4')}</div>` : her,
+        his: (NOTES.his_note || {})[it.n] || '', fixed: (NOTES.fixed || {})[it.n] || '',
         extra: (what ? `<p><b>${esc(what)}</b></p>` : '') + (show ? `<p>${esc(show)}</p>` : '') + tagLine(it.n) };
     });
     const sk = swipeKit('gate-' + ID, ID, { post: `/review/d/${ID}/gate`, cards: swCards, title: dl.title + (NOTES.balance ? ` · אישור קטעים, בלי הפקה · סכום הגל בהפקה: כ-${canProduce.reduce((a, i) => a + cost(i.n), 0)} קרדיטים · היתרה: ${NOTES.balance}` : ''), version: at });
