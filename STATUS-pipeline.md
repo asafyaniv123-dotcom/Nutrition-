@@ -79,7 +79,24 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (17 Dec, ~10:15): L-swissball page sb2 - waiting for his click (Asaf, chat 07:57; w/decisions-chat-0757.json)
+## NOW (17 Dec, ~11:30): L-swissball page sb3 - waiting for his click (his sb2 send 08:15:41Z + chat; w/decisions-sb2.json, -chat-sb2.json)
+- Page review/p/L-swissball/sb3.html (builder $TEMP/x167g/sb3page.mjs, media $TEMP/sb3-page). Defaults 'לא להכניס' / 'לא להפיק'.
+- In dev (e97fb6d, main): x491 = 7 hamstring curl, x492 = 13 wall squat - native-frame loops, then $TEMP/x167g/square.py (the
+  loop tool's own crop to 540x540, fps 24 by repeating frames, no minterpolate). Tags in library.json; patterns.json rerun.
+- Produced this round, 49.5 credits (transactions; balance 91.79; local day 17 Dec 81.5): 4, 9 (runs.json), alt 1 chest press,
+  3 pike, 5 rollout (L-swissball-alt/runs.json), alt2 1 back extension (posture fixed first: legs long, toes on the floor),
+  10 plank still FLUX 1.5 (h10 in $TEMP/yt-L-swissball/w) - STUCK at the gate (face, opaque, unclear shape under the shorts).
+  Every result checked frame by frame: no text, pale-blue ball (alt 1 came out mint), no extra limb. Loops: native frames,
+  $TEMP/x167g/native-loops.mjs (+ native-seam.py: range searched anywhere in the clip by seam, then loop-check must pass) -
+  $TEMP/x167g/native-loops.json. Results on sb3 with three buttons: 4, 9, a2, a6, a11, a8.
+- Questions on sb3: 1 dead bug (only a one-side loop is clean; his rule - stopped, picture), re13 / re7 (black balls, made before
+  the colour rule; I recommend 13 again with a lighter wall), a3 vs 5 (the same exercise; I recommend a3 only), a12 (12's
+  alternative: sba216C-qrE, same channel, both arms, range 9.18-13.74 measured by hand, r 1.04; run L-swissball-alt3, list
+  swissball-alt3.txt; BV-Pn7C8vjA and 7gFGtVidh0c rejected), p10 retry (I recommend no).
+- Ball colour rule (Asaf, sb2): equipment.json ball-large = one matte pale sky blue, plain, with the check question; promoted.
+- decide_from (tools/patches/decide-from.mjs): an alternatives run reads its gate clicks from the page that showed it (map).
+
+## Earlier (17 Dec, ~10:15): L-swissball page sb2 - his send 08:15:41Z (w/decisions-sb2.json)
 - Page review/p/L-swissball/sb2.html (builder $TEMP/x167g/sb2page.mjs, media in $TEMP/sb-page). Every item defaults to 'לא להפיק'.
 - Pilot produced 07:02-07:12 UTC, 24 credits: 7 and 13 pass (loops from native frames only: L7 42 frames 3.6 s seam 0.33,
   L13 32 frames 2.0 s seam 0.99 - in $TEMP/yt-L-swissball/w/L7, L13; three buttons each). 13: the wall is invisible (same dark
