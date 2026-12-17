@@ -13,11 +13,11 @@
  */
 export const FAMILY_LANGS = ['en', 'de', 'es', 'fr', 'it', 'pt', 'ja', 'zh-Hans', 'zh-Hant', 'ar'];
 export const FAMILIES = [
-  ['לחיצת חזה', 'חזה', ['כתף קדמית', 'יד אחורית'], '1 2 3 4 5 6 7 8 9 10 11 237 26 383 396 398',
+  ['לחיצת חזה', 'חזה', ['כתף קדמית', 'יד אחורית'], '1 2 3 4 5 6 7 8 9 10 11 237 26 383 396 398 496',
     'Chest Press', 'Brustdrücken', 'Press de pecho', 'Développé pectoral', 'Distensioni per il petto', 'Supino', 'チェストプレス', '卧推', '臥推', 'ضغط الصدر'],
   ['פרפר', 'חזה', ['כתף קדמית'], '12 13 14 15 16 17 303 397',
     'Chest Fly', 'Fliegende', 'Aperturas', 'Écarté', 'Croci', 'Crucifixo', 'フライ', '飞鸟', '飛鳥', 'تفتيح الصدر'],
-  ['שכיבות סמיכה', 'חזה', ['כתף קדמית', 'יד אחורית', 'בטן'], '18 19 20 21 241 242 248 364 461',
+  ['שכיבות סמיכה', 'חזה', ['כתף קדמית', 'יד אחורית', 'בטן'], '18 19 20 21 241 242 248 364 461 494',
     'Push-Up', 'Liegestütz', 'Flexiones', 'Pompes', 'Piegamenti', 'Flexão', '腕立て伏せ', '俯卧撑', '伏地挺身', 'تمرين الضغط'],
   ['מקבילים', 'חזה', ['יד אחורית', 'כתף קדמית'], '22 23',
     'Dip', 'Dips', 'Fondos', 'Dips', 'Dip', 'Paralelas', 'ディップス', '双杠臂屈伸', '雙槓撐體', 'تمرين الغطس'],
@@ -119,11 +119,11 @@ export const FAMILIES = [
     'Calf Raise', 'Wadenheben', 'Elevación de talones', 'Extension des mollets', 'Calf raise', 'Elevação de panturrilha', 'カーフレイズ', '提踵', '提踵', 'رفع الكعبين'],
   ['הרמת קדמת השוק', 'שוקיים', [], '181',
     'Tibialis Raise', 'Tibialis-Heben', 'Elevación de tibial', 'Relevé du tibial', 'Sollevamento del tibiale', 'Elevação do tibial', 'チビアリスレイズ', '胫骨前肌抬起', '脛骨前肌抬起', 'رفع مقدمة الساق'],
-  ['כפיפות בטן', 'בטן', [], '182 183 184 186 187 238 252 385 401 402 410 411 417 434 437 440 462 463 464 465 473',
+  ['כפיפות בטן', 'בטן', [], '182 183 184 186 187 238 252 385 401 402 410 411 417 434 437 440 462 463 464 465 473 493',
     'Crunch', 'Crunches', 'Abdominales', 'Crunch', 'Crunch', 'Abdominal', 'クランチ', '卷腹', '捲腹', 'كرنش البطن'],
   ['הרמת רגליים וברכיים', 'בטן', ['מכופפי ירך'], '185 188 189 190 191 198 199 247 254 325 326 369 380 409 416 431 435 438 439 441 442 443 444 445',
     'Leg & Knee Raises', 'Bein- und Knieheben', 'Elevación de piernas y rodillas', 'Relevés de jambes et de genoux', 'Sollevamenti di gambe e ginocchia', 'Elevação de pernas e joelhos', 'レッグ・ニーレイズ', '举腿与提膝', '舉腿與提膝', 'رفع الأرجل والركبتين'],
-  ['פלאנק וייצוב ליבה', 'בטן', ['כתפיים', 'אלכסונים'], '192 193 194 195 196 197 200 264 345 348 371 372 405 428 429 458 459 460 487',
+  ['פלאנק וייצוב ליבה', 'בטן', ['כתפיים', 'אלכסונים'], '192 193 194 195 196 197 200 264 345 348 371 372 405 428 429 458 459 460 487 495 497',
     'Plank & Core Stability', 'Plank und Rumpfstabilität', 'Plancha y estabilidad del core', 'Gainage et stabilité du tronc', 'Plank e stabilità del core', 'Prancha e estabilidade do core', 'プランク・体幹安定', '平板支撑与核心稳定', '棒式與核心穩定', 'اللوح وثبات الجذع'],
   ['טורקיש גט אפ', 'בטן', ['כתפיים', 'ישבן', 'אלכסונים'], '201 488',
     'Turkish Get-Up', 'Turkish Get-up', 'Levantamiento turco', 'Relevé turc', 'Turkish get-up', 'Levantamento turco', 'ターキッシュゲットアップ', '土耳其起立', '土耳其起立', 'النهوض التركي'],
@@ -137,7 +137,7 @@ export const FAMILIES = [
     'Anti-Rotation', 'Anti-Rotation', 'Antirrotación', 'Anti-rotation', 'Antirotazione', 'Antirrotação', 'アンチローテーション', '抗旋转', '抗旋轉', 'مقاومة الدوران'],
   ['ראק פול', 'זוקפי גב', ['טרפז עליון', 'ישבן', 'אמה'], '59',
     'Rack Pull', 'Rack Pull', 'Rack pull', 'Rack pull', 'Rack pull', 'Rack pull', 'ラックプル', '架上硬拉', '架上硬舉', 'السحب من الحامل'],
-  ['הרמת גב', 'זוקפי גב', ['ישבן', 'ירך אחורית'], '65 66 67 311 312 316 317',
+  ['הרמת גב', 'זוקפי גב', ['ישבן', 'ירך אחורית'], '65 66 67 311 312 316 317 498',
     'Back Extension', 'Rückenstrecken', 'Hiperextensiones', 'Extensions lombaires', 'Iperestensioni', 'Extensão lombar', 'バックエクステンション', '背部伸展', '背部伸展', 'تمديد الظهر'],
   ['הרמת גב הפוכה', 'ישבן', ['ירך אחורית', 'זוקפי גב'], '310 314 315 320',
     'Reverse Hyperextension', 'Reverse Hyperextension', 'Hiperextensión inversa', 'Hyperextension inversée', 'Iperestensione inversa', 'Hiperextensão reversa', 'リバースハイパーエクステンション', '反向山羊挺身', '反向山羊挺身', 'تمديد الظهر العكسي'],
@@ -203,9 +203,9 @@ export const EQT = ['משקל גוף', 'משקולות יד', 'מוט', 'מכו�
    Nordic curl share the tag - so those are named one by one. */
 export const LV = ['מתחיל', 'בינוני', 'מתקדם'];
 const nums = s => s.split(' ').map(n => 'x' + n);
-const EASY = nums('353 354 355 18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224 373 374 375 376 377 378 401 406 412 413 418 419 420 423 424 425 430 432 433 434 437 440 446 447 449 450 451 456 457 461 468 469 472 474 475 477 478 479 480 481 482 492');
+const EASY = nums('353 354 355 18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224 373 374 375 376 377 378 401 406 412 413 418 419 420 423 424 425 430 432 433 434 437 440 446 447 449 450 451 456 457 461 468 469 472 474 475 477 478 479 480 481 482 492 493 498');
 const MID = nums('221 222 311 317');
-const HARD = nums('225 226 227 228 93 156 157 191 188 201 147 172 302 316 323 324 325 327 329 31 23 57 129 194 248 198 264 366 386 388 427 438 443 444 445 485 486');
+const HARD = nums('225 226 227 228 93 156 157 191 188 201 147 172 302 316 323 324 325 327 329 31 23 57 129 194 248 198 264 366 386 388 427 438 443 444 445 485 486 494');
 export function levelOf(id, eqt) {
   if (MID.includes(id)) return 'בינוני';
   if (HARD.includes(id)) return 'מתקדם';

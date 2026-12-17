@@ -53,7 +53,8 @@ async function decisions(c, page, all, since) {
   if (r.status === 404) return null;
   const j = await r.json(), D0 = j.decisions || {};
   const D = DF && page === 'gate' ? Object.fromEntries(Object.entries(D0).filter(([k]) => k[0] === '_' || DF.map[k]).map(([k, v]) => [k[0] === '_' ? k : String(DF.map[k]), v])) : D0;
-  if (!(j.at > since)) { c.log('  the saved ' + page + ' decision (' + j.at + ') is older than the page (' + since + ') - waiting for his answer on this one'); return null; }
+  const since_ = DF && page === 'gate' && DF.page_at ? DF.page_at : since;   // the page he clicked on (decide_from.page_at)
+  if (!(j.at > since_)) { c.log('  the saved ' + page + ' decision (' + j.at + ') is older than the page (' + since_ + ') - waiting for his answer on this one'); return null; }
   if (!(D._by && D._by.click === true)) { c.log('  the saved ' + page + ' decision (' + j.at + ') carries no click of his - not a decision, waiting'); return null; }
   const rejected = new Set(Object.entries(D).filter(([k, v]) => k[0] !== '_' && v && v.no).map(([k]) => k));
   if (DF && page === 'gate') for (const x of all) if (!(x in D)) rejected.add(x);   // a move no key of his maps to is never a yes
@@ -89,7 +90,7 @@ export async function after(c) {
   // 10 ─ prod: the queue, refused while anything it needs is missing
   const prod = await stage('prod', async () => {
     const miss = [];
-    const D = await dupCheck({ R, OUT, T: c.T, S, pyAsync, log, cacheDir: c.DM, items: match.items.filter((i) => dec.produce.includes(i.n) && i.status !== 'exists'),
+    const D = await dupCheck({ R, OUT, T: c.T, S, pyAsync, log, cacheDir: c.DM, items: match.items.filter((i) => dec.produce.includes(i.n) && i.status !== 'exists' && !(notes.wait || {})[i.n]),
       herMotion: (n) => { const f = path.join(WK, `motion-${n}.json`); return fs.existsSync(f) ? f : null; } });
     // a partial library match the gate page already showed him, with the same demo, is his to have overruled with 'produce anyway'
     for (const [n, h] of Object.entries(D.items)) if (!((h.partial || h.status === 'target') && gate.dups && gate.dups.items && gate.dups.items[n] && gate.dups.items[n].ref === h.ref)) miss.push(`${n}: ${h.status === 'dup' ? 'the same exercise as ' + h.ref + ' in this list' : 'exists now as ' + h.ref + ' (' + h.where + ')'} - since the gate page; republish it (--from=gate) and let him decide`);

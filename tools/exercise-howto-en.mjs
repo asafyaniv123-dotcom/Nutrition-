@@ -3907,5 +3907,47 @@ export const EN = {
       'Bend your knees into a deep squat as the ball rolls along your back.',
       'Do a few small bounces at the bottom, then straighten your legs back up.'],
   m: ['Knees caving inward.',
-      'Heels lifting off the floor.'] }
+      'Heels lifting off the floor.'] },
+  'כפיפות בטן על כדור פיזיו': {
+  s: ['Sit on a stability ball and walk your feet forward until your lower back rests on the ball, feet flat and hip-width apart.',
+      'Place your hands behind your head.',
+      'Tighten your abs and lift your shoulders off the ball without pulling on your neck.',
+      'Lower back slowly until your back stretches over the ball.'],
+  m: ['Pulling your head forward with your hands.',
+      'Unsteady feet that let the ball roll.'] },
+  'שכיבת סמיכה ופייק על כדור פיזיו': {
+  s: ['Start in a high plank with your hands under your shoulders and your shins on a stability ball.',
+      'Bend your elbows and lower your chest toward the floor, keeping your body in a straight line.',
+      'Press back up until your arms are straight.',
+      'Lift your hips and roll the ball toward your hands into an upside-down V, then return to the plank.'],
+  m: ['Hips sagging during the push-up.',
+      'Bending your knees in the pike instead of lifting your hips.'] },
+  'פלאנק עם רגליים על כדור פיזיו': {
+  s: ['Get onto your hands with your hands under your shoulders and rest your shins on a stability ball.',
+      'Straighten your body into one line from your shoulders to your heels.',
+      'Brace your abs and glutes so the ball stays still.',
+      'Hold the position and breathe normally.'],
+  m: ['Hips sagging or piking up.',
+      'Shoulders drifting back behind your hands.'] },
+  'לחיצת חזה עם משקולות על כדור פיזיו': {
+  s: ['Sit on a stability ball with a dumbbell in each hand and walk your feet forward until your upper back and head rest on the ball.',
+      'Lift your hips so your body is straight from your knees to your shoulders, feet flat on the floor.',
+      'Press the dumbbells up over your chest until your arms are almost straight.',
+      'Lower them slowly to chest level while your hips stay up.'],
+  m: ['Hips dropping during the press.',
+      'Elbows flaring straight out to the sides.'] },
+  'רול אאוט על כדור פיזיו': {
+  s: ['Kneel in front of a stability ball and place your hands on it.',
+      'Brace your abs and straighten your body from your knees to your head.',
+      'Roll the ball forward until your forearms are on it and your body stretches out in a straight line.',
+      'Pull the ball back with your abs to the starting point.'],
+  m: ['Lower back sagging into an arch.',
+      'Rolling out farther than you can control.'] },
+  'פשיטת גו על כדור פיזיו': {
+  s: ['Lie face down over a stability ball with your legs straight behind you and your toes on the floor.',
+      'Place your hands behind your head.',
+      'Lift your chest off the ball until your body forms a straight line.',
+      'Lower slowly back over the ball.'],
+  m: ['Over-arching your lower back at the top.',
+      'Swinging up fast instead of rising with control.'] }
 };
