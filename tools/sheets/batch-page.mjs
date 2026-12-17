@@ -11,20 +11,25 @@ const opt = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith(
 if (!RUN || !PAGE || !NS) { console.error(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n')[0]); process.exit(1); }
 const R = process.cwd(), OUT = path.join(R, 'exercise-sheets', 'workouts', RUN, 'w'), J = (f) => JSON.parse(fs.readFileSync(path.join(OUT, f), 'utf8'));
 const notesF = path.join(OUT, 'notes.json'), notes = J('notes.json'), clips = J('08-clips.json'), match = J('04-match.json');
+const RUNS = { [RUN]: { OUT, notesF, notes, clips, match } }, runOf = (r) => RUNS[r] || (RUNS[r] = (() => { const O = path.join(R, 'exercise-sheets', 'workouts', r, 'w'), j = (f) => JSON.parse(fs.readFileSync(path.join(O, f), 'utf8'));
+  return { OUT: O, notesF: path.join(O, 'notes.json'), notes: j('notes.json'), clips: j('08-clips.json'), match: j('04-match.json') }; })());
 const pool = JSON.parse(fs.readFileSync(path.join(R, 'exercise-sheets', 'l100-pool.json'), 'utf8')), PI = pool.items || pool;
 const names = opt.names ? Object.fromEntries(JSON.parse(fs.readFileSync(opt.names, 'utf8')).map(([h, en, he]) => [h, { en, he }])) : {};
 const EQ = JSON.parse(fs.readFileSync(path.join(R, 'tools', 'sheets', 'equipment.json'), 'utf8'));
-const EQ_HE = { 'medicine-ball': 'כדור כוח', 'band-mini': 'מיני-בנד', wall: 'קיר', mat: 'מזרן', 'band-long': 'גומייה', trx: 'TRX', 'pullup-bar': 'מוט מתח' };
+const EQ_HE = { 'medicine-ball': 'כדור כוח', 'band-mini': 'מיני-בנד', wall: 'קיר', mat: 'מזרן', 'band-long': 'גומייה', trx: 'TRX', 'pullup-bar': 'מוט מתח',
+  'dip-bars': 'מקבילים', 'dumbbell-pair': 'זוג משקולות יד', bodyweight: 'משקל גוף', box: 'קופסה', barbell: 'מוט', bench: 'ספסל', 'ball-large': 'כדור פיזיו' };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const ns = NS.split(',').map(Number), bad = [], items = [];
-for (const n of ns) {
-  const p = PI.find((x) => x.run === RUN && x.n === n), cl = clips.items.find((x) => x.n === n), m = match.items.find((x) => x.n === n);
+const ns = NS.split(','), bad = [], items = [];
+for (const tok of ns) {
+  const [run, n] = tok.includes(':') ? [tok.split(':')[0], +tok.split(':')[1]] : [RUN, +tok], key = run === RUN ? String(n) : run.replace(/^L-l100-/, '') + '-' + n;
+  const { notes, clips, match } = runOf(run);
+  const p = PI.find((x) => x.run === run && x.n === n), cl = clips.items.find((x) => x.n === n), m = match.items.find((x) => x.n === n);
   if (!p) { bad.push(`${n}: not an approved clip (not in l100-pool.json)`); continue; }
   if (p.produced) { bad.push(`${n}: produced already (${p.produced})`); continue; }
   if (!cl) { bad.push(`${n}: no clip`); continue; }
   if (cl.verify && cl.verify.text.length && !(notes.cover || {})[n] && !(notes.as_is || {})[n]) { bad.push(`${n}: writing in the clip (${[...new Set(cl.verify.text.map((t) => t.text))].slice(0, 2).join(' / ')}) - cover it first`); continue; }
   const h = (notes.his_n || {})[n], nm = names[h] || {};
-  items.push({ n, his: h, he: nm.he || '', en: nm.en || p.label, kinds: (notes.kinds || {})[n] || m.kinds /* what production uses (workout.mjs), not the words' guess */, est: cl.est, small: cl.small, link: p.link });
+  items.push({ run, key, n, his: h, he: nm.he || '', en: nm.en || p.label, kinds: (notes.kinds || {})[n] || m.kinds /* what production uses (workout.mjs), not the words' guess */, est: cl.est, small: cl.small, link: p.link });
 }
 if (bad.length) { console.error('batch refused:\n  ' + bad.join('\n  ')); process.exit(1); }
 if (items.length > 10) { console.error('a batch is 5-10 moves (a pilot may be fewer) - ' + items.length + ' asked'); process.exit(1); }
@@ -32,7 +37,7 @@ const sum = items.reduce((s, i) => s + i.est, 0), bal = +notes.balance;
 if (bal - sum < 20) { console.error(`after this batch the balance would be ${(bal - sum).toFixed(2)}, under 20 - stop and report (Asaf, 17 Dec)`); process.exit(1); }
 const at = new Date().toISOString(), dir = path.join(process.env.TEMP || '/tmp', 'batch-' + RUN + '-' + PAGE); fs.mkdirSync(dir, { recursive: true });
 const files = [];
-for (const i of items) { const f = path.join(dir, `b${i.n}.mp4`); fs.copyFileSync(i.small, f); files.push(f); }
+for (const i of items) { const f = path.join(dir, `b${i.key}.mp4`); fs.copyFileSync(i.small, f); files.push(f); }
 const html = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(opt.title || 'להפיק את המנה')}</title>
 <style>*{box-sizing:border-box}body{font:15px/1.45 system-ui;background:#111;color:#eee;margin:0;padding:12px 12px 110px;max-width:640px;margin:auto}
 .top{background:#1d1d1d;border:1px solid #444;border-radius:14px;padding:12px 14px}.top h1{font-size:19px;margin:0 0 6px}.top ol{margin:6px 0;padding-inline-start:22px}
@@ -45,9 +50,9 @@ a{color:#9cf}.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0d0d;bord
 <ol>${items.map((i) => `<li><b>${esc(i.he || i.en)}</b> <span class="n">(${i.his ? 'מספר ' + i.his + ' ברשימה · ' : ''}${esc(i.kinds.map((k) => EQ_HE[k] || k).join(', '))} · כ-${i.est} קרדיטים)</span></li>`).join('')}</ol>
 <div class="sum">סכום המנה: <b>כ-${sum} קרדיטים</b> · היתרה: ${bal} · אחרי המנה: כ-${(bal - sum).toFixed(2)}</div>
 <p class="n">ההפקה מתחילה רק אחרי הלחיצה למטה. שתיים במקביל, בדיקת מחיר לפני כל אחת; ציוד שנכשל פעמיים ברצף יוצא מהמנות הבאות.</p></div>
-${items.map((i) => `<div class="card"><h3>${esc(i.he || i.en)}</h3><p class="n">${esc(i.en)} · <a href="${esc(i.link)}">ביוטיוב</a> · הקטע שאישרת:</p><video src="b${i.n}.mp4" autoplay loop muted playsinline preload="auto"></video></div>`).join('\n')}
+${items.map((i) => `<div class="card"><h3>${esc(i.he || i.en)}</h3><p class="n">${esc(i.en)} · <a href="${esc(i.link)}">ביוטיוב</a> · הקטע שאישרת:</p><video src="b${i.key}.mp4" autoplay loop muted playsinline preload="auto"></video></div>`).join('\n')}
 <div class="bar"><button class="go" id="go" type="button">להפיק את המנה (כ-${sum} קרדיטים)</button><div class="st" id="st"></div></div>
-<script>(function(){var POST=${JSON.stringify('/review/d/' + RUN + '/' + PAGE)},NS=${JSON.stringify(items.map((i) => String(i.n)))},b=document.getElementById('go'),st=document.getElementById('st');
+<script>(function(){var POST=${JSON.stringify('/review/d/' + RUN + '/' + PAGE)},NS=${JSON.stringify(items.map((i) => i.key))},b=document.getElementById('go'),st=document.getElementById('st');
 fetch(POST,{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(d&&d.decisions&&d.decisions._by&&d.decisions._by.click){b.disabled=true;b.textContent='נלחץ ✓';st.textContent='נשמר '+d.at+' - ההפקה בדרך';}}).catch(function(){});
 b.addEventListener('click',function(e){if(!e.isTrusted||b.disabled)return;var D={};NS.forEach(function(n){D[n]={};});D._by={click:true,at:new Date().toISOString(),batch:NS};b.disabled=true;st.textContent='שומר...';
 fetch(POST,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({line:'להפיק את המנה: '+NS.join(', '),decisions:D})}).then(function(r){if(!r.ok)throw 0;b.textContent='נלחץ ✓';st.textContent='נשמר ✓ - ההפקה מתחילה';}).catch(function(){b.disabled=false;st.textContent='לא נשמר - לנסות שוב';st.className='st bad';});});})();</script></html>`;
@@ -56,7 +61,8 @@ const B = process.env.REVIEW_BASE, K = process.env.REVIEW_KEY;
 if (!B || !K) { console.log('written (not published - no REVIEW_BASE/KEY): ' + pf); process.exit(0); }
 for (const f of files) { const r = await fetch(`${B}/review/p/${RUN}/${path.basename(f)}`, { method: 'PUT', headers: { Authorization: 'Bearer ' + K }, body: fs.readFileSync(f) }); if (!r.ok) throw new Error('upload ' + path.basename(f) + ': ' + r.status); }
 // the run's decide stage reads THIS click only: every move of the run maps to itself, a move not in the batch is never a yes
-notes.decide_from = { id: RUN, page: PAGE, page_at: at, map: Object.fromEntries(items.map((i) => [String(i.n), i.n])), batch: items.map((i) => i.n) };
-fs.writeFileSync(notesF, JSON.stringify(notes, null, 1));
+for (const [r, o] of Object.entries(RUNS)) { const mine = items.filter((i) => i.run === r); if (!mine.length) continue;
+  o.notes.decide_from = { id: RUN, page: PAGE, page_at: at, map: Object.fromEntries(mine.map((i) => [i.key, i.n])), batch: mine.map((i) => i.n) };
+  fs.writeFileSync(o.notesF, JSON.stringify(o.notes, null, 1)); }
 fs.writeFileSync(path.join(OUT, `${PAGE}.json`), JSON.stringify({ at, page: PAGE, items: items.map(({ small, ...i }) => i), sum, balance: bal }, null, 1));
 console.log(`${B}/review/p/${RUN}/${PAGE}.html - ${items.length} moves, ~${sum} credits, balance ${bal}`);
