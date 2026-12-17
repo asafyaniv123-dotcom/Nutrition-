@@ -79,6 +79,22 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
+## The swipe mode (Asaf, 17 Dec - for BOTH sessions' review pages)
+- `swipeKit(pageKey, videoId, {post, cards, fix, title, version})` in tools/sheets/review-kit.mjs: one card at a time, full width, no sideways
+  scroll; card = looping video, name + YouTube, kit + expected price, one line of what was checked; 'כרטיס 7 מתוך 40' on top. Right =
+  approved (saved, next); left = 'לא' with quick reasons (SWIPE_REASONS: כיתוב, לולאה לא נסגרת, גוף או ציוד חתוך, ציוד שגוי, מהיר מדי, תנועה
+  לא מלאה, יש כבר הדגמה) + free text, 'הבא' saves; up (fix:true, results pages only) = 'התנועה מאושרת, לתקן בלי קרדיטים' with the same
+  sheet. Fixed buttons below (מאושר right, לא left, the fix on results pages) and 'חזרה' (undo the last). Every decision is POSTed at once
+  (no 'שלח'); reopened, the page takes the server's copy and opens on the first undecided card; the end: counts + 'העתק החלטות'.
+  Stored shape unchanged: {} approved, {no, tags, note}, {no, fix, tags, note} -> review-notes.mjs (now keeps reasons + fix,
+  notes-reasons.mjs) and pool-add.mjs read it. A swipe never produces; production stays a separate 'להפיק את המנה' on the batch page.
+- Gate pages: notes.swipe = true -> gate-page.mjs builds the swipe page (tools/patches/gate-swipe.mjs). L-l100-w1 and -w2 are swipe + pool.
+- 'לא' goes back to the process by its reasons: `node tools/sheets/swipe-route.mjs <run> <page>` -> w/route-<page>.json (drop / another range
+  or video / clean the caption / local loop fix / read). Ready again -> a new card on the next page with his note (his) and 'מה תוקן' (fixed).
+- Tested on a test copy as an iPhone 13 (touch swipes through CDP), L-swipetest t1 + t2 on the review server: right, left with two
+  reasons + text, up (fix), 'חזרה', closed and reopened in a fresh context (opened on the first undecided card from the server), end
+  screen; review-notes read the note and the reasons back word for word. 0 page errors. Not yet on his phone.
+
 ## NOW (17 Dec, ~14:40): L-100 - prepare all four waves to the gate, then produce in batches (Asaf's plan, chat 17 Dec; memory l100-plan)
 - **The plan**: every wave goes to its gate page without waiting for him. What he approves there ('לאשר את הקטע') is an approved clip in
   exercise-sheets/l100-pool.json (tools/sheets/pool-add.mjs <run>, from his saved clicks only). Production in batches of 5-10, only from

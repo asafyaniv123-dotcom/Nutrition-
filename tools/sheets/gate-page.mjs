@@ -10,7 +10,7 @@
 //      trainer's video. A page that says 'אושר' or 'פסול' for a product is using the old words.
 // The decisions keep their shape ({no:true} = not produced), so workout-after.mjs reads this page the way it read the old one - except a
 //   'similar' exercise, whose yes now means PRODUCE (before: yes = use our demo), the same as every other card.
-import fs from 'node:fs'; import path from 'node:path';
+import fs from 'node:fs'; import path from 'node:path'; import { swipeKit } from './review-kit.mjs';
 
 export const WORDS = {
   produce: 'להפיק = ליצור ב-Higgsfield עם הדמות שלנו, בקרדיטים',
@@ -29,7 +29,7 @@ function gatePoolWords(h) {
 }
 export const TOP = 'עוד לא הופק כלום. הסרטונים כאן הם הקטעים של המאמנים. מה שתסמן "להפיק" יופק ב-Higgsfield עם הדמות שלנו, בקרדיטים.';
 const EQ_HE = { barbell: 'מוט', bench: 'ספסל', cable: 'כבל', machine: 'מכונה', 'battle-ropes': 'חבלי קרב', trx: 'רצועות TRX', kettlebell: 'קטלבל',
-  'dumbbell-single': 'משקולת יד', 'dumbbell-pair': 'זוג משקולות', bodyweight: 'בלי ציוד', mat: 'מזרן', 'band-long': 'גומייה', 'band-mini': 'גומייה קטנה',
+  'dumbbell-single': 'משקולת יד', 'dumbbell-pair': 'זוג משקולות', bodyweight: 'בלי ציוד', mat: 'מזרן', 'band-long': 'גומייה', 'band-mini': 'מיני-בנד', 'pullup-bar': 'מוט מתח', box: 'קופסה / מדרגה', 'dip-bars': 'מקבילים', 'roman-chair': 'ספסל להרמת גב',
   'ball-large': 'כדור פיזיו', 'medicine-ball': 'כדור כוח', 'bosu-dome-up': 'BOSU', 'bosu-platform-up': 'BOSU הפוך', 'ball-small': 'כדור קטן', 'pilates-ring': 'טבעת פילאטיס', wall: 'קיר' };
 const JOINT = { knee: 'הברך', hip: 'הירך', elbow: 'המרפק', shoulder: 'הכתף', one_side: 'צד אחד מול שני הצדדים', together: 'שתי הידיים יחד מול כל יד לחוד',
   overhead: 'מעל הראש', posture: 'תנוחת הגוף (עמידה / שכיבה)', moving: 'אילו מפרקים זזים' };
@@ -130,6 +130,24 @@ ${probs}${cl && v.rec !== 'none' ? kit.choice(String(it.n), { yes: `להפיק (
   const notNow = match.items.filter((i) => i.status !== 'exists' && i.status !== 'dup' && ['no', 'none'].includes(verdict[i.n].rec));
   const pil = Object.entries(pilot).map(([k, v]) => { const p = v.filter((x) => !x.exists);
     return `<li>${esc(EQ_HE[k] || k)}: ${p.length ? p.map((x) => `<a href="#s${x.n}">${x.n}. <span dir="ltr">${esc(match.items.find((i) => i.n === x.n).label)}</span></a> (כ-${cost(x.n)} קרדיטים)`).join(' · ') : 'אין - כל התרגילים עם הציוד הזה ברשימה כבר קיימים אצלנו, או שאי אפשר להפיק אותם'}</li>`; }).join('');
+  // THE SWIPE MODE (Asaf, 17 Dec): one card per move, decided by a swipe; nothing on it produces
+  if (NOTES.swipe) {
+    const vid = (f, nm) => `<video data-src="${put(f, nm)}" loop muted playsinline autoplay></video>`;
+    const swCards = match.items.filter((it) => it.status !== 'dup').map((it) => {
+      const m = structure.moves.find((x) => x.n === it.n), cl = clips.items.find((x) => x.n === it.n), v = verdict[it.n], cn = (NOTES.cleaned || {})[it.n];
+      const sc = cl && cl.scan, cap = cn ? 'כיתוב: ' + cn.t : sc ? (sc.pass ? 'נבדק: אין כיתוב בקטע שיישלח' : 'נמצא כיתוב בקטע: ' + sc.boxes.map((b) => '"' + b.text + '"').join(', ')) : 'בלי קטע חתוך';
+      const demo = (it.status === 'exists' || it.status === 'similar') && !(it.dup && it.dup.where === 'branch-run') ? ourDemo(it.ref) : null;
+      const her = vid(cl ? cl.small : herClip(it), (cl ? 'c' : 'her-') + it.n + '.mp4');
+      const what = it.status === 'exists' ? `יש כבר הדגמה: ${it.ref}` : it.status === 'similar' ? `דומה להדגמה ${it.ref}, לא אותו תרגיל בדיוק` : it.status === 'target' ? `קיים בספרייה בלי הדגמה (${it.ref}): ההדגמה תיכנס אליו` : '';
+      const show = (NOTES.show || {})[it.n];
+      return { id: String(it.n), name: `${it.n}. ${it.label}`, link: LIST ? m.src : '', kit: it.kinds.map((k) => EQ_HE[k] || k).join(', '), cost: cl ? cost(it.n) : 0,
+        checked: [cap, v.why[0]].filter(Boolean).join(' · '), media: demo ? `<div class="sw-row">${her}${vid(demo, it.ref + '.mp4')}</div>` : her,
+        extra: (what ? `<p><b>${esc(what)}</b></p>` : '') + (show ? `<p>${esc(show)}</p>` : '') + tagLine(it.n) };
+    });
+    const sk = swipeKit('gate-' + ID, ID, { post: `/review/d/${ID}/gate`, cards: swCards, title: dl.title, version: at });
+    const swHtml = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(dl.title)} - החלקה</title><style>${sk.css}</style><body>${sk.html}${sk.js}</body></html>`;
+    return { html: swHtml, verdict, init, notNow: [], canProduce: [], swipe: swCards.length };
+  }
   const html = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(dl.title)} - מה להפיק</title>
 <style>${CSS}${kit.css}.top{font-size:19px;line-height:1.5;background:#1d2a1d;border:1px solid #3a5a3a;border-radius:12px;padding:12px 14px}.words{font-size:14px;color:#ccc}
 .pr{background:#2a1f12;border:1px solid #6a4a20;border-radius:10px;padding:6px 12px;margin:8px 0}.pr p{margin:4px 0}section h3{margin-bottom:2px}</style>

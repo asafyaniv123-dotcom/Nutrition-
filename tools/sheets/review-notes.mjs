@@ -36,7 +36,7 @@ const what = (k) => /^re(\d+)$/.test(k) ? [k.slice(2), 'להפיק מחדש'] : 
 const D = send.decisions || {};
 const items = Object.entries(D).filter(([k]) => k[0] !== '_').map(([k, v]) => { const [n, q] = what(k), note = (v && v.note) || '';
   const pt = note && pageText(n).some((t) => t.startsWith(note) || note === t.slice(0, 80));
-  return { id: k, move: +n || null, name: name(n), link: link(n), question: q, decision: v && v.no ? 'לא' : 'כן', note,
+  return { id: k, move: +n || null, name: name(n), link: link(n), question: q, decision: v && v.no ? 'לא' : 'כן', ...(v && v.fix ? { fix: true } : {}), ...(v && Array.isArray(v.tags) && v.tags.length ? { reasons: v.tags } : {}), note,
     note_by: !note ? null : pt ? 'the page (its own text, left as it was)' : PAGE_SHAPE.test(note) ? 'the page, probably (its shape; not found in the stage files)' : 'Asaf',
     ...(note && !pt && !PAGE_SHAPE.test(note) && [...note].length === 80 && send.at < '2026-12-16T13:41' ? { cut_at_80: true } : {}) }; })
   .sort((a, b) => (a.move || 0) - (b.move || 0));

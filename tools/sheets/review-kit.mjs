@@ -104,3 +104,112 @@ if(POST)document.getElementById('rk-send').addEventListener('click',function(e){
 paint();})();</script>`;
   return { css: opts.words ? css + css2 : css, box, choice, bar, js };
 }
+
+// swipeKit(pageKey, videoId, {post, cards, fix, title, version}) - THE SWIPE MODE (Asaf, 17 Dec, both sessions): one card at a time, the
+//   width of the screen, decided by a swipe. cards: [{id, media (html: the looping video), name, link, kit, cost, checked, his, fixed}].
+//   Right = approved: saved at once, next card. Left = no: a small sheet of quick reasons (any number) and a free text, 'הבא' saves.
+//   Up (fix:true, results pages only) = 'the movement is approved, repair without credits', with the same sheet. Fixed buttons at the
+//   bottom do the same three, and 'חזרה' undoes the last one. Every decision is POSTed to the server the moment it is made (no 'send'),
+//   in the shape the readers already know: {no:true, tags, note} / {no:true, fix:true, ...} / {} for approved - so review-notes.mjs and
+//   pool-add.mjs read it unchanged. Reopened mid-way, the page takes the server's copy (else this phone's) and opens on the first card
+//   not decided. The end: how many approved and how many not, and 'העתק החלטות' as a backup. A swipe never produces anything.
+export const SWIPE_REASONS = ['כיתוב', 'לולאה לא נסגרת', 'גוף או ציוד חתוך', 'ציוד שגוי', 'מהיר מדי', 'תנועה לא מלאה', 'יש כבר הדגמה'];
+export function swipeKit(pageKey, videoId, opts = {}) {
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const cards = opts.cards || [], FIX = !!opts.fix;
+  const css = `
+html,body{margin:0;overflow:hidden;height:100%;max-width:100%;background:#111;color:#eee;font:16px/1.45 system-ui,-apple-system,sans-serif;overscroll-behavior:none}
+*{box-sizing:border-box}
+.sw-top{position:fixed;top:0;left:0;right:0;z-index:20;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:#0d0d0d;border-bottom:1px solid #333;display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 15px system-ui}
+.sw-top .sw-t{color:#aaa;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sw-deck{position:fixed;left:0;right:0;top:calc(44px + env(safe-area-inset-top));bottom:calc(150px + env(safe-area-inset-bottom));overflow:hidden;touch-action:pan-y}
+.sw-card{position:absolute;inset:8px 10px;border-radius:18px;background:#1b1b1b;border:1px solid #333;overflow-y:auto;overflow-x:hidden;padding:10px;display:none;will-change:transform}
+.sw-card.cur{display:block}.sw-card.anim{transition:transform .22s ease,opacity .22s ease}
+.sw-card video,.sw-card img{display:block;width:100%;max-height:52vh;object-fit:contain;border-radius:12px;background:#000}
+.sw-row{display:flex;gap:6px}.sw-row>*{flex:1;min-width:0}
+.sw-card h3{margin:10px 0 4px;font-size:19px}.sw-card p{margin:4px 0;color:#ccc;font-size:15px}.sw-card a{color:#8cf}
+.sw-his{background:#2a2410;border-radius:10px;padding:6px 8px;color:#f0d890!important}.sw-fixed{background:#132a1c;border-radius:10px;padding:6px 8px;color:#bfe8c8!important}
+.sw-stamp{position:absolute;top:18px;padding:6px 14px;border-radius:10px;font:800 22px system-ui;opacity:0;pointer-events:none;z-index:3}
+.sw-yes{left:18px;border:3px solid #3c3;color:#3c3}.sw-no{right:18px;border:3px solid #e55;color:#e55}.sw-fx{left:50%;transform:translateX(-50%);border:3px solid #fc6;color:#fc6}
+.sw-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0d0d0d;border-top:1px solid #333;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sw-bar button,.sw-sheet button,.sw-end button{font:700 17px system-ui;min-height:52px;border-radius:14px;border:0;cursor:pointer;color:#fff}
+.sw-b-yes{background:#2a7a4a}.sw-b-no{background:#7a2a2a}.sw-b-fix{background:#7a5a1a;grid-column:1/-1}.sw-b-back{background:#333;grid-column:1/-1;min-height:44px!important;font-size:15px!important}
+.sw-sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#1d1d1d;border-top:2px solid #555;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:none}
+.sw-sheet.on{display:block}.sw-sheet h4{margin:0 0 10px;font-size:17px}
+.sw-tags{display:flex;flex-wrap:wrap;gap:8px}.sw-tag{font:600 15px system-ui!important;min-height:40px!important;padding:8px 14px;border-radius:20px!important;border:1px solid #666!important;background:#222!important;color:#ddd!important}
+.sw-tag.on{background:#c9a227!important;border-color:#c9a227!important;color:#111!important}
+.sw-note{width:100%;margin:10px 0;font:16px system-ui;padding:10px;border-radius:10px;border:1px solid #555;background:#111;color:#eee}
+.sw-next{width:100%;background:#2a5a9a}.sw-cancel{width:100%;background:#333;margin-top:8px;min-height:44px!important}
+.sw-end{position:fixed;inset:calc(44px + env(safe-area-inset-top)) 0 0 0;overflow-y:auto;padding:16px;display:none}.sw-end.on{display:block}
+.sw-end li{margin:4px 0}.sw-copy{background:#c9a227!important;color:#111!important;width:100%;margin-top:12px}
+.sw-st{font:600 13px system-ui;color:#9c9}.sw-st.bad{color:#e77}`;
+  const card = (c, i) => `<div class="sw-card" data-i="${i}" data-id="${esc(c.id)}"><div class="sw-stamp sw-yes">מאושר</div><div class="sw-stamp sw-no">לא</div>${FIX ? '<div class="sw-stamp sw-fx">לתקן</div>' : ''}
+${c.media || ''}<h3><span dir="auto">${esc(c.name)}</span></h3>
+<p>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener">ביוטיוב</a> · ` : ''}${c.kit ? 'ציוד: ' + esc(c.kit) : ''}${c.cost ? ` · בהפקה: כ-${esc(c.cost)} קרדיטים` : ''}</p>
+${c.checked ? `<p>${esc(c.checked)}</p>` : ''}${c.his ? `<p class="sw-his">ההערה שלך: ${esc(c.his)}</p>` : ''}${c.fixed ? `<p class="sw-fixed">מה תוקן: ${esc(c.fixed)}</p>` : ''}${c.extra || ''}</div>`;
+  const html = `<div class="sw-top"><span id="sw-pos">כרטיס 1 מתוך ${cards.length}</span><span class="sw-st" id="sw-st"></span><span class="sw-t">${esc(opts.title || '')}</span></div>
+<div class="sw-deck" id="sw-deck">${cards.map(card).join('\n')}</div>
+<div class="sw-bar" id="sw-bar">${FIX ? '<button class="sw-b-fix" type="button" id="sw-b-fix">התנועה מאושרת, לתקן בלי קרדיטים</button>' : ''}<button class="sw-b-yes" type="button" id="sw-b-yes">מאושר</button><button class="sw-b-no" type="button" id="sw-b-no">לא</button><button class="sw-b-back" type="button" id="sw-b-back">חזרה</button></div>
+<div class="sw-sheet" id="sw-sheet"><h4 id="sw-sh-t">למה לא?</h4><div class="sw-tags">${SWIPE_REASONS.map((r) => `<button class="sw-tag" type="button" data-t="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+<input class="sw-note" id="sw-note" type="text" maxlength="500" placeholder="מילים שלך (לא חובה)"><button class="sw-next" type="button" id="sw-next">הבא</button><button class="sw-cancel" type="button" id="sw-cancel">ביטול</button></div>
+<div class="sw-end" id="sw-end"></div>`;
+  const js = `<script>(function(){
+var KEY='swipe:${esc(pageKey)}${opts.version ? '@' + esc(opts.version) : ''}',VID=${JSON.stringify(videoId)},POST=${JSON.stringify(opts.post || '')},FIX=${FIX ? 1 : 0};
+var cards=[].slice.call(document.querySelectorAll('.sw-card')),N=cards.length,S={},STACK=[],cur=0,mode=null,BY=null;
+try{var L=JSON.parse(localStorage.getItem(KEY)||'null');if(L){S=L.S||{};STACK=L.STACK||[];}}catch(e){}
+function st(t,bad){var e=document.getElementById('sw-st');e.textContent=t;e.classList.toggle('bad',!!bad);}
+function line(){var y=[],n=[],f=[];cards.forEach(function(c){var id=c.dataset.id,s=S[id];if(!s)return;var w=(s.tags||[]).join(', ')+(s.note?((s.tags||[]).length?': ':'')+s.note:'');
+  (s.fix?f:s.no?n:y).push(id+(w?' ('+w+')':''));});return VID+' מאושר: '+(y.join(', ')||'כלום')+(FIX?' · לתקן בלי קרדיטים: '+(f.join(', ')||'כלום'):'')+' · לא: '+(n.join(', ')||'כלום');}
+function keep(){try{localStorage.setItem(KEY,JSON.stringify({S:S,STACK:STACK}));}catch(e){}}
+var q=0;function send(){keep();if(!POST)return;var my=++q;st('שומר...');
+  fetch(POST,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({line:line(),decisions:Object.assign({},S,{_by:BY,_swipe:{stack:STACK}})})})
+  .then(function(r){if(my===q)st(r.ok?'נשמר ✓':'לא נשמר ('+r.status+')',!r.ok);})['catch'](function(){if(my===q)st('לא נשמר: אין חיבור',true);});}
+function firstOpen(){for(var i=0;i<N;i++)if(!S[cards[i].dataset.id])return i;return N;}
+function play(i){cards.forEach(function(c,j){[].forEach.call(c.querySelectorAll('video'),function(v){if(j===i){if(!v.src&&v.dataset.src)v.src=v.dataset.src;try{v.play();}catch(e){}}else{try{v.pause();}catch(e){}}
+  if(j===i+1&&!v.src&&v.dataset.src){v.preload='auto';v.src=v.dataset.src;}});});}
+function show(i){cur=i;cards.forEach(function(c,j){c.classList.toggle('cur',j===i);c.style.transform='';c.style.opacity='';[].forEach.call(c.querySelectorAll('.sw-stamp'),function(s){s.style.opacity=0;});});
+  var end=document.getElementById('sw-end'),bar=document.getElementById('sw-bar');
+  if(i>=N){end.classList.add('on');paintEnd();document.getElementById('sw-pos').textContent='סוף: '+N+' מתוך '+N;}else{end.classList.remove('on');document.getElementById('sw-pos').textContent='כרטיס '+(i+1)+' מתוך '+N;}
+  bar.style.display=i>=N&&!STACK.length?'none':'';play(i);}
+function paintEnd(){var y=0,n=0,f=0,li=[];cards.forEach(function(c){var s=S[c.dataset.id];if(!s)return;if(s.fix)f++;else if(s.no)n++;else y++;});
+  var e=document.getElementById('sw-end');e.innerHTML='<h2>סיכום</h2><p>אושרו: <b>'+y+'</b> · לא: <b>'+n+'</b>'+(FIX?' · לתקן בלי קרדיטים: <b>'+f+'</b>':'')+'</p><p>כל החלטה כבר נשמרה בשרת. אין מה לשלוח.</p><button class="sw-copy" type="button" id="sw-copy">העתק החלטות</button><p style="color:#888;font-size:13px" id="sw-line"></p>';
+  document.getElementById('sw-line').textContent=line();
+  document.getElementById('sw-copy').onclick=function(){var t=line(),b=this;function done(){b.textContent='הועתק ✓';}
+    function fall(){var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done();}catch(x){prompt('העתק:',t);}document.body.removeChild(a);}
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fall);else fall();};}
+function him(e){if(e&&e.isTrusted!==false)BY={click:true,at:new Date().toISOString()};}
+function decide(s,dir){if(cur>=N)return;var c=cards[cur],id=c.dataset.id;S[id]=s;STACK.push(id);send();
+  c.classList.add('anim');c.style.transform=dir==='up'?'translateY(-120%)':'translateX('+(dir==='r'?'':'-')+'130%) rotate('+(dir==='r'?'':'-')+'12deg)';c.style.opacity=0;
+  setTimeout(function(){c.classList.remove('anim');show(firstOpen());},230);}
+var sheet=document.getElementById('sw-sheet'),note=document.getElementById('sw-note'),tags=[].slice.call(document.querySelectorAll('.sw-tag'));
+function openSheet(m){if(cur>=N)return;mode=m;var s=S[cards[cur].dataset.id]||{};tags.forEach(function(t){t.classList.toggle('on',(s.tags||[]).indexOf(t.dataset.t)>=0);});note.value=s.note||'';
+  document.getElementById('sw-sh-t').textContent=m==='fix'?'התנועה מאושרת - מה לתקן?':'למה לא?';sheet.classList.add('on');}
+function closeSheet(){sheet.classList.remove('on');var c=cards[cur];if(c){c.classList.add('anim');c.style.transform='';c.style.opacity='';setTimeout(function(){c.classList.remove('anim');},230);[].forEach.call(c.querySelectorAll('.sw-stamp'),function(s){s.style.opacity=0;});}}
+tags.forEach(function(t){t.addEventListener('click',function(){t.classList.toggle('on');});});
+document.getElementById('sw-next').addEventListener('click',function(e){him(e);var s={no:true,tags:tags.filter(function(t){return t.classList.contains('on');}).map(function(t){return t.dataset.t;})};
+  if(mode==='fix')s.fix=true;var w=note.value.trim();if(w)s.note=w;if(!s.tags.length)delete s.tags;sheet.classList.remove('on');decide(s,mode==='fix'?'up':'l');});
+document.getElementById('sw-cancel').addEventListener('click',closeSheet);
+document.getElementById('sw-b-yes').addEventListener('click',function(e){him(e);decide({},'r');});
+document.getElementById('sw-b-no').addEventListener('click',function(e){him(e);openSheet('no');});
+if(FIX)document.getElementById('sw-b-fix').addEventListener('click',function(e){him(e);openSheet('fix');});
+document.getElementById('sw-b-back').addEventListener('click',function(e){him(e);if(!STACK.length)return;var id=STACK.pop();delete S[id];send();
+  var i=cards.findIndex(function(c){return c.dataset.id===id;});show(i<0?firstOpen():i);});
+/* the buttons sit where the swipe goes (the page is RTL, so the first is on the right): מאושר right, לא left */
+/* the swipe itself: the card follows the finger; past a third of the width it decides; up (results pages) asks what to repair */
+var deck=document.getElementById('sw-deck'),x0=0,y0=0,dx=0,dy=0,on=false,axis=null;
+deck.addEventListener('touchstart',function(e){if(cur>=N||sheet.classList.contains('on'))return;var t=e.touches[0];x0=t.clientX;y0=t.clientY;dx=dy=0;on=true;axis=null;},{passive:true});
+deck.addEventListener('touchmove',function(e){if(!on)return;var t=e.touches[0];dx=t.clientX-x0;dy=t.clientY-y0;
+  if(!axis&&(Math.abs(dx)>12||Math.abs(dy)>12))axis=Math.abs(dx)>Math.abs(dy)?'x':(FIX&&dy<0?'y':'s');
+  if(axis==='x'||axis==='y'){if(e.cancelable)e.preventDefault();var c=cards[cur];c.style.transform=axis==='x'?'translateX('+dx+'px) rotate('+(dx/20)+'deg)':'translateY('+Math.min(0,dy)+'px)';
+    c.querySelector('.sw-yes').style.opacity=axis==='x'&&dx>0?Math.min(1,dx/120):0;c.querySelector('.sw-no').style.opacity=axis==='x'&&dx<0?Math.min(1,-dx/120):0;
+    var fx=c.querySelector('.sw-fx');if(fx)fx.style.opacity=axis==='y'?Math.min(1,-dy/120):0;}},{passive:false});
+deck.addEventListener('touchend',function(e){if(!on)return;on=false;var W=deck.clientWidth/3;
+  if(axis==='x'&&dx>W){him(e);decide({},'r');}else if(axis==='x'&&dx<-W){him(e);openSheet('no');}else if(axis==='y'&&dy<-deck.clientHeight/4){him(e);openSheet('fix');}
+  else if(axis==='x'||axis==='y')closeSheet();});
+/* reopened: the server's copy is the truth (another phone, a cleared tab); else this phone's */
+function start(){show(firstOpen());}
+if(POST)fetch(POST,{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(d&&d.decisions){S={};Object.keys(d.decisions).forEach(function(k){if(k[0]!=='_')S[k]=d.decisions[k];});
+  STACK=(d.decisions._swipe&&d.decisions._swipe.stack)||STACK.filter(function(id){return S[id];});keep();}start();})['catch'](start);else start();
+})();</script>`;
+  return { css, html, js };
+}
