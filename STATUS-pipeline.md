@@ -79,7 +79,26 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (17 Dec, ~11:30): L-swissball page sb3 - waiting for his click (his sb2 send 08:15:41Z + chat; w/decisions-sb2.json, -chat-sb2.json)
+## NOW (17 Dec, ~12:30): L-swissball page sb4 - waiting for his click (his sb3 send 09:46:26Z + chat 10:48; w/decisions-sb3.json, -chat-sb3.json)
+- His working rules from 10:48 (memory act-on-clear-decisions): a clear decision runs at once, no page between; ask only for
+  credits he did not approve or an equipment change; a clear question -> my recommendation, done, one sentence in the report;
+  prepare the next list's first page while productions run (none open: lists/ has nothing after swissball); one page per round.
+- In dev (30e240d, main): x493 crunch (4), x494 push-up to pike (9), x495 feet-on-ball plank (10, the FLUX still as it is, his
+  word; gif.mjs still), x496 dumbbell chest press (alt 1), x345 pike gets its first demo (alt 3), x497 rollout (alt 5), x498 back
+  extension (alt2 1). Native-frame loops -> square.py 540. library.json rows (11 languages, tags) via $TEMP/x167g/sb3-library.mjs;
+  L-swissball ships through extra_demo (its 11-prod now holds only 5). dev-check: all decode at 540x540.
+- Produced, 16 credits (transactions; today 97.5, balance 75.79): 5 plank circles (instead of stir the pot, a3 not produced;
+  job 8c1e54b2) and a12 press + fly (alt3 1, job 88623cee; notes.moving added - its range was measured by hand).
+  5: native loop 0-50, seam 0.91, 2.88 s, pass. a12: NO native closure (best seam 2.74 > 1.2: the result is 4 s, her rep 4.56),
+  the tool's bridge loop r 5.07 - on sb4 with a separate 'produce again' (8) item, my recommendation.
+- x491 / x492 ball recoloured locally ($TEMP/recol: track.py = Hough on the edge around the last circle, x492 on a x6-stretched
+  image; recolour.py = lit sphere in the catalogue blue + the glow screened on; FLOOR 45 for x491, 25 for x492). Measured:
+  0 pixels changed outside the ball, 0 on the figure inside it. Before/after on sb4 (c7, c13); replaces dev only on his yes.
+- Dead bug mirror (x476's mirror-loop way): NOT allowed by his condition - the camera is side-on, so in the mirror the head goes
+  from ~130 to ~410 of 540 px and the ball from ~220 to ~320. On sb4 with the picture; I recommend an alternative video.
+- Page review/p/L-swissball/sb4.html (builder $TEMP/x167g/sb4page.mjs, media $TEMP/sb4-page); live check: 10/10 videos, 13 buttons.
+
+## Earlier (17 Dec, ~11:30): L-swissball page sb3 - his send 09:46:26Z (his sb2 send 08:15:41Z + chat; w/decisions-sb2.json, -chat-sb2.json)
 - Page review/p/L-swissball/sb3.html (builder $TEMP/x167g/sb3page.mjs, media $TEMP/sb3-page). Defaults 'לא להכניס' / 'לא להפיק'.
 - In dev (e97fb6d, main): x491 = 7 hamstring curl, x492 = 13 wall squat - native-frame loops, then $TEMP/x167g/square.py (the
   loop tool's own crop to 540x540, fps 24 by repeating frames, no minterpolate). Tags in library.json; patterns.json rerun.
