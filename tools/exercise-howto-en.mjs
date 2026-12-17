@@ -3984,5 +3984,12 @@ export const EN = {
       'Jump your feet out wide against the band, keeping your hips still.',
       'Jump your feet back together. That is one rep.'],
   m: ['Hips bouncing up and down or piking up with each jump.',
-      'Letting your lower back sag toward the floor.'] }
+      'Letting your lower back sag toward the floor.'] },
+  'הרמת רגל בשכיבה על הצד עם מיני-בנד': {
+  s: ['Lie on your side with a mini band just above your knees, and push up onto your lower hand: arm straight under your shoulder, chest lifted.',
+      'Bend your bottom knee on the mat and keep your top leg straight.',
+      'Lift the straight top leg high against the band.',
+      'Lower it with control, chest still lifted. That is one rep.'],
+  m: ['Sinking into your shoulder instead of pushing up through a straight arm.',
+      'Rolling your hips back as the leg lifts.'] }
 };

@@ -45,10 +45,16 @@ exercise-sheets/workouts/L-swissball/w/decisions-*.json (gate, sb2, sb3, sb4, ea
 | x498 | פשיטת גו על כדור פיזיו · Stability Ball Back Extension | move 8's alternative (TizvV0WRALA) | sb3 + chat 10:48 |
 | x499 | מעגלים בפלאנק על כדור פיזיו · Stability Ball Plank Circles (aka ערבול הסיר) | move 5 | sb4 send 10:24:49Z + chat 11:25 |
 | x500 | לחיצת חזה ופרפר עם משקולות על כדור פיזיו · Stability Ball Dumbbell Press and Fly (+ משקולות יד) | move 12's alternative (sba216C-qrE): the whole 4 s result, no loop tool | sb4 + chat 11:25 |
+| x501 | חוטב עצים עם כדור כוח · Medicine Ball Woodchop | L-l100-w1 move 8 | res1 + chat 18:25 |
+| x502 | לאנג׳ צידי עם כדור כוח · Medicine Ball Lateral Lunge | L-l100-w1 move 12 | res1 + chat 18:25 |
+| x503 | פלאנק ג׳קס עם מיני-בנד · Banded Plank Jacks | L-l100-w1 move 21 | res1 + chat 18:25 |
+| x504 | הרמת רגל בשכיבה על הצד עם מיני-בנד · Propped Side-Lying Banded Leg Raise | L-l100-w1 move 20: the local loop from the repetition with her posture (2.167-3.667 s, seam 0.37), no credits; the first loop (collapsed into the shoulder) rejected | res1 'לא' 18:25, res2 yes + chat |
 
 A demo for an exercise that had none: **x345** פייק על כדור פיזיו · Stability Ball Pike (move 6's alternative, 63vm11vzVX4; sb3 + chat 10:48).
 x491 and x492 never reached stable, so their version 2 is simply the demo stable gets. Not in: 1 dead bug (an alternative is on
 its way), 3 stir the pot (the same exercise as x499).
+
+x501-x504 bring a new equipment word, מיני-בנד (tools/build-exercises.mjs learns it; the app already drew and translated it).
 
 ## Data that comes with them
 data/exercises.json, exercises-core.json, exsteps/*.json (11 languages), and the secondary muscles of x486-x488 corrected to
