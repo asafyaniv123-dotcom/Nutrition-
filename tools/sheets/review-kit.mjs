@@ -121,7 +121,7 @@ export function swipeKit(pageKey, videoId, opts = {}) {
 html,body{margin:0;overflow:hidden;height:100%;max-width:100%;background:#111;color:#eee;font:16px/1.45 system-ui,-apple-system,sans-serif;overscroll-behavior:none}
 *{box-sizing:border-box}
 .sw-top{position:fixed;top:0;left:0;right:0;z-index:20;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:#0d0d0d;border-bottom:1px solid #333;display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 15px system-ui}
-.sw-top .sw-t{color:#aaa;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sw-top .sw-t{color:#aaa;font:600 12px/1.35 system-ui;flex:1;text-align:left}
 .sw-deck{position:fixed;left:0;right:0;top:calc(44px + env(safe-area-inset-top));bottom:calc(150px + env(safe-area-inset-bottom));overflow:hidden;touch-action:pan-y}
 .sw-card{position:absolute;inset:8px 10px;border-radius:18px;background:#1b1b1b;border:1px solid #333;overflow-y:auto;overflow-x:hidden;padding:10px;display:none;will-change:transform}
 .sw-card.cur{display:block}.sw-card.anim{transition:transform .22s ease,opacity .22s ease}
@@ -197,6 +197,7 @@ document.getElementById('sw-b-back').addEventListener('click',function(e){him(e)
 /* the buttons sit where the swipe goes (the page is RTL, so the first is on the right): מאושר right, לא left */
 /* the swipe itself: the card follows the finger; past a third of the width it decides; up (results pages) asks what to repair */
 var deck=document.getElementById('sw-deck'),x0=0,y0=0,dx=0,dy=0,on=false,axis=null;
+function topFit(){var h=document.querySelector('.sw-top').offsetHeight+'px';deck.style.top=h;document.getElementById('sw-end').style.top=h;}topFit();addEventListener('resize',topFit);
 deck.addEventListener('touchstart',function(e){if(cur>=N||sheet.classList.contains('on'))return;var t=e.touches[0];x0=t.clientX;y0=t.clientY;dx=dy=0;on=true;axis=null;},{passive:true});
 deck.addEventListener('touchmove',function(e){if(!on)return;var t=e.touches[0];dx=t.clientX-x0;dy=t.clientY-y0;
   if(!axis&&(Math.abs(dx)>12||Math.abs(dy)>12))axis=Math.abs(dx)>Math.abs(dy)?'x':(FIX&&dy<0?'y':'s');

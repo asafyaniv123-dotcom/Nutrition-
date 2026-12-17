@@ -95,15 +95,17 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
   reasons + text, up (fix), 'חזרה', closed and reopened in a fresh context (opened on the first undecided card from the server), end
   screen; review-notes read the note and the reasons back word for word. 0 page errors. Not yet on his phone.
 
-## NOW (17 Dec, ~14:40): L-100 - prepare all four waves to the gate, then produce in batches (Asaf's plan, chat 17 Dec; memory l100-plan)
+## NOW (17 Dec, ~15:20): L-100 - prepare all four waves to the gate, then produce in batches (Asaf's plan, chat 17 Dec; memory l100-plan)
 - **The plan**: every wave goes to its gate page without waiting for him. What he approves there ('לאשר את הקטע') is an approved clip in
   exercise-sheets/l100-pool.json (tools/sheets/pool-add.mjs <run>, from his saved clicks only). Production in batches of 5-10, only from
   the pool, each on his click 'להפיק את המנה' with the exercises, the sum and the balance at the top. Pilots first, 2 per new kind, in his
   order: medicine ball, mini-band, TRX, foam roller, sliders, pilates ring, chair, jump rope, dip bars, roman chair. 2 in parallel, price
   check each; a kind failing twice in a row leaves the batches; balance under 20 -> stop and report.
 - **Pool pages**: notes.pool = true -> gate-page.mjs speaks approval, not production (tools/patches/gate-pool.mjs, reverses byte for byte).
-- **Wave 1** L-l100-w1 (medicine ball 31-42, mini-band 43-52, 22 items): running to the gate; the first run hit the 1-hour background
-  limit inside the clips stage, resumed with --from=clips. Continue: `node tools/sheets/workout.mjs --list=exercise-sheets/lists/l100-w1.txt --from=clips --to=gate`.
+- **Wave 1** L-l100-w1 (medicine ball 31-42, mini-band 43-52, 22 items): AT THE GATE, 17 Dec 15:20 - a swipe page, 22 cards,
+  sum ~152 credits vs balance 75.79 in its top line (gate-swipe-sum.mjs; the top line wraps: swipe-top-wrap.mjs). Waiting for his swipes.
+  A run that was STARTED before notes.swipe was set builds the old page (code + notes load at start): rebuild with --from=gate --to=gate.
+  After his swipes: review-notes -> w/decisions-gate.json, pool-add.mjs L-l100-w1, swipe-route.mjs L-l100-w1 gate.
 - **Wave 2** L-l100-w2 (pull-up bar 53-55, TRX 56-66, part A 30 library rows without a demo, 44 items): list and notes ready; runs after
   wave 1 (heavy steps one at a time). Kinds added: pullup-bar, box, dip-bars, roman-chair (pilot), LIBKIT in workout-dups (l100-kit2.mjs).
 - **Waves 3-4**: searches running ($TEMP/l100/w3-search.json, w4-search.json); catalogue kinds for the foam roller (light, whole

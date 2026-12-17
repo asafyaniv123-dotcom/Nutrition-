@@ -144,9 +144,9 @@ ${probs}${cl && v.rec !== 'none' ? kit.choice(String(it.n), { yes: `להפיק (
         checked: [cap, v.why[0]].filter(Boolean).join(' · '), media: demo ? `<div class="sw-row">${her}${vid(demo, it.ref + '.mp4')}</div>` : her,
         extra: (what ? `<p><b>${esc(what)}</b></p>` : '') + (show ? `<p>${esc(show)}</p>` : '') + tagLine(it.n) };
     });
-    const sk = swipeKit('gate-' + ID, ID, { post: `/review/d/${ID}/gate`, cards: swCards, title: dl.title, version: at });
+    const sk = swipeKit('gate-' + ID, ID, { post: `/review/d/${ID}/gate`, cards: swCards, title: dl.title + (NOTES.balance ? ` · אישור קטעים, בלי הפקה · סכום הגל בהפקה: כ-${canProduce.reduce((a, i) => a + cost(i.n), 0)} קרדיטים · היתרה: ${NOTES.balance}` : ''), version: at });
     const swHtml = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(dl.title)} - החלקה</title><style>${sk.css}</style><body>${sk.html}${sk.js}</body></html>`;
-    return { html: swHtml, verdict, init, notNow: [], canProduce: [], swipe: swCards.length };
+    return { html: swHtml, verdict, init, notNow: [], canProduce: canProduce.map((i) => i.n), swipe: swCards.length };
   }
   const html = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(dl.title)} - מה להפיק</title>
 <style>${CSS}${kit.css}.top{font-size:19px;line-height:1.5;background:#1d2a1d;border:1px solid #3a5a3a;border-radius:12px;padding:12px 14px}.words{font-size:14px;color:#ccc}
