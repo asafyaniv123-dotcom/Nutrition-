@@ -79,7 +79,26 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (17 Dec, 02:10): L-swissball gate page - waiting for his click; no credits (Asaf, chat 17 Dec)
+## NOW (17 Dec, ~10:15): L-swissball page sb2 - waiting for his click (Asaf, chat 07:57; w/decisions-chat-0757.json)
+- Page review/p/L-swissball/sb2.html (builder $TEMP/x167g/sb2page.mjs, media in $TEMP/sb-page). Every item defaults to 'לא להפיק'.
+- Pilot produced 07:02-07:12 UTC, 24 credits: 7 and 13 pass (loops from native frames only: L7 42 frames 3.6 s seam 0.33,
+  L13 32 frames 2.0 s seam 0.99 - in $TEMP/yt-L-swissball/w/L7, L13; three buttons each). 13: the wall is invisible (same dark
+  as the floor) - said on the page, no new production offered. 1 failed: a third leg near frame 90; no local closure (one side
+  only, seam 2.98) - 'להפיק מחדש' offered with two cycles + 'exactly two legs'.
+- 4, 5, 9: one button 'להפיק את 4, 5, 9 (כ-24)' = his approval of the pilot = `--promote` of ball-large. Not before the click.
+- NEW RULE (Asaf 07:57, in the skill, step 3): a move that fails the gate gets 2-3 alternative videos I search myself; the best
+  runs through the same pipeline free and shows beside the original with its link, one sentence on the difference, and what
+  else was searched. Here: lists swissball-alt.txt (run L-swissball-alt: 1=2 chest press jTNeCpgtquk, 2=3 stir the pot
+  IfOtFv6zz8I, 3=6 pike x345 63vm11vzVX4, 5=11 rollout -deGqrlnCzU) and swissball-alt2.txt (L-swissball-alt2: 1=8 back
+  extension TizvV0WRALA; the first candidate WUH5DpfhtJU closes no range, r 2.71). Notes per run in w/notes.json (replaces,
+  kinds, cover/fill, as_is). Alt 1's 'Fitball' is not read as a ball by dups-ball (match said x7 chest press machine) - kinds by hand.
+- 12 cleaned free: notes.from 6.8 (after the caption), reps 1, cover on the NORTHERN LIGHTS logo; scan 0 letters. For 0.25 s
+  the dumbbell touches the cover's top edge and the cover draws a dark streak under it - shown on the page.
+- 10 plank: one still from 7 s ($TEMP/sb-page/p10-src.jpg), ~1.5 credits, button on the page.
+- review-notes.mjs read 'name: link' list lines as ids (bad links in decisions-gate.json) - fixed, tools/patches/notes-list-link.mjs.
+- Credits 17 Dec by transactions: 8 (00:07) + 24 (pilot) = 32; balance 141.29.
+
+## Earlier (17 Dec, 02:10): L-swissball gate page - his click 06:56 (w/decisions-gate.json)
 - List exercise-sheets/lists/swissball.txt (13 links), run dir exercise-sheets/workouts/L-swissball/w, page review/p/L-swissball/gate.html.
 - Everything found by eye is in w/notes.json, in words (except/cleaned/show/pilot_why/tags) - none of it is his decision.
 - Pilot by ball position: 7 (under the legs), 1 (between hands and knees), 13 (between the back and the WALL) - 24 credits. Under
