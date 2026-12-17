@@ -15,10 +15,12 @@ const html = fs.readFileSync(file, 'utf8');
 const name = path.basename(file).replace(/\.html$/, '') === 'index' ? path.basename(path.dirname(path.resolve(file))) : path.basename(file).replace(/\.html$/, '');
 const out = path.join(path.dirname(file), `decisions-${name}.json`);
 const link = arg('url') || (B ? `${B}/review/p/${video}/${path.basename(file)}` : '');
-// the items, in page order: data-rk="<id>" ... <span class="rk-l">label</span>
+// the items, in page order: a box page's data-rk="<id>" ... <span class="rk-l">label</span>
 const unesc = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const items = [...html.matchAll(/data-rk="([^"]+)"([^>]*)>[\s\S]*?<span class="rk-l">([\s\S]*?)<\/span>/g)].map((m) => {
   const pre = m[2].match(/data-pre="([^"]*)"/); return { id: unesc(m[1]), name: unesc(m[3]), pre: pre ? unesc(pre[1]) : null }; });
+// a swipe page (swipeKit, 17 Dec): one card per item, data-id="<id>" ... <h3><span dir="auto">name</span></h3>
+if (!items.length) for (const m of html.matchAll(/class="sw-card" data-i="\d+" data-id="([^"]+)"[\s\S]*?<h3><span dir="auto">([\s\S]*?)<\/span><\/h3>/g)) items.push({ id: unesc(m[1]), name: unesc(m[2]), pre: null });
 if (!items.length) { console.error('no review boxes in ' + file); process.exit(2); }
 let src, at = null, line = null, D = {};
 if (arg('line') != null) {
