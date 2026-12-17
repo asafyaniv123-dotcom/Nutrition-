@@ -107,7 +107,10 @@ if (ROWS.length) {
   step(`library +${ROWS.length}, reversal byte for byte`);
 }
 
-// 4 ─ split and the language check
+// 4 ─ the movement pattern on every new row, then split and the language check
+execFileSync('node', ['tools/sheets/patterns-record.mjs'], { stdio: 'inherit' });
+execFileSync('node', ['tools/add-patterns.mjs'], { stdio: 'inherit' });
+execFileSync('node', ['tools/add-patterns.mjs', '--check'], { stdio: 'inherit' });
 execFileSync('node', ['tools/split-exercises.mjs'], { stdio: 'inherit' });
 execFileSync('node', ['tools/split-exercises.mjs', '--check'], { stdio: 'inherit' });
 execFileSync('node', ['tools/build-lang-template.mjs', '--check'], { stdio: 'inherit' });
