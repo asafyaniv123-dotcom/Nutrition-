@@ -81,7 +81,7 @@ export const FAMILIES = [
     'Leg Press', 'Beinpresse', 'Prensa de piernas', 'Presse à cuisses', 'Pressa per gambe', 'Leg press', 'レッグプレス', '腿举', '腿推', 'ضغط الأرجل'],
   ['פשיטת ברך', 'ארבע ראשי', [], '140',
     'Leg Extension', 'Beinstrecken', 'Extensión de piernas', 'Leg extension', 'Leg extension', 'Cadeira extensora', 'レッグエクステンション', '腿屈伸', '腿伸展', 'تمديد الساق'],
-  ['לאנג׳', 'ארבע ראשי', ['ישבן', 'ירך אחורית', 'מקרבים'], '141 142 143 144 229 230 231 350 375 381 408 453 476 477',
+  ['לאנג׳', 'ארבע ראשי', ['ישבן', 'ירך אחורית', 'מקרבים'], '141 142 143 144 229 230 231 350 375 381 408 453 476 477 502',
     'Lunge', 'Ausfallschritt', 'Zancada', 'Fente', 'Affondo', 'Afundo', 'ランジ', '弓步', '弓步', 'الطعن'],
   ['עליות מדרגה', 'ארבע ראשי', ['ישבן'], '145 146 346',
     'Step-Up', 'Step-up', 'Subida al cajón', 'Step-up', 'Step-up', 'Subida no banco', 'ステップアップ', '登阶', '登階', 'الصعود على الدرجة'],
@@ -123,13 +123,13 @@ export const FAMILIES = [
     'Crunch', 'Crunches', 'Abdominales', 'Crunch', 'Crunch', 'Abdominal', 'クランチ', '卷腹', '捲腹', 'كرنش البطن'],
   ['הרמת רגליים וברכיים', 'בטן', ['מכופפי ירך'], '185 188 189 190 191 198 199 247 254 325 326 369 380 409 416 431 435 438 439 441 442 443 444 445',
     'Leg & Knee Raises', 'Bein- und Knieheben', 'Elevación de piernas y rodillas', 'Relevés de jambes et de genoux', 'Sollevamenti di gambe e ginocchia', 'Elevação de pernas e joelhos', 'レッグ・ニーレイズ', '举腿与提膝', '舉腿與提膝', 'رفع الأرجل والركبتين'],
-  ['פלאנק וייצוב ליבה', 'בטן', ['כתפיים', 'אלכסונים'], '192 193 194 195 196 197 200 264 345 348 371 372 405 428 429 458 459 460 487 495 497 499',
+  ['פלאנק וייצוב ליבה', 'בטן', ['כתפיים', 'אלכסונים'], '192 193 194 195 196 197 200 264 345 348 371 372 405 428 429 458 459 460 487 495 497 499 503',
     'Plank & Core Stability', 'Plank und Rumpfstabilität', 'Plancha y estabilidad del core', 'Gainage et stabilité du tronc', 'Plank e stabilità del core', 'Prancha e estabilidade do core', 'プランク・体幹安定', '平板支撑与核心稳定', '棒式與核心穩定', 'اللوح وثبات الجذع'],
   ['טורקיש גט אפ', 'בטן', ['כתפיים', 'ישבן', 'אלכסונים'], '201 488',
     'Turkish Get-Up', 'Turkish Get-up', 'Levantamiento turco', 'Relevé turc', 'Turkish get-up', 'Levantamento turco', 'ターキッシュゲットアップ', '土耳其起立', '土耳其起立', 'النهوض التركي'],
   ['פלאנק צידי', 'אלכסונים', ['בטן', 'מרחיקים'], '202 255 260 370',
     'Side Plank', 'Seitstütz', 'Plancha lateral', 'Gainage latéral', 'Plank laterale', 'Prancha lateral', 'サイドプランク', '侧平板支撑', '側棒式', 'اللوح الجانبي'],
-  ['סיבוב גו', 'אלכסונים', ['בטן'], '203 204 207 208 362 373 403 415 436 454',
+  ['סיבוב גו', 'אלכסונים', ['בטן'], '203 204 207 208 362 373 403 415 436 454 501',
     'Torso Rotation', 'Rumpfrotation', 'Rotación del tronco', 'Rotation du buste', 'Rotazione del busto', 'Rotação do tronco', '体幹の回旋', '躯干旋转', '軀幹旋轉', 'تدوير الجذع'],
   ['כפיפה צידית', 'אלכסונים', [], '205 253 421 466 467',
     'Side Bend', 'Seitbeuge', 'Flexión lateral', 'Flexion latérale', 'Piegamento laterale', 'Flexão lateral', 'サイドベンド', '侧屈', '側屈', 'الانحناء الجانبي'],
@@ -203,7 +203,7 @@ export const EQT = ['משקל גוף', 'משקולות יד', 'מוט', 'מכו�
    Nordic curl share the tag - so those are named one by one. */
 export const LV = ['מתחיל', 'בינוני', 'מתקדם'];
 const nums = s => s.split(' ').map(n => 'x' + n);
-const EASY = nums('353 354 355 18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224 373 374 375 376 377 378 401 406 412 413 418 419 420 423 424 425 430 432 433 434 437 440 446 447 449 450 451 456 457 461 468 469 472 474 475 477 478 479 480 481 482 492 493 498');
+const EASY = nums('353 354 355 18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224 373 374 375 376 377 378 401 406 412 413 418 419 420 423 424 425 430 432 433 434 437 440 446 447 449 450 451 456 457 461 468 469 472 474 475 477 478 479 480 481 482 492 493 498 501');
 const MID = nums('221 222 311 317');
 const HARD = nums('225 226 227 228 93 156 157 191 188 201 147 172 302 316 323 324 325 327 329 31 23 57 129 194 248 198 264 366 386 388 427 438 443 444 445 485 486 494 499');
 export function levelOf(id, eqt) {

@@ -3963,5 +3963,26 @@ export const EN = {
       'From straight arms over your chest, open them out to the sides in a wide arc, elbows slightly bent.',
       'Bring your arms back together over your chest. That is one rep.'],
   m: ['Hips dropping during the press or the fly.',
-      'Opening too low in the fly, which strains your shoulders.'] }
+      'Opening too low in the fly, which strains your shoulders.'] },
+  'חוטב עצים עם כדור כוח': {
+  s: ['Stand with your feet wider than your hips and hold a medicine ball in both hands.',
+      'Bend your knees and turn to bring the ball down outside one knee.',
+      'Stand up and swing the ball diagonally across your body to above the opposite shoulder, arms straight, pivoting on your back foot.',
+      'Chop the ball back down to outside the same knee. That is one rep.'],
+  m: ['Lifting with your arms and lower back instead of turning through your trunk and hips.',
+      'Keeping your back foot planted, which twists your knee.'] },
+  'לאנג׳ צידי עם כדור כוח': {
+  s: ['Stand with your feet together, holding a medicine ball at your chest.',
+      'Take a big step out to the side and sit your hips back over that foot, bending that knee while the other leg stays straight.',
+      'Keep your chest up and the ball close in front of you as you lower.',
+      'Push off the bent leg back to standing with your feet together. That is one rep.'],
+  m: ['The bent knee caving inward or drifting past your toes.',
+      'Rounding your back and letting your chest drop toward the floor.'] },
+  'פלאנק ג׳קס עם מיני-בנד': {
+  s: ['Put a mini band around both legs just above your knees and get into a plank on your forearms, feet together.',
+      'Brace your abs so your body makes one straight line from head to heels.',
+      'Jump your feet out wide against the band, keeping your hips still.',
+      'Jump your feet back together. That is one rep.'],
+  m: ['Hips bouncing up and down or piking up with each jump.',
+      'Letting your lower back sag toward the floor.'] }
 };

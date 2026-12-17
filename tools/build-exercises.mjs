@@ -79,7 +79,8 @@ const Q={
      is actually standing in the room. */
   smith:'סמית׳', ez:'מוט EZ', trap:'מוט טרפז', plate:'פלטה',
   trx:'רצועות TRX', box:'מדרגה', sled:'מזחלת', rope:'חבל קרב', medball:'כדור כוח',
-  bosu:'BOSU'   /* 15 Dec: the half ball of the vJCex3OdKtE class */
+  bosu:'BOSU',   /* 15 Dec: the half ball of the vJCex3OdKtE class */
+  miniband:'מיני-בנד'   /* 17 Dec: L-l100-w1 21; the app already draws and translates it */
 };
 
 /* name, primary muscle, equipment, English name, and the other words for it.
@@ -634,7 +635,11 @@ const RAW=[
 /* x499-x499 the workout youtu.be/L-swissball. */
 ['מעגלים בפלאנק על כדור פיזיו','בטן',['כדור פיזיו'],'Stability Ball Plank Circles',['ערבול הסיר','מעגלים באמות על כדור'],'x499'],
 /* x500-x500 the workout youtu.be/L-swissball-alt3. */
-['לחיצת חזה ופרפר עם משקולות על כדור פיזיו','חזה',['משקולות יד','כדור פיזיו'],'Stability Ball Dumbbell Press and Fly',['לחיצה ופרפר על כדור','לחיצת חזה + פרפר על כדור'],'x500']
+['לחיצת חזה ופרפר עם משקולות על כדור פיזיו','חזה',['משקולות יד','כדור פיזיו'],'Stability Ball Dumbbell Press and Fly',['לחיצה ופרפר על כדור','לחיצת חזה + פרפר על כדור'],'x500'],
+/* x501-x503 the workout youtu.be/L-l100-w1. */
+['חוטב עצים עם כדור כוח','אלכסונים',['כדור כוח'],'Medicine Ball Woodchop',['חיתוך עצים עם כדור כוח','וודצ׳ופ עם כדור כוח'],'x501'],
+['לאנג׳ צידי עם כדור כוח',['ארבע ראשי','מקרבים'],['כדור כוח'],'Medicine Ball Lateral Lunge',['לאנג׳ הצידה עם כדור כוח','סייד לאנג׳ עם כדור'],'x502'],
+['פלאנק ג׳קס עם מיני-בנד','בטן',['מיני-בנד'],'Banded Plank Jacks',['פתיחות רגליים בפלאנק עם מיני-בנד','פלאנק ג׳קס בגומייה'],'x503']
 ];
 
 const list=RAW.map(function(r,i){
@@ -740,7 +745,7 @@ for(const e of list)for(const a of (e.aka||[])){
 const MUSCLES=[M.chest,M.back,M.lats,M.traps,M.shoulders,M.biceps,M.triceps,M.forearm,
                M.quads,M.hams,M.glutes,M.adduct,M.abduct,M.calves,M.abs,M.obliques,M.lower,M.cardio];
 const EQUIP=[Q.bar,Q.db,Q.machine,Q.cable,Q.bw,Q.bar_pull,Q.kb,Q.bench,Q.band,Q.mat,Q.card,Q.ball,
-             Q.smith,Q.ez,Q.trap,Q.plate,Q.trx,Q.box,Q.sled,Q.rope,Q.medball,Q.bosu];
+             Q.smith,Q.ez,Q.trap,Q.plate,Q.trx,Q.box,Q.sled,Q.rope,Q.medball,Q.bosu,Q.miniband];
 
 /* every muscle and every equipment an exercise claims has to be one the app
    knows how to draw a filter for */
