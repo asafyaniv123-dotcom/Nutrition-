@@ -1,0 +1,62 @@
+// usage: REVIEW_BASE=.. REVIEW_KEY=.. node tools/sheets/batch-page.mjs <run> <page> <n,n,..> [--names=<json [[his_n,en,he],..]>] [--title=..] [--why=..]
+//   The batch page (Asaf, 17 Dec, L-100): 'להפיק את המנה' - production in batches of 5-10, only from APPROVED clips
+//   (exercise-sheets/l100-pool.json), each batch on his click. At the top: which exercises by name, the sum, the balance and what is left.
+//   One button. Nothing is produced by this tool or by opening the page: his click is saved on the server (/review/d/<run>/<page>) with
+//   _by.click, and notes.decide_from points the run's decide stage at it, so `workout.mjs --from=decide` reads only that click.
+//   Refuses a move that is not in the pool, was produced already, has no clip, or carries writing in the clip without notes.cover.
+import fs from 'node:fs';
+import path from 'node:path';
+const [RUN, PAGE, NS] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const opt = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.join('=') || true]; }));
+if (!RUN || !PAGE || !NS) { console.error(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n')[0]); process.exit(1); }
+const R = process.cwd(), OUT = path.join(R, 'exercise-sheets', 'workouts', RUN, 'w'), J = (f) => JSON.parse(fs.readFileSync(path.join(OUT, f), 'utf8'));
+const notesF = path.join(OUT, 'notes.json'), notes = J('notes.json'), clips = J('08-clips.json'), match = J('04-match.json');
+const pool = JSON.parse(fs.readFileSync(path.join(R, 'exercise-sheets', 'l100-pool.json'), 'utf8')), PI = pool.items || pool;
+const names = opt.names ? Object.fromEntries(JSON.parse(fs.readFileSync(opt.names, 'utf8')).map(([h, en, he]) => [h, { en, he }])) : {};
+const EQ = JSON.parse(fs.readFileSync(path.join(R, 'tools', 'sheets', 'equipment.json'), 'utf8'));
+const EQ_HE = { 'medicine-ball': 'כדור כוח', 'band-mini': 'מיני-בנד', wall: 'קיר', mat: 'מזרן', 'band-long': 'גומייה', trx: 'TRX', 'pullup-bar': 'מוט מתח' };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ns = NS.split(',').map(Number), bad = [], items = [];
+for (const n of ns) {
+  const p = PI.find((x) => x.run === RUN && x.n === n), cl = clips.items.find((x) => x.n === n), m = match.items.find((x) => x.n === n);
+  if (!p) { bad.push(`${n}: not an approved clip (not in l100-pool.json)`); continue; }
+  if (p.produced) { bad.push(`${n}: produced already (${p.produced})`); continue; }
+  if (!cl) { bad.push(`${n}: no clip`); continue; }
+  if (cl.verify && cl.verify.text.length && !(notes.cover || {})[n] && !(notes.as_is || {})[n]) { bad.push(`${n}: writing in the clip (${[...new Set(cl.verify.text.map((t) => t.text))].slice(0, 2).join(' / ')}) - cover it first`); continue; }
+  const h = (notes.his_n || {})[n], nm = names[h] || {};
+  items.push({ n, his: h, he: nm.he || '', en: nm.en || p.label, kinds: (notes.kinds || {})[n] || m.kinds /* what production uses (workout.mjs), not the words' guess */, est: cl.est, small: cl.small, link: p.link });
+}
+if (bad.length) { console.error('batch refused:\n  ' + bad.join('\n  ')); process.exit(1); }
+if (items.length > 10) { console.error('a batch is 5-10 moves (a pilot may be fewer) - ' + items.length + ' asked'); process.exit(1); }
+const sum = items.reduce((s, i) => s + i.est, 0), bal = +notes.balance;
+if (bal - sum < 20) { console.error(`after this batch the balance would be ${(bal - sum).toFixed(2)}, under 20 - stop and report (Asaf, 17 Dec)`); process.exit(1); }
+const at = new Date().toISOString(), dir = path.join(process.env.TEMP || '/tmp', 'batch-' + RUN + '-' + PAGE); fs.mkdirSync(dir, { recursive: true });
+const files = [];
+for (const i of items) { const f = path.join(dir, `b${i.n}.mp4`); fs.copyFileSync(i.small, f); files.push(f); }
+const html = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(opt.title || 'להפיק את המנה')}</title>
+<style>*{box-sizing:border-box}body{font:15px/1.45 system-ui;background:#111;color:#eee;margin:0;padding:12px 12px 110px;max-width:640px;margin:auto}
+.top{background:#1d1d1d;border:1px solid #444;border-radius:14px;padding:12px 14px}.top h1{font-size:19px;margin:0 0 6px}.top ol{margin:6px 0;padding-inline-start:22px}
+.sum{font-size:17px;font-weight:700;margin-top:8px}.sum b{color:#f0c14b}.n{color:#aaa;font-size:13px}
+.card{border-top:1px solid #333;padding:12px 0}.card h3{margin:0 0 6px;font-size:16px}video{width:100%;border-radius:10px;background:#000;display:block}
+a{color:#9cf}.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0d0d;border-top:1px solid #333;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.go{width:100%;min-height:56px;border:0;border-radius:14px;background:#2e7d4f;color:#fff;font:800 18px system-ui}.go[disabled]{background:#444}
+.st{text-align:center;font-weight:700;margin-top:6px;min-height:1.2em}.st.bad{color:#f88}</style>
+<div class="top"><h1>${esc(opt.title || 'להפיק את המנה')}</h1>${opt.why ? `<p class="n">${esc(opt.why)}</p>` : ''}
+<ol>${items.map((i) => `<li><b>${esc(i.he || i.en)}</b> <span class="n">(${i.his ? 'מספר ' + i.his + ' ברשימה · ' : ''}${esc(i.kinds.map((k) => EQ_HE[k] || k).join(', '))} · כ-${i.est} קרדיטים)</span></li>`).join('')}</ol>
+<div class="sum">סכום המנה: <b>כ-${sum} קרדיטים</b> · היתרה: ${bal} · אחרי המנה: כ-${(bal - sum).toFixed(2)}</div>
+<p class="n">ההפקה מתחילה רק אחרי הלחיצה למטה. שתיים במקביל, בדיקת מחיר לפני כל אחת; ציוד שנכשל פעמיים ברצף יוצא מהמנות הבאות.</p></div>
+${items.map((i) => `<div class="card"><h3>${esc(i.he || i.en)}</h3><p class="n">${esc(i.en)} · <a href="${esc(i.link)}">ביוטיוב</a> · הקטע שאישרת:</p><video src="b${i.n}.mp4" autoplay loop muted playsinline preload="auto"></video></div>`).join('\n')}
+<div class="bar"><button class="go" id="go" type="button">להפיק את המנה (כ-${sum} קרדיטים)</button><div class="st" id="st"></div></div>
+<script>(function(){var POST=${JSON.stringify('/review/d/' + RUN + '/' + PAGE)},NS=${JSON.stringify(items.map((i) => String(i.n)))},b=document.getElementById('go'),st=document.getElementById('st');
+fetch(POST,{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(d&&d.decisions&&d.decisions._by&&d.decisions._by.click){b.disabled=true;b.textContent='נלחץ ✓';st.textContent='נשמר '+d.at+' - ההפקה בדרך';}}).catch(function(){});
+b.addEventListener('click',function(e){if(!e.isTrusted||b.disabled)return;var D={};NS.forEach(function(n){D[n]={};});D._by={click:true,at:new Date().toISOString(),batch:NS};b.disabled=true;st.textContent='שומר...';
+fetch(POST,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({line:'להפיק את המנה: '+NS.join(', '),decisions:D})}).then(function(r){if(!r.ok)throw 0;b.textContent='נלחץ ✓';st.textContent='נשמר ✓ - ההפקה מתחילה';}).catch(function(){b.disabled=false;st.textContent='לא נשמר - לנסות שוב';st.className='st bad';});});})();</script></html>`;
+const pf = path.join(dir, PAGE + '.html'); fs.writeFileSync(pf, html); files.push(pf);
+const B = process.env.REVIEW_BASE, K = process.env.REVIEW_KEY;
+if (!B || !K) { console.log('written (not published - no REVIEW_BASE/KEY): ' + pf); process.exit(0); }
+for (const f of files) { const r = await fetch(`${B}/review/p/${RUN}/${path.basename(f)}`, { method: 'PUT', headers: { Authorization: 'Bearer ' + K }, body: fs.readFileSync(f) }); if (!r.ok) throw new Error('upload ' + path.basename(f) + ': ' + r.status); }
+// the run's decide stage reads THIS click only: every move of the run maps to itself, a move not in the batch is never a yes
+notes.decide_from = { id: RUN, page: PAGE, page_at: at, map: Object.fromEntries(items.map((i) => [String(i.n), i.n])), batch: items.map((i) => i.n) };
+fs.writeFileSync(notesF, JSON.stringify(notes, null, 1));
+fs.writeFileSync(path.join(OUT, `${PAGE}.json`), JSON.stringify({ at, page: PAGE, items: items.map(({ small, ...i }) => i), sum, balance: bal }, null, 1));
+console.log(`${B}/review/p/${RUN}/${PAGE}.html - ${items.length} moves, ~${sum} credits, balance ${bal}`);
