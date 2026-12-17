@@ -3893,5 +3893,19 @@ export const EN = {
       'Drive through your heels and lift your hips until your knees, hips and shoulders form a straight line.',
       'Pause at the top, then lower slowly until your hips almost touch the floor.'],
   m: ['Arching the lower back instead of extending at the hip.',
-      'Pushing through the toes instead of the heels.'] }
+      'Pushing through the toes instead of the heels.'] },
+  'כפיפת ברכיים על כדור פיזיו': {
+  s: ['Lie on your back with your arms on the floor by your sides and your heels on a stability ball.',
+      'Lift your hips so your body forms a straight line from your shoulders to your heels.',
+      'Bend your knees and roll the ball in toward your glutes without lowering your hips.',
+      'Straighten your legs with control and roll the ball back out.'],
+  m: ['Hips sagging toward the floor during the curl.',
+      'Pulling with your lower back instead of your hamstrings.'] },
+  'סקוואט קיר עם כדור פיזיו': {
+  s: ['Stand with a stability ball between your upper back and the wall, feet wide and turned slightly out.',
+      'Reach your arms forward at shoulder height.',
+      'Bend your knees into a deep squat as the ball rolls along your back.',
+      'Do a few small bounces at the bottom, then straighten your legs back up.'],
+  m: ['Knees caving inward.',
+      'Heels lifting off the floor.'] }
 };

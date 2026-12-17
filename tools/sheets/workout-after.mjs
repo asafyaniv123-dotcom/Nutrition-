@@ -44,16 +44,19 @@ export function rerunBlock(OUT, notes, n) {
   return null;
 }
 async function decisions(c, page, all, since) {
+  const DF = c.notesDF || null;   // notes.decide_from (17 Dec): his click on another page, keys mapped to this run's moves
   if (c.opt.line) throw new Error('--line is not a decision: only his clicks on the page, read from the server (rule of 16 Dec)');
   if (!since) throw new Error('the ' + page + ' page has no publish time - republish it; no decision is taken without one');
   const B = process.env.REVIEW_BASE, K = process.env.REVIEW_KEY;
   if (!B || !K) throw new Error('no REVIEW_BASE/REVIEW_KEY: his decisions are read from the server only');
-  const r = await fetch(`${B}/review/d/${c.ID}/${page}`, { headers: { Authorization: 'Bearer ' + K } });
+  const r = await fetch(`${B}/review/d/${DF && page === 'gate' ? DF.id + '/' + DF.page : c.ID + '/' + page}`, { headers: { Authorization: 'Bearer ' + K } });
   if (r.status === 404) return null;
-  const j = await r.json(), D = j.decisions || {};
+  const j = await r.json(), D0 = j.decisions || {};
+  const D = DF && page === 'gate' ? Object.fromEntries(Object.entries(D0).filter(([k]) => k[0] === '_' || DF.map[k]).map(([k, v]) => [k[0] === '_' ? k : String(DF.map[k]), v])) : D0;
   if (!(j.at > since)) { c.log('  the saved ' + page + ' decision (' + j.at + ') is older than the page (' + since + ') - waiting for his answer on this one'); return null; }
   if (!(D._by && D._by.click === true)) { c.log('  the saved ' + page + ' decision (' + j.at + ') carries no click of his - not a decision, waiting'); return null; }
   const rejected = new Set(Object.entries(D).filter(([k, v]) => k[0] !== '_' && v && v.no).map(([k]) => k));
+  if (DF && page === 'gate') for (const x of all) if (!(x in D)) rejected.add(x);   // a move no key of his maps to is never a yes
   // yes: an explicit 'yes' on a key outside the candidates (L<n> a local loop, re<n> produce again) - a missing key is never a yes
   return { src: 'server ' + j.at + ', clicked ' + D._by.at, rejected: [...rejected], approved: all.filter((x) => !rejected.has(x)),
     yes: Object.entries(D).filter(([k, v]) => k[0] !== '_' && v && v.no === false).map(([k]) => k),
@@ -64,6 +67,7 @@ async function decisions(c, page, all, since) {
 export async function after(c) {
   const { ID, OUT, WK, R, S, opt, load, save, stage, dl, structure, match, ranges, clips, gate, EQ, pool, pyAsync, ff, esc, CSS, publish, log, reviewKit } = c;
   const notesF = path.join(OUT, 'notes.json'), notes = fs.existsSync(notesF) ? JSON.parse(fs.readFileSync(notesF, 'utf8')) : {};
+  c.notesDF = notes.decide_from || null;
 
   // 9 ─ decide (gate)
   const dec = await stage('decide', async () => {
