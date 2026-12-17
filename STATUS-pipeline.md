@@ -79,7 +79,23 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (17 Dec, ~12:45): L-swissball page sb5 - the dead bug alternative, waiting for his click (his sb4 send 10:24:49Z + chat 11:25; w/decisions-sb4.json, -chat-sb4.json)
+## NOW (17 Dec, ~14:40): L-100 - prepare all four waves to the gate, then produce in batches (Asaf's plan, chat 17 Dec; memory l100-plan)
+- **The plan**: every wave goes to its gate page without waiting for him. What he approves there ('לאשר את הקטע') is an approved clip in
+  exercise-sheets/l100-pool.json (tools/sheets/pool-add.mjs <run>, from his saved clicks only). Production in batches of 5-10, only from
+  the pool, each on his click 'להפיק את המנה' with the exercises, the sum and the balance at the top. Pilots first, 2 per new kind, in his
+  order: medicine ball, mini-band, TRX, foam roller, sliders, pilates ring, chair, jump rope, dip bars, roman chair. 2 in parallel, price
+  check each; a kind failing twice in a row leaves the batches; balance under 20 -> stop and report.
+- **Pool pages**: notes.pool = true -> gate-page.mjs speaks approval, not production (tools/patches/gate-pool.mjs, reverses byte for byte).
+- **Wave 1** L-l100-w1 (medicine ball 31-42, mini-band 43-52, 22 items): running to the gate; the first run hit the 1-hour background
+  limit inside the clips stage, resumed with --from=clips. Continue: `node tools/sheets/workout.mjs --list=exercise-sheets/lists/l100-w1.txt --from=clips --to=gate`.
+- **Wave 2** L-l100-w2 (pull-up bar 53-55, TRX 56-66, part A 30 library rows without a demo, 44 items): list and notes ready; runs after
+  wave 1 (heavy steps one at a time). Kinds added: pullup-bar, box, dip-bars, roman-chair (pilot), LIBKIT in workout-dups (l100-kit2.mjs).
+- **Waves 3-4**: searches running ($TEMP/l100/w3-search.json, w4-search.json); catalogue kinds for the foam roller (light, whole
+  cylinder), sliders, chair, jump rope still to write.
+- **The app's picker** has mini-band, sliders, chair (f6675a0, dev); the foam roller is 'רולר', the pilates ring 'טבעת פילאטיס', the jump rope 'חבל קפיצה'.
+- Waiting on him from before: sb5 (dead bug alternative, 'להפיק (כ-8 קרדיטים)'); porcelain pictures for the three new picker items (credits).
+
+## Earlier (17 Dec, ~12:45): L-swissball page sb5 - the dead bug alternative, waiting for his click (his sb4 send 10:24:49Z + chat 11:25; w/decisions-sb4.json, -chat-sb4.json)
 - In dev (43b55db, main), no credits: x499 plank circles (5, native loop), x500 dumbbell press and fly (a12: the produced demo as is,
   97 frames, square.py only), x491 / x492 replaced in place by the recoloured ball (ve-replace, EX_DEMO 2). dev-check: all eleven
   ball demos (x345, x491-x500) decode at 540x540. RELEASE-from-pipeline.md has the ball list.

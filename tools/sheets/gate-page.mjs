@@ -17,6 +17,16 @@ export const WORDS = {
   demo: 'הדגמה = הסרטון של הדמות שלנו',
   clip: 'קטע = הסרטון של המאמן או המאמנת',
 };
+// the pool page (17 Dec): the same page in the words of approval - nothing on it produces
+const POOL_TOP = 'עוד לא הופק כלום, וגם לא יופק מהדף הזה. מה שתאשר כאן נשמר כ"קטע מאושר" במאגר. ההפקה במנות של 5 עד 10, רק אחרי לחיצה נפרדת שלך על "להפיק את המנה".';
+function gatePoolWords(h) {
+  return h.replace(/<p class="top">[^<]*<\/p>/, () => '<p class="top">' + POOL_TOP.replace(/"/g, '&quot;') + '</p>')
+    .replace(/סכום הגל, אם תסמן להפיק את כולם: כ-/g, 'אם כל הקטעים יאושרו ויופקו בהמשך: כ-')
+    .replace(/הסכום עובר את היתרה: לא אפיק חלקית בלי אישור שלך/g, 'הסכום עובר את היתרה; הדף הזה לא מפיק, וכל מנה תוצג לך עם הסכום והיתרה לפני שתופק')
+    .replace(/להפיק בכל זאת \(כ-([\d.]+) קרדיטים\)/g, 'לאשר בכל זאת (בהפקה: כ-$1 קרדיטים)')
+    .replace(/להפיק \(כ-([\d.]+) קרדיטים\)/g, 'לאשר את הקטע (בהפקה: כ-$1 קרדיטים)')
+    .replace(/לא להפיק/g, 'לא לאשר').replace(/תסמן להפיק/g, 'תאשר');
+}
 export const TOP = 'עוד לא הופק כלום. הסרטונים כאן הם הקטעים של המאמנים. מה שתסמן "להפיק" יופק ב-Higgsfield עם הדמות שלנו, בקרדיטים.';
 const EQ_HE = { barbell: 'מוט', bench: 'ספסל', cable: 'כבל', machine: 'מכונה', 'battle-ropes': 'חבלי קרב', trx: 'רצועות TRX', kettlebell: 'קטלבל',
   'dumbbell-single': 'משקולת יד', 'dumbbell-pair': 'זוג משקולות', bodyweight: 'בלי ציוד', mat: 'מזרן', 'band-long': 'גומייה', 'band-mini': 'גומייה קטנה',
@@ -109,7 +119,7 @@ ${probs}${cl && v.rec !== 'none' ? kit.choice(String(it.n), { yes: `להפיק (
       const nd = it.status === 'near' ? ourDemo(it.ref) : null;
       const nr = it.status === 'near' ? `<p class="n">דומה בספרייה: ${esc(it.ref)} (<span dir="ltr">${esc((it.dup && it.dup.en) || '')}</span>)${nd ? `, <a href="${put(nd, it.ref + '.mp4')}">ההדגמה שלו</a>` : ''}, אבל לא על כדור. לפי הכלל שלך, תרגיל על כדור הוא תרגיל אחר, ולכן הוא מוצג כחדש.${(it.dup.also || []).length ? ` עוד דומים: ${it.dup.also.map((x) => esc(x.ref) + ' <span dir="ltr">' + esc(x.en) + '</span>').join(', ')}.` : ''}</p>` : '';
       card = tg + nr + (cl ? `<div class="row"><figure><video src="${put(cl.small, `c${it.n}.mp4`)}" autoplay loop muted playsinline></video><figcaption>הקטע שלה, כפי שיישלח</figcaption></figure></div>${probs}` +
-        (v.rec !== 'none' ? kit.choice(String(it.n), { yes: `להפיק (כ-${c8} קרדיטים)`, no: 'לא להפיק', cost: c8 }) : '')
+        (v.rec !== 'none' ? kit.choice(String(it.n), { yes: `להפיק (כ-${c8} קרדיטים)`, fix: 'התרגיל נכון, לחפש סרטון אחר (בלי קרדיטים)', no: 'לא להפיק', cost: c8 }) : '')
         : `${probs || `<div class="pr"><p>• ${esc(REC.none)}</p></div>`}`);
     }
     const show = (NOTES.show || {})[it.n] ? `<p class="n">${esc(NOTES.show[it.n])}</p>` : '';
@@ -125,6 +135,7 @@ ${probs}${cl && v.rec !== 'none' ? kit.choice(String(it.n), { yes: `להפיק (
 .pr{background:#2a1f12;border:1px solid #6a4a20;border-radius:10px;padding:6px 12px;margin:8px 0}.pr p{margin:4px 0}section h3{margin-bottom:2px}</style>
 <h1>${esc(dl.title)}</h1>
 <p class="top">${esc(TOP)}</p>
+${NOTES.balance ? (() => { const s = canProduce.reduce((a, i) => a + cost(i.n), 0); return `<p class="top">סכום הגל, אם תסמן להפיק את כולם: כ-${s} קרדיטים · היתרה: ${esc(String(NOTES.balance))}${s > NOTES.balance ? ' · <b>הסכום עובר את היתרה: לא אפיק חלקית בלי אישור שלך</b>' : ''}</p>`; })() : ''}
 <p class="words">המילים בדף: <b>${esc(WORDS.produce)}</b> · <b>${esc(WORDS.demo)}</b> · <b>${esc(WORDS.clip)}</b>.</p>
 <h2>מה יש כאן</h2><ul>
 <li>${LIST ? `${structure.moves.length} סרטונים, תרגיל אחד בכל סרטון. ${(dl.failed || []).length ? `<b>${dl.failed.length} לא ירדו:</b> ${dl.failed.map((x) => `${x.n} (<span dir="ltr">${esc(x.id)}</span>)`).join(', ')}.` : 'כולם ירדו.'}` : `${structure.moves.length} תרגילים בסרטון.`}</li>
@@ -137,5 +148,5 @@ ${notNow.length ? `<h2>לא מומלץ להפיק, ולמה</h2><ul>${notNow.map
 ${Object.keys(pilot).length ? `<h2>🧪 ניסיון ראשון לכל ציוד חדש</h2><p>לפני שמפיקים הרבה תרגילים עם ציוד שעוד לא הפקנו, מפיקים מכל ציוד תרגיל אחד או שניים, בודקים איך יצא, ורק אז את השאר.</p>${NOTES.pilot_why ? `<p>${esc(NOTES.pilot_why)}</p>` : ''}<ul>${pil}</ul>` : ''}
 <h2>התרגילים</h2>
 ${cards.join('\n')}${kit.bar}${kit.js}`;
-  return { html, verdict, init, notNow: notNow.map((i) => i.n), canProduce: canProduce.map((i) => i.n) };
+  return { html: NOTES.pool ? gatePoolWords(html) : html, verdict, init, notNow: notNow.map((i) => i.n), canProduce: canProduce.map((i) => i.n) };
 }
