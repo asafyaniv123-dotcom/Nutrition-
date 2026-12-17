@@ -20,7 +20,7 @@ export const WORDS = {
 export const TOP = 'עוד לא הופק כלום. הסרטונים כאן הם הקטעים של המאמנים. מה שתסמן "להפיק" יופק ב-Higgsfield עם הדמות שלנו, בקרדיטים.';
 const EQ_HE = { barbell: 'מוט', bench: 'ספסל', cable: 'כבל', machine: 'מכונה', 'battle-ropes': 'חבלי קרב', trx: 'רצועות TRX', kettlebell: 'קטלבל',
   'dumbbell-single': 'משקולת יד', 'dumbbell-pair': 'זוג משקולות', bodyweight: 'בלי ציוד', mat: 'מזרן', 'band-long': 'גומייה', 'band-mini': 'גומייה קטנה',
-  'ball-large': 'כדור פיזיו', 'medicine-ball': 'כדור כוח', 'bosu-dome-up': 'BOSU', 'bosu-platform-up': 'BOSU הפוך', 'ball-small': 'כדור קטן', 'pilates-ring': 'טבעת פילאטיס' };
+  'ball-large': 'כדור פיזיו', 'medicine-ball': 'כדור כוח', 'bosu-dome-up': 'BOSU', 'bosu-platform-up': 'BOSU הפוך', 'ball-small': 'כדור קטן', 'pilates-ring': 'טבעת פילאטיס', wall: 'קיר' };
 const JOINT = { knee: 'הברך', hip: 'הירך', elbow: 'המרפק', shoulder: 'הכתף', one_side: 'צד אחד מול שני הצדדים', together: 'שתי הידיים יחד מול כל יד לחוד',
   overhead: 'מעל הראש', posture: 'תנוחת הגוף (עמידה / שכיבה)', moving: 'אילו מפרקים זזים' };
 const plainWhy = (why) => [...new Set((why || []).map((w) => { const k = Object.keys(JOINT).find((j) => String(w).startsWith(j)); return k ? JOINT[k] : null; }).filter(Boolean))].join(', ');
@@ -30,6 +30,8 @@ export function issues(it, c) {
   const { ranges, clips, overlay, structure, LIST, CAP_MOVE, EQ } = c;
   const r = ranges.items.find((x) => x.n === it.n), cl = clips.items.find((x) => x.n === it.n), o = overlay.items.find((x) => x.n === it.n), out = [];
   const mv = structure.moves.find((x) => x.n === it.n);
+  const ex = ((c.notes || {}).except || {})[it.n];   // a reason found by eye (L-swissball, 17 Dec)
+  if (ex) { out.push({ t: ex.t, rec: ex.rec || 'no' }); if (ex.rec === 'none') return out; }
   if (!r || r.error || !r.best) return [{ t: 'לא מצאתי בסרטון חזרה אחת שלמה ורציפה שאפשר לחתוך ממנה קטע.', rec: 'none' }];
   const joints = (it.her_motion && !it.her_motion.error ? it.her_motion.moving : r.best.moving) || [];
   if (LIST && mv && mv.len > 30 && (!joints.length || r.best.r > 1.2)) return [{ t: `הסרטון ארוך (${Math.round(mv.len)} שניות) ואין בו קטע רציף של חזרה שלמה אחת, בלי דיבור למצלמה ובלי חיתוך.`, rec: 'none' }];
@@ -38,7 +40,8 @@ export function issues(it, c) {
   else if (r.best.r > 1.2) out.push({ t: 'החזרה נגמרת בתנוחה קצת שונה מזו שבה התחילה. ייתכן קפיצה קטנה כשההדגמה מתחילה מחדש; אבדוק אותה לפני שאראה לך.', rec: 'produce' });
   if (Math.abs(r.best.zoom - 1) > 0.08) out.push({ t: 'המצלמה מתקרבת או מתרחקת באמצע החזרה.', rec: 'no' });
   if (r.best.edge_frames) out.push(r.best.edge_frames >= 10 ? { t: 'חלק מהגוף יוצא מגבול הצילום בחלק מהקטע.', rec: 'no' } : { t: 'יד או רגל נוגעת לרגע בגבול הצילום. זה קצר, וסביר שלא יפריע.', rec: 'produce' });
-  if (cl && cl.verify.text.length) { const s = [...new Set(cl.verify.text.map((t) => t.text))].filter((x) => /[A-Za-z]{3}/.test(x)).slice(0, 2).join('", "');
+  const txt = cl ? (cl.scan ? cl.scan.boxes : cl.verify.text) : [];   // every frame where it was read (text-scan.py)
+  if (cl && txt.length && !(ex && /כיתוב|לוגו|כתוביות/.test(ex.t))) { const s = [...new Set(txt.map((t) => t.text))].filter((x) => /[A-Za-z]{3}/.test(x)).slice(0, 2).join('", "');
     out.push({ t: `יש כיתוב על המסך בתוך הקטע${s ? ` ("${s}")` : ''}${o && o.on_body.length ? ', חלקו על הגוף' : ''}, והמודל עלול להעתיק אותו להדגמה.`, rec: 'cover' }); }
   if (cl && !cl.crop.check.pass) out.push(cl.crop.check.kb_touching ? { t: 'הקטלבל יוצא מגבול הצילום בחלק מהקטע.', rec: 'no' } : { t: 'כשחותכים את הקטע לריבוע, חלק מהגוף נחתך.', rec: 'no' });
   if (cl && it.kinds.includes('kettlebell') && cl.crop.check.kb_found !== undefined && cl.crop.check.kb_found < cl.crop.check.frames * 0.6) out.push({ t: 'לא בכל רגע בקטע הצלחתי לזהות את הקטלבל. כדאי שתעיף מבט.', rec: 'produce' });
@@ -53,7 +56,10 @@ const recOf = (list) => list.some((x) => x.rec === 'none') ? 'none' : list.some(
 
 // the page. c: everything workout.mjs knows at the gate.
 export function buildGate(c) {
-  const { ID, match, structure, clips, ranges, dl, LIST, esc, put, reviewKit, at, TAGS, PATTERNS, DUP, pilot, PILOT_KINDS, PACE_RANGE, ALT, WK, R, DM, ff, SRC, CSS } = c;
+  const { ID, match, structure, clips, ranges, dl, LIST, esc, put, reviewKit, at, TAGS, PATTERNS, DUP, pilot, PILOT_KINDS, PACE_RANGE, ALT, WK, R, DM, ff, SRC, CSS } = c, NOTES = c.notes || {}, OUTD = c.OUT || '';
+  const textLine = (n, cl) => { if (!cl) return ''; const cn = (NOTES.cleaned || {})[n], sc = cl.scan, img = (f, nm) => f && fs.existsSync(path.join(OUTD, f)) ? `<figure><img src="${put(path.join(OUTD, f), nm)}" style="width:100%"><figcaption>${nm.startsWith('tb') ? 'לפני: איפה היה הכיתוב' : esc(cn.after_label || 'אחרי: מה נשלח')}</figcaption></figure>` : '';
+    const now = sc ? (sc.pass ? `נקרא כל פריים בקטע שיישלח (${(sc.hits || []).length === 0 ? 'אין בו אותיות' : ''}).` : `בקטע שיישלח עדיין נמצאו אותיות: ${sc.boxes.map((b) => '"' + b.text + '" ' + b.first + '–' + b.last + ' ש׳').join(', ')}.`) : '';
+    return `<p class="n">כיתוב: ${cn ? esc(cn.t) + ' ' : ''}${esc(now)}</p>${cn ? `<div class="row">${img(cn.before, 'tb' + n + '.jpg')}${img(cn.after, 'ta' + n + '.jpg')}</div>` : ''}`; };
   const init = {}, verdict = {}, cards = [];
   const cost = (n) => Math.round(((clips.items.find((x) => x.n === n) || {}).est) || 0);
   for (const it of match.items) {
@@ -99,11 +105,15 @@ ${cl ? kit.choice(String(it.n), { no: `לא להפיק, יש כבר הדגמה (
 ${demo ? `<figure><video src="${put(demo, it.ref + '.mp4')}" autoplay loop muted playsinline></video><figcaption>ההדגמה שלנו, ${esc(it.ref)}</figcaption></figure>` : ''}</div>
 ${probs}${cl && v.rec !== 'none' ? kit.choice(String(it.n), { yes: `להפיק (כ-${c8} קרדיטים)`, no: `לא להפיק, להשתמש בהדגמה ${it.ref}`, cost: c8 }) : ''}`;
     } else {
-      card = cl ? `<div class="row"><figure><video src="${put(cl.small, `c${it.n}.mp4`)}" autoplay loop muted playsinline></video><figcaption>הקטע שלה, כפי שיישלח</figcaption></figure></div>${probs}` +
+      const tg = it.status === 'target' ? `<p><b>התרגיל הזה כבר קיים בספרייה, בלי הדגמה: ${esc(it.ref)}</b> (<span dir="ltr">${esc((it.dup && it.dup.en) || '')}</span>). אם תסמן להפיק, ההדגמה תיכנס אליו, לא לתרגיל חדש.</p>` : '';
+      const nd = it.status === 'near' ? ourDemo(it.ref) : null;
+      const nr = it.status === 'near' ? `<p class="n">דומה בספרייה: ${esc(it.ref)} (<span dir="ltr">${esc((it.dup && it.dup.en) || '')}</span>)${nd ? `, <a href="${put(nd, it.ref + '.mp4')}">ההדגמה שלו</a>` : ''}, אבל לא על כדור. לפי הכלל שלך, תרגיל על כדור הוא תרגיל אחר, ולכן הוא מוצג כחדש.${(it.dup.also || []).length ? ` עוד דומים: ${it.dup.also.map((x) => esc(x.ref) + ' <span dir="ltr">' + esc(x.en) + '</span>').join(', ')}.` : ''}</p>` : '';
+      card = tg + nr + (cl ? `<div class="row"><figure><video src="${put(cl.small, `c${it.n}.mp4`)}" autoplay loop muted playsinline></video><figcaption>הקטע שלה, כפי שיישלח</figcaption></figure></div>${probs}` +
         (v.rec !== 'none' ? kit.choice(String(it.n), { yes: `להפיק (כ-${c8} קרדיטים)`, no: 'לא להפיק', cost: c8 }) : '')
-        : `${probs || `<div class="pr"><p>• ${esc(REC.none)}</p></div>`}`;
+        : `${probs || `<div class="pr"><p>• ${esc(REC.none)}</p></div>`}`);
     }
-    cards.push(`<section id="s${it.n}">${head}${pilotP}${card}${it.status !== 'dup' ? tagLine(it.n) : ''}</section>`);
+    const show = (NOTES.show || {})[it.n] ? `<p class="n">${esc(NOTES.show[it.n])}</p>` : '';
+    cards.push(`<section id="s${it.n}">${head}${pilotP}${show}${card}${it.status !== 'dup' ? textLine(it.n, cl) : ''}${it.status !== 'dup' ? tagLine(it.n) : ''}</section>`);
   }
   // the top: the sentence, the words, then what happened to every link
   const byS = (s) => match.items.filter((i) => i.status === s), canProduce = match.items.filter((i) => clips.items.some((x) => x.n === i.n) && i.status !== 'dup' && !['none'].includes(verdict[i.n].rec));
@@ -120,10 +130,11 @@ ${probs}${cl && v.rec !== 'none' ? kit.choice(String(it.n), { yes: `להפיק (
 <li>${LIST ? `${structure.moves.length} סרטונים, תרגיל אחד בכל סרטון. ${(dl.failed || []).length ? `<b>${dl.failed.length} לא ירדו:</b> ${dl.failed.map((x) => `${x.n} (<span dir="ltr">${esc(x.id)}</span>)`).join(', ')}.` : 'כולם ירדו.'}` : `${structure.moves.length} תרגילים בסרטון.`}</li>
 <li><b>${byS('exists').length} כבר יש לנו הדגמה</b> - מסומנים "לא להפיק". אפשר לשנות בכרטיס שלהם: ${byS('exists').map((i) => `<a href="#s${i.n}">${i.n}</a>=${esc(i.ref)}`).join(', ') || 'אין'}.</li>
 <li><b>${byS('similar').length} דומים</b> להדגמה שיש לנו, אבל לא אותו תרגיל בדיוק - מסומנים "לא להפיק", כדי שתחליט: ${byS('similar').map((i) => `<a href="#s${i.n}">${i.n}</a>`).join(', ') || 'אין'}.</li>
-<li><b>${byS('new').length} חדשים.</b>${byS('dup').length ? ` ${byS('dup').length} מופיעים פעמיים ברשימה, ויופקו פעם אחת.` : ''}</li>
+${byS('target').length ? `<li><b>${byS('target').length} כבר בספרייה בלי הדגמה</b> - ההדגמה תיכנס אליהם: ${byS('target').map((i) => `<a href="#s${i.n}">${i.n}</a>=${esc(i.ref)}`).join(', ')}.</li>` : ''}
+<li><b>${byS('new').length + byS('near').length} חדשים</b>${byS('near').length ? ` (מתוכם ${byS('near').length} דומים לתרגיל שלנו על רצפה או ספסל, שלפי הכלל שלך הוא תרגיל אחר)` : ''}.${byS('dup').length ? ` ${byS('dup').length} מופיעים פעמיים ברשימה, ויופקו פעם אחת.` : ''}</li>
 <li>אפשר להפיק ${canProduce.length} מהם; אם תסמן את כולם, זה כ-${canProduce.reduce((s, i) => s + cost(i.n), 0)} קרדיטים. הסכום למטה מתעדכן לפי מה שתסמן.</li></ul>
 ${notNow.length ? `<h2>לא מומלץ להפיק, ולמה</h2><ul>${notNow.map((i) => `<li><a href="#s${i.n}">${i.n}. <span dir="ltr">${esc(i.label)}</span></a>: ${esc(verdict[i.n].why[0] || '')}</li>`).join('')}</ul>` : ''}
-${Object.keys(pilot).length ? `<h2>🧪 ניסיון ראשון לכל ציוד חדש</h2><p>לפני שמפיקים הרבה תרגילים עם ציוד שעוד לא הפקנו, מפיקים מכל ציוד תרגיל אחד או שניים, בודקים איך יצא, ורק אז את השאר.</p><ul>${pil}</ul>` : ''}
+${Object.keys(pilot).length ? `<h2>🧪 ניסיון ראשון לכל ציוד חדש</h2><p>לפני שמפיקים הרבה תרגילים עם ציוד שעוד לא הפקנו, מפיקים מכל ציוד תרגיל אחד או שניים, בודקים איך יצא, ורק אז את השאר.</p>${NOTES.pilot_why ? `<p>${esc(NOTES.pilot_why)}</p>` : ''}<ul>${pil}</ul>` : ''}
 <h2>התרגילים</h2>
 ${cards.join('\n')}${kit.bar}${kit.js}`;
   return { html, verdict, init, notNow: notNow.map((i) => i.n), canProduce: canProduce.map((i) => i.n) };

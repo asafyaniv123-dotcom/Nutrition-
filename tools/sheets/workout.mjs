@@ -321,8 +321,8 @@ const ranges = await stage('ranges', async () => {
     //   stretch between camera cuts, and from that its middle 15 s (mid-set, in rhythm)
     // a 30 s set (VCcar3MA07w 19) cannot spend 12 s setting up: min(12 s, 20% of the set)
     const alt = ALT(it.label);
-    let lo = m.start + Math.min(12, (m.end - m.start) * (LIST ? 0.1 : 0.2)), hi = m.end - (alt || LIST ? 1 : 2);   /* a list video is the exercise: 10% and 1 s */ const cut = [...m.cuts, ...m.pip.flatMap((p) => p)].filter((c) => c > lo && c < hi).sort((a, b) => a - b);
-    const parts = [lo, ...cut, hi].slice(1).map((e, i, a) => [i ? a[i - 1] : lo, e]).filter(([a, b]) => !m.pip.some(([p0, p1]) => a >= p0 - 0.5 && b <= p1 + 0.5));
+    let lo = m.start + Math.min(12, (m.end - m.start) * (LIST ? 0.1 : 0.2)), hi = m.end - (alt || LIST ? 1 : 2);   /* a list video is the exercise: 10% and 1 s */ const pip = m.pip.map((p) => (Array.isArray(p) ? p : [p.start, p.end]));   /* a list's scan writes {start, end, box} (L-swissball 10, 17 Dec) */ const cut = [...m.cuts, ...pip.flatMap((p) => p)].filter((c) => c > lo && c < hi).sort((a, b) => a - b);
+    const parts = [lo, ...cut, hi].slice(1).map((e, i, a) => [i ? a[i - 1] : lo, e]).filter(([a, b]) => !pip.some(([p0, p1]) => a >= p0 - 0.5 && b <= p1 + 0.5));
     const [a, b] = parts.sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0] || [lo, hi];
     const c = (a + b) / 2, w = Math.min(b - a, alt ? 24 : LIST ? 60 : 15), A = +(c - w / 2).toFixed(2), B = +(c + w / 2).toFixed(2);
     if (B - A < 3) return { n: it.n, window: [A, B], error: 'no 3 s of one shot mid-set' };
@@ -393,7 +393,7 @@ const clips = await stage('clips', async () => {
     //   the range's repetition, moved back by whole repetitions (then by less) when the shot ends first. After production
     //   best-rep.py picks the repetition of the result that closes best and the loop is made from it, direct.
     const b = r.best, L1 = +(b.end - b.start).toFixed(3), sent = +((notes.sent || {})[r.n] || (L1 > 8 ? 5 : 4));
-    const [W0, W1] = r.window || [b.start, b.end]; let k = +((notes.reps || {})[r.n] || (3 * L1 <= sent * 1.3 ? 3 : 2));
+    const [W00, W1] = r.window || [b.start, b.end], W0 = Math.max(W00, +((notes.from || {})[r.n] || 0)); let k = +((notes.reps || {})[r.n] || (3 * L1 <= sent * 1.3 ? 3 : 2));
     while (k > 1 && k * L1 > W1 - W0) k--;
     let s0 = b.start; while (s0 + k * L1 > W1 && s0 - L1 >= W0) s0 -= L1;
     s0 = +Math.max(W0, Math.min(s0, W1 - k * L1)).toFixed(3);
@@ -406,7 +406,8 @@ const clips = await stage('clips', async () => {
     //   covered: the model redraws the body as the figure and it disappears (tested on 3, 16 Dec - notes.as_is)
     const cov = (notes.cover || {})[r.n];   // true = an older 'covered by hand' mark, not boxes
     const dl_ = [...ov.blank, ...(Array.isArray(cov) ? cov : [])].map(([x0, y0, x1, y1]) => { const X = Math.max(1, Math.floor(x0 * UW)), Y = Math.max(1, Math.floor(y0 * UH));
-      return `delogo=x=${X}:y=${Y}:w=${Math.min(UW - X - 2, Math.ceil((x1 - x0) * UW))}:h=${Math.min(UH - Y - 2, Math.ceil((y1 - y0) * UH))}`; });
+      return `delogo=x=${X}:y=${Y}:w=${Math.min(UW - X - 2, Math.ceil((x1 - x0) * UW))}:h=${Math.min(UH - Y - 2, Math.ceil((y1 - y0) * UH))}`; })
+      .concat(((notes.fill || {})[r.n] || []).map(([x0, y0, x1, y1, col]) => `drawbox=x=${Math.floor(x0 * UW)}:y=${Math.floor(y0 * UH)}:w=${Math.ceil((x1 - x0) * UW)}:h=${Math.ceil((y1 - y0) * UH)}:color=${col || '0x808080'}:t=fill`));
     // ONE seek, on the input: exact (it decodes from the keyframe before and drops to the time) and only the span is read. 16 Dec:
     //   the second, output-side -ss here was measured AFTER setpts - in sped-up time - so every clip began 2 x (speed - 1) s late:
     //   at 2.6x the six of round 2 skipped 3 s and ended on OPEX's end card; round 1 was ~0.5 s off the range's repetition
@@ -414,6 +415,7 @@ const clips = await stage('clips', async () => {
       '-r', '25', '-t', String(sent), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', clip]);
     const crop = lastJson(await pyAsync([path.join(S, 've-crop.py'), clip, sentF, '--headroom=0.15', ...(KB(r.n) ? ['--kb'] : [])]));
     const ver = lastJson(await pyAsync([path.join(S, 'workout-verify.py'), sentF]));
+    const scan = lastJson(await pyAsync([path.join(S, 'text-scan.py'), sentF, '--json=' + path.join(dir, 'scan.json'), '--zoom=' + path.join(dir, 'scan.jpg')]));   // every frame (Asaf, 17 Dec)
     // a second person in what we send (her reflection in a mirror, AnYl6Nk9GOA) comes back as a second figure: counted before a credit
     const fig = (await pyAsync([path.join(S, 've-count.py'), sentF, path.join(dir, 'count.jpg'), '--json=' + path.join(dir, 'count.json')]), JSON.parse(fs.readFileSync(path.join(dir, 'count.json'), 'utf8')));
     const phases = [0, 0.25, 0.5, 0.75, 0.98].map((f, i) => { const o = path.join(dir, `ph${i}.jpg`);
@@ -423,7 +425,7 @@ const clips = await stage('clips', async () => {
     const dur = sent;
     const label = (match.items.find((i) => i.n === r.n) || {}).label || '', pace = +PACE(label, L1, r.n).toFixed(3);
     // len stays ONE repetition of hers (the pace, the page, the loop's target); span/reps_sent are what was sent
-    return { n: r.n, start: s0, end: +(s0 + L).toFixed(3), len: L1, span: L, reps_sent: k, rep_start: b.start, sent, factor: +(L / sent).toFixed(4), pace, pace_factor: +(pace / sent).toFixed(4), duration: dur, est: dur * PRICE, dir, sentF, small, crop, verify: ver, figures: { multi_pose: fig.multi_pose.length, frames: fig.frames }, phases };
+    return { n: r.n, start: s0, end: +(s0 + L).toFixed(3), len: L1, span: L, reps_sent: k, rep_start: b.start, sent, factor: +(L / sent).toFixed(4), pace, pace_factor: +(pace / sent).toFixed(4), duration: dur, est: dur * PRICE, dir, sentF, small, crop, verify: ver, scan: { boxes: scan.boxes, hits: scan.hits, pass: scan.pass, zoom: scan.hits ? path.join(dir, 'scan.jpg') : null }, figures: { multi_pose: fig.multi_pose.length, frames: fig.frames }, phases };
   });
   if (RECLIP && OLDCLIPS) return { items: [...OLDCLIPS.items.filter((x) => !RECLIP.includes(x.n)), ...res].sort((x, y) => x.n - y.n), reclip: { n: RECLIP, at: new Date().toISOString() } };
   return { items: res };
@@ -501,7 +503,7 @@ function pilotPick() {
     for (const it of pool_) if (pick.filter((p) => !p.exists).length < (EQ.kinds[kind].pilot_moves || 3) && !taken.has(it.n)) { taken.add(it.n); pick.push({ n: it.n, cat: 'other', he: 'תנועה אחרת עם הציוד' }); }
     out[kind] = pick.slice(0, EQ.kinds[kind].pilot_moves || 3);
     // notes.pilot: the moves Asaf named (VCcar3MA07w, 15 Dec: goblet squat, overhead press, swing - 'PASS' took the overhead place)
-    if (Array.isArray(notes.pilot)) out[kind] = notes.pilot.map((n) => ({ n, cat: (pick.find((p) => p.n === n) || {}).cat || 'named', he: (pick.find((p) => p.n === n) || {}).he || 'בחירה של אסף' }));
+    if (Array.isArray(notes.pilot)) out[kind] = notes.pilot.filter((n) => { const i = match.items.find((x) => x.n === n); return i && PILOT_KINDS(i).includes(kind); }).map((n) => ({ n, cat: (pick.find((p) => p.n === n) || {}).cat || 'named', he: (pick.find((p) => p.n === n) || {}).he || 'בחירה של אסף' }));
   }
   return out;
 }
@@ -519,7 +521,7 @@ const gate = await stage('gate', async () => {
   const at = new Date().toISOString();   // the publish time: a decision saved before it is not an answer to this page
   const pilot = pilotPick();
   const pilotCost = Object.values(pilot).flat().filter((p) => !p.exists).reduce((s, p) => s + ((clips.items.find((c) => c.n === p.n) || {}).est || 0), 0);
-  const G = buildGate({ ID, match, structure, clips, ranges, overlay, dl, LIST, esc, put, reviewKit, at, TAGS, PATTERNS, DUP, pilot, PILOT_KINDS, PACE_RANGE, ALT, WK, R, DM, ff, SRC, CSS, CAP_MOVE, EQ });
+  const G = buildGate({ ID, match, structure, clips, ranges, overlay, dl, LIST, esc, put, reviewKit, at, TAGS, PATTERNS, DUP, pilot, PILOT_KINDS, PACE_RANGE, ALT, WK, R, DM, ff, SRC, CSS, CAP_MOVE, EQ, notes, OUT });
   const verdict = G.verdict, html = G.html, ex = G.notNow.map((n) => ({ n })), cost = G.canProduce.reduce((s, n) => s + ((clips.items.find((c) => c.n === n) || {}).est || 0), 0);
   const page = path.join(pageDir, 'gate.html'); fs.writeFileSync(page, html); files.push(page);
   const url = await publish('gate.html', files);

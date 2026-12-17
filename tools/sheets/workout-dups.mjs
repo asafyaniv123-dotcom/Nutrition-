@@ -31,7 +31,7 @@ const flat = (t) => String(t).toUpperCase().replace(/[^A-Z]/g, '').replace(/S\b|
 const pairs = (t) => { const f = flat(t), o = []; for (let i = 0; i < f.length - 1; i++) o.push(f.slice(i, i + 2)); return o; };
 const inPairs = (a, b) => { const A = pairs(a), B = new Set(pairs(b)); return A.length ? A.filter((p) => B.has(p)).length / A.length : 0; };
 // the names are compared without the equipment (the kit test answers that) and without the words of a title ('how to use the')
-const NOISE = /\b(KETTLEBELLS?|BARBELLS?|DUMBBELLS?|CABLES?|MACHINES?|KB|DB|BB|TRX|BANDS?|BANDED|EZ|WITH|ON|THE|A|AN|USE|USING|HOW|TO|DO|EXERCISE|LIBRARY|WONDERING)\b/gi;
+const NOISE = /\b(KETTLEBELLS?|BARBELLS?|DUMBBELLS?|CABLES?|MACHINES?|KB|DB|BB|TRX|BANDS?|BANDED|EZ|WITH|ON|THE|A|AN|USE|USING|HOW|TO|DO|EXERCISE|LIBRARY|WONDERING|SWISS|STABILITY|PHYSIO|GYM|BALLS?)\b/gi;   // a ball's names are equipment too (L-swissball, 17 Dec)
 const bare = (t) => String(t).toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(NOISE, ' ').replace(/\s+/g, ' ').trim();
 // a variant is its own exercise (Asaf, 11 Dec: every variant its own demo): a word that makes one, in one name and not the other,
 //   and the two are not the same exercise. 'Push Up' / 'Decline Push Ups' read as the same on 16 Dec - 'PUSHUP' is inside the other.
@@ -77,6 +77,7 @@ const HEADS = [['plank', /PLANK/], ['bridge', /BRIDGE|HIP ?THRUST/], ['row', /\b
   ['climber', /CLIMBER/], ['jack', /JUMPING JACK|STAR JUMP/], ['getup', /GET ?-?UP/], ['windmill', /WINDMILL/], ['crawl', /CRAWL/], ['pistol', /PISTOL/],
   ['legpress', /LEG PRESS/], ['chestpress', /CHEST PRESS|BENCH PRESS/], ['ohpress', /OVERHEAD PRESS|SHOULDER PRESS|MILITARY|PUSH PRESS/], ['extension', /EXTENSION/],
   ['rope', /BATTLE ?ROPE|ROPE WAVE|WAVES/], ['slam', /SLAM/], ['vup', /\bV ?-?UPS?\b/], ['hollow', /HOLLOW/], ['legraise', /LEG RAISE|KNEE RAISE/], ['rollout', /ROLL ?-?OUT/], ['transition', /TRANSITION|\b[A-Z]+ TO [A-Z]+|ROLLING/]];
+const LEGCURL = /HAMSTRING|LEG CURL/i;   // a leg curl and an arm curl share only the word (L-swissball, 17 Dec)
 const headsOf = (t) => new Set(HEADS.filter(([, rx]) => rx.test(String(t).toUpperCase())).map(([h]) => h));
 // letters of any script: a Hebrew name meets the Hebrew name, aka and family of a library exercise the same way
 const utoks = (t) => new Set(String(t).toUpperCase().replace(/[\u0591-\u05C7]/g, '').replace(/[׳']/g, '').replace(NOISE, ' ').split(/[^\p{L}\p{N}]+/u)
@@ -87,6 +88,7 @@ export function libMatch(label, kinds, lib, { he = '' } = {}) {
     if (!e.demo) continue;
     const names = [e.en, ...(e.aka || [])], eh = new Set(names.flatMap((x) => [...headsOf(x)]));
     const heads = [...lh].filter((h) => eh.has(h));
+    if (lh.has('curl') && eh.has('curl') && LEGCURL.test(label) !== names.some((x) => LEGCURL.test(x))) continue;
     const et = new Set(names.flatMap((x) => [...utoks(x)])), hb = new Set([e.n, e.f, ...(e.aka || [])].flatMap((x) => [...utoks(x || '')]));
     const words = [...lt].filter((w) => et.has(w)).concat([...ht].filter((w) => hb.has(w)));
     const ns = Math.max(nameScore(label, e.en), ...names.map((x) => jac(lt, utoks(x))), ht.size ? jac(ht, hb) : 0);
@@ -143,6 +145,10 @@ export async function dupCheck({ R, OUT, T, items, herMotion, pyAsync, S, cacheD
     const hf = herMotion(it.n);
     if (!hf) unread.push(it.n);
     const g1 = GRIP(it.label);
+    // a library exercise with no demo, the same equipment and the same name: the demo goes to it (Asaf, 17 Dec: x345 'Stability
+    //   Ball Pike' - "if one of these is the same exercise, the demo goes to x345, not to a new exercise")
+    const tgt = L.lib.filter((e) => !e.demo && kitSame(it.kinds, e.q || []) && strongName(it.label, e.en) >= 0.9).sort((a, b) => strongName(it.label, b.en) - strongName(it.label, a.en))[0];
+    if (tgt) { res[it.n] = { status: 'target', ref: tgt.id, where: tgt.where, en: tgt.en, score: +strongName(it.label, tgt.en).toFixed(2) }; continue; }
     // the name alone, when it is the same name (equipment and title words out, no variant word on one side only) and the same
     //   equipment and grip: 'exists' even where the pose reader disagrees. Measured on L-opex-puregym, 16 Dec: against our own demo
     //   of the same exercise it read our sit-up as not moving at all, a push-up as overhead, a hack squat as lying on the floor - 7
@@ -155,6 +161,7 @@ export async function dupCheck({ R, OUT, T, items, herMotion, pyAsync, S, cacheD
       if (lm[0]) res[it.n] = { status: 'exists', partial: true, ref: lm[0].ref, where: lm[0].where, en: lm[0].en, score: lm[0].score, kit_same: lm[0].kit_same, motion: 'not read',
         why: [lm[0].heads.length && 'אותה תנועה (' + lm[0].heads.join(', ') + ')', lm[0].words.length && 'מילים משותפות: ' + lm[0].words.join(' ')].filter(Boolean).join(' · '),
         also: lm.slice(1, 4).map((x) => ({ ref: x.ref, en: x.en, kit_same: x.kit_same })) };
+      if (res[it.n] && !res[it.n].kit_same && it.kinds.includes('ball-large')) res[it.n].status = 'near';   // see 'near' below
       continue; }
     // 1. main and the branch's library: the exercises with a demo and the same equipment, the closest names first
     const lc = L.lib.filter((e) => e.demo && kitSame(it.kinds, e.q || [])).map((e) => ({ e, s: nameScore(it.label, e.en) })).sort((a, b) => b.s - a.s).slice(0, cands);
@@ -183,6 +190,9 @@ export async function dupCheck({ R, OUT, T, items, herMotion, pyAsync, S, cacheD
       if (lm[0]) hit = { status: 'exists', partial: true, ref: lm[0].ref, where: lm[0].where, en: lm[0].en, score: lm[0].score, kit_same: lm[0].kit_same,
         why: [lm[0].heads.length && 'אותה תנועה (' + lm[0].heads.join(', ') + ')', lm[0].words.length && 'מילים משותפות: ' + lm[0].words.join(' ')].filter(Boolean).join(' · '),
         also: lm.slice(1, 4).map((x) => ({ ref: x.ref, en: x.en, kit_same: x.kit_same })) }; }
+    // "a ball exercise is not the same exercise as a bench or floor one, even with a similar name" (Asaf, 17 Dec): a partial match
+    //   with other equipment is shown, with its link, and produced as new
+    if (hit && hit.partial && !hit.kit_same && it.kinds.includes('ball-large')) hit.status = 'near';
     if (hit) res[it.n] = hit;
   }
   // 4. inside this list: the later of two moves with the same motion, equipment and name is 'dup' of the earlier - one production

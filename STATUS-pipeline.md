@@ -79,7 +79,23 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (17 Dec): the battle ropes on page rope - waiting for his click (Asaf, chat 17 Dec)
+## NOW (17 Dec, 02:10): L-swissball gate page - waiting for his click; no credits (Asaf, chat 17 Dec)
+- List exercise-sheets/lists/swissball.txt (13 links), run dir exercise-sheets/workouts/L-swissball/w, page review/p/L-swissball/gate.html.
+- Everything found by eye is in w/notes.json, in words (except/cleaned/show/pilot_why/tags) - none of it is his decision.
+- Pilot by ball position: 7 (under the legs), 1 (between hands and knees), 13 (between the back and the WALL) - 24 credits. Under
+  the back has no clean video (4 trouser text, 2 caption over the ball, 12 caption at the shoe + logo on the ball).
+- 6 Swiss Ball Pikes = x345 (no demo) -> status 'target', the demo goes to x345. Blocked on the wall text beside her hips: delogo
+  left stripes (w/text-tried-6.jpg); the fix is a NEW erase tool (replace only light letter pixels in the box) - asked him, not built.
+- Exceptions with a reason + recommendation: 2, 3, 4, 5, 6, 8, 9, 10, 11, 12.
+- Tool changes (each a reversible patch, reversal checked byte for byte; test-libmatch.mjs on L-opex: same 5/5):
+  tools/patches/dups-ball.mjs (ball names = equipment; 'target'; 'near' = ball vs floor/bench, produced as new; leg curl != curl),
+  tools/patches/clips-fill-from.mjs (notes.fill paint, notes.from, every sent clip read by text-scan.py), tools/patches/gate-ball.mjs
+  (cards for target/near, notes.except/cleaned/show/pilot_why, pilot per kind). New reader tools/sheets/text-scan.py: the text
+  detector on EVERY frame (~1 s a frame here - 100 frames ~3 min); on 12 it found NORTHERN LIGHTS on the ball, which the 3-frame verify missed.
+- equipment.json: ball-large sentence + 6 questions; new kind 'wall' (pilot).
+- Open for stage 2: shipping a 'target' must write the demo into x345, not a new row (workout-ship has no such path yet); posture/shoes notes.
+
+## Earlier (17 Dec): the battle ropes on page rope - waiting for his click (Asaf, chat 17 Dec)
 - Page review/p/L-opex-puregym/rope.html (w/rope.html, record w/rope.json, decisions /review/d/L-opex-puregym/rope); 3 buttons each, no re-produce.
 - **19** power slams (https://youtu.be/7wDx6mZDxA8): his only r1 note was "התנועה מהירה מדי". The r1 result itself runs ~2.2 s a
   repetition; the old loop played it at 1.5. New loop: the best-closing repetition (0.667-2.875, seam 0.12), slowed uniformly to 2.5 s,
