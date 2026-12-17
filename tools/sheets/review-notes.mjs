@@ -21,7 +21,8 @@ else { if (!B || !K) throw new Error('REVIEW_BASE / REVIEW_KEY'); const r = awai
 const match = J('04-match.json'), name = (n) => ((match && match.items.find((i) => String(i.n) === String(n))) || {}).label || null;
 const listF = opt.list || (ID.startsWith('L-') ? path.join('exercise-sheets', 'lists', ID.slice(2) + '.txt') : null);
 const ids = listF && fs.existsSync(listF) ? fs.readFileSync(listF, 'utf8').split(/\r?\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith('#')) : null;
-const link = (n) => ids ? (ids[+n - 1] ? 'https://youtu.be/' + ids[+n - 1] : null) : (/^[\w-]{11}$/.test(ID) ? 'https://youtu.be/' + ID : null);
+const vidIn = (l) => { const m = /(?:youtu\.be\/|[?&]v=|shorts\/)([\w-]{11})/.exec(l || '') || /^([\w-]{11})$/.exec(l || ''); return m ? m[1] : null; };
+const link = (n) => ids ? (vidIn(ids[+n - 1]) ? 'https://youtu.be/' + vidIn(ids[+n - 1]) : null) : (/^[\w-]{11}$/.test(ID) ? 'https://youtu.be/' + ID : null);
 // the page's own text for a box: gate verdict '• ' + why[0], products verdict why[0], both cut to 80 when they were written
 const stage = PAGE === 'gate' ? J('09-gate.json') : PAGE.startsWith('products') ? (J(PAGE === 'products-r1' ? '13-products-r1.json' : '13-products.json')) : null;
 //   and the words a products page wrote from notes.json (real_fail), which an older stage file does not carry in its verdict
