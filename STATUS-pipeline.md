@@ -79,7 +79,16 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
     bands, balls, medicine ball, pilates ring, TRX), each with its prompt sentence and its own check questions.
 11. `tools/sheets/review-kit.mjs`: optional `{post, init}` - buttons save to the server; backwards compatible.
 
-## NOW (17 Dec, ~12:30): L-swissball page sb4 - waiting for his click (his sb3 send 09:46:26Z + chat 10:48; w/decisions-sb3.json, -chat-sb3.json)
+## NOW (17 Dec, ~12:45): L-swissball page sb5 - the dead bug alternative, waiting for his click (his sb4 send 10:24:49Z + chat 11:25; w/decisions-sb4.json, -chat-sb4.json)
+- In dev (43b55db, main), no credits: x499 plank circles (5, native loop), x500 dumbbell press and fly (a12: the produced demo as is,
+  97 frames, square.py only), x491 / x492 replaced in place by the recoloured ball (ve-replace, EX_DEMO 2). dev-check: all eleven
+  ball demos (x345, x491-x500) decode at 540x540. RELEASE-from-pipeline.md has the ball list.
+- Dead bug: run L-swissball-alt4 (lists/swissball-alt4.txt, V9vHOx3Q8wM; four others rejected, reasons in its notes), free stages to
+  the gate, --no-publish. Clip 6.39-10.47 (one full cycle, both sides measured), caption check 0, ends r 1.35. Page
+  review/p/L-swissball/sb5.html ('להפיק (כ-8 קרדיטים)' / 'לא להפיק', default no); decide_from page sb5, map d1 -> 1.
+  On his yes: node tools/sheets/workout.mjs --list=exercise-sheets/lists/swissball-alt4.txt --from=decide (price check first).
+
+## Earlier (17 Dec, ~12:30): L-swissball page sb4 - his send 10:24:49Z (his sb3 send 09:46:26Z + chat 10:48; w/decisions-sb3.json, -chat-sb3.json)
 - His working rules from 10:48 (memory act-on-clear-decisions): a clear decision runs at once, no page between; ask only for
   credits he did not approve or an equipment change; a clear question -> my recommendation, done, one sentence in the report;
   prepare the next list's first page while productions run (none open: lists/ has nothing after swissball); one page per round.
