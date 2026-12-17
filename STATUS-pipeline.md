@@ -95,13 +95,21 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
   reasons + text, up (fix), 'חזרה', closed and reopened in a fresh context (opened on the first undecided card from the server), end
   screen; review-notes read the note and the reasons back word for word. 0 page errors. Not yet on his phone.
 
-## NOW (17 Dec, ~17:35): L-100 - prepare all four waves to the gate, then produce in batches (Asaf's plan, chat 17 Dec; memory l100-plan)
+## NOW (17 Dec, ~19:20): L-100 - prepare all four waves to the gate, then produce in batches (Asaf's plan, chat 17 Dec; memory l100-plan)
 - **The plan**: every wave goes to its gate page without waiting for him. What he approves there ('לאשר את הקטע') is an approved clip in
   exercise-sheets/l100-pool.json (tools/sheets/pool-add.mjs <run>, from his saved clicks only). Production in batches of 5-10, only from
   the pool, each on his click 'להפיק את המנה' with the exercises, the sum and the balance at the top. Pilots first, 2 per new kind, in his
   order: medicine ball, mini-band, TRX, foam roller, sliders, pilates ring, chair, jump rope, dip bars, roman chair. 2 in parallel, price
   check each; a kind failing twice in a row leaves the batches; balance under 20 -> stop and report.
 - **Pool pages**: notes.pool = true -> gate-page.mjs speaks approval, not production (tools/patches/gate-pool.mjs, reverses byte for byte).
+- **Batch 1 PRODUCED (his press 16:30:47Z, decisions-batch1.json), 32 credits, balance 43.79.** Results page in cards
+  res1 (tools/sheets/results-swipe.mjs; right 'להכניס ל-dev', left 'לא', up 'לתקן בלי קרדיטים' - swipe-yes-label.mjs): 12 side lunge
+  clean; 8 wood chop - the ball smears in one frame, pose check fail; 20 and 21 - the mini-band in the wrong place both times (a strip
+  to the floor; a belt on the hips) -> **mini-band out of the next batches** (his rule: a kind failing twice in a row) until its
+  sentence changes. Medicine ball passed on 12. No text in any frame of the four loops (text-scan on loop.mp4).
+  Production is by hand: media_upload + hf-upload.mjs + media_confirm, estimate (roles video_references / image_references), generate
+  from the quote_ref, `--job=n:id`, then `--result=n:url` ONE per call (two flags = only the last is read).
+- **Wave 2** L-l100-w2: AT THE GATE, 43 cards, ~312 credits vs 43.79, every card walked as an iPhone (videos load). Waiting for his swipes.
 - **Wave 1** L-l100-w1: HIS SWIPES 15:28 (decisions-gate.json + decisions-chat-1528.json). 12 approved -> exercise-sheets/l100-pool.json
   (3,5,6,8,12 medicine ball; 15-18,20-22 mini-band). **Batch 1 = pilot 8, 12, 20, 21, ~32 of 75.79, page batch1 waits for his press**
   (tools/sheets/batch-page.mjs; notes.decide_from -> batch1). After his press: `node tools/sheets/workout.mjs --list=exercise-sheets/lists/l100-w1.txt --from=decide --decide`

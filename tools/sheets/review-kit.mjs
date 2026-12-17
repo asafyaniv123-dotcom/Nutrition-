@@ -143,13 +143,13 @@ html,body{margin:0;overflow:hidden;height:100%;max-width:100%;background:#111;co
 .sw-end{position:fixed;inset:calc(44px + env(safe-area-inset-top)) 0 0 0;overflow-y:auto;padding:16px;display:none}.sw-end.on{display:block}
 .sw-end li{margin:4px 0}.sw-copy{background:#c9a227!important;color:#111!important;width:100%;margin-top:12px}
 .sw-st{font:600 13px system-ui;color:#9c9}.sw-st.bad{color:#e77}`;
-  const card = (c, i) => `<div class="sw-card" data-i="${i}" data-id="${esc(c.id)}"><div class="sw-stamp sw-yes">מאושר</div><div class="sw-stamp sw-no">לא</div>${FIX ? '<div class="sw-stamp sw-fx">לתקן</div>' : ''}
+  const card = (c, i) => `<div class="sw-card" data-i="${i}" data-id="${esc(c.id)}"><div class="sw-stamp sw-yes">${esc(opts.yes || 'מאושר')}</div><div class="sw-stamp sw-no">לא</div>${FIX ? '<div class="sw-stamp sw-fx">לתקן</div>' : ''}
 ${c.media || ''}<h3><span dir="auto">${esc(c.name)}</span></h3>
 <p>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener">ביוטיוב</a> · ` : ''}${c.kit ? 'ציוד: ' + esc(c.kit) : ''}${c.cost ? ` · בהפקה: כ-${esc(c.cost)} קרדיטים` : ''}</p>
 ${c.checked ? `<p>${esc(c.checked)}</p>` : ''}${c.his ? `<p class="sw-his">ההערה שלך: ${esc(c.his)}</p>` : ''}${c.fixed ? `<p class="sw-fixed">מה תוקן: ${esc(c.fixed)}</p>` : ''}${c.extra || ''}</div>`;
   const html = `<div class="sw-top"><span id="sw-pos">כרטיס 1 מתוך ${cards.length}</span><span class="sw-st" id="sw-st"></span><span class="sw-t">${esc(opts.title || '')}</span></div>
 <div class="sw-deck" id="sw-deck">${cards.map(card).join('\n')}</div>
-<div class="sw-bar" id="sw-bar">${FIX ? '<button class="sw-b-fix" type="button" id="sw-b-fix">התנועה מאושרת, לתקן בלי קרדיטים</button>' : ''}<button class="sw-b-yes" type="button" id="sw-b-yes">מאושר</button><button class="sw-b-no" type="button" id="sw-b-no">לא</button><button class="sw-b-back" type="button" id="sw-b-back">חזרה</button></div>
+<div class="sw-bar" id="sw-bar">${FIX ? '<button class="sw-b-fix" type="button" id="sw-b-fix">התנועה מאושרת, לתקן בלי קרדיטים</button>' : ''}<button class="sw-b-yes" type="button" id="sw-b-yes">${esc(opts.yes || 'מאושר')}</button><button class="sw-b-no" type="button" id="sw-b-no">לא</button><button class="sw-b-back" type="button" id="sw-b-back">חזרה</button></div>
 <div class="sw-sheet" id="sw-sheet"><h4 id="sw-sh-t">למה לא?</h4><div class="sw-tags">${SWIPE_REASONS.map((r) => `<button class="sw-tag" type="button" data-t="${esc(r)}">${esc(r)}</button>`).join('')}</div>
 <input class="sw-note" id="sw-note" type="text" maxlength="500" placeholder="מילים שלך (לא חובה)"><button class="sw-next" type="button" id="sw-next">הבא</button><button class="sw-cancel" type="button" id="sw-cancel">ביטול</button></div>
 <div class="sw-end" id="sw-end"></div>`;
