@@ -27,12 +27,35 @@ no demo. Walked: the workout builds 9 rows and its clock plan in he/en/ar.
 | x51 | חתירה במכונה · Machine Row | the m23 demo (Seated Row Machine, chest pad); EX_GUIDE re-measured on the new frames (chat 22:34) |
 x68/x370/x56: cmp5 click 21:05:18Z. x186 kept. x344 (box) NOT replaced - its bench version is the new x490 (chat 22:34).
 
+## The ball list (L-swissball, 17 Dec) - equipment כדור פיזיו on every row
+Ball colour rule (Asaf, sb2): one matte pale sky-blue ball, plain (tools/sheets/equipment.json ball-large). Every loop is built from
+the result's own frames (one repetition, loop-check pass) and cropped by the loop tool to 540x540, 24 fps; x500 is the produced demo
+as it is (his word, sb4). Checked 17 Dec: all eleven decode in dev (tools/sheets/dev-check.mjs). Decisions in
+exercise-sheets/workouts/L-swissball/w/decisions-*.json (gate, sb2, sb3, sb4, each with the chat file of the same send).
+
+| id | exercise | demo from | his decision |
+|---|---|---|---|
+| x491 | כפיפת ברכיים על כדור פיזיו · Stability Ball Hamstring Curl | move 7; ball recoloured locally (sb4), EX_DEMO 2 | sb2 send 08:15:41Z; sb4 10:24:49Z |
+| x492 | סקוואט קיר עם כדור פיזיו · Stability Ball Wall Squat | move 13; ball recoloured locally (sb4), EX_DEMO 2 | sb2 send 08:15:41Z; sb4 10:24:49Z |
+| x493 | כפיפות בטן על כדור פיזיו · Stability Ball Crunch | move 4 | sb3 send 09:46:26Z + chat 10:48 |
+| x494 | שכיבת סמיכה ופייק על כדור פיזיו · Stability Ball Push-Up to Pike | move 9 | sb3 + chat 10:48 |
+| x495 | פלאנק עם רגליים על כדור פיזיו · Stability Ball Feet-Elevated Plank | move 10: a still (FLUX image as it came out, his word) | sb3 + chat 10:48 |
+| x496 | לחיצת חזה עם משקולות על כדור פיזיו · Stability Ball Dumbbell Chest Press (+ משקולות יד) | move 2's alternative (jTNeCpgtquk) | sb3 + chat 10:48 |
+| x497 | רול אאוט על כדור פיזיו · Stability Ball Rollout | move 11's alternative (-deGqrlnCzU) | sb3 + chat 10:48 |
+| x498 | פשיטת גו על כדור פיזיו · Stability Ball Back Extension | move 8's alternative (TizvV0WRALA) | sb3 + chat 10:48 |
+| x499 | מעגלים בפלאנק על כדור פיזיו · Stability Ball Plank Circles (aka ערבול הסיר) | move 5 | sb4 send 10:24:49Z + chat 11:25 |
+| x500 | לחיצת חזה ופרפר עם משקולות על כדור פיזיו · Stability Ball Dumbbell Press and Fly (+ משקולות יד) | move 12's alternative (sba216C-qrE): the whole 4 s result, no loop tool | sb4 + chat 11:25 |
+
+A demo for an exercise that had none: **x345** פייק על כדור פיזיו · Stability Ball Pike (move 6's alternative, 63vm11vzVX4; sb3 + chat 10:48).
+x491 and x492 never reached stable, so their version 2 is simply the demo stable gets. Not in: 1 dead bug (an alternative is on
+its way), 3 stir the pot (the same exercise as x499).
+
 ## Data that comes with them
 data/exercises.json, exercises-core.json, exsteps/*.json (11 languages), and the secondary muscles of x486-x488 corrected to
 their tags. Remember the standing note: after a --go, restore whatever stable exercises/workouts were held back (dev-ahead-of-stable).
 
 ## Not for the app yet - the movement pattern (for the field you are building)
-`exercise-sheets/patterns.json` gives EVERY exercise one pattern (488 of 488, none empty; `node tools/sheets/patterns-record.mjs --check`).
+`exercise-sheets/patterns.json` gives EVERY exercise one pattern (498 of 498 since the ball list, none empty; `node tools/sheets/patterns-record.mjs --check`).
 The vocabulary is `PATTERNS` in tools/sheets/workout-dups.mjs - 11 words since 22:34 (Asaf added the last two):
 push-h דחיפה אופקית · push-v דחיפה אנכית · pull · hinge · squat · single-leg · core · rotation · cardio · **isolation בידוד** · **mobility מוביליות**.
 Where each comes from: 7 from an explicit tag, 6 combined lifts per exercise (thrusters squat; clean, snatch, devil press hinge),

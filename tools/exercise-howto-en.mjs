@@ -3949,5 +3949,19 @@ export const EN = {
       'Lift your chest off the ball until your body forms a straight line.',
       'Lower slowly back over the ball.'],
   m: ['Over-arching your lower back at the top.',
-      'Swinging up fast instead of rising with control.'] }
+      'Swinging up fast instead of rising with control.'] },
+  'מעגלים בפלאנק על כדור פיזיו': {
+  s: ['Place your forearms on a stability ball and walk your feet back into a plank on your toes.',
+      'Straighten your body into one line from your shoulders to your heels.',
+      'Move the ball in a small circle with your forearms without moving your hips.',
+      'Complete a few circles, then switch direction.'],
+  m: ['Hips swaying side to side with the ball.',
+      'Circles too big for your body to hold.'] },
+  'לחיצת חזה ופרפר עם משקולות על כדור פיזיו': {
+  s: ['Sit on a stability ball with a dumbbell in each hand and walk your feet forward until your upper back and head rest on the ball, hips up.',
+      'Press the dumbbells up over your chest, then lower them back to chest level.',
+      'From straight arms over your chest, open them out to the sides in a wide arc, elbows slightly bent.',
+      'Bring your arms back together over your chest. That is one rep.'],
+  m: ['Hips dropping during the press or the fly.',
+      'Opening too low in the fly, which strains your shoulders.'] }
 };
