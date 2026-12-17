@@ -116,7 +116,8 @@ def pairdiff(p, q):
         return min(max(wrap(p[0] - q[0]), wrap(p[1] - q[1])), max(wrap(p[0] - q[1]), wrap(p[1] - q[0])))
     short, long_ = (p, q) if len(p) <= len(q) else (q, p)
     return max(min(wrap(x - y) for y in long_) for x in short)
-A = [angles(x) for x in landmarks(src, L)]
+LA = landmarks(src, L)
+A = [angles(x) for x in LA]
 def dejump(S, win=3):
     """a trainer reading more than JUMP from what the SAME side of the same joint reads around it (+-win frames, 0.3 s,
     summarised by its medoid on the circle) is a misread. Per side, never pooled: in a side-lying lift the two legs differ
@@ -144,7 +145,8 @@ SHVIS = float(opt.get('shvis') or 0.45)   # a profile hides the far shoulder: 0.
 _sh = [x['shoulder'][k] for x in A if x is not None for k in (0, 1)]
 SHREAD = (sum(v is not None for v in _sh) / len(_sh)) if _sh else 0.0
 SHOFF = SHREAD < SHVIS
-B = [angles(x) for x in landmarks(res, L + SL)]
+LB = landmarks(res, L + SL)
+B = [angles(x) for x in LB]
 def at(seq, t):
     i = min(len(seq) - 1, max(0, int(round(t * FPS))))
     return seq[i]
@@ -195,11 +197,48 @@ fr = [r for r in rows if r['read']]
 cls = lambda f: 'profile' if f == 'profile' else 'open'
 mism = sum(1 for r in fr if cls(r['facing'][0]) != cls(r['facing'][1]))
 if fr and mism > len(fr) / 2: fails.append('facing ' + '/'.join(sorted({f'{r["facing"][0]}->{r["facing"][1]}' for r in fr if cls(r['facing'][0]) != cls(r['facing'][1])})))
+# 5. POSTURE along every frame (17 Dec, L-l100-w1 result 20) - see tools/patches/pose-posture.mjs
+LIFT = float(opt.get('lift') or 0.15); TALL = float(opt.get('trunkall') or 12); RUN = int(opt.get('run') or 3); TRUN = int(opt.get('trunkrun') or 6)
+TSL = float(opt.get('tslack') or 0.5); SLIFT = float(opt.get('steadylift') or 0.15); STRUNK = float(opt.get('steadytrunk') or 15)   # see the header
+WIN = [float(x) for x in opt['window'].split(',')] if opt.get('window') else [0.0, L]   # the LOOP's window in the result (loop.json keep)
+def lift(L0):
+    if L0 is None: return None
+    P = {i: np.array(L0[i][:2]) for i in L0}; V = {i: L0[i][2] for i in L0}
+    sm, am = (P[11] + P[12]) / 2, (P[27] + P[28]) / 2
+    bl = np.linalg.norm(sm - am)
+    if bl < 1e-6: return None
+    low = max(P[i][1] for i in (15, 16, 25, 26, 27, 28, 23, 24) if V[i] >= VIS or i in (23, 24))
+    return float((low - sm[1]) / bl)
+AL, BL = [lift(x) for x in LA], [lift(x) for x in LB]
+pl, pt, rl, rt = [], [], [], []   # differences, and the result's own values (for steadiness)   # per result frame in the window: the difference from her at t +- slack (closest), None = unread
+for k in range(len(B)):
+    t = k / FPS
+    if t < WIN[0] - 1e-6 or t > WIN[1] + 1e-6 or t > L + SL: continue
+    hs = [int(round(tt * FPS)) for tt in ([t] if SL <= 0 else [t, max(0.0, t - SL), min(L, t + SL)])]
+    hs = [i for i in hs if 0 <= i < len(A)]
+    v = [abs(AL[i] - BL[k]) for i in hs if AL[i] is not None and BL[k] is not None]; pl.append(min(v) if v else None); rl.append(BL[k])
+    ht = [int(round(tt * FPS)) for tt in np.arange(max(0.0, t - TSL), min(L, t + TSL) + 1e-6, 1 / FPS)]
+    v = [abs(A[i]['trunk'] - B[k]['trunk']) for i in ht if 0 <= i < len(A) and A[i] is not None and B[k] is not None]; pt.append(min(v) if v else None); rt.append(B[k]['trunk'] if B[k] is not None else None)
+def longest(seq, lim, own, steady):
+    """the longest run of frames over lim during which the result's OWN value stays within steady of the run's values: a posture
+    held differently (20: trunk 9, 6, 7, 9 against her 20) - not a misreading that jumps (the ball, 48, 42, 38, 61, 89)"""
+    best, run = 0, []
+    for x, o in zip(seq, own):
+        if x is None or x <= lim or o is None: run = []; continue
+        run.append(o)
+        while run and max(run) - min(run) > steady: run.pop(0)
+        best = max(best, len(run))
+    return best
+mx = lambda q: round(max([x for x in q if x is not None]), 2) if any(x is not None for x in q) else None
+posture = {'window': [round(WIN[0], 2), round(WIN[1], 2)], 'frames': len(pl), 'lift_max': mx(pl), 'lift_run': longest(pl, LIFT, rl, SLIFT), 'trunk_max': mx(pt), 'trunk_run': longest(pt, TALL, rt, STRUNK)}
+# a run of RUN frames (0.3 s) over the limit fails: one misread frame cannot, a posture held for a stretch does
+if posture['lift_run'] >= RUN: fails.append(f"posture: shoulders' height off hers for {posture['lift_run']} frames (up to {posture['lift_max']} of body length)")
+if posture['trunk_run'] >= TRUN: fails.append(f"posture: trunk off hers for {posture['trunk_run']} frames (up to {posture['trunk_max']} deg)")
 impossible = [f'{j} {rom[j][0]}' for j in ('knee', 'hip', 'elbow') if rom[j][0] > MAXROM]   # not the shoulder: an arm swept overhead passes 180 (3guGRzS1oLA 33, 21)
 verdict = 'unread' if read < N / 2 else ('fail' if fails else 'pass')
 if verdict == 'fail' and impossible: verdict = 'eye'
 if verdict == 'pass' and SHOFF: verdict = 'eye'   # the shoulder was not checked: Asaf's eye decides; does not count toward the stop rule   # the trainer's reading cannot be trusted: Asaf's eye decides
 out = {'verdict': verdict, 'worst': round(worst), 'limit': LIM, 'read': read, 'n': N, 'len': round(L, 2), 'why': fails, 'rom': rom,
-       'facing_mismatch': mism, 'jumps_dropped': JUMPS, 'trainer_impossible': impossible, 'shoulder_read': round(SHREAD, 2), 'moving': MOVING, 'moments': rows}
+       'facing_mismatch': mism, 'jumps_dropped': JUMPS, 'trainer_impossible': impossible, 'shoulder_read': round(SHREAD, 2), 'moving': MOVING, 'posture': posture, 'moments': rows}
 if opt.get('json'): open(opt['json'], 'w').write(json.dumps(out, indent=1))
-print(json.dumps({k: out[k] for k in ('verdict', 'worst', 'read', 'n', 'why', 'jumps_dropped', 'trainer_impossible', 'shoulder_read')}), ' '.join(f"{r['t']}:{max(r[j] for j in J + ('trunk',)) if r['read'] else '-'}" for r in rows))
+print(json.dumps({k: out[k] for k in ('verdict', 'worst', 'read', 'n', 'why', 'jumps_dropped', 'trainer_impossible', 'shoulder_read', 'posture')}), ' '.join(f"{r['t']}:{max(r[j] for j in J + ('trunk',)) if r['read'] else '-'}" for r in rows))

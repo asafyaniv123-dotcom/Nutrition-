@@ -95,7 +95,35 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
   reasons + text, up (fix), 'חזרה', closed and reopened in a fresh context (opened on the first undecided card from the server), end
   screen; review-notes read the note and the reasons back word for word. 0 page errors. Not yet on his phone.
 
-## NOW (17 Dec, ~19:20): L-100 - prepare all four waves to the gate, then produce in batches (Asaf's plan, chat 17 Dec; memory l100-plan)
+## NOW (17 Dec, ~21:40): res1 decided (his 18:25), the posture check fixed, the self-check built - L-100 continues
+- **Shipped to dev (34827ad)**: x501 Medicine Ball Woodchop (8), x502 Medicine Ball Lateral Lunge (12), x503 Banded Plank Jacks (21),
+  with his tags/pattern (library.json by a sub-agent, checked by workout-ship.mjs). The library learned מיני-בנד as equipment
+  (tools/patches/equip-miniband.mjs). Stable untouched. Pilot: medicine ball passed; mini-band passed on 21 -> STANDING ONLY until understood.
+- **20 'לא' (his note: our figure collapses into its own shoulder while she is upright)**: why it passed - ve-pose-check compared six
+  moments and the trunk LINE (her 18-20 deg, ours 8-9, limit 25); nothing measured how high the shoulders stand above the floor. And the
+  cause before the model: MY posture sentence ("hips lifted, both legs straight", band at the ankles) did not match her (propped on a
+  straight arm, bottom knee bent, band at the knees), with the standing reference. The result's FIRST 2 s were collapsed, from 2.0 s it
+  sat exactly like her; best-rep took candidate 1 (collapsed). Local: candidate 2 (2.17-3.67, best-rep r 0.37) has the right posture ->
+  $TEMP/yt-L-l100-w1/w/p20/loop2.mp4, a card for his eye, no credits.
+- **The check, fixed**: tools/patches/pose-posture.mjs (ve-pose-check.py test 5: shoulders' height above the floor / body length, and the
+  trunk, along EVERY frame of the LOOP's window, a HELD run over the limit fails: height 0.15 x 3 frames, trunk 12 deg x 6 frames, the
+  result's own value steady) + post-posture.mjs (workout-after: the loop is the first best-rep candidate that passes posture AND closes;
+  a ball/BOSU under the body -> eye) + post-dry-full.mjs (the dry post tool passes reps_sent etc.). All reverse byte for byte.
+  Proof on 47 earlier results ($TEMP/l100/chk/posture-all3.txt): 20 fails (14 frames, 0.36); 8/12/21 pass posture (8 still fails the
+  OLD angle test, approved by eye); opex 18 and swissball 1 (not approved) fail; the two over a ball go to the eye.
+- **The self-check** (his 18:23): tools/sheets/self-check.mjs <run> [--write] - measures + a recorded look per card (notes.eye, refuses
+  without it); held cards are off the swipe page (selfcheck-gate.mjs). w1b: 9 of 10 held -> NOT sent; 1/5/7/10 clean by eye (1: box
+  logo covered; 10: no range closes <= 1.2). Alternatives searched for w1b's 7 + w2's 17 ($TEMP/l100/alt2-search.json).
+  tools/sheets/cover-from-scan.mjs <run> <n> [--write]: scan boxes -> source covers, refused on the body.
+- **Next batch** (his: only after the check is proven; 10 from the pool, medicine ball first, mini-band standing only): the remaining
+  medicine-ball clips all fail the self-check (3: TOORX behind the feet; 5/6: the ball at the frame edge) -> alternatives; mini-band standing:
+  15 caption crosses the feet, 18 covered (reclip pending: workout.mjs --list=exercise-sheets/lists/l100-w1.txt --reclip=18 --from=clips --to=clips).
+  Passing by eye: w2 4, 5 (TRX pilots), 41; w2 26 and 39 need covers (OPEX, a runner drawing - the scan missed both).
+  **Balance 43.79 allows 2 productions (stop under 20)** - 10 needs credits: his call.
+- w2 12 (TRX Face Pull) out: never shown before wave 2 (checked every run); 29 Pendlay Row: x43 was approved then held back by him 17 Nov,
+  tile shows x41 - other exercise, same barbell -> back to him with that explanation.
+
+## Earlier (17 Dec, ~19:20): L-100 - prepare all four waves to the gate, then produce in batches (Asaf's plan, chat 17 Dec; memory l100-plan)
 - **The plan**: every wave goes to its gate page without waiting for him. What he approves there ('לאשר את הקטע') is an approved clip in
   exercise-sheets/l100-pool.json (tools/sheets/pool-add.mjs <run>, from his saved clicks only). Production in batches of 5-10, only from
   the pool, each on his click 'להפיק את המנה' with the exercises, the sum and the balance at the top. Pilots first, 2 per new kind, in his

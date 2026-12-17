@@ -21,7 +21,7 @@ await Promise.all(Array.from({ length: Math.min(N, prod.length) }, async () => {
   const got = ['edit-raw.mp4', 'edit.mp4'].map((x) => path.join(src, x)).find((x) => fs.existsSync(x));
   if (!got) { rows.push({ n: p.n, skip: 'no edit.mp4' }); continue; }
   fs.copyFileSync(got, path.join(dir, 'edit-raw.mp4'));
-  const it = { n: p.n, sent: path.join(src, 'sent.mp4'), sent_s: p.sent, factor: p.factor, len: p.len, moving: p.moving };
+  const it = { n: p.n, sent: p.sent_file || path.join(src, 'sent.mp4'), sent_s: p.sent, factor: p.factor, len: p.len, moving: p.moving, reps_sent: p.reps_sent || 1, kb: !!p.kb, alt: !!p.alt, under: !!p.under };   // the item as a real run builds it (post-dry-full.mjs)
   const t0 = Date.now(); let r;
   try { r = await postOne(it, dir, { S, pyAsync, ff }); } catch (e) { rows.push({ n: p.n, error: String(e.message).slice(0, 300) }); continue; }
   r.wall = +((Date.now() - t0) / 1000).toFixed(1);

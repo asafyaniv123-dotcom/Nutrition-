@@ -20,9 +20,9 @@ const files = [], put = (f, nm) => { if (!fs.existsSync(f) || fs.statSync(f).siz
 const vid = (nm, cap) => `<figure style="margin:0;flex:1"><video data-src="${nm}" loop muted playsinline autoplay style="width:100%;border-radius:10px;background:#000"></video><figcaption style="font-size:12px;color:#aaa;text-align:center">${esc(cap)}</figcaption></figure>`;
 const cards = NS.split(',').map(Number).map((n) => {
   const m = match.items.find((x) => x.n === n), cl = clips.items.find((x) => x.n === n), h = (notes.his_n || {})[n], nm = names[h] || {}, ck = checks[n] || {};
-  const ours = put(path.join(WK, 'p' + n, 'loop.mp4'), `r${n}.mp4`), hers = put(cl.small, `h${n}.mp4`);
+  const ours = put(ck.loop || path.join(WK, 'p' + n, 'loop.mp4'), `r${n}.mp4`), hers = put(cl.small, `h${n}.mp4`), was = ck.was ? put(ck.was, `w${n}.mp4`) : null;   // results-alt-loop.mjs
   return { id: String(n), name: `${nm.he || m.label}${h ? ' (' + h + ')' : ''}`, link: '', kit: ((notes.kinds || {})[n] || m.kinds).map((k) => EQ_HE[k] || k).join(', '),
-    media: `<div style="display:flex;gap:6px">${vid(ours, 'ההדגמה שלנו (הלולאה)')}${vid(hers, 'הקטע שלה')}</div>`, checked: ck.checked || '', extra: ck.extra || '' };
+    media: `<div style="display:flex;gap:6px">${vid(ours, ck.loop ? 'הלולאה החדשה (בלי קרדיטים)' : 'ההדגמה שלנו (הלולאה)')}${was ? vid(was, 'הלולאה שפסלת') : ''}${vid(hers, 'הקטע שלה')}</div>`, checked: ck.checked || '', extra: ck.extra || '' };
 });
 const at = new Date().toISOString();
 const sk = swipeKit(PAGE + '-' + RUN, RUN, { post: `/review/d/${RUN}/${PAGE}`, cards, fix: true, yes: 'להכניס ל-dev', title: opt.top, version: at });

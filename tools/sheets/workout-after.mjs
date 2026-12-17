@@ -124,7 +124,7 @@ export async function after(c) {
       const neg = (posture + ' ' + eq).match(NEGATIVE); if (neg) miss.push(`${n}: "${neg[0]}" in the prompt - the skill writes only what is wanted`);
       const b = rg.best, ref = (notes.ref || {})[n] || (b.posture === 'standing' ? (b.facing === 'side' ? 'figure-standing-side.png' : 'figure-standing.png') : 'figure-floor.png');
       // the loop plays at the pace rule (1.5-4 s a repetition, 6 s at most for an alternating cycle), not always at hers
-      items.push({ n, label: it.label, sent: cl.sentF, sent_s: cl.sent, reps_sent: cl.reps_sent || 1, span: cl.span || cl.len, factor: cl.pace_factor || cl.factor, len: cl.pace || cl.len, her_len: cl.len, kb: it.kinds.includes('kettlebell'), alt: /\bALT(ERNATING)?\b|ALTERNATE/i.test(it.label), duration: cl.duration, est: cl.est,
+      items.push({ n, label: it.label, sent: cl.sentF, sent_s: cl.sent, reps_sent: cl.reps_sent || 1, span: cl.span || cl.len, factor: cl.pace_factor || cl.factor, len: cl.pace || cl.len, her_len: cl.len, kb: it.kinds.includes('kettlebell'), under: it.kinds.some((k) => /^(ball-large|bosu-)/.test(k)), alt: /\bALT(ERNATING)?\b|ALTERNATE/i.test(it.label), duration: cl.duration, est: cl.est,
         ref: path.join(R, 'exercise-sheets', 've-ref', ref), moving: (notes.moving || {})[n] || b.moving, prompt,
         params: { model: 'kling_4_0_flash', mode: 'video-edit', resolution: '720p', aspect_ratio: 'auto', duration: cl.duration } });
     }
@@ -244,6 +244,10 @@ export async function postOne(it, dir, { S, pyAsync, ff }) {
     ...(keep ? ['--keep=' + keep] : []), ...(direct ? ['--direct'] : []), '--strip=' + path.join(dir, 'loop-strip.jpg')]); return J(path.basename(o, '.mp4') + '.json'); };
   if ((it.reps_sent || 1) > 1) return postMulti(it, dir, { S, step, J, veLoop, loop, edit, T, jumps, unflip, ck, cnt });
   let tool = 've-loop --target=' + it.len, L = await veLoop();
+  if (!it.under) { const kp = (L.keep && L.keep[0]) || [0, it.sent_s];   // posture on the loop's own window (post-posture.mjs)
+    await step('ve-pose-check', [path.join(S, 've-pose-check.py'), it.sent, edit, '--json=' + path.join(dir, 'check.json'), '--moving=' + it.moving.join(','), '--window=' + kp.join(',')]);
+    const c2 = J('check.json'); ck.verdict = c2.verdict; ck.why = c2.why; ck.posture = c2.posture; }
+  else { ck.why = [...(ck.why || []), 'posture: not decided - a ball or BOSU under the body (MediaPipe misreads it), for the eye']; if (ck.verdict === 'pass') ck.verdict = 'eye'; }
   // exactly one repetition in the loop (Asaf, 15 Dec), and its pace
   const R_ = async (f) => JSON.parse((await step('loop-reps', [path.join(S, 'loop-reps.py'), f, ...(it.alt ? ['--alt'] : [])])).trim().split('\n').pop());
   let reps = await R_(loop), cut = null;
@@ -276,9 +280,16 @@ const CLOSED = 1.2;
 async function postMulti(it, dir, { S, step, J, veLoop, loop, edit, T, jumps, unflip, ck, cnt }) {
   const B = JSON.parse((await step('best-rep', [path.join(S, 'best-rep.py'), edit, '--sent=' + it.sent_s, '--reps=' + it.reps_sent, '--top=3'])).trim().split('\n').pop());
   fs.writeFileSync(path.join(dir, 'best-rep.json'), JSON.stringify(B));
-  const cd = B.cands[0] || { a: 0, b: it.sent_s, r: Infinity };
+  // posture on each candidate's own window, in best-rep's order (post-posture.mjs): the first that passes and closes is the loop
+  const pc = async (a, b, f) => { await step('ve-pose-check', [path.join(S, 've-pose-check.py'), it.sent, edit, '--json=' + path.join(dir, f), '--moving=' + it.moving.join(','), '--window=' + a.toFixed(3) + ',' + b.toFixed(3)]); return J(f); };
+  const postureBad = (c) => (c.why || []).some((w) => w.startsWith('posture'));
+  let cd = B.cands[0] || { a: 0, b: it.sent_s, r: Infinity }, ckp = null;
+  if (!it.under) for (const [i, c] of B.cands.entries()) { const r_ = await pc(c.a, c.b, `check-c${i}.json`); c.posture = r_.posture; c.posture_ok = !postureBad(r_);
+    if (c.posture_ok && c.r <= CLOSED) { cd = c; ckp = r_; break; } if (i === 0) ckp = r_; }
+  if (ckp) { ck.verdict = ckp.verdict; ck.why = ckp.why; ck.posture = ckp.posture; fs.writeFileSync(path.join(dir, 'check.json'), JSON.stringify(ckp, null, 1)); }
+  if (it.under) { ck.why = [...(ck.why || []), 'posture: not decided - a ball or BOSU under the body (MediaPipe misreads it), for the eye']; if (ck.verdict === 'pass') ck.verdict = 'eye'; }
   await veLoop(cd.a.toFixed(3) + '-' + cd.b.toFixed(3), true);
-  const best = { ...cd }, tried = B.cands.map((c) => ({ a: c.a, b: c.b, rep_r: c.r }));
+  const best = { ...cd }, tried = B.cands.map((c) => ({ a: c.a, b: c.b, rep_r: c.r, posture_ok: c.posture_ok, posture: c.posture }));
   const L = J('loop.json'), cut = { from: best.a, at: best.b };
   const reps = JSON.parse((await step('loop-reps', [path.join(S, 'loop-reps.py'), loop, ...(it.alt ? ['--alt'] : [])])).trim().split('\n').pop());
   const fps_ = 24, inLoop = (fr) => fr / fps_ >= cut.from && fr / fps_ < cut.at;
