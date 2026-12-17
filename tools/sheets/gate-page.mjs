@@ -133,7 +133,8 @@ ${probs}${cl && v.rec !== 'none' ? kit.choice(String(it.n), { yes: `להפיק (
   // THE SWIPE MODE (Asaf, 17 Dec): one card per move, decided by a swipe; nothing on it produces
   if (NOTES.swipe) {
     const vid = (f, nm) => (!f || !fs.existsSync(f) || fs.statSync(f).size < 20000) ? `<p class="sw-miss"><b>הסרטון לא נוצר (${nm})</b> - תקלה שלי, לא בתרגיל</p>` : `<video data-src="${put(f, nm)}" loop muted playsinline autoplay></video>`;
-    const swCards = match.items.filter((it) => it.status !== 'dup').map((it) => {
+    const HELD = NOTES.held || {}, heldN = Object.keys(HELD).filter((n) => !HELD[n].show).length;   // the self-check (self-check.mjs)
+    const swCards = match.items.filter((it) => it.status !== 'dup' && !(HELD[it.n] && !HELD[it.n].show)).map((it) => {
       const m = structure.moves.find((x) => x.n === it.n), cl = clips.items.find((x) => x.n === it.n), v = verdict[it.n], cn = (NOTES.cleaned || {})[it.n];
       const sc = cl && cl.scan, cap = cn ? 'כיתוב: ' + cn.t : sc ? (sc.pass ? 'נבדק: אין כיתוב בקטע שיישלח' : 'נמצא כיתוב בקטע: ' + sc.boxes.map((b) => '"' + b.text + '"').join(', ')) : 'בלי קטע חתוך';
       const demo = (it.status === 'exists' || it.status === 'similar') && !(it.dup && it.dup.where === 'branch-run') ? ourDemo(it.ref) : null;
@@ -143,9 +144,9 @@ ${probs}${cl && v.rec !== 'none' ? kit.choice(String(it.n), { yes: `להפיק (
       return { id: String(it.n), name: `${it.n}. ${it.label}`, link: LIST ? m.src : '', kit: it.kinds.map((k) => EQ_HE[k] || k).join(', '), cost: cl ? cost(it.n) : 0,
         checked: [cap, v.why[0]].filter(Boolean).join(' · '), media: demo ? `<div class="sw-row">${her}${vid(demo, it.ref + '.mp4')}</div>` : her,
         his: (NOTES.his_note || {})[it.n] || '', fixed: (NOTES.fixed || {})[it.n] || '',
-        extra: (what ? `<p><b>${esc(what)}</b></p>` : '') + (show ? `<p>${esc(show)}</p>` : '') + tagLine(it.n) };
+        extra: (HELD[it.n] ? `<p><b>לא עבר את הבדיקה העצמית, ולא מצאתי חלופה:</b> ${esc(HELD[it.n].why.join(' · '))}</p>` : '') + (what ? `<p><b>${esc(what)}</b></p>` : '') + (show ? `<p>${esc(show)}</p>` : '') + tagLine(it.n) };
     });
-    const sk = swipeKit('gate-' + ID, ID, { post: `/review/d/${ID}/gate`, cards: swCards, title: dl.title + (NOTES.balance ? ` · אישור קטעים, בלי הפקה · סכום הגל בהפקה: כ-${canProduce.reduce((a, i) => a + cost(i.n), 0)} קרדיטים · היתרה: ${NOTES.balance}` : ''), version: at });
+    const sk = swipeKit('gate-' + ID, ID, { post: `/review/d/${ID}/gate`, cards: swCards, title: dl.title + (NOTES.balance ? ` · אישור קטעים, בלי הפקה · סכום הגל בהפקה: כ-${canProduce.reduce((a, i) => a + cost(i.n), 0)} קרדיטים · היתרה: ${NOTES.balance}` : '') + (heldN ? ` · ${heldN} נעצרו בבדיקה העצמית ולא מוצגים: מחפשים להם חלופה` : ''), version: at });
     const swHtml = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(dl.title)} - החלקה</title><style>${sk.css}</style><body>${sk.html}${sk.js}</body></html>`;
     return { html: swHtml, verdict, init, notNow: [], canProduce: canProduce.map((i) => i.n), swipe: swCards.length };
   }
