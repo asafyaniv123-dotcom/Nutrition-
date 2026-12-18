@@ -44,7 +44,8 @@ for (const tok of ns) {
   if (s1runs.length && fs.existsSync(FC)) {
     const txt = execFileSync('node', [FC, ...s1runs], { encoding: 'utf8', maxBuffer: 1 << 26 });
     for (const l of txt.split('\n')) { const m = /^(L-s1-[\w-]+):(\d+) (OUT|pass|LABEL) .*?\[([^\]]*)\]\s*(.*)$/.exec(l); if (m) FAM[m[1] + ':' + m[2]] = { v: m[3], fam: m[4], why: m[5] }; }
-    for (const i of items) { const f = FAM[i.run + ':' + i.n]; if (f && f.v === 'OUT') bad.push(`${i.run}:${i.n}: duplicate (family check) - ${f.why}`); } }
+    // an approved pool clip is judged by its dup mark, never by OUT (session 1, 18 Dec: OUT is for a NEW card); the family is read for the pair
+  }
   const seen = {};
   for (const i of items) { const f = FAM[i.run + ':' + i.n], p = PI.find((x) => x.run === i.run && x.n === i.n) || {};
     for (const k of [f && f.fam && 'fam:' + f.fam.split('/').filter((_, j) => j !== 1).join('/'), p.lib_id && 'id:' + p.lib_id].filter(Boolean)) {

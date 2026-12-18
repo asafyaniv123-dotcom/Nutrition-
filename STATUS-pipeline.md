@@ -95,7 +95,11 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
   reasons + text, up (fix), 'חזרה', closed and reopened in a fresh context (opened on the first undecided card from the server), end
   screen; review-notes read the note and the reasons back word for word. 0 page errors. Not yet on his phone.
 
-## NOW (18 Dec, ~14:30): batch 5 (9 gym clips) waits for his click; batches 3 and 4 are VOID
+## NOW (18 Dec, ~14:50): batch 6 (10 gym clips) waits for his click; batches 3, 4, 5 are VOID
+- Session 1 marks duplicates as item.dup {of, why} in both pools (8c16c12); an approved clip is judged by dup, never by family-check OUT. x328 is back (barbell+band = another kit). Pool-s1 = 40 (7c12115).
+- Batch 6: L-l100-w2/batch6.html - the ten of batch 4, ~80 credits.
+
+## Earlier (18 Dec, ~14:30): batch 5
 - His rule (18 Dec): before every batch read the 'duplicate' marks; never a marked clip; two clips of the same exercise on the same kit = stop and ask.
   batch-page.mjs does it (tools/patches/batch-dups.mjs): pool dup/duplicate/כפול marks + session 1's family-check.mjs (OUT) + same family+kit / same id in the batch.
   It refused the old batch 4 (L-s1-gym2:17 x328 = sumo deadlift on a barbell, as x335 and L-l100-w2 26).
