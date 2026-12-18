@@ -95,7 +95,14 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
   reasons + text, up (fix), 'חזרה', closed and reopened in a fresh context (opened on the first undecided card from the server), end
   screen; review-notes read the note and the reasons back word for word. 0 page errors. Not yet on his phone.
 
-## NOW (18 Dec, ~04:00): batch 2 produced; results page res-b2 waits for his swipes
+## NOW (18 Dec, ~11:20): res-b2 decided - 5 in dev; batch 3 page and the fix-card page wait for his clicks
+- His res-b2 (w/decisions-res-b2.json + -chat-res-b2.json): 1, 4, 19, 31, 39 into dev - shipped 2f578b4 (x505 Scapular Pull-Up, x506 TRX Chest Press new; demos for x117, x11, x355), all play in dev.
+- Catalog (tools/sheets/equipment.json): long band + mini-band = matte pale lilac, in the sentence, + check 'הגומייה בצבע שנקבע ונבדלת מהגוף'; TRX = both straps from one anchor above the head, seen whole up to it, + check. No TRX in batches until he approves the TRX fix.
+- Batch 3 page: L-l100-w2/batch3.html - 5 clips (~40 cr): w2 3 + session 1's gym pilots x5, x339, x258, x132 (pool-s1.json). After his click: posture/hold/pilot/ref in the s1 runs' notes, then `node tools/sheets/workout.mjs <run> --list=... --from=decide --decide` per run.
+- Fix page: L-l100-w2/fix-b2.html (w/fix-b2.json) - 41 sped up (1.5 / 2.0 s), w1 17 partial lilac paint + re-produce (default no), w2 5 re-produce (default no), band audit (x169 body-coloured).
+- 42 not produced again (no answer). OPEX Fitness is a refused channel from 18 Dec (session 1): no new clips from it.
+
+## Earlier (18 Dec, ~04:00): batch 2 produced; results page res-b2 waits for his swipes
 
 - His press 22:11Z; 9 videos, 72 credits, balance 965.79. Pilots: pull-up bar 1, TRX 4+5, dip bars 19, long band 42 + w1 17.
 - res-b2 (L-l100-w2/res-b2.html, ?k= in chat only): 8 cards - w2 1,4,5,19,31,39,41 + w1-17. results-swipe.mjs takes <run:n> (results-multirun.mjs, reverses byte for byte).
