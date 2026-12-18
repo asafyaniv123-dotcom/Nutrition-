@@ -36,7 +36,8 @@ const stem = (name) => { let s = (name || '').toLowerCase().replace(/\(.*?\)|\|.
   for (const [r, t] of SYN) s = s.replace(r, t); s = s.replace(DROP, ' ').replace(/\s+/g, ' ').trim(); return s; };
 
 // a bare 'press' (behind the neck, landmine) is the shoulder press when it goes up and the chest press when it goes forward
-const famPt = (name, pt) => { const f = stem(name); return f === 'press' ? (pt === 'push-v' ? 'shoulder press' : pt === 'push-h' ? 'chest press' : f) : f; };
+//   and in rotation a lift (low to high) or a chop is the woodchopper (x207) - the same diagonal on the same cable
+const famPt = (name, pt) => { const f = stem(name); if (pt === 'rotation' && /\b(lift|chops?|chopper|woodchop)\b/.test(f)) return 'woodchop'; return f === 'press' ? (pt === 'push-v' ? 'shoulder press' : pt === 'push-h' ? 'chest press' : f) : f; };
 // the family's members that exist already
 const members = [];
 for (const e of LIB) if (DEMO.has(e.id)) members.push({ who: e.id + ' ' + e.en + ' (הדגמה בספרייה)', fam: famPt(e.en, e.pt), pt: e.pt, kit: kitHe(e.q) });
