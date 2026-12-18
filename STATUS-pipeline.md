@@ -95,6 +95,52 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
   reasons + text, up (fix), 'חזרה', closed and reopened in a fresh context (opened on the first undecided card from the server), end
   screen; review-notes read the note and the reasons back word for word. 0 page errors. Not yet on his phone.
 
+## איפה עצרנו - LANDING MODE (Asaf, 18 Dec evening: away for a few days; nothing new starts)
+Nothing runs: no production, no preparation, no background job of this session. No page of this session waits for him.
+
+**dev vs stable (origin/main, 18 Dec):** dev/index.html EX_DEMO = 435 demos; index.html (stable) = 397 demos
+(stable/assets/exdemo holds 398 mp4). dev is ahead by 38 demos plus everything else in dev - one release carries ALL of dev.
+Release tonight did NOT happen: it needs his explicit yes to the `./release.sh` dry-run list, in the same conversation.
+
+**Approved clips waiting in the pools (not produced):**
+- pool-s1.json (exercise-sheets/lists): 26 - barbell 9, machine 6, cable 5, barbell+bench 3, machine+bench 1, barbell+box 1, machine+box 1.
+- l100-pool.json (exercise-sheets): 22 - trx 5, band-mini 4, pullup-bar 4, medicine-ball+wall 2, medicine-ball 1, dumbbell-pair 1,
+  box 1, barbell+box 1, barbell 1, barbell+bench 1, mat 1.
+- Gym prep (session 1) is paused by Asaf until the sound and the demos are ready.
+
+**Open, by name:**
+1. res-b7 (his send 18:34:45Z, w/decisions-res-b7.json; the same line relayed by session 1): APPROVED for dev with tags and
+   pattern - L-s1-gym1:20 'דחיקת אגן במכונה', L-s1-gym2:2 'סקוואט קדמי בפולי', L-s1-gym2:7 "סקוואט קדמי בסמית'",
+   L-s1-gym2b:5 'פשיטת גב במכונה, בישיבה', L-l100-w2:33 'לחיצת חזה באחיזה צרה' (x116 is the name match - check dups first).
+   NOT YET IN DEV - held by landing mode. Then update RELEASE-from-pipeline.md and tell session 1.
+2. Local fixes, no credits (session 1 took them on 18 Dec; landing mode may have held them - ask session 1 / its STATUS.md):
+   - L-s1-gym1:12 'דדליפט רומני בפולי' - erase the top cable only, body and handle untouched; card before/after VIDEOS, after the release.
+   - L-s1-gym2:8 "חתירה הפוכה בסמית'" and L-s1-gym2:22 'פשיטת גב עם סיבוב ב-GHD' - 'movement not full': cut a full repetition from
+     the result if one exists; if none, NOT produced again. 22 also has SORINEX twice on the frame + a second machine.
+   - Files: $TEMP/yt-<run>/w/p<n>/ (edit.mp4, edit-raw.mp4, loop.mp4, loop.json); jobs 823a36fe, ca29d68c, 499736c5.
+3. Set aside: L-s1-gym2:10 (reverse hyper machine) - sent clip still shows its caption + the Gym 66 logo; notes.wait[10] stays;
+   session 1 re-cuts after his yes on L-s1-audit/fix. L-s1-gym3, gym4, fix have no 08-clips.json (session 1).
+   Out of batch7 for writing in the clip: w2:32, gym1:18, gym2c:1, gym2c:3, gym1c:1; gym2:16 is OPEX (refused channel).
+4. AFTER THE FLIGHT (below): the recolour of the ~198 November demos with the zero-pixel body/reflection proof.
+5. x28 alias (from the 11 Dec duplicates triage) still waits.
+
+**Known tool faults:**
+- workout.mjs keeps only the LAST --job/--result of one call: record ONE item per call.
+- workout.mjs --decide/--result throws without REVIEW_BASE/REVIEW_KEY in the env.
+- The post's products stage republishes <run>/products.html every time: void it after (void-page.mjs ... --why).
+- batch-page.mjs reads notes.balance, which goes stale: set it from `balance` before building.
+- results-swipe.mjs shows YouTube titles for s1 runs: pass Hebrew names as `he` in --checks.
+- Pose check: arms hidden by a pad read as 'angle' fails; the floor reflection reads as a second figure (multi_pose). Look by eye.
+- Test folders L-swipetest, L-zz-cfs, L-zz-sc and L-l100-w2/w/kbtest.json were MOVED (not deleted) to $TEMP/parked-untracked-18dec so git status is clean.
+- A `nohup ... &` from the Bash tool dies when the call ends: use run_in_background.
+- The cover in 08-clips can hide only a corner while the caption stays (gym2:10) - batch-page refuses text unless notes.cover.
+
+**Credits:** balance 828.29 (Higgsfield `balance`, 18 Dec ~19:00). Today 208 (batch7 64).
+
+**First step when he is back:** read his answer to "go on?"; then ship the five res-b7 approvals to dev (per run: rows/map/tags
+in w/library.json as for x508, then `node tools/sheets/workout-ship.mjs <run>`, dev-check), update RELEASE-from-pipeline.md, tell
+session 1, then `./release.sh` dry run and show him the FULL list - --go only on his yes in that conversation.
+
 ## AFTER THE FLIGHT - a task Asaf set (18 Dec, fix-b3 'old-amber' rejected, chat)
 - The ~198 November demos (ids < x380, list in $TEMP/eqaudit/audit.json; rebuild with the audit script in the 18 Dec entry) keep
   their amber equipment FOR NOW. Later: a local recolour that PROVES no pixel of the body or of its reflection changed (diff the
