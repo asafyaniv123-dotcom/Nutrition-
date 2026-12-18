@@ -102,7 +102,19 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
   him as a card with a video before and a video after. Run it at night, only when no preparation is running (heavy steps rule).
 - Black dumbbells and kettlebell: fine as they are (Asaf).
 
-## NOW (18 Dec, ~18:20): batch7 producing (8 of 9; gym2:10 held - caption in the sent clip); fix-b3 done
+## NOW (18 Dec, ~19:10): batch7 PRODUCED (8 of 9, 64 credits, 0 failed); results page res-b7 waits for his swipes
+- Page: /review/p/L-l100-w2/res-b7.html (8 cards, 'העתק החלטה'; iPhone walk 390, no errors). Products pages of gym1, gym2,
+  gym2b, l100-w2 were republished by the post and are VOID -> res-b7.
+- By eye (his four checks): 7 pass. gym2:22 FAILS 'no writing' (SORINEX twice on the frame + a second machine). gym1:12 has a
+  double cable (top + bottom pulley; hers is one low cable), seam 1.47. gym1:20 auto-fail 'angle 65' = hidden arms, motion right.
+  gym2:7 small '67' on the frame (as hers); gym2:8 yellow collars (as hers); gym2b:5 the machine's icon sticker (as hers).
+- Jobs: gym1 12 823a36fe, 20 ae8da8a5; gym2 2 4dc9a5e8, 7 cd402d52, 8 ca29d68c (floor ref), 22 499736c5; gym2b 5 f27acc60;
+  w2 33 3832e3e8. Pools marked produced 'batch7 2026-12-18'.
+- TOOL TRAP: workout.mjs keeps only the LAST --job/--result in one call - record one item per call.
+- Session 1 told: gym2:10 needs a re-cut (caption + Gym 66 logo); gym3/gym4/fix lack 08-clips.json. They do it after his yes
+  on L-s1-audit/fix; gym prep is paused by Asaf until sound and demos are ready.
+
+## Earlier (18 Dec, ~18:20): batch7 producing (8 of 9; gym2:10 held - caption in the sent clip); fix-b3 done
 - fix-b3 (his send 16:09:17Z + chat): w2-5 -> x508 'סקוואט ב-TRX' new row (L-l100-w2/w/library.json, res-b2's rows in
   library-res-b2.json), x180 Smith calf raise with the ORIGINAL loop (his note: not the recoloured one); old-amber rejected.
   TRX promoted to catalog (his word); barbell, bench, cable, machine promoted too (the pilot report, batch7 is built on them).
