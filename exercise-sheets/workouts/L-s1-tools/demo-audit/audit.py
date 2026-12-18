@@ -42,11 +42,11 @@ for x, v in M.items():
     de = dur(edit); sent = min(sc, key=lambda f: abs(dur(f) - de))
     mv = moving(wid, d)
     def run(resf, keep_range_only):
-        a = [PY, '-I', CHK, sent, resf, '--json=' + os.environ['TEMP'] + '/s1/snd/pc.json'] + (['--moving=' + ','.join(mv)] if mv else [])
+        a = [PY, '-I', CHK, sent, resf, '--json=' + os.environ['TEMP'] + '/s1/snd/pc-' + x + '.json'] + (['--moving=' + ','.join(mv)] if mv else [])
         r = subprocess.run(a, capture_output=True, text=True)
-        try: j = json.load(open(os.environ['TEMP'] + '/s1/snd/pc.json'))
+        try: j = json.load(open(os.environ['TEMP'] + '/s1/snd/pc-' + x + '.json'))
         except Exception: return {'verdict': 'error', 'why': [r.stderr[-300:]]}
-        os.remove(os.environ['TEMP'] + '/s1/snd/pc.json')
+        os.remove(os.environ['TEMP'] + '/s1/snd/pc-' + x + '.json')
         if keep_range_only:
             w = [y for y in j['why'] if y.startswith('range')]
             return {'verdict': 'fail' if w else ('unread' if j['verdict'] == 'unread' else 'pass'), 'why': w, 'rom': j['rom']}
