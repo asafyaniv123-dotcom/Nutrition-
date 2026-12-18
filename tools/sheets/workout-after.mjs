@@ -111,8 +111,9 @@ export async function after(c) {
       if (!POSTURE_OPEN.test(posture)) miss.push(`notes.posture["${n}"] must open with the body's state (Standing / Lying on the back / Seated ...)`);
       // the hold is written per move where the catalogue has no default (kettlebell: one hand or two, handle or body, where it is);
       //   notes.count[n] = 2 takes the kind's sentence for two (Asaf, 15 Dec)
-      const eq = it.kinds.filter((k) => k !== 'mat').map((k) => { const e = EQ.kinds[k]; const hold = ((notes.hold || {})[n]) || e.hold_default || '';
-        if (e.hold_default === null && !((notes.hold || {})[n])) miss.push(`notes.hold["${n}"]: how the ${k} is held (hands, handle or body, where), one positive sentence`);
+      const eq = it.kinds.filter((k) => k !== 'mat').map((k) => { const e = EQ.kinds[k]; const hv = (notes.hold || {})[n], hk = hv && typeof hv === 'object' ? hv[k] : hv;   // {kind: text}: a hold per kind (dumbbell + bench, 18 Dec)
+        const hold = hk || e.hold_default || '';
+        if (e.hold_default === null && !hk) miss.push(`notes.hold["${n}"]: how the ${k} is held (hands, handle or body, where), one positive sentence`);
         const s0 = ((notes.count || {})[n] === 2 && e.sentence_two ? e.sentence_two : e.sentence), pos = (notes.pos || {})[n], mach = (notes.machine || {})[n];
         if (s0.includes('{POS}') && !pos) miss.push(`notes.pos["${n}"]: where the ${k} is (bench: flat / incline at 30 degrees; cable: the pulley's height), positive`);
         if (s0.includes('{MACHINE}') && !mach) miss.push(`notes.machine["${n}"]: which machine, as in the source (e.g. "seated leg press machine")`);

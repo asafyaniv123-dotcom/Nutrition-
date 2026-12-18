@@ -122,6 +122,24 @@ Why: on r3 he wrote "הלולאה לא נקייה מספיק" under 'לא להכ
 "the movement is right, repair the loop", and the page offered no way to
 say it.
 
+**A line he pastes in chat is his click.** (Asaf, 18 Dec, both sessions.)
+Every page has a prominent 'העתק החלטה' button (`review-kit.mjs`, and
+`batch-page.mjs` for batch pages): a card page copies one line with the
+page's name, the approved numbers, the rejected numbers and every note in
+full; a batch page copies 'L-…/batchN: להפיק את המנה, X קטעים, כ-Y
+קרדיטים'. Such a line is executed at once, exactly like a click on the
+server. If it contradicts the server, the chat line wins, and the report
+says what the contradiction was. The next report after any click or line
+opens with 'קיבלתי: [the line]' and what was done with it. A page that was
+voided or replaced gets a big red bar 'הדף הזה בוטל, לא ללחוץ', a link to
+the current page, and dead buttons: `tools/sheets/void-page.mjs <run>
+<page> <current run/page>` for a page already on the server, or the kit's
+`{void:{to, why}}` when building one.
+
+Why: batches 3, 4 and 5 were voided one after another on 18 Dec and all
+three stayed live and clickable; and he needs to see that what he sent
+was received.
+
 **Don't stop to ask permission for other ordinary work.** Edit, run, test,
 commit, push. Ask only when the answer would genuinely change what gets
 built, or before something destructive.
