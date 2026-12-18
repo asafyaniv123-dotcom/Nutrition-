@@ -171,6 +171,7 @@ const ALLOW = new Set([
   'בים חושב…',                                                  /* Beem is he, whoever is reading */
   'כדי לקבל תזכורת בטלפון, צריך להוסיף את האפליקציה למסך הבית.', /* impersonal */
   'צריך לפחות 2 אימונים לגרף',                                  /* impersonal */
+  'צריך להתחבר שוב ליומן',                                      /* impersonal: the calendar needs reconnecting */
   'צריך משקל גוף בפרופיל כדי להעריך שריפה.',                    /* impersonal */
   'כדי לקבל התראה על מסך הטלפון צריך לאשר הרשאה.',              /* impersonal */
   'מה צריך להביא, עם מי, מה להגיד, מה לא לשכוח...',             /* impersonal */
