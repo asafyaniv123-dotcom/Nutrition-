@@ -61,12 +61,39 @@ its way), 3 stir the pot (the same exercise as x499).
 
 x501-x504 bring a new equipment word, מיני-בנד (tools/build-exercises.mjs learns it; the app already drew and translated it).
 
+## Gym batches (18 Dec) - only the body is amber; equipment grey/black or its catalog colour
+Every row below plays 540x540 in dev (dev-check). Decisions in exercise-sheets/workouts/<run>/w/decisions-*.json.
+
+| id | exercise | demo from | his decision |
+|---|---|---|---|
+| x507 | בעיטת חמור עם גומייה · Banded Donkey Kick (new row) | L-l100-w1 move 17, the lilac band recoloured locally | res-b6 + chat, 18 Dec |
+| x132 | demo only · סקוואט בסמית׳ · Smith Machine Squat | res-b6 | res-b6 yes, 18 Dec |
+| x258 | demo only · חתירה בפולי תחתון בהטיה · Cable Bent Over Row | res-b6 | res-b6 yes, 18 Dec |
+| x328 | demo only · דדליפט סומו בעמידה על הגבהה · Deficit Sumo Deadlift | res-b6 | res-b6 yes, 18 Dec |
+| x314 | demo only · הרמת גב הפוכה על ספסל משופע · Incline Reverse Hyperextension | res-b6 | res-b6 yes, 18 Dec |
+| x347 | demo only · דדליפט רומני ברגל אחת עם רגל בהרחקה · Single Leg Abducted RDL | res-b6 | res-b6 yes, 18 Dec |
+| x138 | demo only · סקוואט מטוטלת · Pendulum Squat | res-b6 | res-b6 yes, 18 Dec |
+| x357 | demo only · סקוואט קפיצה · Squat Jumps | res-b6 | res-b6 yes, 18 Dec |
+| x508 | סקוואט ב-TRX · TRX Squat (new row) | L-l100-w2 move 5, the re-produced loop (TRX pilot passed) | fix-b3 + chat, 18 Dec |
+| x180 | demo only · הרמת עקבים בסמית׳ · Smith Machine Calf Raise | L-s1-gym1d move 2 - the ORIGINAL loop, not the recoloured one (his note) | fix-b3 + chat, 18 Dec |
+| x160 | demo only · היפ ת׳ראסט במכונה · Machine Hip Thrust | L-s1-gym1 move 20 (batch7) | res-b7 send 18:34:45Z |
+| x116 | demo only · לחיצת חזה אחיזה צרה · Close Grip Bench Press | L-l100-w2 move 33 (batch7) | res-b7 send 18:34:45Z |
+| x509 | סקוואט קדמי בפולי · Cable Front Squat (new row, פולי, squat) | L-s1-gym2 move 2 (batch7) | res-b7 send 18:34:45Z |
+| x510 | סקוואט קדמי בסמית׳ · Smith Machine Front Squat (new row, סמית׳, squat) | L-s1-gym2 move 7 (batch7) | res-b7 send 18:34:45Z |
+| x511 | פשיטת גב במכונה, בישיבה · Seated Back Extension Machine (new row, מכונה, hinge) | L-s1-gym2b move 5 (batch7) | res-b7 send 18:34:45Z |
+
+Not in from batch7 (his 'לא'): L-s1-gym1:12 (erase the top cable - local, after the flight), L-s1-gym2:8 and :22 (movement not full).
+
+## Seam-fixed loops (16 Dec, 5a7517c - found unlisted on 18 Dec; EX_DEMO 1 -> 2)
+x392, x393, x395, x407, x423, x426, x454, x462 from their loop-v3, and x192 (plank) as one still image - a hold. His seam-fix page:
+'approved: all except x391'.
+
 ## Data that comes with them
 data/exercises.json, exercises-core.json, exsteps/*.json (11 languages), and the secondary muscles of x486-x488 corrected to
 their tags. Remember the standing note: after a --go, restore whatever stable exercises/workouts were held back (dev-ahead-of-stable).
 
 ## Not for the app yet - the movement pattern (for the field you are building)
-`exercise-sheets/patterns.json` gives EVERY exercise one pattern (498 of 498 since the ball list, none empty; `node tools/sheets/patterns-record.mjs --check`).
+`exercise-sheets/patterns.json` gives EVERY exercise one pattern (509 of 509 since batch7, none empty; `node tools/sheets/patterns-record.mjs --check`).
 The vocabulary is `PATTERNS` in tools/sheets/workout-dups.mjs - 11 words since 22:34 (Asaf added the last two):
 push-h דחיפה אופקית · push-v דחיפה אנכית · pull · hinge · squat · single-leg · core · rotation · cardio · **isolation בידוד** · **mobility מוביליות**.
 Where each comes from: 7 from an explicit tag, 6 combined lifts per exercise (thrusters squat; clean, snatch, devil press hinge),

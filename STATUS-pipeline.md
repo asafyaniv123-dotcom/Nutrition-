@@ -98,7 +98,7 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
 ## איפה עצרנו - LANDING MODE (Asaf, 18 Dec evening: away for a few days; nothing new starts)
 Nothing runs: no production, no preparation, no background job of this session. No page of this session waits for him.
 
-**dev vs stable (origin/main, 18 Dec):** dev/index.html EX_DEMO = 435 demos; index.html (stable) = 397 demos
+**dev vs stable (origin/main, 18 Dec):** dev/index.html EX_DEMO = 440 demos (435 before res-b7); index.html (stable) = 397 demos
 (stable/assets/exdemo holds 398 mp4). dev is ahead by 38 demos plus everything else in dev - one release carries ALL of dev.
 Release tonight did NOT happen: it needs his explicit yes to the `./release.sh` dry-run list, in the same conversation.
 
@@ -112,7 +112,9 @@ Release tonight did NOT happen: it needs his explicit yes to the `./release.sh` 
 1. res-b7 (his send 18:34:45Z, w/decisions-res-b7.json; the same line relayed by session 1): APPROVED for dev with tags and
    pattern - L-s1-gym1:20 'דחיקת אגן במכונה', L-s1-gym2:2 'סקוואט קדמי בפולי', L-s1-gym2:7 "סקוואט קדמי בסמית'",
    L-s1-gym2b:5 'פשיטת גב במכונה, בישיבה', L-l100-w2:33 'לחיצת חזה באחיזה צרה' (x116 is the name match - check dups first).
-   NOT YET IN DEV - held by landing mode. Then update RELEASE-from-pipeline.md and tell session 1.
+   IN DEV 18 Dec ~21:30 (his word: the release first, landing after): x160, x116 (demos), x509 x510 x511 (new rows, tags +
+   pattern); all five play 540x540 (dev-check); dev = 440 demos. RELEASE-from-pipeline.md updated (it also lacked x507, x508,
+   x180, the res-b6 seven and the 16 Dec seam fixes - added). Session 1 told; it runs the checks, the dry run and --go on his yes.
 2. Local fixes, no credits (session 1 took them on 18 Dec; landing mode may have held them - ask session 1 / its STATUS.md):
    - L-s1-gym1:12 'דדליפט רומני בפולי' - erase the top cable only, body and handle untouched; card before/after VIDEOS, after the release.
    - L-s1-gym2:8 "חתירה הפוכה בסמית'" and L-s1-gym2:22 'פשיטת גב עם סיבוב ב-GHD' - 'movement not full': cut a full repetition from
@@ -137,9 +139,9 @@ Release tonight did NOT happen: it needs his explicit yes to the `./release.sh` 
 
 **Credits:** balance 828.29 (Higgsfield `balance`, 18 Dec ~19:00). Today 208 (batch7 64).
 
-**First step when he is back:** his 19:36 decisions (to session 1) say "release everything tonight" after batch7 enters dev - this clashes with landing mode; session 1 asked him which comes first, both sessions wait. On his answer: ship the five res-b7 approvals to dev (per run: rows/map/tags
-in w/library.json as for x508, then `node tools/sheets/workout-ship.mjs <run>`, dev-check), update RELEASE-from-pipeline.md, tell
-session 1, then `./release.sh` dry run and show him the FULL list - --go only on his yes in that conversation.
+**First step when he is back:** check that tonight's release ran (session 1 STATUS.md / git log of index.html). If it did:
+after a --go restore stable exercises AND workouts.json if any were held back (memory dev-ahead-of-stable). If it did not: `./release.sh`
+dry run, the FULL list to him, --go only on his yes in that conversation. Then the open items above, one at a time.
 
 ## AFTER THE FLIGHT - a task Asaf set (18 Dec, fix-b3 'old-amber' rejected, chat)
 - The ~198 November demos (ids < x380, list in $TEMP/eqaudit/audit.json; rebuild with the audit script in the 18 Dec entry) keep

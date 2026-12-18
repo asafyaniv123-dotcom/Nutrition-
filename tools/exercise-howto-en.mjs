@@ -4018,5 +4018,23 @@ export const EN = {
       'Sit back and down into a deep squat, letting the straps help you keep your balance.',
       'Drive through your heels back up to standing tall. That is one rep.'],
   m: ['Pulling with your arms instead of working with your legs.',
-      'Letting your knees cave inward on the way down.'] }
+      'Letting your knees cave inward on the way down.'] },
+  'סקוואט קדמי בפולי': {
+  s: ['Stand facing the cable column with the pulley at floor level, a short bar held in both hands in front of your shoulders.',
+      'Squat down until your thighs are level with the floor, chest up and elbows in front of you.',
+      'Push through your feet back up to standing tall. That is one repetition.'],
+  m: ['Letting the chest fall forward so the cable pulls you toward the column.',
+      'Letting the knees cave inward on the way down.'] },
+  'סקוואט קדמי בסמית׳': {
+  s: ['Stand under the bar with it resting on the front of your shoulders and your arms crossed over it.',
+      'Lower straight down until your thighs are level with the floor, back upright and elbows high.',
+      'Drive through your heels back up to standing tall. That is one repetition.'],
+  m: ['Letting the elbows drop so the bar rolls off the shoulders.',
+      'Feet set directly under the bar, so the knees travel far forward.'] },
+  'פשיטת גב במכונה, בישיבה': {
+  s: ['Sit in the machine with your feet on the platform and your upper back against the pad.',
+      'Push the pad back with your back until your body is straight.',
+      'Return slowly forward to the start. That is one repetition.'],
+  m: ['Swinging the pad back instead of moving slowly and under control.',
+      'Arching the lower back past the straight line.'] }
 };
