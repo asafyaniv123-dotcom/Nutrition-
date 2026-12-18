@@ -100,7 +100,7 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
 - x504 (move 20, the local loop with her posture) in dev at his res2 yes (0b0e03c); RELEASE-from-pipeline.md has x501-x504. Mini-band pilot passed.
 - Batch 2 page: L-l100-w2/batch2.html (link with ?k= in chat only). 9 clips, ~72 credits, balance 1038.54: w2 1,4,5,19,31,39,41,42 + w1 17.
   batch-page.mjs now takes <run:n> (tools/patches/batch-multirun.mjs, reverses byte for byte); each run got its own notes.decide_from
-  pointing at this one page, so after his click: `workout.mjs --list=exercise-sheets/lists/l100-w2.txt --from=decide` and the same for l100-w1.txt.
+  pointing at this one page, so after his click: `workout.mjs --list=exercise-sheets/lists/l100-w2.txt --from=decide --decide` and the same for l100-w1.txt.
 - Covers: w2 1 (OPEX), 42 (two-line caption, by hand - the scan box hit only its middle), 39 fill (drawing panel); w1 17 (S graphic). as_is 4 (kettlebells read RRR), 5 (shirt).
 - Out: w2 26 and w1 18 - OPEX X behind the head, no cover possible. w1 17 is a LONG band (kinds band-long), not mini.
 - The 10th: only TRX 9/10/13 pass, TRX is at its cap of 2 - asked him.
