@@ -6901,6 +6901,25 @@ html body.mod-endofday .rf-tabs button.on{color:var(--nu-ink);background:var(--n
   box-shadow:-3px -3px 7px var(--nu-lit),3px 4px 8px var(--nu-shade-soft)}
 .rf-pane{display:none}.rf-pane.on{display:block}
 html body.mod-endofday .rf-tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0 16px}
+/* ── THE SUMMED-UP DAY AS A POLAROID (18 Dec, IMG_6430) ── the date rides on the photo, the photo on the dish */
+html body.mod-endofday .rf-hero.done.rfp-on{padding-top:22px}
+html body.mod-endofday .rfp-row{display:flex;align-items:center;justify-content:center}
+html body.mod-endofday .rfp-on.rfp-side .rf-dish{width:178px;height:170px;margin:0;flex:none}
+html body.mod-endofday .rfp-on.rfp-top .rfp-row{flex-direction:column}
+html body.mod-endofday .rfp{position:relative;z-index:1;display:block;border:0;cursor:pointer;font:inherit;color:#4a453f;background:#fbf8f3;
+  padding:7px 7px 0;border-radius:3px;box-shadow:0 12px 24px rgba(70,50,30,.18),0 2px 5px rgba(70,50,30,.12);animation:rfpIn .8s cubic-bezier(.2,.8,.2,1) both}
+html body.mod-endofday .rfp-side .rfp{width:116px;margin-inline-start:-20px;--rot:5deg;transform:rotate(var(--rot))}
+html body.mod-endofday .rfp-top .rfp{width:148px;margin:0 auto 4px;--rot:-3deg;transform:rotate(var(--rot))}
+html body.mod-endofday .rfp-top .rf-dish{margin-top:-6px}
+html body.mod-endofday .rfp-ph{display:block;aspect-ratio:1/1;overflow:hidden;border-radius:2px;background:#ece6dc}
+html body.mod-endofday .rfp-ph img{width:100%;height:100%;object-fit:cover;display:block}
+html body.mod-endofday .rfp-fill{display:block;width:100%;height:100%;background:radial-gradient(circle at 50% 42%,var(--dc,#f3d9a6),#ece6dc 78%)}
+html body.mod-endofday .rfp-cap{display:block;padding:6px 2px 9px;text-align:center;font-family:"Frank Ruhl Libre",Georgia,serif;line-height:1.15}
+html body.mod-endofday .rfp-cap small{display:block;font-size:11px;color:#7d756b}
+html body.mod-endofday .rfp-cap b{display:block;font-size:15.5px;font-weight:500;color:#4a453f}
+html body.mod-endofday .rfp-on .rf-tiles{margin:12px 0 14px}
+@keyframes rfpIn{from{opacity:0;transform:translateY(14px) rotate(0deg) scale(.92)}to{opacity:1;transform:rotate(var(--rot))}}
+@media (prefers-reduced-motion:reduce){html body.mod-endofday .rfp{animation:none}}
 html body.mod-endofday .rf-tiles .rf-vlog{flex-direction:column;align-items:flex-start;margin:0;padding:16px;height:100%}
 html body.mod-endofday .rf-mem .vlog-dot{box-shadow:-3px -3px 8px var(--nu-lit),4px 5px 11px var(--nu-shade-soft)}
 html body.mod-endofday .rf-mem .vlog-dot svg{stroke:#c98a1e}
@@ -51234,21 +51253,40 @@ function rfmDel(n){
   rfmSave(d,a);
   rfmRepaint(false);
 }
+/* the summed-up day's photo as a polaroid, its date written under it (18 Dec, IMG_6430) */
+var RFP_LAY='side';
+function rfPolHTML(ds,r){
+  var day=new Date(ds+'T12:00:00'),col=r&&r.dayColor?dayColorOf(r.dayColor):'';
+  var pic=r&&r.photo?photoImg(r.photo,'alt=""'):'<span class="rfp-fill"'+(col?' style="--dc:'+col+'"':'')+'></span>';
+  return '<button class="rfp" onclick="openDayCard(\''+ds+'\')" aria-label="'+esc(fmtDate(ds))+'">'+
+    '<span class="rfp-ph">'+pic+'</span>'+
+    '<span class="rfp-cap"><small>'+esc(dfmt(day,{weekday:'long'}))+'</small><b>'+esc(dfmt(day,{day:'numeric',month:'long'}))+'</b></span></button>';
+}
 function renderReflectHome(){
   var today=todayStr(),r=rfRec(today);
   var h='<div style="padding-bottom:24px">';
   h+='<div class="rf-tabs"><button class="'+(_rfTab==='week'?'':'on')+'" onclick="rfTabSet(&quot;today&quot;)">'+_t('היום')+'</button>'+
      '<button class="'+(_rfTab==='week'?'on':'')+'" onclick="rfTabSet(&quot;week&quot;)">'+_t('השבוע')+'</button></div>';
   h+='<div class="rf-pane'+(_rfTab==='week'?'':' on')+'">';
-  h+='<div class="rf-hero'+(rfDone(r)?' done':' open')+'">';
+  h+='<div class="rf-hero'+(rfDone(r)?' done rfp-on rfp-'+RFP_LAY:' open')+'">';
   /* BEEM LIVES HERE. Entering סיום יום lands on this screen, not on the
      intro behind "התחל סיכום" - so the first build, which put him only on
      the intro, was invisible to anyone who walked in through the door
      (Asaf, 20.10: "לא רואה את בים"). Before the summary he invites; once it
      is done he is content, wearing the streak as light, with its count. */
   var _bDone=rfDone(r),_bN=streakNow().n;
-  h+='<div class="rf-dish" style="--dish:url('+liveBase()+'assets/rf-dish.webp)"><div class="rf-beem sm" id="rf-beem"></div></div>';
-  if(_bDone&&_bN)h+='<div class="rf-streak">'+esc(_t('יום {n} ברצף',{n:_bN}))+'</div>';
+  var _dish='<div class="rf-dish" style="--dish:url('+liveBase()+'assets/rf-dish.webp)"><div class="rf-beem sm" id="rf-beem"></div></div>';
+  /* summed up: the polaroid beside the dish (or above it), and the two tiles straight under it */
+  var _rm=rfmLoad(today).length;
+  var _tiles='<div class="rf-tiles" style="--tl:url('+liveBase()+'assets/rf-tiles.webp)">'+rfVlogHTML()+
+     '<button class="rf-vlog rf-mem" onclick="rfmSheetOpen()"><span class="vlog-dot" aria-hidden="true">'+
+     '<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></span>'+
+     '<span class="rf-vlog-t"><b>'+_t('לזכור')+'</b>'+
+     '<i>'+(_rm?_t('{n} רגעים מהיום',{n:_rm}):_t('משהו קטן שקרה…'))+'</i></span></button></div>';
+  if(_bDone){
+    h+='<div class="rfp-row">'+(RFP_LAY==='top'?rfPolHTML(today,r)+_dish:_dish+rfPolHTML(today,r))+'</div>'+_tiles;
+    if(_bN)h+='<div class="rf-streak">'+esc(_t('יום {n} ברצף',{n:_bN}))+'</div>';
+  }else h+=_dish;
   if(!r){
     h+='<div class="rf-hero-t">'+_t('עוד לא עצרת לסכם את היום.')+'</div>';
     h+='<div class="rf-hero-s">'+_t('כמה דקות רק בשבילך.')+'</div>';
@@ -51259,7 +51297,6 @@ function renderReflectHome(){
     h+='<button onclick="rfResume()" class="rf-next" style="margin-top:20px">'+_t('המשך מאיפה שעצרת')+'</button>';
     h+='<button onclick="rfStart()" class="rf-ghost">'+_t('התחל מחדש')+'</button>';
   } else {
-    h+=rfBinderHTML(today,r);
     h+='<div class="rf-hero-t">'+_t('סיכמת את היום שלך.')+'</div>';
     h+='<button onclick="rfResume()" class="rf-ghost" style="margin-top:8px">'+_t('פתח שוב')+'</button>';
   }
@@ -51270,12 +51307,7 @@ function renderReflectHome(){
   /* the vlog and the moments to remember are two tiles side by side, and the
      moments open in a sheet: as eight cards in a column the screen read as
      too full (Asaf, 1 Nov, option 3 of four) */
-  var _rm=rfmLoad(today).length;
-  h+='<div class="rf-tiles" style="--tl:url('+liveBase()+'assets/rf-tiles.webp)">'+rfVlogHTML()+
-     '<button class="rf-vlog rf-mem" onclick="rfmSheetOpen()"><span class="vlog-dot" aria-hidden="true">'+
-     '<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></span>'+
-     '<span class="rf-vlog-t"><b>'+_t('לזכור')+'</b>'+
-     '<i>'+(_rm?_t('{n} רגעים מהיום',{n:_rm}):_t('משהו קטן שקרה…'))+'</i></span></button></div>';
+  if(!_bDone)h+=_tiles;
 
   /* The one sentence carried out of the last weekly summary. It lives HERE
      and not on the home screen, which is not ours to change. */
