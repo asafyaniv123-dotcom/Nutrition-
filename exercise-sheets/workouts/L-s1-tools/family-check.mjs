@@ -23,11 +23,14 @@ const J = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 // the kit class: two members on the same class are "the same movement on the same kit"
 const KIT_HE = [['סמית', 'smith'], ['פולי', 'cable'], ['מכונה', 'machine'], ['מוט', 'barbell'], ['משקולות', 'free'], ['קטלבל', 'free'], ['גומייה', 'band'], ['כדור', 'ball'], ['TRX', 'trx']];
 const KIT_EN = { barbell: 'barbell', landmine: 'barbell', smith: 'smith', machine: 'machine', cable: 'cable', 'dumbbell-single': 'free', dumbbell: 'free', dumbbells: 'free', kettlebell: 'free', band: 'band', 'medicine-ball': 'ball', 'stability-ball': 'ball', trx: 'trx', 'roman-chair': 'machine' };
+// a landmine is its own kit (his rule of 11 Dec: equipment is a variant of its own), though its tags say מוט: a landmine lunge is
+//   not 'the same kit' as a barbell on the back. Read from the name, since no tag carries it.
+const landmine = (name, k) => (/landmine/i.test(name || '') ? 'landmine' : k);
 const kitHe = (q) => { for (const [w, k] of KIT_HE) if ((q || []).some((x) => x.includes(w))) return k; return 'body'; };
 const kitKinds = (ks) => { for (const k of ks || []) if (KIT_EN[k] && k !== 'bench' && k !== 'box') return KIT_EN[k]; return 'body'; };
 
 // the movement: the name with the kit and the small modifiers taken away
-const SYN = [[/\brdls?\b|\brdl's\b/g, 'romanian deadlift'], [/rear[- ]foot[- ]elevated split squat|bulgarian split squat/g, 'split squat'],
+const SYN = [[/\b(rear|front)[- ]foot[- ]elevated\b/g, ' '], [/\brdls?\b|\brdl's\b/g, 'romanian deadlift'], [/(rear|front)[- ]foot[- ]elevated split squat|bulgarian split squat/g, 'split squat'],
   [/\b(military|overhead|shoulder|push) press\b/g, 'shoulder press'], [/\b(bench|chest) press\b/g, 'chest press'],
   [/\bpress\b(?!.*\b(shoulder|chest)\b)/g, 'press'], [/\bstep[- ]ups?\b/g, 'step up'], [/\blunges\b/g, 'lunge'], [/\b(reverse|forward|walking|front|back|step[- ]back) lunge\b/g, 'lunge'], [/\bgoblet squat\b/g, 'gobletsquat'], [/\bsquats\b/g, 'squat'],
   [/\bshrugs\b/g, 'shrug'], [/\brows\b/g, 'row'], [/\bdeadlifts\b/g, 'deadlift'], [/\bfacepull\b/g, 'face pull'],
@@ -42,10 +45,10 @@ const stem = (name) => { let s = (name || '').toLowerCase().replace(/\(.*?\)|\|.
 const famPt = (name, pt) => { const f = stem(name); if (pt === 'rotation' && /\b(lift|chops?|chopper|woodchop)\b/.test(f)) return 'woodchop'; return f === 'press' ? (pt === 'push-v' ? 'shoulder press' : pt === 'push-h' ? 'chest press' : f) : f; };
 // the family's members that exist already
 const members = [];
-for (const e of LIB) if (DEMO.has(e.id)) members.push({ who: e.id + ' ' + e.en + ' (הדגמה בספרייה)', fam: famPt(e.en, e.pt), pt: e.pt, kit: kitHe(e.q) });
+for (const e of LIB) if (DEMO.has(e.id)) members.push({ who: e.id + ' ' + e.en + ' (הדגמה בספרייה)', fam: famPt(e.en, e.pt), pt: e.pt, kit: landmine(e.en, kitHe(e.q)) });
 const poolAdd = (f, tag) => { if (!fs.existsSync(f)) return; for (const p of J(f).items || []) { const lib = p.lib_id && LIB.find((e) => e.id === p.lib_id);
   const name = lib ? lib.en : (p.label || '').split('|')[0]; const pt = (p.tags && p.tags.pt) || (lib && lib.pt) || null;
-  if (lib && DEMO.has(lib.id)) continue; members.push({ who: p.key + ' ' + name.trim() + ' (' + tag + ')', key: p.key, fam: famPt(name, pt), pt, kit: p.tags && p.tags.q ? kitHe(p.tags.q) : lib ? kitHe(lib.q) : kitKinds(p.kinds), at: p.approved_at || '' }); } };
+  if (lib && DEMO.has(lib.id)) continue; members.push({ who: p.key + ' ' + name.trim() + ' (' + tag + ')', key: p.key, fam: famPt(name, pt), pt, kit: landmine(name, p.tags && p.tags.q ? kitHe(p.tags.q) : lib ? kitHe(lib.q) : kitKinds(p.kinds)), at: p.approved_at || '' }); } };
 poolAdd('exercise-sheets/lists/pool-s1.json', 'אושר בחפיסה'); poolAdd('exercise-sheets/l100-pool.json', 'אושר ב-L-100');
 
 const famOf = (a, b) => !!a && a === b; // the same movement once the kit and the small modifiers are gone - nothing looser
@@ -58,7 +61,7 @@ function judge(run) {
   const out = {};
   lines.forEach((l, i) => { const n = String(i + 1), name = l.replace(/\s*\(.*$|:\s*https.*$/, '').trim();
     const lib = N.lib_id && N.lib_id[n] && LIB.find((e) => e.id === N.lib_id[n]);
-    const pt = (N.tags[n] || {}).pt || (lib && lib.pt), fam = famPt(lib ? lib.en : name, pt), kit = (N.tags[n] && N.tags[n].q) ? kitHe(N.tags[n].q) : kitKinds(N.kinds[n]);
+    const pt = (N.tags[n] || {}).pt || (lib && lib.pt), fam = famPt(lib ? lib.en : name, pt), kit = landmine(name, (N.tags[n] && N.tags[n].q) ? kitHe(N.tags[n].q) : kitKinds(N.kinds[n]));
     const me = run + ':' + n, order = (k) => { const [r, i] = k.split(':'); return [RUNS.indexOf(r), +i]; }, before = (k) => { if (!TEST || !k || !k.startsWith('L-s1-')) return true;
       const [a, b] = order(k), [c, d] = order(me); return a < c || (a === c && b < d); };
     const was = ((N.replaces || {})[n] || '').replace(' #', ':');
