@@ -27,7 +27,7 @@ for (const it of dec.items || []) {
   const he = String((notes.show || {})[n] || '').split(' - ')[0];
   pool.items.push({ key, run: RUN, n, lib_id: (notes.lib_id || {})[n] || null, label: it.name || m.label || '', he,
     link: it.link || d.url || '', kinds: (notes.kinds || {})[n] || [], tags: (notes.tags || {})[n] || null,
-    clip: c.start != null ? { from: c.start, to: c.end, reps: c.reps_sent, pace: c.pace } : null,
+    clip: c.start != null ? { from: c.start, to: c.end, reps: c.reps_sent, pace: (notes.slow || {})[n] || c.pace, ...((notes.slow || {})[n] ? { slowed: true } : {}) } : null,   // notes.slow (slow.mjs): the rep length he approved on the page
     cover: (notes.cover || {})[n] || null, note: it.note || '', approved_at: dec.sent_at || null, page: dec.page || null, produced: null });
   added++;
 }
