@@ -19,9 +19,19 @@ N.lib_id = {}; N.kinds = {}; N.tags = {}; N.show = {}; N.fixed = {}; N.replaces 
 I.forEach(([run, w, what], i) => { const n = String(i + 1), G = J(path.join(WS, run, 'w', 'notes.json')), dec = J(path.join(WS, run, 'w', 'decisions-gate.json'));
   const d = (dec.items || []).find((x) => x.move === w) || {}, note = d.note_by === 'Asaf' && d.note ? d.note : (d.reasons || []).join(', ');
   N.kinds[n] = G.kinds[w]; N.tags[n] = G.tags[w]; N.show[n] = G.show[w]; if (G.lib_id && G.lib_id[w]) N.lib_id[n] = G.lib_id[w];
-  N.replaces[n] = run + ' #' + w; N.his_note[n] = note; N.fixed[n] = `ההערה שלך (${run} #${w}): "${note}" · מה תוקן: ${what}`; });
+  N.replaces[n] = run + ' #' + w; N.his_note[n] = note; N.fixed[n] = what; }); // his note is its own line on the card (sw-his), so 'fixed' says only what was fixed
 // the slowdown (Asaf: 'a uniform local slowdown'): one repetition of the page loop at this length; done by slow.mjs after the clips
 N.slow = { 3: 4.0, 4: 4.5, 5: 4.0 };
+// the burned-in title of 6L6FMc9Hp9Y, the same boxes as L-s1-gym2b 7 (below her feet)
+N.cover = { 5: [[0.4621, 0.9263, 0.7692, 1], [0.0323, 0.869, 0.757, 0.98]] };
+// what I saw in each sent clip (6-frame sheet, 18 Dec)
+N.eye = {
+  1: { ok: true, t: 'מהצד, המוט עולה מהפינים עד נעילה וחוזר; מאחור מכון עם אנשים רחוקים, לא נוגעים בו.' },
+  2: { ok: true, t: 'מהצד, רגל אחורית על הספסל, ירידה ישרה ועלייה; אדם רחוק יושב מאחור משמאל.' },
+  3: { ok: true, t: 'מהצד, גלגול המוט קדימה עד שהגוף כמעט ישר וחזרה, אין אנשים.' },
+  4: { ok: true, t: 'מהצד, כפיפה באלכסון אל הברך וחזרה, הכבל והגלגלת בתמונה, אין אנשים.' },
+  5: { ok: true, t: 'מהצד, מכריעה קפיצה לסקוואט ועמידה; הכותרת בתחתית מכוסה.' },
+};
 N.shoes = 'sneakers'; N.swipe = true; N.pool = true; N.produce_all = true;
 N.rejected = { x59: 'nE5QAlMawi4 (talks to the camera, a belt and logo shirt), 0nJs6Cnfv3M (graphics over the body)', smbss: 'UHY_BdLG-kg (a mirror behind - her reflection), HcQLdQQ-xTM (talks to the camera)', rollout: '3C1TRMJveXo (a coach stands beside her), OmMPFbKGHJ8 (the camera moves, a logo)', occ: 'tPAYC-76Q-o (the camera moves), xUulEXD1AQc (would not download)', banned: 'OPEX Fitness / OPEX Abbotsford - no clip from them (Asaf, 18 Dec)' };
 fs.writeFileSync(F, JSON.stringify(N, null, 1) + '\n'); console.log('notes for', I.length, 'items'); for (const n in N.fixed) console.log(n, N.fixed[n].slice(0, 90));

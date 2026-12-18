@@ -6,9 +6,11 @@
 //   blocks, decline, behind the neck, half-kneeling, single arm ...) down to the movement, and counts the family:
 //     the library rows with a demo (EX_DEMO in dev/index.html), every approved pool clip (pool-s1.json, l100-pool.json), and the
 //     cards earlier in the same runs that pass. Same pattern (pt) only.
-//   A card is OUT when
-//     (a) its family already has a member in the same kit class (the same movement on the same kit, a small change), or
-//     (b) its family already has 3 members (Asaf: at most 2-3 truly different variants per family).
+//   A card is OUT (never reaches him) only when its family already has a member in the same kit class: the same movement on the
+//     same kit as a demo, an approved clip, or an earlier card of the same deck (Asaf, 18 Dec midday).
+//   A family that already has 3 or more: LABEL - the card reaches him with 'כבר יש מהמשפחה הזו:' and their names, and he decides
+//     (Asaf, 18 Dec midday: "I decide"; the first version dropped these too, and would have held back 6 cards he had approved).
+//   A replacement card (notes.replaces) is not compared with the card it replaces.
 //   --write puts the verdict into each run's w/family.json; the gate list for that deck then leaves the OUT cards off.
 //   --test runs decks 1-2 against what HE said (the 7 he marked duplicate must be OUT) and prints what else it would drop.
 import fs from 'fs'; import path from 'path';
@@ -59,12 +61,13 @@ function judge(run) {
     const pt = (N.tags[n] || {}).pt || (lib && lib.pt), fam = famPt(lib ? lib.en : name, pt), kit = (N.tags[n] && N.tags[n].q) ? kitHe(N.tags[n].q) : kitKinds(N.kinds[n]);
     const me = run + ':' + n, order = (k) => { const [r, i] = k.split(':'); return [RUNS.indexOf(r), +i]; }, before = (k) => { if (!TEST || !k || !k.startsWith('L-s1-')) return true;
       const [a, b] = order(k), [c, d] = order(me); return a < c || (a === c && b < d); };
-    const same = members.filter((x) => x.key !== me && before(x.key) && x.pt === pt && famOf(x.fam, fam));
+    const was = ((N.replaces || {})[n] || '').replace(' #', ':');
+    const same = members.filter((x) => x.key !== me && x.key !== was && before(x.key) && x.pt === pt && famOf(x.fam, fam));
     const sameKit = same.filter((x) => x.kit === kit);
-    const v = sameKit.length ? 'OUT' : same.length >= 3 ? 'OUT' : 'pass';
-    out[n] = { name, family: fam, pt, kit, verdict: v, why: sameKit.length ? 'אותה תנועה באותו ציוד: ' + sameKit.map((x) => x.who).join('; ')
+    const v = sameKit.length ? 'OUT' : same.length >= 3 ? 'LABEL' : 'pass';
+    out[n] = { name, family: fam, pt, kit, verdict: v, ...(v === 'LABEL' ? { label: 'כבר יש מהמשפחה הזו: ' + same.map((x) => x.who).join(' · ') } : {}), why: sameKit.length ? 'אותה תנועה באותו ציוד: ' + sameKit.map((x) => x.who).join('; ')
       : same.length >= 3 ? 'כבר ' + same.length + ' במשפחה: ' + same.map((x) => x.who).join('; ') : same.length ? 'במשפחה ' + same.length + ': ' + same.map((x) => x.who).join('; ') : 'משפחה חדשה' };
-    if (v === 'pass' && !TEST) members.push({ who: run + ':' + n + ' ' + name + ' (באותה חפיסה)', key: run + ':' + n, fam, pt, kit }); });
+    if (v !== 'OUT' && !TEST) members.push({ who: run + ':' + n + ' ' + name + ' (באותה חפיסה)', key: run + ':' + n, fam, pt, kit }); });
   return out;
 }
 
@@ -73,11 +76,11 @@ if (TEST) { // decks 1-2 as he saw them: the pool holds what he approved, so jud
   const runs = ['L-s1-gym1', 'L-s1-gym1b', 'L-s1-gym1c', 'L-s1-gym1d', 'L-s1-gym1e', 'L-s1-gym2', 'L-s1-gym2b', 'L-s1-gym2c'];
   let caught = 0, total = 0, app = 0; const appOut = [], pool = new Set(J('exercise-sheets/lists/pool-s1.json').items.map((p) => p.key));
   for (const r of runs) { const v = judge(r);
-    for (const [n, x] of Object.entries(v)) { const his = (HIS[r] || []).includes(+n); if (his) { total++; if (x.verdict === 'OUT') caught++; }
+    for (const [n, x] of Object.entries(v)) { const his = (HIS[r] || []).includes(+n); if (his) { total++; if (x.verdict !== 'pass') caught++; }
       const ok = pool.has(r + ':' + n); if (ok) { app++; if (x.verdict === 'OUT') appOut.push(r + ':' + n + ' ' + x.name); }
-      if (his || (ok && x.verdict === 'OUT')) console.log((his ? (x.verdict === 'OUT' ? 'CAUGHT ' : 'MISSED ') : 'APPROVED-but-OUT ') + r + ':' + n + ' ' + x.name + ' [' + x.family + '/' + x.pt + '/' + x.kit + '] ' + x.why); } }
+      if (his || (ok && x.verdict !== 'pass')) console.log((his ? (x.verdict === 'OUT' ? 'CAUGHT ' : x.verdict === 'LABEL' ? 'LABELLED ' : 'MISSED ') : 'APPROVED-but-OUT ') + r + ':' + n + ' ' + x.name + ' [' + x.family + '/' + x.pt + '/' + x.kit + '] ' + x.why); } }
   console.log(`\nhis duplicates caught: ${caught} of ${total}; of the ${app} he approved, held back: ${appOut.length}`); process.exit(caught === total ? 0 : 1);
 }
 for (const r of args.filter((a) => !a.startsWith('--'))) { const v = judge(r);
   for (const [n, x] of Object.entries(v)) console.log(r + ':' + n, x.verdict, x.name, '[' + x.family + '/' + x.pt + '/' + x.kit + ']', x.why);
-  if (WRITE) fs.writeFileSync(path.join('exercise-sheets/workouts', r, 'w', 'family.json'), JSON.stringify({ _: 'family-check.mjs (18 Dec): OUT = the same movement on the same kit, or a family that already has 3', at: new Date().toISOString(), items: v }, null, 1) + '\n'); }
+  if (WRITE) fs.writeFileSync(path.join('exercise-sheets/workouts', r, 'w', 'family.json'), JSON.stringify({ _: 'family-check.mjs (18 Dec): OUT = the same movement on the same kit; LABEL = a family that already has 3 (he decides)', at: new Date().toISOString(), items: v }, null, 1) + '\n'); }
