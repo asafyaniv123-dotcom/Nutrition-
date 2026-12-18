@@ -55,6 +55,13 @@ BOSU (`tools/patches/bosu-tag.mjs`, `tools/lang-bosu.mjs`).
   `node tools/sheets/browser/walkM.cjs he|en|ar <out.png> w-vJCex3OdKtE` (כותרות החלקים, שורות, הדגמות, הנגן).
 - **סרטון חדש:** רק כשאסף אומר. אז הסקיל מהשלב הראשון, או הכלי החדש של הסשן השני אם יהיה מוכן.
 
+### הכנה לחדר כושר (סשן 1, מוט / מכונות / פולי / סמית' / ספסל)
+- **ערוץ פסול: OPEX Fitness** (גם OPEX Abbotsford). אסף, 18.12, על gym1 15: "אני לא אוהב בכללי את הסטודיו הזה". לא לוקחים ממנו
+  שום קטע. בחפיסות 3 ו-4 אין ממנו אף קטע (נבדק לפי `channel` ב-`01-download.json`). מה שכבר אישר ממנו (gym1 1, 8, 12, 20, gym2 16) נשאר במאגר.
+- **בדיקת משפחות:** `exercise-sheets/workouts/L-s1-tools/family-check.mjs <run>... [--write] [--test]` רצה לפני כל חפיסה.
+  כרטיס יוצא כשבמשפחה שלו כבר יש תרגיל באותו ציוד, או כשיש בה כבר 3. `--test` תופס 5 מ-5 הכפילויות שסימן בחפיסות 1-2.
+- המאגר: `exercise-sheets/lists/pool-s1.json` (26 אחרי חפיסות 1-2). ההחלטות: `exercise-sheets/workouts/L-s1-*/w/decisions-gate.json`.
+
 ### בעיות פתוחות ומה כבר נוסה
 - **M0nREQKiAdo 14 (Standing Flys):** בסרטון יש לו סט אחד (1872-1917; כיתוב כל 15 ש' בין 1640 ל-1925), הכי טוב r 1.8. ויתרנו.
 - **M0nREQKiAdo 4:** שני טווחים מהסט השני (retry4.html) יוצאים מהפריים - ויתרנו (אסף, 15.12).
