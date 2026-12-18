@@ -95,7 +95,16 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
   reasons + text, up (fix), 'חזרה', closed and reopened in a fresh context (opened on the first undecided card from the server), end
   screen; review-notes read the note and the reasons back word for word. 0 page errors. Not yet on his phone.
 
-## NOW (17 Dec, ~23:40): batch 2 page waits for his press - nothing produced
+## NOW (18 Dec, ~04:00): batch 2 produced; results page res-b2 waits for his swipes
+
+- His press 22:11Z; 9 videos, 72 credits, balance 965.79. Pilots: pull-up bar 1, TRX 4+5, dip bars 19, long band 42 + w1 17.
+- res-b2 (L-l100-w2/res-b2.html, ?k= in chat only): 8 cards - w2 1,4,5,19,31,39,41 + w1-17. results-swipe.mjs takes <run:n> (results-multirun.mjs, reverses byte for byte).
+  After his swipes: review-notes.mjs L-l100-w2 res-b2, then ship per run: w2 approved into 14-ship.json + library.json (rows x30-style ids for x117/x11/x355/x357 rows exist already - those get EX_DEMO only), w1-17 into L-l100-w1.
+- 42 failed the posture check (camera turned to profile; my floor reference is a side view). notes.local_try[42] closed:false - a re-run waits for his word, with figure-standing.png and "Seated on the floor facing the camera".
+- Posts took ~20 min each on this machine; the 2 h background limit killed the chain once - resume per item.
+- Fix-card lists ready: exercise-sheets/lists/l100-w2b.txt (15) and l100-w1c.txt (6) - next heavy step after his swipes.
+
+## Earlier (17 Dec, ~23:40): batch 2 page waits for his press - nothing produced
 
 - x504 (move 20, the local loop with her posture) in dev at his res2 yes (0b0e03c); RELEASE-from-pipeline.md has x501-x504. Mini-band pilot passed.
 - Batch 2 page: L-l100-w2/batch2.html (link with ?k= in chat only). 9 clips, ~72 credits, balance 1038.54: w2 1,4,5,19,31,39,41,42 + w1 17.
