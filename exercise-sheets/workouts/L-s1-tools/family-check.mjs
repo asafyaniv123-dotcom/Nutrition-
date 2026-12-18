@@ -63,6 +63,11 @@ poolAdd('exercise-sheets/lists/pool-s1.json', 'אושר בחפיסה'); poolAdd(
       members.push({ who: key + ' ' + name + ' (אישרת בדף ' + run + ')', key, fam: famPt(name, pt), pt, kit, at: d.at || '' }); } } }
 
 const famOf = (a, b) => !!a && a === b;
+// what he took out for good (Asaf, 18 Dec: "תרגיל שנפסל אצלי פעמיים לא חוזר בפעם השלישית") and the videos he banned: claims-s1.txt lines
+//   ending '- removed', and its '# Banned videos' line. A card that is one of them is OUT before anything else.
+const CLAIMS = fs.existsSync('exercise-sheets/lists/claims-s1.txt') ? fs.readFileSync('exercise-sheets/lists/claims-s1.txt', 'utf8') : '';
+const REMOVED = CLAIMS.split(/\r?\n/).filter((l) => / - removed\b/.test(l) && !l.startsWith('#')).map((l) => { const c = l.split(' | '); return { id: c[0].trim(), en: (c[1] || '').trim(), kit: (c[3] || '').trim(), why: l.split(' - removed')[1].trim() }; });
+const BANNED = ((CLAIMS.match(/^# Banned videos[^\n]*/m) || [''])[0].match(/[A-Za-z0-9_-]{11}/g) || []);
 // one leg of the same movement on the same kit is not removed but labelled (his 'no' on gym4 1, 18 Dec: the single-leg hack squat
 //   'יש כבר הדגמה' = x137 Hack Squat; yet he approved both the cable RDL and the single-leg cable RDL) - he decides
 const oneLeg = (f) => (f || '').replace(/\b(single|one)[- ]leg(ged)?\b/g, ' ').replace(/\s+/g, ' ').trim(); // the same movement once the kit and the small modifiers are gone - nothing looser
@@ -79,6 +84,8 @@ function judge(run) {
     const me = run + ':' + n, order = (k) => { const [r, i] = k.split(':'); return [RUNS.indexOf(r), +i]; }, before = (k) => { if (!TEST || !k || !k.startsWith('L-s1-')) return true;
       const [a, b] = order(k), [c, d] = order(me); return a < c || (a === c && b < d); };
     const was = ((N.replaces || {})[n] || '').replace(' #', ':');
+    const vid = (l.match(/(?:youtu\.be\/|v=)([A-Za-z0-9_-]{11})/) || [])[1], gone = REMOVED.find((x) => (lib && x.id === lib.id) || x.en.toLowerCase() === name.toLowerCase());
+    if (gone || (vid && BANNED.includes(vid))) { out[n] = { name, family: fam, pt, kit, verdict: 'OUT', why: gone ? 'הוצא מהתביעות לתמיד: ' + gone.why : 'סרטון פסול (' + vid + ')' }; return; }
     const same = members.filter((x) => x.key !== me && x.key !== was && before(x.key) && famOf(x.fam, fam));
     const sameKit = same.filter((x) => x.kit === kit);
     const leg = sameKit.length ? [] : members.filter((x) => x.key !== me && x.key !== was && before(x.key) && x.kit === kit && !famOf(x.fam, fam) && famOf(oneLeg(x.fam), oneLeg(fam)));
