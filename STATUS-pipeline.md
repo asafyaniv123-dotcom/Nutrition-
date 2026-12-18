@@ -95,7 +95,10 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
   reasons + text, up (fix), 'חזרה', closed and reopened in a fresh context (opened on the first undecided card from the server), end
   screen; review-notes read the note and the reasons back word for word. 0 page errors. Not yet on his phone.
 
-## NOW (18 Dec, ~14:55): batch 6 PRODUCED (8 of 10, 64 credits, balance 900.29); posts of gym2 running; then the results page
+## NOW (18 Dec, ~15:40): batch 6 results page res-b6 waits for his swipes (L-l100-w2/res-b6.html, 8 cards)
+- Posts: gym2 11 fail (the pendulum machine came out amber, not black), 17 pass, 23 pass, 24 pass (figures FLAG: one figure seen). After his swipes: review-notes.mjs L-l100-w2 res-b6, ship per s1 run.
+
+## Earlier (18 Dec, ~14:55): batch 6 PRODUCED (8 of 10, 64 credits, balance 900.29)
 - His chat 'לחצתי להפיק את המנה במנה 6' = the approval; the server click (12:09:54Z) matches it (w/decisions-batch6.json, -chat-batch6.json).
 - Produced (Higgsfield kling_4_0_flash, 8 each): gym1d:2 d4697d6e (post: 'fail' = angle 174, a false flag on an upright calf raise),
   gym1b:2 1e7cec69 (pass, figures FLAG - look), gym1c:3 0236fb02 (FAIL: the model cut at 2 s, camera jumps; maybe one rep in 0-2 s),

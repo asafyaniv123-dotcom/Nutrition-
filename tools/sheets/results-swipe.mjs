@@ -13,7 +13,7 @@ const OUT = path.join(process.cwd(), 'exercise-sheets', 'workouts', RUN, 'w'), J
 const notes = J('notes.json'), clips = J('08-clips.json'), match = J('04-match.json'), WK = path.join(process.env.TEMP, 'yt-' + RUN, 'w');
 const names = opt.names ? Object.fromEntries(JSON.parse(fs.readFileSync(opt.names, 'utf8')).map(([h, en, he]) => [h, { en, he }])) : {};
 const checks = opt.checks ? JSON.parse(fs.readFileSync(opt.checks, 'utf8')) : {};
-const EQ_HE = { 'medicine-ball': 'כדור כוח', 'band-mini': 'מיני-בנד', wall: 'קיר', 'band-long': 'גומייה', trx: 'TRX', 'pullup-bar': 'מוט מתח', box: 'קופסה / מדרגה',
+const EQ_HE = { cable: 'פולי', machine: 'מכונה', barbell: 'מוט', bench: 'ספסל', 'dumbbell-single': 'משקולת יד', kettlebell: 'קטלבל', 'medicine-ball': 'כדור כוח', 'band-mini': 'מיני-בנד', wall: 'קיר', 'band-long': 'גומייה', trx: 'TRX', 'pullup-bar': 'מוט מתח', box: 'קופסה / מדרגה',
   'dip-bars': 'מקבילים', 'dumbbell-pair': 'זוג משקולות יד', bodyweight: 'משקל גוף', mat: 'מזרן', barbell: 'מוט', bench: 'ספסל', 'ball-large': 'כדור פיזיו' };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dir = path.join(process.env.TEMP, 'res-' + RUN + '-' + PAGE); fs.mkdirSync(dir, { recursive: true });
@@ -26,7 +26,7 @@ const cards = NS.split(',').map((tok) => {
   const { notes, clips, match, WK } = runOf(run);
   const m = match.items.find((x) => x.n === n), cl = clips.items.find((x) => x.n === n), h = (notes.his_n || {})[n], nm = names[h] || {}, ck = checks[key] || {};
   const ours = put(ck.loop || path.join(WK, 'p' + n, 'loop.mp4'), `r${key}.mp4`), hers = put(cl.small, `h${key}.mp4`), was = ck.was ? put(ck.was, `w${key}.mp4`) : null;   // results-alt-loop.mjs
-  return { id: key, name: `${nm.he || m.label}${h ? ' (' + h + ')' : ''}`, link: '', kit: ((notes.kinds || {})[n] || m.kinds).map((k) => EQ_HE[k] || k).join(', '),
+  return { id: key, name: `${ck.he || nm.he || m.label}${h ? ' (' + h + ')' : ''}`, link: '', kit: ((notes.kinds || {})[n] || m.kinds).map((k) => EQ_HE[k] || k).join(', '),
     media: `<div style="display:flex;gap:6px">${vid(ours, ck.loop ? 'הלולאה החדשה (בלי קרדיטים)' : 'ההדגמה שלנו (הלולאה)')}${was ? vid(was, 'הלולאה שפסלת') : ''}${vid(hers, 'הקטע שלה')}</div>`, checked: ck.checked || '', extra: ck.extra || '' };
 });
 const at = new Date().toISOString();
