@@ -25,7 +25,8 @@ const KIT_HE = [['סמית', 'smith'], ['פולי', 'cable'], ['מכונה', 'ma
 const KIT_EN = { barbell: 'barbell', landmine: 'barbell', smith: 'smith', machine: 'machine', cable: 'cable', 'dumbbell-single': 'free', dumbbell: 'free', dumbbells: 'free', kettlebell: 'free', band: 'band', 'medicine-ball': 'ball', 'stability-ball': 'ball', trx: 'trx', 'roman-chair': 'machine' };
 // a landmine is its own kit (his rule of 11 Dec: equipment is a variant of its own), though its tags say מוט: a landmine lunge is
 //   not 'the same kit' as a barbell on the back. Read from the name, since no tag carries it.
-const landmine = (name, k) => (/landmine/i.test(name || '') ? 'landmine' : k);
+// and a band added to another kit (Banded Sumo Deadlift = barbell + band) is a kit of its own too
+const landmine = (name, k) => (/landmine/i.test(name || '') ? 'landmine' : /\bband(ed|s)?\b/i.test(name || '') && k !== 'band' ? k + '+band' : k);
 const kitHe = (q) => { for (const [w, k] of KIT_HE) if ((q || []).some((x) => x.includes(w))) return k; return 'body'; };
 const kitKinds = (ks) => { for (const k of ks || []) if (KIT_EN[k] && k !== 'bench' && k !== 'box') return KIT_EN[k]; return 'body'; };
 
@@ -50,8 +51,21 @@ const poolAdd = (f, tag) => { if (!fs.existsSync(f)) return; for (const p of J(f
   const name = lib ? lib.en : (p.label || '').split('|')[0]; const pt = (p.tags && p.tags.pt) || (lib && lib.pt) || null;
   if (lib && DEMO.has(lib.id)) continue; members.push({ who: p.key + ' ' + name.trim() + ' (' + tag + ')', key: p.key, fam: famPt(name, pt), pt, kit: landmine(name, p.tags && p.tags.q ? kitHe(p.tags.q) : lib ? kitHe(lib.q) : kitKinds(p.kinds)), at: p.approved_at || '' }); } };
 poolAdd('exercise-sheets/lists/pool-s1.json', 'אושר בחפיסה'); poolAdd('exercise-sheets/l100-pool.json', 'אושר ב-L-100');
+// and every card he swiped 'כן' on any gate page (Asaf, 18 Dec: "להשוות גם לכל מה שאישרתי בכל הדפים, ולא רק לספרייה") - a page
+//   whose approvals never reached a pool still counts. The name and kit come from that run's notes when it has them.
+{ const WS = 'exercise-sheets/workouts', seen = new Set(members.map((m) => m.key).filter(Boolean));
+  for (const run of fs.readdirSync(WS)) { const f = path.join(WS, run, 'w', 'decisions-gate.json'); if (!fs.existsSync(f)) continue;
+    let N = {}; try { N = J(path.join(WS, run, 'w', 'notes.json')); } catch {}
+    for (const d of J(f).items || []) { if (d.decision !== 'כן') continue; const key = run + ':' + d.move; if (seen.has(key)) continue; seen.add(key);
+      const n = String(d.move), lib = N.lib_id && N.lib_id[n] && LIB.find((e) => e.id === N.lib_id[n]); if (lib && DEMO.has(lib.id)) continue;
+      const name = lib ? lib.en : String(d.name || '').split('|')[0].trim(), pt = (N.tags && N.tags[n] && N.tags[n].pt) || (lib && lib.pt) || null;
+      const kit = landmine(name, N.tags && N.tags[n] && N.tags[n].q ? kitHe(N.tags[n].q) : lib ? kitHe(lib.q) : kitKinds((N.kinds || {})[n]));
+      members.push({ who: key + ' ' + name + ' (אישרת בדף ' + run + ')', key, fam: famPt(name, pt), pt, kit, at: d.at || '' }); } } }
 
-const famOf = (a, b) => !!a && a === b; // the same movement once the kit and the small modifiers are gone - nothing looser
+const famOf = (a, b) => !!a && a === b;
+// one leg of the same movement on the same kit is not removed but labelled (his 'no' on gym4 1, 18 Dec: the single-leg hack squat
+//   'יש כבר הדגמה' = x137 Hack Squat; yet he approved both the cable RDL and the single-leg cable RDL) - he decides
+const oneLeg = (f) => (f || '').replace(/\b(single|one)[- ]leg(ged)?\b/g, ' ').replace(/\s+/g, ' ').trim(); // the same movement once the kit and the small modifiers are gone - nothing looser
 //   (a suffix match made 'squat' the family of every squat and 'deadlift' of every RDL: 40 of the 49 cards on decks 1-2 OUT)
 const RUNS = ['L-s1-gym1', 'L-s1-gym1b', 'L-s1-gym1c', 'L-s1-gym1d', 'L-s1-gym1e', 'L-s1-gym2', 'L-s1-gym2b', 'L-s1-gym2c', 'L-s1-gym3', 'L-s1-gym4'];
 function judge(run) {
@@ -65,15 +79,48 @@ function judge(run) {
     const me = run + ':' + n, order = (k) => { const [r, i] = k.split(':'); return [RUNS.indexOf(r), +i]; }, before = (k) => { if (!TEST || !k || !k.startsWith('L-s1-')) return true;
       const [a, b] = order(k), [c, d] = order(me); return a < c || (a === c && b < d); };
     const was = ((N.replaces || {})[n] || '').replace(' #', ':');
-    const same = members.filter((x) => x.key !== me && x.key !== was && before(x.key) && x.pt === pt && famOf(x.fam, fam));
+    const same = members.filter((x) => x.key !== me && x.key !== was && before(x.key) && famOf(x.fam, fam));
     const sameKit = same.filter((x) => x.kit === kit);
-    const v = sameKit.length ? 'OUT' : same.length >= 3 ? 'LABEL' : 'pass';
-    out[n] = { name, family: fam, pt, kit, verdict: v, ...(v === 'LABEL' ? { label: 'כבר יש מהמשפחה הזו: ' + same.map((x) => x.who).join(' · ') } : {}), why: sameKit.length ? 'אותה תנועה באותו ציוד: ' + sameKit.map((x) => x.who).join('; ')
-      : same.length >= 3 ? 'כבר ' + same.length + ' במשפחה: ' + same.map((x) => x.who).join('; ') : same.length ? 'במשפחה ' + same.length + ': ' + same.map((x) => x.who).join('; ') : 'משפחה חדשה' };
+    const leg = sameKit.length ? [] : members.filter((x) => x.key !== me && x.key !== was && before(x.key) && x.kit === kit && !famOf(x.fam, fam) && famOf(oneLeg(x.fam), oneLeg(fam)));
+    const v = sameKit.length ? 'OUT' : (same.length >= 3 || leg.length) ? 'LABEL' : 'pass';
+    out[n] = { name, family: fam, pt, kit, verdict: v, ...(v === 'LABEL' ? { label: 'כבר יש מהמשפחה הזו: ' + [...leg.map((x) => x.who + ' - אותו תרגיל באותו ציוד, ברגל אחת או בשתיים'), ...same.map((x) => x.who)].join(' · ') } : {}), why: sameKit.length ? 'אותה תנועה באותו ציוד: ' + sameKit.map((x) => x.who).join('; ')
+      : leg.length ? 'אותו תרגיל באותו ציוד, ההבדל רק רגל אחת או שתיים: ' + leg.map((x) => x.who).join('; ') : same.length >= 3 ? 'כבר ' + same.length + ' במשפחה: ' + same.map((x) => x.who).join('; ') : same.length ? 'במשפחה ' + same.length + ': ' + same.map((x) => x.who).join('; ') : 'משפחה חדשה' };
     if (v !== 'OUT' && !TEST) members.push({ who: run + ':' + n + ' ' + name + ' (באותה חפיסה)', key: run + ':' + n, fam, pt, kit }); });
   return out;
 }
 
+// --audit: the two pools against each other and against the demos (Asaf, 18 Dec: "לעבור על כל הקטעים המאושרים, ב-pool-s1.json וב-
+//   l100-pool.json, וגם על ההדגמות ב-dev. לחפש שני קטעים של אותו תרגיל עם אותו ציוד. כל כפילות: להשאיר רק אחד, את הטוב יותר לפי הבדיקה
+//   העצמית, ולסמן את השני 'כפול' עם הסיבה"). The same exercise = the same family on the same kit (the OUT rule). A clip already produced
+//   is kept; then the one that passed its self-check; then the lower loop measure r (05-ranges best). A pool clip of a move that has a
+//   demo in dev is the duplicate. --write sets dup: {of, why} on the entry (an entry that is no longer a duplicate loses it).
+if (args.includes('--audit')) {
+  // The same exercise = his own reading on decks 1-2: paused and from-blocks sumo were 'the one I just approved' (deficit sumo), the
+  //   decline Smith press was 'at least 4 like it' - so the family (small modifiers gone) on the same kit, as the OUT rule. A stricter
+  //   name match was tried and found 0, which his own 'no' cards contradict.
+  const POOLS = { 'exercise-sheets/lists/pool-s1.json': 'pool-s1', 'exercise-sheets/l100-pool.json': 'l100-pool' }, all = [];
+  const quality = (e) => { const W = path.join('exercise-sheets/workouts', e.run, 'w'); let pass = null, rr = 99;
+    try { const sc = J(path.join(W, 'selfcheck.json')).items[String(e.n)]; if (sc) pass = sc.pass; } catch {}
+    try { const g = J(path.join(W, '05-ranges.json')); const it = (g.items || g).find((x) => x.n === e.n); if (it && it.best && it.best.r != null) rr = it.best.r; } catch {}
+    return { produced: !!e.produced, pass, r: rr }; };
+  for (const [f, tag] of Object.entries(POOLS)) for (const e of J(f).items || []) { const lib = e.lib_id && LIB.find((x) => x.id === e.lib_id);
+    const name = lib ? lib.en : (e.label || '').split('|')[0].trim(), pt = (e.tags && e.tags.pt) || (lib && lib.pt) || null;
+    all.push({ f, tag, e, name, fam: famPt(name, pt), kit: landmine(name, e.tags && e.tags.q ? kitHe(e.tags.q) : lib ? kitHe(lib.q) : kitKinds(e.kinds)), demo: lib && DEMO.has(lib.id) ? lib.id : null, q: quality(e) }); }
+  const demos = LIB.filter((x) => DEMO.has(x.id)).map((x) => ({ id: x.id, en: x.en, fam: famPt(x.en, x.pt), kit: landmine(x.en, kitHe(x.q)) }));
+  const better = (a, b) => (a.q.produced !== b.q.produced ? a.q.produced : a.q.pass !== b.q.pass ? a.q.pass === true : a.q.r <= b.q.r);
+  const marks = new Map();
+  for (const a of all) { if (a.e.dup) delete a.e.dup;
+    const d = a.demo ? demos.find((x) => x.id === a.demo) : demos.find((x) => x.kit === a.kit && famOf(x.fam, a.fam));
+    if (d && !a.q.produced) marks.set(a, { of: d.id, why: 'יש כבר הדגמה ב-dev: ' + d.id + ' ' + d.en + ' (אותו תרגיל, אותו ציוד)' }); }
+  const groups = {}; for (const a of all) if (!marks.has(a)) (groups[a.fam + '|' + a.kit] = groups[a.fam + '|' + a.kit] || []).push(a);
+  for (const g of Object.values(groups)) if (g.length > 1) { const keep = g.reduce((x, y) => (better(x, y) ? x : y));
+    for (const a of g) if (a !== keep) marks.set(a, { of: keep.e.key, why: 'אותו תרגיל באותו ציוד כמו ' + keep.e.key + ' ' + keep.name + ' (' + keep.tag + '); נשאר הוא - ' + (keep.q.produced ? 'כבר הופק' : keep.q.pass !== a.q.pass ? 'עבר את הבדיקה העצמית' : 'הלולאה שלו נסגרת טוב יותר (r ' + keep.q.r + ' מול ' + a.q.r + ')') }); }
+  for (const [a, m] of marks) console.log('DUP ' + a.e.key + ' ' + a.name + ' (' + a.tag + ') [' + a.fam + '/' + a.kit + '] -> ' + m.why);
+  console.log('\n' + all.length + ' approved clips in the two pools, ' + marks.size + ' marked duplicate');
+  if (WRITE) for (const f of Object.keys(POOLS)) { const P = J(f); for (const e of P.items || []) { const a = all.find((x) => x.f === f && x.e.key === e.key); if (a && marks.has(a)) e.dup = marks.get(a); else delete e.dup; }
+    fs.writeFileSync(f, JSON.stringify(P, null, 1) + '\n'); }
+  process.exit(0);
+}
 if (TEST) { // decks 1-2 as he saw them: the pool holds what he approved, so judge only what he rejected or approved against the rest
   const HIS = { 'L-s1-gym1': [11, 13], 'L-s1-gym2': [18, 19], 'L-s1-gym2c': [2] };
   const runs = ['L-s1-gym1', 'L-s1-gym1b', 'L-s1-gym1c', 'L-s1-gym1d', 'L-s1-gym1e', 'L-s1-gym2', 'L-s1-gym2b', 'L-s1-gym2c'];
