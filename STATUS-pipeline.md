@@ -95,7 +95,20 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
   reasons + text, up (fix), 'חזרה', closed and reopened in a fresh context (opened on the first undecided card from the server), end
   screen; review-notes read the note and the reasons back word for word. 0 page errors. Not yet on his phone.
 
-## NOW (18 Dec, ~14:50): batch 6 (10 gym clips) waits for his click; batches 3, 4, 5 are VOID
+## NOW (18 Dec, ~14:55): batch 6 PRODUCED (8 of 10, 64 credits, balance 900.29); posts of gym2 running; then the results page
+- His chat 'לחצתי להפיק את המנה במנה 6' = the approval; the server click (12:09:54Z) matches it (w/decisions-batch6.json, -chat-batch6.json).
+- Produced (Higgsfield kling_4_0_flash, 8 each): gym1d:2 d4697d6e (post: 'fail' = angle 174, a false flag on an upright calf raise),
+  gym1b:2 1e7cec69 (pass, figures FLAG - look), gym1c:3 0236fb02 (FAIL: the model cut at 2 s, camera jumps; maybe one rep in 0-2 s),
+  gym1:5 3b434893 (pass), gym2:11 458846fb, 17 28f90802, 23 da96bf9d, 24 547f64d3 (posts running: task in this session; when they
+  finish: a batch results page with the three buttons, 'העתק החלטה' included).
+- Held back: gym1:8 (OPEX on the wall: the box reaches the top of her head when she stands; blue bar bottom-left) and gym2b:5 (HAMMER).
+  Session 1 is re-cutting both with covers (fb0ad74); warned about the head. A re-cut is >15 min prep: production of these two only
+  after his word.
+- Review pages, both sessions (his 18 Dec rule, CLAUDE.md 'A line he pastes in chat is his click'): 'העתק החלטה' everywhere
+  (tools/patches/review-copy-void.mjs, reverses byte for byte), voidBlock + tools/sheets/void-page.mjs; voided: L-l100-w2 batch3/4/5,
+  L-opex-puregym reprep-probe (w/void-*.json). workout-after: notes.hold[n] may be {kind: text}.
+
+## Earlier (18 Dec, ~14:50): batch 6 (10 gym clips) waits for his click; batches 3, 4, 5 are VOID
 - Session 1 marks duplicates as item.dup {of, why} in both pools (8c16c12); an approved clip is judged by dup, never by family-check OUT. x328 is back (barbell+band = another kit). Pool-s1 = 40 (7c12115).
 - Batch 6: L-l100-w2/batch6.html - the ten of batch 4, ~80 credits.
 
