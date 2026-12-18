@@ -119,7 +119,7 @@ Release tonight did NOT happen: it needs his explicit yes to the `./release.sh` 
      the result if one exists; if none, NOT produced again. 22 also has SORINEX twice on the frame + a second machine.
    - Files: $TEMP/yt-<run>/w/p<n>/ (edit.mp4, edit-raw.mp4, loop.mp4, loop.json); jobs 823a36fe, ca29d68c, 499736c5.
 3. Set aside: L-s1-gym2:10 (reverse hyper machine) - sent clip still shows its caption + the Gym 66 logo; notes.wait[10] stays;
-   session 1 re-cuts after his yes on L-s1-audit/fix. L-s1-gym3, gym4, fix have no 08-clips.json (session 1).
+   session 1 re-cuts after his yes on L-s1-audit/fix. 08-clips.json of L-s1-gym3, gym4, gym4b, fix1-3 was only local; session 1 committed it in 2d91ac4 (main).
    Out of batch7 for writing in the clip: w2:32, gym1:18, gym2c:1, gym2c:3, gym1c:1; gym2:16 is OPEX (refused channel).
 4. AFTER THE FLIGHT (below): the recolour of the ~198 November demos with the zero-pixel body/reflection proof.
 5. x28 alias (from the 11 Dec duplicates triage) still waits.
@@ -137,7 +137,7 @@ Release tonight did NOT happen: it needs his explicit yes to the `./release.sh` 
 
 **Credits:** balance 828.29 (Higgsfield `balance`, 18 Dec ~19:00). Today 208 (batch7 64).
 
-**First step when he is back:** read his answer to "go on?"; then ship the five res-b7 approvals to dev (per run: rows/map/tags
+**First step when he is back:** his 19:36 decisions (to session 1) say "release everything tonight" after batch7 enters dev - this clashes with landing mode; session 1 asked him which comes first, both sessions wait. On his answer: ship the five res-b7 approvals to dev (per run: rows/map/tags
 in w/library.json as for x508, then `node tools/sheets/workout-ship.mjs <run>`, dev-check), update RELEASE-from-pipeline.md, tell
 session 1, then `./release.sh` dry run and show him the FULL list - --go only on his yes in that conversation.
 
