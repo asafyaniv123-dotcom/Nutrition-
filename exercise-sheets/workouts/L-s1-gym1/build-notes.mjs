@@ -27,5 +27,8 @@ I.forEach(([id, he, k, t], i) => { const n = String(i + 1); N.kinds[n] = k;
     N.show[n] = `${e.n} - קיים בספרייה בלי הדגמה (${id}): ההדגמה תיכנס לאותו x.`; }
   else { N.tags[n] = t; N.show[n] = `${he} - תרגיל חדש: אין אותו בספרייה (נבדק לפי שם ולפי תנועה וציוד).`; } });
 N.shoes = 'sneakers'; N.swipe = true; N.pool = true;
+// every item here was picked as an exercise of its own (a library row without a demo, or checked as new): the motion stage's
+//   'exists' (the same motion as a demo we have - x339 sumo RDL read as x149 RDL) must not drop its clip (workout.mjs, ALL)
+N.produce_all = true;
 N.rejected = { x5: 'Kxt_5D2Rpgg, iVh4B5bJ5OI (longer, app promo)', x9: 'O5viuEPDXKY (head out of frame)', x59: '9vYBWV5OeKg (camera cuts, PUREGYM plates)', x132: '8TEK4DPVVPs (watermark, cuts)', x180: 'hh5516HCu4k (head out of frame)', x306: 'PSDB4HfuraI (the bar runs out of frame)', x314: 'Vr3FYsX6zRE (logos and subscribe banners)', x317: 'PNJlVHJHALo (a 3D render, not a trainer)', x138: '3_rUY4K8v5s (promo cuts)', N4: 'OmMPFbKGHJ8 (camera cuts, standing variant)', N5: 'yK3K4CyaDpk (caption across the legs)', N12: 'gXOg-UTRkqY (promo cuts)', N14: 'hnVkRylmY04 (subtitles)', N16: 'wmfPdzqwbIY (mirror, print on shirt)', N13: 'r0VYu9hwfNY (OPEX, a mirror beside her)' };
 fs.writeFileSync(F, JSON.stringify(N, null, 1) + '\n'); console.log('notes for', I.length, 'items');
