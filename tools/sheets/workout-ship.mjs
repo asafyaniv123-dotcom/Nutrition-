@@ -50,6 +50,9 @@ const approved = new Set(ship.decided.approved.map(Number)), newIds = new Set(RO
 // the equipment tag (Asaf, 16 Dec): an exercise that needs gym equipment carries it in its kit, so the workout generator - which
 //   asks for every kit item - never gives it to someone without that equipment
 { const GYM = { barbell: 'מוט', bench: 'ספסל', cable: 'פולי', machine: 'מכונה', 'battle-ropes': 'חבל קרב' }, mot = J('06-motion.json');
+  // notes.kinds is the kind a person read off the clip, and every later stage already applies it - 06-motion still holds the
+  //   words' guess (L-l100-w2 1: 'bar' read as barbell for a pull-up bar)
+  { let nk = {}; try { nk = J('notes.json').kinds || {}; } catch {} for (const it of mot.items) if (nk[it.n]) it.kinds = nk[it.n]; }
   for (const n of approved) { const it = mot.items.find((x) => x.n === n), row = ROWS.find((r) => r[0] === lib.map[n]); if (!it || !row) continue;
     for (const k of it.kinds) if (GYM[k] && !row[3].includes(GYM[k])) throw new Error(row[0] + ' (product ' + n + ') uses ' + k + ' but its kit lacks ' + GYM[k] + ': the generator would give it to someone without one'); } }
 const map = { ...Object.fromEntries(Object.entries(dec.use_existing || {}).map(([n, id]) => [n, id])), ...lib.map };

@@ -3991,5 +3991,19 @@ export const EN = {
       'Lift the straight top leg high against the band.',
       'Lower it with control, chest still lifted. That is one rep.'],
   m: ['Sinking into your shoulder instead of pushing up through a straight arm.',
-      'Rolling your hips back as the leg lifts.'] }
+      'Rolling your hips back as the leg lifts.'] },
+  'משיכת שכמות במתח': {
+  s: ['Hang from the bar with your hands shoulder-width apart, arms straight and body relaxed.',
+      'Pull your shoulder blades down and back so your body rises a few centimetres while your arms stay straight.',
+      'Hold briefly at the top.',
+      'Lower back into a full hang with control. That is one rep.'],
+  m: ['Bending your elbows, which turns it into a regular pull-up.',
+      'Swinging your body to get up.'] },
+  'לחיצת חזה ב-TRX': {
+  s: ['Hold the TRX handles and stand facing away from the anchor, arms straight out in front at chest height.',
+      'Lean forward so your body forms one straight line from your heels to your head.',
+      'Bend your elbows and lower your chest between your hands, body still straight.',
+      'Press back up to straight arms. That is one rep.'],
+  m: ['Letting your hips sag or pike instead of keeping one straight line.',
+      'Starting with slack straps.'] }
 };

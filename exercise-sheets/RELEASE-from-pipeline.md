@@ -49,6 +49,11 @@ exercise-sheets/workouts/L-swissball/w/decisions-*.json (gate, sb2, sb3, sb4, ea
 | x502 | לאנג׳ צידי עם כדור כוח · Medicine Ball Lateral Lunge | L-l100-w1 move 12 | res1 + chat 18:25 |
 | x503 | פלאנק ג׳קס עם מיני-בנד · Banded Plank Jacks | L-l100-w1 move 21 | res1 + chat 18:25 |
 | x504 | הרמת רגל בשכיבה על הצד עם מיני-בנד · Propped Side-Lying Banded Leg Raise | L-l100-w1 move 20: the local loop from the repetition with her posture (2.167-3.667 s, seam 0.37), no credits; the first loop (collapsed into the shoulder) rejected | res1 'לא' 18:25, res2 yes + chat |
+| x505 | משיכת שכמות במתח · Scapular Pull-Up | L-l100-w2 move 1 (pull-up bar pilot), seam 0.74 | res-b2 yes, 18 Dec |
+| x506 | לחיצת חזה ב-TRX · TRX Chest Press | L-l100-w2 move 4 (TRX pilot), seam 0.21 | res-b2 yes, 18 Dec |
+| x117 | demo only (existing row) | L-l100-w2 move 19, parallel-bar dip | res-b2 yes, 18 Dec |
+| x11 | demo only (existing row) | L-l100-w2 move 31, dumbbell floor press, seam 1.11 | res-b2 yes, 18 Dec |
+| x355 | demo only (existing row) | L-l100-w2 move 39, butt kicks, seam 0.38 | res-b2 yes, 18 Dec |
 
 A demo for an exercise that had none: **x345** פייק על כדור פיזיו · Stability Ball Pike (move 6's alternative, 63vm11vzVX4; sb3 + chat 10:48).
 x491 and x492 never reached stable, so their version 2 is simply the demo stable gets. Not in: 1 dead bug (an alternative is on
