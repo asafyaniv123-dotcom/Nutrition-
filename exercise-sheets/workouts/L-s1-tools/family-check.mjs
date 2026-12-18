@@ -122,6 +122,8 @@ if (args.includes('--audit')) {
   const groups = {}; for (const a of all) if (!marks.has(a)) (groups[a.fam + '|' + a.kit] = groups[a.fam + '|' + a.kit] || []).push(a);
   for (const g of Object.values(groups)) if (g.length > 1) { const keep = g.reduce((x, y) => (better(x, y) ? x : y));
     for (const a of g) if (a !== keep) marks.set(a, { of: keep.e.key, why: 'אותו תרגיל באותו ציוד כמו ' + keep.e.key + ' ' + keep.name + ' (' + keep.tag + '); נשאר הוא - ' + (keep.q.produced ? 'כבר הופק' : keep.q.pass !== a.q.pass ? 'עבר את הבדיקה העצמית' : 'הלולאה שלו נסגרת טוב יותר (r ' + keep.q.r + ' מול ' + a.q.r + ')') }); }
+  // what he ruled NOT a duplicate (notdup on the entry: Asaf, 18 Dec - close grip x116 and incline x3 are not x1) is never marked
+  for (const a of [...marks.keys()]) if (a.e.notdup) marks.delete(a);
   for (const [a, m] of marks) console.log('DUP ' + a.e.key + ' ' + a.name + ' (' + a.tag + ') [' + a.fam + '/' + a.kit + '] -> ' + m.why);
   console.log('\n' + all.length + ' approved clips in the two pools, ' + marks.size + ' marked duplicate');
   if (WRITE) for (const f of Object.keys(POOLS)) { const P = J(f); for (const e of P.items || []) { const a = all.find((x) => x.f === f && x.e.key === e.key); if (a && marks.has(a)) e.dup = marks.get(a); else delete e.dup; }
