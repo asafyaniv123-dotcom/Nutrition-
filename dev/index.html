@@ -35377,7 +35377,7 @@ function wtRunning(){return !!_wtIv;}
    work and rest in seconds, rounds as a count, prep as the countdown before
    anything starts. EMOM is rest 0 with a 60 second work; AMRAP is one long
    round; Tabata is 20/10 eight times. One engine, four sets of numbers. */
-var _wtPlan=null,_wtPhase='',_wtRound=0;
+var _wtPlan=null,_wtPhase='',_wtRound=0,_wtIdx=-2;
 var WT_PRESETS={
   emom:    {work:60,rest:0,rounds:10,prep:10},
   amrap:   {work:600,rest:0,rounds:1,prep:10},
@@ -35525,7 +35525,7 @@ function wtPlanStart(kind,work,rest,rounds,prep,names,sides,gt){
      place of the one she did - the timer screen opens on what is saved here */
   if(kind!=='stretch'&&kind!=='follow')wtPlanSave(_wtPlan);
   if(_wtPlan.names.length&&_exState!=='ready')exLoad();
-  _wtMode='plan';_wtPhase='';_wtRound=0;_wtPaused=0;
+  _wtMode='plan';_wtPhase='';_wtRound=0;_wtIdx=-2;_wtPaused=0;
   _wtFrom=Date.now();
   _wtOpen=true;
   _wtCued={};_wtCueWord='';_wtCueUntil=0;
@@ -35628,7 +35628,7 @@ function wtDone(){
   if(_lk&&_wtFrom){var _ls=((_wtPaused||Date.now())-_wtFrom)/1000,_lt=_lp.prep+_lp.rounds*(_lp.work+_lp.rest);_lm=Math.round(Math.min(_ls,_lt)/60);}
   if(_wtIv){clearInterval(_wtIv);_wtIv=null;}
   _wtFrom=0;_wtEnd=0;_wtPaused=0;
-  _wtPlan=null;_wtPhase='';_wtRound=0;
+  _wtPlan=null;_wtPhase='';_wtRound=0;_wtIdx=-2;
   if(_wtMode==='plan')_wtMode='up';
   _wtOpen=false;_wtFull=false;
   wtLockOff();
@@ -35658,8 +35658,9 @@ function wtTick(){
        anything - and it is how you follow this without looking. It fires on
        the FIRST phase too: with no preparation time, the first thing that
        happens is a work phase, and "Let's go" is the whole point of it. */
-    if(at.phase!==_wtPhase||at.round!==_wtRound){
-      _wtPhase=at.phase;_wtRound=at.round;
+    /* and the INTERVAL: with rest 0 and one round the phase and the round never change (18 Dec) */
+    if(at.phase!==_wtPhase||at.round!==_wtRound||at.idx!==_wtIdx){
+      _wtPhase=at.phase;_wtRound=at.round;_wtIdx=at.idx;
       wtPhaseSound(at.phase);
     }
     wtCues(at);
@@ -36095,7 +36096,9 @@ function sndCtx(){
     var C=window.AudioContext||window.webkitAudioContext;
     if(!C)return null;
     if(!_snd)_snd=new C();
-    if(_snd.state==='suspended')_snd.resume();
+    if(_snd.state==='closed')_snd=new C();
+    /* not only 'suspended': WebKit also has 'interrupted' (18 Dec) */
+    if(_snd.state!=='running'){var r=_snd.resume();if(r&&r.catch)r.catch(function(){});}
     return _snd;
   }catch(e){return null;}
 }
