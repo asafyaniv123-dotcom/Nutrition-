@@ -16,6 +16,10 @@ const I = [ // [lib id | null, Hebrew name, kinds, tags for a new row]
   [null, 'פשיטת גב במכונה, בישיבה', ['machine'], { pt: 'hinge', m: ['זוקפי גב'], m2: ['ישבן'], q: ['מכונה'] }],
   [null, 'הרמת גב הפוכה במכונה', ['machine'], { pt: 'hinge', m: ['ישבן'], m2: ['ירך אחורית', 'זוקפי גב'], q: ['מכונה'] }],
   ['x138', null, ['machine']],
+  ['x306', null, ['barbell', 'bench']],
+  ['x317', null, ['machine']],
+  [null, 'סיבוב לנדמיין בחצי כריעה', ['barbell'], { pt: 'rotation', m: ['אלכסונים'], m2: ['בטן', 'כתפיים'], q: ['מוט'] }],
+  [null, 'סקוואט בולגרי בסמית׳', ['machine', 'bench'], { pt: 'single-leg', m: ['ארבע ראשי', 'ישבן'], m2: ['ירך אחורית', 'מקרבים'], q: ['סמית׳', 'ספסל'] }],
 ];
 const F = path.join(D, 'w', 'notes.json'), N = fs.existsSync(F) ? JSON.parse(fs.readFileSync(F, 'utf8')) : {};
 N._ = 'L-s1-gym2 (17 Dec night): session 1 gym prep, deck 2 - barbell, machines, cable, Smith, bench. Item n = the line of s1-gym2.txt. No credits: the approved clips go to exercise-sheets/lists/pool-s1.json.';
@@ -25,5 +29,5 @@ I.forEach(([id, he, k, t], i) => { const n = String(i + 1); N.kinds[n] = k;
     N.show[n] = `${e.n} - קיים בספרייה בלי הדגמה (${id}): ההדגמה תיכנס לאותו x.`; }
   else { N.tags[n] = t; N.show[n] = `${he} - תרגיל חדש: אין אותו בספרייה (נבדק לפי שם ולפי תנועה וציוד).`; } });
 N.shoes = 'sneakers'; N.swipe = true; N.pool = true;
-N.rejected = { B2: '7jZ9vi7jeAQ (fisheye, the bar runs off the frame)', C3: '0kdNkOeiJes (text over the clip)', C5: 'L0R5O_QMnQI (the cable anchor at the frame edge)', S2: 'j-TJxRRPu64 (the same as x230 Smith Machine Lunge)', M3: 'dXPHZuutX84 (a 3D promo with cuts)', E2: 'DxUNi119Qzs (a box: x145 Step Ups)', x306: '3d5wn_3FnkA, XBf8RVu5UtY, PSDB4HfuraI (the bar runs off the frame)', x314: '_EGt4Svj7pM (hand-held camera), CHtISYR3D48 (feet out of the frame), JBB-SO7ZxLk (one leg at a time)', x317: 'vHdmxFdAVew, PNJlVHJHALo (3D renders)' };
+N.rejected = { B2: '7jZ9vi7jeAQ (fisheye, the bar runs off the frame)', C3: '0kdNkOeiJes (text over the clip)', C5: 'L0R5O_QMnQI (the cable anchor at the frame edge)', S2: 'j-TJxRRPu64 (the same as x230 Smith Machine Lunge)', M3: 'dXPHZuutX84 (a 3D promo with cuts)', E2: 'DxUNi119Qzs (a box: x145 Step Ups)', torso: 'pM5kij2bvTw (people walking behind, text), ElDIvayj3oI (from behind, logo), V6K9bt4zbjc (LiveLean watermark)', lmrot: 'zcEhIvM8lss (caption and logo cards), 5BZ-s44-pEw (people behind)', smbss: 'KNVO43Tyu7U (people, logo, caption), wmfPdzqwbIY (mirror, shirt print)', x314b: 'Vr3FYsX6zRE (logos and subscribe banners over the body)', x317b: 'cggRoFxW-Bw (picture-in-picture, caption)', x306: '3d5wn_3FnkA, XBf8RVu5UtY, PSDB4HfuraI (the bar runs off the frame)', x314: '_EGt4Svj7pM (hand-held camera), CHtISYR3D48 (feet out of the frame), JBB-SO7ZxLk (one leg at a time)', x317: 'vHdmxFdAVew, PNJlVHJHALo (3D renders)' };
 fs.writeFileSync(F, JSON.stringify(N, null, 1) + '\n'); console.log('notes for', I.length, 'items');
