@@ -4005,5 +4005,12 @@ export const EN = {
       'Bend your elbows and lower your chest between your hands, body still straight.',
       'Press back up to straight arms. That is one rep.'],
   m: ['Letting your hips sag or pike instead of keeping one straight line.',
-      'Starting with slack straps.'] }
+      'Starting with slack straps.'] },
+  'בעיטת חמור עם גומייה': {
+  s: ['Get on your hands and knees, hands under your shoulders and knees under your hips. Loop the band around the working foot and pin one end under each hand.',
+      'Push the leg back and up until it is straight and level with your back.',
+      'Pause at the top and squeeze your glutes.',
+      'Bring the knee back under your hip with control. That is one rep. Finish the set, then switch legs.'],
+  m: ['Arching your lower back as the leg rises above back level.',
+      'Rotating your hips open toward the working side.'] }
 };
