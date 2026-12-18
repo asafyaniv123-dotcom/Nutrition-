@@ -95,7 +95,14 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
   reasons + text, up (fix), 'חזרה', closed and reopened in a fresh context (opened on the first undecided card from the server), end
   screen; review-notes read the note and the reasons back word for word. 0 page errors. Not yet on his phone.
 
-## NOW (18 Dec, ~13:30): batch 4 page (10 gym clips from pool-s1) waits for his click; session 1's five tool faults fixed
+## NOW (18 Dec, ~14:30): batch 5 (9 gym clips) waits for his click; batches 3 and 4 are VOID
+- His rule (18 Dec): before every batch read the 'duplicate' marks; never a marked clip; two clips of the same exercise on the same kit = stop and ask.
+  batch-page.mjs does it (tools/patches/batch-dups.mjs): pool dup/duplicate/כפול marks + session 1's family-check.mjs (OUT) + same family+kit / same id in the batch.
+  It refused the old batch 4 (L-s1-gym2:17 x328 = sumo deadlift on a barbell, as x335 and L-l100-w2 26).
+- Batch 5: L-l100-w2/batch5.html, 9 clips, ~72 credits - batch 4 without x328.
+- pool-s1.json holds 26 (none produced); gym3/gym4/gym4b have no saved decisions in the repo yet - his ~40 wait on session 1 saving them.
+
+## Earlier (18 Dec, ~13:30): batch 4 page (10 gym clips from pool-s1) waits for his click; session 1's five tool faults fixed
 - Batch 4: L-l100-w2/batch4.html, ~80 credits, 2 per new kit: barbell x339 (gym1:8), x328 (gym2:17); bench x347 (gym2:24), x314 (gym2:23);
   cable x258 (gym1:5), gym1c:3; Smith x132 (gym1b:2), x180 (gym1d:2); machine gym2b:5, x138 (gym2:11). x138 and x314 covered + re-cut
   (self-check passes). Batch 3 is VOID - do not run decide on L-l100-w2 for batch3. After his click: posture/hold/pilot/ref per run, then decide per run.

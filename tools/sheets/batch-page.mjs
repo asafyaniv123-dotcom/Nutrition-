@@ -6,6 +6,7 @@
 //   Refuses a move that is not in the pool, was produced already, has no clip, or carries writing in the clip without notes.cover.
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 const [RUN, PAGE, NS] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const opt = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.join('=') || true]; }));
 if (!RUN || !PAGE || !NS) { console.error(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n')[0]); process.exit(1); }
@@ -33,6 +34,21 @@ for (const tok of ns) {
   const h = (notes.his_n || {})[n], nm = names[h] || {};
   items.push({ run, key, n, his: h, he: nm.he || p.he || '', en: nm.en || p.label, kinds: (notes.kinds || {})[n] || m.kinds /* what production uses (workout.mjs), not the words' guess */, est: cl.est, small: cl.small, link: p.link });
 }
+// the 'duplicate' marks (Asaf, 18 Dec) - see tools/patches/batch-dups.mjs
+{ const S1P = path.join(R, 'exercise-sheets', 'lists', 'pool-s1.json'), s1pool = fs.existsSync(S1P) ? JSON.parse(fs.readFileSync(S1P, 'utf8')) : {};
+  const listed = new Set([...(s1pool.dups || []), ...(s1pool['כפול'] || []), ...(pool.dups || [])].map(String));
+  for (const i of items) { const p = PI.find((x) => x.run === i.run && x.n === i.n) || {};
+    if (p.dup || p.duplicate || p['כפול'] || listed.has(i.run + ':' + i.n)) bad.push(`${i.run}:${i.n}: marked duplicate in the pool${p.note ? ' (' + p.note + ')' : ''}`); }
+  const s1runs = [...new Set(items.map((i) => i.run).filter((r) => /^L-s1-/.test(r)))], FAM = {};
+  const FC = path.join(R, 'exercise-sheets', 'workouts', 'L-s1-tools', 'family-check.mjs');
+  if (s1runs.length && fs.existsSync(FC)) {
+    const txt = execFileSync('node', [FC, ...s1runs], { encoding: 'utf8', maxBuffer: 1 << 26 });
+    for (const l of txt.split('\n')) { const m = /^(L-s1-[\w-]+):(\d+) (OUT|pass|LABEL) .*?\[([^\]]*)\]\s*(.*)$/.exec(l); if (m) FAM[m[1] + ':' + m[2]] = { v: m[3], fam: m[4], why: m[5] }; }
+    for (const i of items) { const f = FAM[i.run + ':' + i.n]; if (f && f.v === 'OUT') bad.push(`${i.run}:${i.n}: duplicate (family check) - ${f.why}`); } }
+  const seen = {};
+  for (const i of items) { const f = FAM[i.run + ':' + i.n], p = PI.find((x) => x.run === i.run && x.n === i.n) || {};
+    for (const k of [f && f.fam && 'fam:' + f.fam.split('/').filter((_, j) => j !== 1).join('/'), p.lib_id && 'id:' + p.lib_id].filter(Boolean)) {
+      if (seen[k]) bad.push(`STOP AND ASK ASAF: ${seen[k]} and ${i.run}:${i.n} are the same exercise on the same kit (${k})`); else seen[k] = i.run + ':' + i.n; } } }
 if (bad.length) { console.error('batch refused:\n  ' + bad.join('\n  ')); process.exit(1); }
 if (items.length > 10) { console.error('a batch is 5-10 moves (a pilot may be fewer) - ' + items.length + ' asked'); process.exit(1); }
 const sum = items.reduce((s, i) => s + i.est, 0), bal = +notes.balance;
