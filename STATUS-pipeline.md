@@ -95,7 +95,25 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
   reasons + text, up (fix), 'חזרה', closed and reopened in a fresh context (opened on the first undecided card from the server), end
   screen; review-notes read the note and the reasons back word for word. 0 page errors. Not yet on his phone.
 
-## NOW (18 Dec, ~15:40): batch 6 results page res-b6 waits for his swipes (L-l100-w2/res-b6.html, 8 cards)
+## NOW (18 Dec, ~17:15): his res-b6 + fix-b2 decisions done; fix-b3 (3 cards, no credits) and batch7 (9 clips, ~72) wait for him
+- Into dev (8ded200, dev-check: all 8 play): x132 x258 x328 x314 x347 x138 (res-b6), x357 (w2-41 at 1.5 s), x507 = NEW row
+  'בעיטת חמור עם גומייה' (w1-17, lilac band; x450 is the forearms one and holds the alias 'בעיטת חמור בגומייה').
+  L-l100-w1/w/library.json = x507 (+ extra_demo); res2's x504 rows kept in library-res2.json.
+- His rule (18 Dec): only the body is amber. tools/patches/equip-not-amber.mjs (reverses byte for byte): BASE sentence, a `colour`
+  + clause on all 21 kinds of equipment.json (steel frames/bars metal grey; proven black dumbbells/kettlebell and the BOSU kept), the
+  question 'אין ציוד בצבע הדמות' in every kind's check; two kinds in one move say the clause once.
+- w2-5 re-produced at his yes (3a20c746, 8 credits, balance 892.29): pass, loop r 0.78. Run in a COPY ($TEMP/w25re/w, decide.produce=[5])
+  - the real run's 11-prod/post-items untouched; old result kept in $TEMP/yt-L-l100-w2/w/p5-r1-orig. The copy re-published
+  L-l100-w2/products.html twice: voided both times (void-products.json) - a --out copy still publishes, remember it.
+- gym1d-2 Smith recoloured locally ($TEMP/g1d2fix/recolor.py: rembg u2net_human_seg mask per frame, the plate found as a
+  recurring Hough circle, steel grey outside the body). gym1c-3: a camera-angle CUT at 2 s, not a flip -> not re-produced; the
+  products page now says flip / angle change in words.
+- Audit of all 254 dev demos with equipment ($TEMP/eqaudit/audit.json + contact sheets): almost every November demo (198 ids < x380)
+  draws its equipment amber; December ones are right. ~4 min local per demo -> asked on fix-b3 (old-amber) before 13 h of work.
+- batch7: gym2b:5, w2:33, gym1:12, 20, gym2:10, 2, 7, 22, 8. Out: gym2:16 (OPEX), w2:32 / gym1:18 / gym2c:1, 3 / gym1c:1 (writing in
+  the clip, needs a cover), gym3/gym4/gym4b/fix* (no 08-clips.json in the repo - session 1's). notes.balance fixed to 892.29.
+
+## Earlier (18 Dec, ~15:40): batch 6 results page res-b6 waits for his swipes (L-l100-w2/res-b6.html, 8 cards)
 - Posts: gym2 11 fail (the pendulum machine came out amber, not black), 17 pass, 23 pass, 24 pass (figures FLAG: one figure seen). After his swipes: review-notes.mjs L-l100-w2 res-b6, ship per s1 run.
 
 ## Earlier (18 Dec, ~14:55): batch 6 PRODUCED (8 of 10, 64 credits, balance 900.29)

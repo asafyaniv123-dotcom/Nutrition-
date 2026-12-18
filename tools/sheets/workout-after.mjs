@@ -9,7 +9,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } 
 import { dupCheck } from './workout-dups.mjs'; import { productsHtml } from './products-page.mjs';
 
 const MULTI_FROM = 'The movement is one complete repetition that ends in exactly the same pose and position it starts in, so the video plays as a seamless loop.', MULTI_TO = 'The movement repeats in a steady even rhythm, every repetition passing through exactly the same start pose and position.';
-export const BASE = 'The person in the video becomes the figure from the reference image: the same glowing amber translucent body, the same material, colour and shorts, the same smooth head. A smooth featureless head like a mannequin, a smooth rounded chin flowing into the neck. The whole room becomes the dark background of the reference image: the same dark floor with its warm reflection. One single figure alone in an empty dark space; the whole background is the plain dark floor of the reference image. The motion and the camera stay exactly as in the video. The figure keeps the same facing direction and camera angle as in the video. {POSTURE} The movement is one complete repetition that ends in exactly the same pose and position it starts in, so the video plays as a seamless loop. {EQUIPMENT} {FEET}';
+export const BASE = 'The person in the video becomes the figure from the reference image: the same glowing amber translucent body, the same material, colour and shorts, the same smooth head. Only the body is amber and glows; every piece of equipment is solid and keeps its own distinct colour, metal grey for steel. A smooth featureless head like a mannequin, a smooth rounded chin flowing into the neck. The whole room becomes the dark background of the reference image: the same dark floor with its warm reflection. One single figure alone in an empty dark space; the whole background is the plain dark floor of the reference image. The motion and the camera stay exactly as in the video. The figure keeps the same facing direction and camera angle as in the video. {POSTURE} The movement is one complete repetition that ends in exactly the same pose and position it starts in, so the video plays as a seamless loop. {EQUIPMENT} {FEET}';
 const FEET = { barefoot: 'The figure is barefoot, with both bare feet.', sneakers: 'The figure wears plain sneakers on both feet.' };
 const POSTURE_OPEN = /^(Standing|Lying|Seated|Sitting|On hands|On forearms|On knees|Kneeling|In a|Half-kneeling|Hanging)/;
 const NEGATIVE = /\b(no|not|without|never|don't|avoid)\b/i;
@@ -117,7 +117,7 @@ export async function after(c) {
         const s0 = ((notes.count || {})[n] === 2 && e.sentence_two ? e.sentence_two : e.sentence), pos = (notes.pos || {})[n], mach = (notes.machine || {})[n];
         if (s0.includes('{POS}') && !pos) miss.push(`notes.pos["${n}"]: where the ${k} is (bench: flat / incline at 30 degrees; cable: the pulley's height), positive`);
         if (s0.includes('{MACHINE}') && !mach) miss.push(`notes.machine["${n}"]: which machine, as in the source (e.g. "seated leg press machine")`);
-        return s0.replace('{HOLD}', hold).replace('{POS}', pos || '').replace('{MACHINE}', mach || ''); }).filter(Boolean).join(' ');
+        return s0.replace('{HOLD}', hold).replace('{POS}', pos || '').replace('{MACHINE}', mach || ''); }).filter(Boolean).join(' ').split(" Only the body glows amber; the equipment is solid and keeps its own colour.").join('').trimEnd() + (it.kinds.some((k) => k !== 'mat' && EQ.kinds[k].colour) ? " Only the body glows amber; the equipment is solid and keeps its own colour." : '');
       const prompt = BASE.replace('{POSTURE}', posture + ((notes.as_is || {})[n] ? ' ' + SMOOTH : '')).replace('{EQUIPMENT}', eq || EQ.kinds.bodyweight.sentence).replace('{FEET}', FEET[notes.shoes] || '')
         // 2-3 repetitions sent (16 Dec): the one-repetition sentence would contradict the video it is sent with
         .replace(MULTI_FROM, (cl.reps_sent || 1) > 1 ? MULTI_TO : MULTI_FROM).replace(/\s+/g, ' ').trim();
@@ -174,7 +174,10 @@ export async function after(c) {
       if (p.verdict === 'fail') w.push('בדיקת התנוחה נכשלה: ' + (p.why || []).join(', '));
       if (p.verdict === 'eye') w.push('לעין שלך: ' + (p.why || []).join(', '));
       if (p.figures.flag) w.push(`יותר מדמות אחת (${p.figures.multi_pose} פריימים בתנוחות, ${p.figures.multi_blob} בגופים)`);
-      if (p.jumps.length) w.push('קפיצה בין פריימים: ' + p.jumps.map((j) => `${j.kind} ${j.t}s`).join(', '));
+      // in words (Asaf, 18 Dec, gym1c-3: "מחליף זוויות וכיוונים"): a flip is a mirror of the direction, fixed locally above;
+      //   a cut is a new camera angle, which no local repair can join - only a whole repetition on one side of it can loop
+      for (const j of p.jumps) w.push(j.kind === 'flip' ? `הכיוון מתהפך באמצע (שנייה ${j.t})${p.unflip ? ' - תוקן מקומית בהיפוך אופקי' : ''}`
+        : `המצלמה מחליפה זווית באמצע (שנייה ${j.t}) - זה לא היפוך כיוון, ואין לזה תיקון מקומי`);
       if (p.unflip) w.push('היפוך תוקן מקומית - לבדוק את פריימי המעבר');
       if (p.loop.closed === false) w.push('לולאה לא נסגרה');
       else if (p.loop.closed === undefined && p.loop.r > 1.5 && p.loop.mode !== 'bridge') w.push(`הלולאה לא נסגרת: r ${p.loop.r}`);
