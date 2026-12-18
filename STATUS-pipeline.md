@@ -95,7 +95,21 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
   reasons + text, up (fix), 'חזרה', closed and reopened in a fresh context (opened on the first undecided card from the server), end
   screen; review-notes read the note and the reasons back word for word. 0 page errors. Not yet on his phone.
 
-## NOW (18 Dec, ~17:15): his res-b6 + fix-b2 decisions done; fix-b3 (3 cards, no credits) and batch7 (9 clips, ~72) wait for him
+## AFTER THE FLIGHT - a task Asaf set (18 Dec, fix-b3 'old-amber' rejected, chat)
+- The ~198 November demos (ids < x380, list in $TEMP/eqaudit/audit.json; rebuild with the audit script in the 18 Dec entry) keep
+  their amber equipment FOR NOW. Later: a local recolour that PROVES no pixel of the body or of its reflection changed (diff the
+  body mask + the floor reflection region, before vs after, must be 0). Only what passes enters dev; everything else comes to
+  him as a card with a video before and a video after. Run it at night, only when no preparation is running (heavy steps rule).
+- Black dumbbells and kettlebell: fine as they are (Asaf).
+
+## NOW (18 Dec, ~18:20): batch7 producing (8 of 9; gym2:10 held - caption in the sent clip); fix-b3 done
+- fix-b3 (his send 16:09:17Z + chat): w2-5 -> x508 'סקוואט ב-TRX' new row (L-l100-w2/w/library.json, res-b2's rows in
+  library-res-b2.json), x180 Smith calf raise with the ORIGINAL loop (his note: not the recoloured one); old-amber rejected.
+  TRX promoted to catalog (his word); barbell, bench, cable, machine promoted too (the pilot report, batch7 is built on them).
+- batch7 (his click 16:08:27Z = his chat): notes posture/pos/machine/hold written for gym1 12, 20; gym2 2, 7, 8, 22; w2 33.
+  11-prod of batch6 / batch2 kept as 11-prod-batch6.json / 11-prod-batch2.json, 10-decide likewise.
+
+## Earlier (18 Dec, ~17:15): his res-b6 + fix-b2 decisions done; fix-b3 (3 cards, no credits) and batch7 (9 clips, ~72) wait for him
 - Into dev (8ded200, dev-check: all 8 play): x132 x258 x328 x314 x347 x138 (res-b6), x357 (w2-41 at 1.5 s), x507 = NEW row
   'בעיטת חמור עם גומייה' (w1-17, lilac band; x450 is the forearms one and holds the alias 'בעיטת חמור בגומייה').
   L-l100-w1/w/library.json = x507 (+ extra_demo); res2's x504 rows kept in library-res2.json.

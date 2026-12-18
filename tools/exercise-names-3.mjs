@@ -327,4 +327,5 @@ export const PART3 = {
 'Scapular Pull-Up':{de:'Schulterblatt-Klimmzug',es:'Dominada escapular',fr:'Traction scapulaire',it:'Trazione scapolare',pt:'Elevação escapular na barra',ja:'スキャプラ・プルアップ','zh-Hans':'肩胛引体','zh-Hant':'肩胛引體',ar:'سحب لوحي الكتف على العقلة'},
 'TRX Chest Press':{de:'TRX-Brustpresse',es:'Press de pecho en TRX',fr:'Développé pectoral au TRX',it:'Chest press al TRX',pt:'Supino no TRX',ja:'TRXチェストプレス','zh-Hans':'TRX 胸推','zh-Hant':'TRX 胸推',ar:'ضغط الصدر بأحزمة TRX'},
 'Banded Donkey Kick':{de:'Donkey Kick mit Band',es:'Patada de burro con banda',fr:'Donkey kick avec élastique',it:'Donkey kick con elastico',pt:'Coice de burro com elástico',ja:'バンド・ドンキーキック','zh-Hans':'弹力带驴踢','zh-Hant':'彈力帶驢踢',ar:'ركلة الحمار بالحزام المطاطي'},
+'TRX Squat':{de:'TRX-Kniebeuge',es:'Sentadilla en TRX',fr:'Squat au TRX',it:'Squat al TRX',pt:'Agachamento no TRX',ja:'TRXスクワット','zh-Hans':'TRX深蹲','zh-Hant':'TRX深蹲',ar:'قرفصاء بأحزمة TRX'},
 };

@@ -4012,5 +4012,11 @@ export const EN = {
       'Pause at the top and squeeze your glutes.',
       'Bring the knee back under your hip with control. That is one rep. Finish the set, then switch legs.'],
   m: ['Arching your lower back as the leg rises above back level.',
-      'Rotating your hips open toward the working side.'] }
+      'Rotating your hips open toward the working side.'] },
+  'סקוואט ב-TRX': {
+  s: ['Stand facing the anchor with one handle in each hand, arms straight out in front and the straps taut.',
+      'Sit back and down into a deep squat, letting the straps help you keep your balance.',
+      'Drive through your heels back up to standing tall. That is one rep.'],
+  m: ['Pulling with your arms instead of working with your legs.',
+      'Letting your knees cave inward on the way down.'] }
 };
