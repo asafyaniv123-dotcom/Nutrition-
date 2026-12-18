@@ -20,6 +20,8 @@ if (!ID) { console.error('usage: node tools/sheets/self-check.mjs <run> [--write
 const ROOT = 'exercise-sheets/workouts', W = path.join(ROOT, ID, 'w'), J = (f) => JSON.parse(fs.readFileSync(path.join(W, f), 'utf8'));
 const notes = fs.existsSync(path.join(W, 'notes.json')) ? J('notes.json') : {};
 const dl = J('01-download.json'), match = J('04-match.json'), ranges = J('05-ranges.json'), clips = J('08-clips.json');
+// a hand range (notes.range) is read too, and wins - the same rule as workout.mjs (18 Dec: a move with one was reported 'no whole repetition')
+await (await import('./manual-range.mjs')).applyManualRanges(ranges, notes);
 const norm = (s) => String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 // 8: what every OTHER run has already put on a page
 const seen = { vid: new Map(), ref: new Map(), name: new Map() };

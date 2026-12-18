@@ -15,10 +15,20 @@ for (const n of NS.split(',').map(Number)) {
   const cl = clips.find((x) => x.n === n), r = ranges.find((x) => x.n === n);
   if (!cl || !cl.scan) { console.log(n, 'no clip or no scan'); bad++; continue; }
   const [cw, ch, cx, cy] = cl.crop.crop, pm = /pad=(\d+):(\d+):(\d+):(\d+)/.exec(cl.crop.pad || ''), [PW, PH, PX, PY] = pm ? pm.slice(1).map(Number) : [cw, ch, 0, 0];
-  const [UW, UH] = src(n).uhd_size || [cw + cx, ch + cy];
+  // the frame the crop was cut from (the 4K/HD source): 01-download.json has it per item in a list, or once for a single video; 02-scan
+  //   has it only in old runs. Never guessed from the crop - [cw + cx, ch + cy] assumed the crop reached the right and bottom edges,
+  //   and put L-s1-gym2 5's Concept2 cover 0.12 to the right (session 1, 18 Dec; its covers.mjs placed it by hand)
+  const dl = fs.existsSync(path.join(W, '01-download.json')) ? J('01-download.json') : {}, dli = (dl.items || []).find((x) => x.n === n) || dl;
+  const size = dli.uhd_size || src(n).uhd_size;
+  if (!size) { console.log(n, 'the source frame size is unknown (01-download.json uhd_size) - refused, no cover written'); bad++; continue; }
+  const [UW, UH] = size;
   const body = r && r.best && r.best.box;
   const out = [];
-  for (const b of cl.scan.boxes || []) {
+  // and the writing the final check read on the clip as it is NOW (verify.text: OCR of the sent clip after the last cut) - the scan can
+  //   be empty where verify reads a name (L-s1-gym2 23: ROGUE, 1029), and batch-page refuses on verify
+  const VB = {}; for (const t of (cl.verify && cl.verify.text) || []) { const k = t.box.map((v) => v.toFixed(2)).join(); (VB[k] = VB[k] || { text: t.text, box: t.box, first: t.t, last: t.t }).last = t.t; }
+  const known = (bx) => (cl.scan.boxes || []).some((s) => s.box.every((v, i) => Math.abs(v - bx[i]) < 0.03));
+  for (const b of [...(cl.scan.boxes || []), ...Object.values(VB).filter((v) => !known(v.box))]) {
     const [x0, y0, x1, y1] = b.box, to = (f, P, off, c0, U) => (c0 + f * P - off) / U;
     const s = [to(x0, PW, PX, cx, UW) - M, to(y0, PH, PY, cy, UH) - M, to(x1, PW, PX, cx, UW) + M, to(y1, PH, PY, cy, UH) + M].map((v) => +Math.min(1, Math.max(0, v)).toFixed(4));
     const onBody = body && hit(s, body);

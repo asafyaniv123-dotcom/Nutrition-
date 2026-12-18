@@ -95,7 +95,18 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
   reasons + text, up (fix), 'חזרה', closed and reopened in a fresh context (opened on the first undecided card from the server), end
   screen; review-notes read the note and the reasons back word for word. 0 page errors. Not yet on his phone.
 
-## NOW (18 Dec, ~11:20): res-b2 decided - 5 in dev; batch 3 page and the fix-card page wait for his clicks
+## NOW (18 Dec, ~13:30): batch 4 page (10 gym clips from pool-s1) waits for his click; session 1's five tool faults fixed
+- Batch 4: L-l100-w2/batch4.html, ~80 credits, 2 per new kit: barbell x339 (gym1:8), x328 (gym2:17); bench x347 (gym2:24), x314 (gym2:23);
+  cable x258 (gym1:5), gym1c:3; Smith x132 (gym1b:2), x180 (gym1d:2); machine gym2b:5, x138 (gym2:11). x138 and x314 covered + re-cut
+  (self-check passes). Batch 3 is VOID - do not run decide on L-l100-w2 for batch3. After his click: posture/hold/pilot/ref per run, then decide per run.
+- Tool fixes (his message 18 Dec, from session 1), each proven on the case that failed and one that worked:
+  1. workout-range.py: the pose r only from frames really read (>=80% read, >=8 pairs), else the pixel r. L-s1-gym1e 1: 1,463,070 -> 1.26 (pixels), posture floor; L-l100-w2 39 unchanged (0.49, pose).
+  2. workout-range.py: the real reason. L-s1-gym2 3: 'the camera moves (0.6%/s)'; L-l100-w2 2 (still camera): 'nothing repeats'; a 1.2 s window still 'window too short'.
+  3. cover-from-scan.mjs: the frame size from 01-download (never crop+offset) and the clip's own OCR too. L-s1-gym2 5 Concept2: 0.789 -> 0.672 (hand cover 0.668); L-l100-w1 4, 15 (edge crops) identical.
+  4+5. manual-range.mjs: a hand range (notes.range) always wins, read by workout.mjs and self-check.mjs. Test copy of L-s1-gym2: 3 loses 'אין חזרה שלמה', 22's bad auto range (r 2.46) replaced by the hand one; the other 22 items identical.
+- gate-page.mjs: notes.family[n] first on the card, bold on amber (session 1's request).
+
+## Earlier (18 Dec, ~11:20): res-b2 decided - 5 in dev; batch 3 page and the fix-card page wait for his clicks
 - His res-b2 (w/decisions-res-b2.json + -chat-res-b2.json): 1, 4, 19, 31, 39 into dev - shipped 2f578b4 (x505 Scapular Pull-Up, x506 TRX Chest Press new; demos for x117, x11, x355), all play in dev.
 - Catalog (tools/sheets/equipment.json): long band + mini-band = matte pale lilac, in the sentence, + check 'הגומייה בצבע שנקבע ונבדלת מהגוף'; TRX = both straps from one anchor above the head, seen whole up to it, + check. No TRX in batches until he approves the TRX fix.
 - Batch 3 page: L-l100-w2/batch3.html - 5 clips (~40 cr): w2 3 + session 1's gym pilots x5, x339, x258, x132 (pool-s1.json). After his click: posture/hold/pilot/ref in the s1 runs' notes, then `node tools/sheets/workout.mjs <run> --list=... --from=decide --decide` per run.

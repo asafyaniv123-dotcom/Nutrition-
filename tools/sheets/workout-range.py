@@ -42,7 +42,21 @@ def dips(F, fps):
 W, H = 160, 90
 C = grey(5, W, H, A, B)
 cd = dips(C, 5)
-if not cd: print(json.dumps({'error': 'window too short', 'window': [A, B]})); sys.exit(0)
+if not cd:
+    # 18 Dec (session 1): 'window too short' was printed for windows of 10-55 s. Too short only when the window cannot hold two
+    #   repetitions; otherwise no lag between --min and --max brings a frame back. Said with the measure: how far the whole picture
+    #   slides per second (phase correlation of frames 1 s apart, in % of the frame) - a moving camera never repeats a frame. 0.3%/s:
+#   L-s1-gym2 3 pans 0.62%/s (13% of the frame over the window); a still camera reads 0.0 (L-l100-w2 2, a negative longer than --max).
+    n_ = len(C)
+    if max(2, int(PMIN * 5)) >= min(int(PMAX * 5), n_ - 2): print(json.dumps({'error': 'window too short', 'window': [A, B]})); sys.exit(0)
+    def shift(a, b):
+        X = np.fft.fft2(a - a.mean()) * np.conj(np.fft.fft2(b - b.mean())); c = np.abs(np.fft.ifft2(X / (np.abs(X) + 1e-9)))
+        y, x = np.unravel_index(np.argmax(c), c.shape); y = y - H if y > H // 2 else y; x = x - W if x > W // 2 else x
+        return float(np.hypot(x / W, y / H) * 100)
+    sh = float(np.median([shift(C[k], C[k + 5]) for k in range(0, n_ - 5, 2)])) if n_ > 6 else 0.0
+    why = (f'the camera moves ({sh:.1f}% of the frame per second), so the picture never comes back and no repetition can be cut'
+           if sh >= 0.3 else 'no lag between %.1f and %.1f s brings a frame back: nothing in the window repeats' % (PMIN, PMAX))
+    print(json.dumps({'error': why, 'reason': 'camera' if sh >= 0.3 else 'no-repeat', 'camera_shift_pct_s': round(sh, 2), 'window': [A, B]})); sys.exit(0)
 coarse = cd[0][1] / 5
 # a whole number of repetitions dips as deep as one (AnYl6Nk9GOA 7: 4.96 s = two roll-ins of 2.48; VCcar3MA07w 2: 5 s = three
 #   swings of 1.67): a dip near a half, a third or a quarter of the period that is nearly as deep (within 25% of the median) is
@@ -90,7 +104,7 @@ out = []
 for pr, i, j in cands:
     s, e = A + i / 25, A + j / 25
     t0 = max(A, s - WIN); P = poses(t0, min(B, e + WIN))
-    ok = [k for k in range(len(P)) if P[k] is not None]
+    ok = [k for k in range(len(P)) if P[k] is not None]; okset = set(ok)
     if len(ok) < len(P) * 0.5: out.append({'start': round(s, 2), 'end': round(e, 2), 'error': 'pose read in under half the frames'}); continue
     for k in range(len(P)):
         if P[k] is None: P[k] = P[min(ok, key=lambda q: abs(q - k))]
@@ -98,11 +112,19 @@ for pr, i, j in cands:
     fi = lambda t: min(len(P) - 1, max(0, int(round((t - t0) * 25))))
     ia, ib = fi(s), fi(e)
     d = lambda x, y: float(np.linalg.norm(body(x) - body(y), axis=1).mean())
-    step = float(np.median([d(k, k + 1) for k in range(ia, ib)])) or 1e-6
+    # 18 Dec (session 1): the step between two frames that were FILLED from the same neighbour is 0, so where the pose is read in
+    #   half the frames the median step was 0 and r = 1,463,070 on a Smith bench press whose pixels close at 1.22. The step is taken
+    #   only between frames both read; under 8 such pairs, or a step under 0.5 px, the pose cannot judge the seam and the pixel r does.
+    real = [d(k, k + 1) for k in range(ia, ib) if k in okset and k + 1 in okset]
+    step = float(np.median(real)) if real else 0.0
+    pose_ok = len(real) >= 8 and step >= 0.5 and len(ok) >= len(P) * 0.8   # read in half the frames (L-s1-gym1e 1: 0.51) the pose
+    #   r came out 0.09 on a seam the pixels put at 1.26 - too few frames to trust
+    step = step or 1e-6
     W_ = int(WIN * 25)
     best = min(((d(x, y) / step, x, y) for x in range(max(0, ia - W_), min(len(P), ia + W_ + 1))
                 for y in range(max(0, ib - W_), min(len(P), ib + W_ + 1)) if y - x > (ib - ia) * 0.85), default=(d(ia, ib) / step, ia, ib))
     r, x, y = best
+    if not pose_ok: r, x, y = pr, ia, ib   # the pixel measure decides: the ends are the pixel search's own
     torso = lambda k: float(np.linalg.norm((P[k][11, :2] + P[k][12, :2]) / 2 - (P[k][23, :2] + P[k][24, :2]) / 2))
     zoom = torso(y) / (torso(x) or 1e-6)
     seg = P[x:y + 1]
@@ -118,10 +140,12 @@ for pr, i, j in cands:
         rng[name] = round(float(max(vals)), 1)
     q0 = P[x]; hipy = (q0[23, 1] + q0[24, 1]) / 2; shy = (q0[11, 1] + q0[12, 1]) / 2; anky = (q0[27, 1] + q0[28, 1]) / 2
     tl = np.linalg.norm((q0[11, :2] + q0[12, :2]) / 2 - (q0[23, :2] + q0[24, :2]) / 2) or 1e-6
-    standing = bool(hipy < anky - 0.6 * tl)   # hips over the ankles; a hinge (RDL, bent-over row) keeps the shoulders level with them
+    tv = (q0[11, :2] + q0[12, :2]) / 2 - (q0[23, :2] + q0[24, :2]) / 2
+    flat = bool(abs(tv[0]) * PW > abs(tv[1]) * PH * 1.5)   # the torso lies flatter than it stands (bench press, floor) - 18 Dec
+    standing = bool(hipy < anky - 0.6 * tl) and not flat   # hips over the ankles; a hinge (RDL, bent-over row) keeps the shoulders level with them
     sw = abs(q0[11, 0] - q0[12, 0]) * PW / PH / tl            # shoulder width / torso: ~0.6+ facing, ~0.2 profile
     out.append({'start': round(t0 + x / 25, 2), 'end': round(t0 + y / 25, 2), 'len': round((y - x) / 25, 2), 'r': round(r, 2),
-                'pixel_r': round(pr, 2), 'zoom': round(zoom, 3), 'edge_frames': edge, 'frames': len(seg),
+                'pixel_r': round(pr, 2), 'r_from': 'pose' if pose_ok else 'pixels', 'pose_read': round(len(ok) / len(P), 2), 'zoom': round(zoom, 3), 'edge_frames': edge, 'frames': len(seg),
                 'moving': [k for k, v in rng.items() if v >= 20], 'rom': rng,
                 'box': [round(float(v), 4) for v in (allpts[:, 0].min(), allpts[:, 1].min(), allpts[:, 0].max(), allpts[:, 1].max())],
                 'posture': 'standing' if standing else 'floor', 'facing': 'front' if sw > 0.45 else 'side',

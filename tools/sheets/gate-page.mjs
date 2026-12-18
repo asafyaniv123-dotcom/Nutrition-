@@ -144,7 +144,8 @@ ${probs}${cl && v.rec !== 'none' ? kit.choice(String(it.n), { yes: `להפיק (
       return { id: String(it.n), name: `${it.n}. ${it.label}`, link: LIST ? m.src : '', kit: it.kinds.map((k) => EQ_HE[k] || k).join(', '), cost: cl ? cost(it.n) : 0,
         checked: [cap, v.why[0]].filter(Boolean).join(' · '), media: demo ? `<div class="sw-row">${her}${vid(demo, it.ref + '.mp4')}</div>` : her,
         his: (NOTES.his_note || {})[it.n] || '', fixed: (NOTES.fixed || {})[it.n] || '',
-        extra: (HELD[it.n] ? `<p><b>לא עבר את הבדיקה העצמית, ולא מצאתי חלופה:</b> ${esc(HELD[it.n].why.join(' · '))}</p>` : '') + (what ? `<p><b>${esc(what)}</b></p>` : '') + (show ? `<p>${esc(show)}</p>` : '') + tagLine(it.n) };
+        // notes.family[n] (Asaf, 18 Dec: a family with 3 exercises or more comes to him with 'כבר יש מהמשפחה הזו:' and their names): first, bold, on amber
+        extra: ((NOTES.family || {})[it.n] ? `<p style="background:#3a2c0c;border:1px solid #c9a227;border-radius:10px;padding:8px 10px;color:#ffe29a;font-size:16px"><b>${esc(NOTES.family[it.n])}</b></p>` : '') + (HELD[it.n] ? `<p><b>לא עבר את הבדיקה העצמית, ולא מצאתי חלופה:</b> ${esc(HELD[it.n].why.join(' · '))}</p>` : '') + (what ? `<p><b>${esc(what)}</b></p>` : '') + (show ? `<p>${esc(show)}</p>` : '') + tagLine(it.n) };
     });
     const sk = swipeKit('gate-' + ID, ID, { post: `/review/d/${ID}/gate`, cards: swCards, title: dl.title + (NOTES.balance ? ` · אישור קטעים, בלי הפקה · סכום הגל בהפקה: כ-${canProduce.reduce((a, i) => a + cost(i.n), 0)} קרדיטים · היתרה: ${NOTES.balance}` : '') + (heldN ? ` · ${heldN} נעצרו בבדיקה העצמית ולא מוצגים: מחפשים להם חלופה` : ''), version: at });
     const swHtml = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(dl.title)} - החלקה</title><style>${sk.css}</style><body>${sk.html}${sk.js}</body></html>`;
