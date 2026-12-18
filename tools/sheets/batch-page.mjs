@@ -13,23 +13,25 @@ const R = process.cwd(), OUT = path.join(R, 'exercise-sheets', 'workouts', RUN, 
 const notesF = path.join(OUT, 'notes.json'), notes = J('notes.json'), clips = J('08-clips.json'), match = J('04-match.json');
 const RUNS = { [RUN]: { OUT, notesF, notes, clips, match } }, runOf = (r) => RUNS[r] || (RUNS[r] = (() => { const O = path.join(R, 'exercise-sheets', 'workouts', r, 'w'), j = (f) => JSON.parse(fs.readFileSync(path.join(O, f), 'utf8'));
   return { OUT: O, notesF: path.join(O, 'notes.json'), notes: j('notes.json'), clips: j('08-clips.json'), match: j('04-match.json') }; })());
-const pool = JSON.parse(fs.readFileSync(path.join(R, 'exercise-sheets', 'l100-pool.json'), 'utf8')), PI = pool.items || pool;
+const pool = JSON.parse(fs.readFileSync(path.join(R, 'exercise-sheets', 'l100-pool.json'), 'utf8')), S1 = path.join(R, 'exercise-sheets', 'lists', 'pool-s1.json'),
+  PI = [...(pool.items || pool), ...(fs.existsSync(S1) ? JSON.parse(fs.readFileSync(S1, 'utf8')).items : [])];   // session 1's approved gym clips (18 Dec)
 const names = opt.names ? Object.fromEntries(JSON.parse(fs.readFileSync(opt.names, 'utf8')).map(([h, en, he]) => [h, { en, he }])) : {};
 const EQ = JSON.parse(fs.readFileSync(path.join(R, 'tools', 'sheets', 'equipment.json'), 'utf8'));
 const EQ_HE = { 'medicine-ball': 'כדור כוח', 'band-mini': 'מיני-בנד', wall: 'קיר', mat: 'מזרן', 'band-long': 'גומייה', trx: 'TRX', 'pullup-bar': 'מוט מתח',
-  'dip-bars': 'מקבילים', 'dumbbell-pair': 'זוג משקולות יד', bodyweight: 'משקל גוף', box: 'קופסה', barbell: 'מוט', bench: 'ספסל', 'ball-large': 'כדור פיזיו' };
+  'dip-bars': 'מקבילים', 'dumbbell-pair': 'זוג משקולות יד', bodyweight: 'משקל גוף', box: 'קופסה', barbell: 'מוט', bench: 'ספסל', 'ball-large': 'כדור פיזיו',
+  cable: 'פולי', machine: 'מכונה', 'dumbbell-single': 'משקולת יד', kettlebell: 'קטלבל' };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ns = NS.split(','), bad = [], items = [];
 for (const tok of ns) {
   const [run, n] = tok.includes(':') ? [tok.split(':')[0], +tok.split(':')[1]] : [RUN, +tok], key = run === RUN ? String(n) : run.replace(/^L-l100-/, '') + '-' + n;
   const { notes, clips, match } = runOf(run);
   const p = PI.find((x) => x.run === run && x.n === n), cl = clips.items.find((x) => x.n === n), m = match.items.find((x) => x.n === n);
-  if (!p) { bad.push(`${n}: not an approved clip (not in l100-pool.json)`); continue; }
+  if (!p) { bad.push(`${n}: not an approved clip (not in l100-pool.json or pool-s1.json)`); continue; }
   if (p.produced) { bad.push(`${n}: produced already (${p.produced})`); continue; }
   if (!cl) { bad.push(`${n}: no clip`); continue; }
   if (cl.verify && cl.verify.text.length && !(notes.cover || {})[n] && !(notes.as_is || {})[n]) { bad.push(`${n}: writing in the clip (${[...new Set(cl.verify.text.map((t) => t.text))].slice(0, 2).join(' / ')}) - cover it first`); continue; }
   const h = (notes.his_n || {})[n], nm = names[h] || {};
-  items.push({ run, key, n, his: h, he: nm.he || '', en: nm.en || p.label, kinds: (notes.kinds || {})[n] || m.kinds /* what production uses (workout.mjs), not the words' guess */, est: cl.est, small: cl.small, link: p.link });
+  items.push({ run, key, n, his: h, he: nm.he || p.he || '', en: nm.en || p.label, kinds: (notes.kinds || {})[n] || m.kinds /* what production uses (workout.mjs), not the words' guess */, est: cl.est, small: cl.small, link: p.link });
 }
 if (bad.length) { console.error('batch refused:\n  ' + bad.join('\n  ')); process.exit(1); }
 if (items.length > 10) { console.error('a batch is 5-10 moves (a pilot may be fewer) - ' + items.length + ' asked'); process.exit(1); }
