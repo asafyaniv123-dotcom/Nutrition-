@@ -1669,6 +1669,32 @@ html[dir=ltr] .gt-pip{transform-origin:top left}
 .tmz-ic{display:flex;align-items:center;justify-content:center;width:100%;max-width:84px;aspect-ratio:140/78}
 .tmz-ic svg{height:30px;width:30px;fill:none;stroke:var(--nu-ink,#3d3832);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .tmz-ic .f{fill:#e08a3c;fill-opacity:.22}.tmz-t.on .tmz-ic .f{fill-opacity:.85}
+/* the preview (19 Dec): the same porcelain, one card per part, the demo beside each name */
+.tmzp-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:14px 8px;margin-bottom:14px;text-align:center}
+.tmzp-sum div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tmzp-sum small{font-size:12px;font-weight:700;color:var(--nu-muted)}
+.tmzp-sum b{font-size:16px;font-weight:800;color:var(--nu-ink)}
+.tmzp-sec{padding:12px 12px 8px;margin-bottom:14px}
+.tmzp-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 4px 6px}
+.tmzp-h b{font-size:17px;font-weight:800;color:var(--nu-ink)}
+.tmzp-h span{font-size:13px;font-weight:700;color:var(--nu-muted)}
+.tmzp-r{display:flex;align-items:center;gap:12px;padding:6px 2px}
+.tmzp-v{flex:none;width:58px;height:58px;border-radius:14px;object-fit:cover;background:#15110d}
+.tmzp-n{flex:1;min-width:0;font-size:15px;font-weight:700;color:var(--nu-ink);line-height:1.25}
+.tmzp-sw{flex:none;width:42px;height:42px;border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;
+  background:var(--nu-ground,#e9e7e3);box-shadow:-3px -3px 7px var(--nu-lit,rgba(255,255,255,.95)),4px 4px 9px var(--nu-shade,rgba(176,168,156,.44))}
+.tmzp-sw svg{width:20px;height:20px;fill:none;stroke:var(--nu-ink,#3d3832);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tmzp-again{display:block;width:100%;margin-top:24px}
+.tmzp-sum{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}
+.tmzp-eff{grid-column:1/-1;margin:2px 6px 0;font-size:14px;font-weight:700;color:var(--nu-ink);text-align:center}
+.tmzp-notes{padding:12px 16px;margin-bottom:14px}
+.tmzp-notes p{margin:4px 0;font-size:14.5px;font-weight:700;color:var(--nu-ink);line-height:1.4}
+.tmzp-out{padding:12px 16px;margin-bottom:14px}
+.tmzp-out summary{font-size:14.5px;font-weight:800;color:var(--nu-ink);cursor:pointer}
+.tmzp-out summary span{margin-inline-start:8px;color:var(--nu-muted)}
+.tmzp-o{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.tmzp-o span{font-size:14.5px;font-weight:700;color:var(--nu-ink)}
+.tmzp-o .tmz-p{font-size:14px;padding:8px 14px;flex:none}
 .tmz-go{position:relative;display:block;width:100%;border:none;border-radius:22px;padding:20px;font-family:inherit;font-size:24px;font-weight:800;color:var(--nu-ink);cursor:pointer;
   background:var(--nu-ground,#e9e7e3);box-shadow:-5px -5px 11px var(--nu-lit,rgba(255,255,255,.95)),6px 6px 13px var(--nu-shade,rgba(176,168,156,.44))}
 .tmz-go::after{content:"";position:absolute;left:14%;right:14%;bottom:-9px;height:3px;border-radius:3px;
@@ -26275,6 +26301,7 @@ var currentModule=null; // null = home, 'nutrition', 'endofday'
 var _verTag='',_verAt=0;
 function verWatch(){
   if(!navigator.onLine)return;
+  if(currentModule==='endofday'&&_rfView!=='home')return;   // not in the middle of the summary
   var now=Date.now();
   if(_verAt&&now-_verAt<300000)return;      // five minutes between asks
   _verAt=now;
@@ -26306,6 +26333,7 @@ addEventListener('visibilitychange',function(){if(!document.hidden)verWatch();})
    competes with the boot */
 setTimeout(verWatch,4000);
 function goHome(){
+  rfPlaceDrop();
   document.body.classList.remove('rf-night');
   jrnlFlush();
   rfmKeep();
@@ -26492,7 +26520,7 @@ function enterModule(mod){
   if(mod==='nutrition'||mod==='fitness')setTimeout(function(){asetMaybe(mod);},350);
   setTimeout(function(){areaTourMaybe(mod);},550);
   try{usageNote('area',mod);}catch(e){}
-  if(mod!=='endofday')document.body.classList.remove('rf-night');
+  if(mod!=='endofday'){document.body.classList.remove('rf-night');rfPlaceDrop();}
   jrnlFlush();
   dpRailClear();
   _mainTab='better';
@@ -27903,6 +27931,7 @@ function renderFitness(){
   else if(_fitView==='videos')renderFitVideos();
   else if(_fitView==='library')renderFitLibrary();
   else if(_fitView==='timed')renderFitTimed();
+  else if(_fitView==='tmzprev')renderFitTmzPrev();
   else if(_fitView==='stretch')renderFitStretch();
   if(FIT_TRACK.indexOf(_fitView)>=0){
     var _c=document.getElementById('content');
@@ -27921,7 +27950,7 @@ function fitUp(to,go){_fitUpTo={to:to,go:go||function(){_fitView=to;renderFitnes
 function fitUpName(v){
   return v==='library'?_t('מאגר האימונים'):v==='weights'?_t('מעקב'):v==='timer'?_t('סטופר וטיימרים'):
     v==='weekly-plan'?_t('לוז האימונים'):v==='steps'?_t('צעדים'):v==='start'?_t('התוכניות שלי'):
-    v==='view-program'?_t('התוכנית שלי'):_t('כושר');
+    v==='view-program'?_t('התוכנית שלי'):v==='timed'?_t('אימון על זמן'):_t('כושר');
 }
 function hdrHomePaint(){
   var el=document.querySelector('.hdr-home'),b=currentModule==='fitness'&&_fitUpTo,up;
@@ -28760,10 +28789,10 @@ var _gen=null,GEN_EQUIP_KEY='fit_equip';
 /* What each answer to "where are you training" actually means, in the
    equipment words the library uses. */
 var GEN_EQUIP={
-  gym:['מוט','משקולות יד','קטלבל','פולי','מכונה','משקל גוף','ספסל','מתח','גומייה','כדור פיזיו','מזרן','מכשיר אירובי','סמית׳','מוט EZ','מוט טרפז','פלטה','רצועות TRX','מדרגה','מזחלת','חבל קרב','כדור כוח','מיני-בנד','רולר','חבל קפיצה'],   // i18n-exempt: library equipment keys, compared against q and never shown
-  home:['משקל גוף','מזרן','גומייה','משקולות יד','ספסל','מדרגה','כדור פיזיו','כיסא'],   // i18n-exempt: same
+  gym:['מוט','משקולות יד','קטלבל','פולי','מכונה','משקל גוף','ספסל','מתח','גומייה','כדור פיזיו','מזרן','מכשיר אירובי','סמית׳','מוט EZ','מוט טרפז','פלטה','רצועות TRX','מדרגה','מזחלת','חבל קרב','כדור כוח','מיני-בנד','רולר','חבל קפיצה','מתקן מקבילים','משטח מוגבה','גלגל בטן','כלוב','ספסל הרמת גב'],   // i18n-exempt: library equipment keys, compared against q and never shown
+  home:['משקל גוף','מזרן','גומייה','משקולות יד','ספסל','מדרגה','כדור פיזיו','כיסא','משטח מוגבה'],   // i18n-exempt: same
   bands:['משקל גוף','מזרן','גומייה'],   // i18n-exempt: same
-  park:['משקל גוף','מזרן','מתח','ספסל','מדרגה'],   // i18n-exempt: same
+  park:['משקל גוף','מזרן','מתח','ספסל','מדרגה','מתקן מקבילים','משטח מוגבה'],   // i18n-exempt: same
   none:['משקל גוף','מזרן']   // i18n-exempt: same
 };
 /* WHAT THE TAG CANNOT SAY (20 Nov). These are tagged bodyweight because the
@@ -31380,14 +31409,14 @@ function gtSumClose(){
    no exercises yet is shown anyway and the workout is built from the rest - the library grows into it. */
 var TMZ_KEY='fit_tmz';
 var TMZ_EQ=[['mat',['מזרן']],['db',['משקולות יד']],['kb',['קטלבל']],['bar',['מוט','מוט EZ','פלטה']],   // i18n-exempt: stored keys and the library's tags, compared
-  ['band',['גומייה']],['bench',['ספסל']],['pullup',['מתח']],['rope',['חבל קפיצה']],   // i18n-exempt: stored keys and the library's tags, compared
+  ['band',['גומייה']],['bench',['ספסל','משטח מוגבה']],['pullup',['מתח']],['rope',['חבל קפיצה']],   // i18n-exempt: stored keys and the library's tags, compared
   ['roller',['רולר']],['ring',['טבעת פילאטיס']],['sball',['כדור קטן']],['ball',['כדור פיזיו']],   // i18n-exempt: stored keys and the library's tags, compared
-  ['ankle',['משקולות קרסול']],['mball',['כדור כוח']],['trx',['רצועות TRX']],['step',['מדרגה']],['miniband',['מיני-בנד']],['sliders',['סליידרים']],['chair',['כיסא']]];   // i18n-exempt: stored keys and the library's equipment tags, compared; in the comp's order, right to left
+  ['ankle',['משקולות קרסול']],['mball',['כדור כוח']],['trx',['רצועות TRX']],['step',['מדרגה','משטח מוגבה']],['miniband',['מיני-בנד']],['sliders',['סליידרים']],['chair',['כיסא','משטח מוגבה']],['bosu',['BOSU']],['dips',['מתקן מקבילים']],['hyper',['ספסל הרמת גב']]];   // i18n-exempt: stored keys and the library's equipment tags, compared; in the comp's order, right to left
 /* tagged body weight, and still needs the thing in the hands */
 var TMZ_NEED={x219:'rope'};   // i18n-exempt: an exercise id and a stored key
 /* the warm-up, gentlest first; the cardio of wave 1 joins this list as its demos land */
 var TMZ_WARM=['x131','x162','x70','x229','x219','x195'];   // i18n-exempt: exercise ids
-var TMZ_PACE={easy:[30,30],mid:[40,20],hard:[45,15]};   // i18n-exempt: stored keys
+var TMZ_PACE={easy:[30,30,90],mid:[40,20,60],hard:[45,15,50]};   // i18n-exempt: stored keys; work, rest, and the rest between rounds (his rules, 19 Dec)
 var TMZ_LV={'מתחיל':0,'בינוני':1,'מתקדם':2},TMZ_LVMAX={easy:0,mid:1,hard:2};   // i18n-exempt: the library's level values, compared
 var TMZ_GRP={'ארבע ראשי':'leg','ירך אחורית':'leg','ישבן':'leg','מקרבים':'leg','מרחיקים':'leg','שוקיים':'leg',   // i18n-exempt: stored muscles, compared
   'חזה':'push','כתפיים':'push','יד אחורית':'push','רחב גבי':'pull','מעוינים וטרפז אמצעי':'pull','טרפז עליון':'pull',   // i18n-exempt: stored muscles, compared
@@ -31397,10 +31426,11 @@ function tmzLabel(k){
   if(k==='band')return _t('גומייה');if(k==='bench')return _t('ספסל');if(k==='pullup')return _t('מתח');if(k==='rope')return _t('חבל קפיצה');
   if(k==='ball')return _t('כדור פילאטיס');if(k==='sball')return _t('כדור קטן');if(k==='ring')return _t('טבעת פילאטיס');if(k==='roller')return _t('רולר');
   if(k==='step')return _t('מדרגה');if(k==='trx')return _t('רצועות TRX');if(k==='mball')return _t('כדור כוח');
-  if(k==='miniband')return _t('מיני-בנד');if(k==='sliders')return _t('סליידרים');if(k==='chair')return _t('כיסא');return _t('משקולות קרסול');
+  if(k==='miniband')return _t('מיני-בנד');if(k==='sliders')return _t('סליידרים');if(k==='chair')return _t('כיסא');
+  if(k==='bosu')return _t('BOSU');if(k==='dips')return _t('מתקן מקבילים');if(k==='hyper')return _t('ספסל הרמת גב');return _t('משקולות קרסול');
 }
-/* a kit item with no porcelain picture yet draws its line icon in the picture's box (17 Dec) */
-var TMZ_NOPIC={miniband:'מיני-בנד',sliders:'סליידרים',chair:'כיסא'};   // i18n-exempt: icon lookup keys
+/* a kit item with no porcelain picture yet draws its line icon in the picture's box (17 Dec); since 19 Dec every item has one */
+var TMZ_NOPIC={};
 function tmzEqPic(k){
   var w=TMZ_NOPIC[k];
   return w?'<span class="tmz-ic"><svg viewBox="0 0 24 24">'+EQ_ICONS[w]+'</svg></span>':'<img src="'+liveBase()+'assets/fit/eq/'+k+'.webp" alt="">';
@@ -31410,7 +31440,7 @@ function tmzLoad(){
   var s=null;try{s=JSON.parse(localStorage.getItem(TMZ_KEY)||'null');}catch(e){}
   s=s||{};
   var min=+s.min,eq=(s.eq||['mat','chair']).filter(function(k){return TMZ_EQ.some(function(x){return x[0]===k;});});
-  return {min:(min>=10&&min<=90)?Math.round(min/5)*5:30,lvl:TMZ_PACE[s.lvl]?s.lvl:'mid',eq:eq};
+  return {min:(min>=10&&min<=90)?Math.round(min/5)*5:30,lvl:TMZ_PACE[s.lvl]?s.lvl:'mid',eq:eq,back:s.back&&typeof s.back==='object'?s.back:{}};
 }
 function tmzSave(s){try{localStorage.setItem(TMZ_KEY,JSON.stringify(s));}catch(e){}}
 function tmzLvl(k){var s=tmzLoad();s.lvl=k;tmzSave(s);renderFitness();}
@@ -31473,8 +31503,143 @@ function tmzWheelOn(){
   cells.forEach(function(el){el.addEventListener('click',function(){w.scrollTo({top:centre(el),behavior:'smooth'});});});
 }
 function tmzShuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
-/* THE WORKOUT, from the library as it is today */
-function tmzBuild(s){
+/* THE RULES (19 Dec) - Asaf's final version, as he wrote it (exercise-sheets/generator/rules-final.md), and his three answers.
+   A circuit is five stations, one for each pattern he named, in an order that goes large to small and never puts one group
+   twice in a row: legs, push, hinge, pull, core. In medium and hard the legs station is a jump that is a squat - his answer:
+   one exercise that is both, so the aerobic station is not a sixth. Under 30 minutes one circuit of 4 or 3 rounds, and 2 when
+   short; from 30, circuit A in 3 rounds and then circuit B, other exercises, in 2 - 25 sets, because his 26 wins. What a rule
+   cannot have with this equipment is replaced by the nearest, and the preview says so in one sentence. */
+var TMZ_SLOT=[['legs',['squat','single-leg'],'leg'],['push',['push-h','push-v'],'push'],['hinge',['hinge'],'leg'],['pull',['pull'],'pull'],['core',['core','rotation'],'core']];   // i18n-exempt: the library's pattern keys
+var TMZ_BIG={'ארבע ראשי':1,'ירך אחורית':1,'ישבן':1,'מקרבים':1,'מרחיקים':1,'חזה':1,'רחב גבי':1,'מעוינים וטרפז אמצעי':1,'זוקפי גב':1};   // i18n-exempt: stored muscles, compared
+var TMZ_SMALL={'כתפיים':1,'כתף אחורית':1,'יד קדמית':1,'יד אחורית':1,'אמה':1,'שוקיים':1,'טרפז עליון':1};   // i18n-exempt: stored muscles, compared
+var TMZ_LVOK={easy:{'מתחיל':1},mid:{'מתחיל':1,'בינוני':1},hard:{'מתחיל':1,'בינוני':1,'מתקדם':1}};   // i18n-exempt: the library's level values, compared
+/* the muscles an exercise works, the aerobic label left out: the first takes the set, the others half of it (rule 7) */
+function tmzMus(e){var o=[],m=(e.m||[]).concat(e.m2||[]);for(var i=0;i<m.length;i++)if(m[i]!=='אירובי'&&o.indexOf(m[i])<0)o.push(m[i]);return o;}   // i18n-exempt: a stored muscle, compared
+function tmzPrim(e){return tmzMus(e)[0]||'';}
+/* an exercise that needs something besides her body and the floor - only what she chose ever reaches the pick */
+/* the stations of the last build, put last in the next one (rule 12) */
+var TMZ_LAST={};
+function tmzGear(e){return (e.q||[]).some(function(t){return t!=='משקל גוף'&&t!=='מזרן';});}   // i18n-exempt: equipment tags, compared
+/* a jump that is a squat: the legs station and the aerobic one at once */
+function tmzJump(e){return e.pt==='cardio'&&TMZ_GRP[tmzPrim(e)]==='leg'&&/סקוואט|קפיצה לרוחק|קפיצה לקופסה|לאנג/.test(e.n||'');}   // i18n-exempt: the library's names, matched
+function tmzAdd(cnt,e,R){var m=tmzMus(e);cnt.d[m[0]]=(cnt.d[m[0]]||0)+R;for(var i=1;i<m.length;i++)cnt.h[m[i]]=(cnt.h[m[i]]||0)+R/2;}
+/* rules 6 and 8: 6 direct sets a muscle at most, 11 with the halves; a small muscle never more than the largest large one */
+function tmzFit(cnt,e,R){
+  var c={d:JSON.parse(JSON.stringify(cnt.d)),h:JSON.parse(JSON.stringify(cnt.h))},k,big=0;
+  for(k in cnt.d)if(TMZ_BIG[k]&&cnt.d[k]>big)big=cnt.d[k];
+  tmzAdd(c,e,R);
+  var p=tmzPrim(e);if(TMZ_SMALL[p]&&c.d[p]>big)return false;
+  for(k in c.d)if(c.d[k]>6||c.d[k]+(c.h[k]||0)>11)return false;
+  for(k in c.h)if((c.d[k]||0)+c.h[k]>11)return false;
+  return true;
+}
+/* the counts of a pick, one station left out (the one being swapped) */
+function tmzCount(p,cc,kk){
+  var cnt={d:{},h:{}};
+  p.circ.forEach(function(C,c){C.st.forEach(function(e,k){if(c!==cc||k!==kk)tmzAdd(cnt,e,C.R);});});
+  return cnt;
+}
+/* the length of a plan before it is picked: warm-up and stretches have no rest, a round ends on the long rest */
+function tmzEst(s,Rs,W,Cn){
+  var pace=TMZ_PACE[s.lvl],work=pace[0],rest=pace[1],rr=pace[2],n=W+Cn,r=0;
+  Rs.forEach(function(R){n+=R*5;r+=R;});
+  return GT_PREP+n*(work+rest)-(W+Cn)*rest+(r-1)*(rr-rest);
+}
+/* may e stand where old stands: the same slot, the same jump, the same nearest-pull */
+function tmzSame(p,kind,e){
+  if(kind==='pullalt')return TMZ_GRP[tmzPrim(e)]==='pull'&&!!TMZ_BIG[tmzPrim(e)]&&e.pt!=='pull'&&e.pt!=='cardio';
+  if(kind==='legsjump')return tmzJump(e);
+  if(kind==='hingeback')return e.pt==='hinge'&&tmzPrim(e)==='זוקפי גב';   // i18n-exempt: a stored muscle, compared
+  var S=TMZ_SLOT.filter(function(x){return x[0]===kind;})[0];
+  /* the pattern AND the group its first muscle belongs to: a back extension is not the core, a good morning led by the lower
+     back is not the hinge station - otherwise two back exercises meet and rule 10 breaks */
+  return !!S&&S[1].indexOf(e.pt)>=0&&e.pt!=='cardio'&&TMZ_GRP[tmzPrim(e)]===S[2];
+}
+function tmzPick(s){
+  if(s.grp&&s.grp.length){
+    var o=tmzPickGrp(s);
+    return o?{work:o.work,rest:o.rest,rr:o.rest,warm:o.warm,cool:o.cool,circ:[{st:o.main,R:o.R}],alt:o.alt,notes:[],out:[]}:null;
+  }
+  var pace=TMZ_PACE[s.lvl],work=pace[0],rest=pace[1],rr=pace[2],ok={'משקל גוף':1,'מזרן':1},lim=genLimitSet(),back=s.back||{},i,j,e;   // i18n-exempt: equipment tags, compared
+  for(i=0;i<TMZ_EQ.length;i++)if(s.eq.indexOf(TMZ_EQ[i][0])>=0)for(j=0;j<TMZ_EQ[i][1].length;j++)ok[TMZ_EQ[i][1][j]]=1;
+  /* rule 13: every piece of kit an exercise needs is in her answer */
+  function kit(e){
+    if(!e||e.st||!EX_DEMO[exDemoId(e)])return false;
+    if(TMZ_NEED[e.id]&&s.eq.indexOf(TMZ_NEED[e.id])<0)return false;
+    var q=e.q||[];for(var k=0;k<q.length;k++)if(!ok[q[k]])return false;
+    return !!TMZ_GRP[(e.m||[])[0]];
+  }
+  var kitted=exShown().filter(kit);
+  /* rule 14: what she marked as hurting, and what her health rules out, stays out - unless she brought it back */
+  var kept=hlAdjust(kitted.map(function(e){return {name:e.n};})).exs.map(function(x){return x.name;}),out=[];
+  var all=kitted.filter(function(e){if((lim[e.id]||kept.indexOf(e.n)<0)&&!back[e.id]){out.push(e);return false;}return true;});
+  /* the warm-up: gentle and whole-body (rule 1) */
+  var W=s.min<=15?2:s.min<=25?3:4,Cn=s.min<=15?2:s.min<=30?3:4,warm=[],used={},notes=[];
+  for(i=0;i<TMZ_WARM.length&&warm.length<W;i++){e=all.filter(function(x){return x.id===TMZ_WARM[i];})[0];if(e){warm.push(e);used[exDemoId(e)]=1;}}
+  W=warm.length;
+  /* rules 2 and 8: how many circuits and rounds, from the minutes */
+  var T=s.min*60,Rs;
+  if(s.min>=30){Rs=[3,2];if(tmzEst(s,Rs,W,Cn)<T-300)notes.push(_t('האימון נגמר לפני הזמן שבחרת: יותר מ-26 סטים באימון אחד כבר לא מוסיפים.'));}
+  else if(tmzEst(s,[4],W,Cn)<=T+120)Rs=[4];
+  else if(tmzEst(s,[3],W,Cn)<=T+120)Rs=[3];
+  else{Rs=[2];notes.push(_t('באימון קצר: 2 סבבים במקום 3, כדי שכל התחנות ייכנסו.'));}
+  /* rule 11: the level caps the exercise; rule 9: compound only, the isolation and the mobility stay out of the circuits */
+  var lv=TMZ_LVOK[s.lvl],cand=all.filter(function(e){return lv[e.lv||'בינוני']&&e.pt!=='isolation'&&e.pt!=='mobility';}),cnt,circ,miss,best=null,used0=JSON.stringify(used),att,gap;   // i18n-exempt: a library level, compared
+  /* the caps of rule 8 can leave a station empty when the first picks were heavy on one muscle (glutes, the abs); so the pick is
+     tried again with a new shuffle, up to 12 times, and the one with the fewest empty stations is kept */
+  for(att=0;att<12;att++){
+  cand=tmzShuffle(cand);cnt={d:{},h:{}};circ=[];miss={};used=JSON.parse(used0);gap=0;
+  for(var c=0;c<Rs.length;c++){
+    var R=Rs[c],st=[],sl=[];
+    TMZ_SLOT.forEach(function(S){
+      var want=S[0],kind=want,pick=null,k,Lc;
+      function take(f){Lc=cand.filter(function(x){return !used[exDemoId(x)]&&f(x);});
+        /* what the last build did NOT use first (rule 12: with one kettlebell exercise per station, 'what she brought first' alone
+           built the same workout every time); then what she brought (Asaf, 19 Dec: choosing the dip station puts the dips in), shuffled; then the body-weight
+           ones, large before small (rule 9) and a horizontal push - the chest - before a vertical one. tmzFit still guards rules 6 and 8 */
+        Lc.sort(function(a,b){var la=TMZ_LAST[a.id]?1:0,lb=TMZ_LAST[b.id]?1:0,ka=tmzGear(a),kb=tmzGear(b);if(la!==lb)return la-lb;if(ka!==kb)return ka?-1:1;if(ka)return 0;
+          return (TMZ_SMALL[tmzPrim(a)]?1:0)-(TMZ_SMALL[tmzPrim(b)]?1:0)||(want==='push'?(a.pt==='push-h'?0:1)-(b.pt==='push-h'?0:1):0);});
+        for(k=0;k<Lc.length;k++)if(tmzFit(cnt,Lc[k],R))return Lc[k];return null;}
+      if(want==='legs'&&s.lvl!=='easy'){kind='legsjump';pick=take(tmzJump);   /* rule 4, by his answer: the jump is the aerobic station */
+        if(!pick){kind='legs';pick=take(function(x){return tmzSame(null,'legs',x);});if(pick)miss.jump=1;}}
+      else if(want==='hinge'){   /* a hinge led by the lower back (the back-extension bench) is the hinge station too; its circuit is re-ordered below */
+        pick=take(function(x){return tmzSame(null,'hinge',x)||tmzSame(null,'hingeback',x);});if(pick&&tmzSame(null,'hingeback',pick))kind='hingeback';}
+      else pick=take(function(x){return tmzSame(null,want,x);});
+      if(!pick&&want==='pull'){pick=take(function(x){return tmzSame(null,'pullalt',x);});if(pick){kind='pullalt';miss.pullalt=pick;}}   /* rule 3: the nearest pull */
+      if(!pick){miss[want]=1;return;}
+      used[exDemoId(pick)]=1;tmzAdd(cnt,pick,R);st.push(pick);sl.push(kind);
+    });
+    /* rule 10 with a back-led hinge: legs, pull, push, hinge, core - the two back stations never meet, nor do the two leg ones */
+    if(sl.indexOf('hingeback')>=0){var ORD=['legs','legsjump','pull','pullalt','push','hingeback','core'],ix=st.map(function(x,i){return i;});
+      ix.sort(function(a,b){return ORD.indexOf(sl[a])-ORD.indexOf(sl[b]);});st=ix.map(function(i){return st[i];});sl=ix.map(function(i){return sl[i];});}
+    if(st.length<2)gap=99;
+    circ.push({st:st,R:R,sl:sl});
+  }
+  gap+=Object.keys(miss).filter(function(k){return k!=='pullalt';}).length;
+  if(!best||gap<best.gap)best={gap:gap,cnt:cnt,circ:circ,miss:miss,used:used};
+  if(!gap)break;
+  }
+  if(best.gap>=99)return null;
+  cnt=best.cnt;circ=best.circ;miss=best.miss;used=best.used;
+  TMZ_LAST={};circ.forEach(function(C){C.st.forEach(function(x){TMZ_LAST[x.id]=1;});});
+  if(miss.pullalt)notes.push(_t('עם הציוד שבחרת אין תרגיל משיכה, ולכן במקומו {name}, שעובד על הגב. גומייה תאפשר חתירה.',{name:exLabel(miss.pullalt.n)}));
+  if(miss.pull&&!miss.pullalt)notes.push(_t('עם הציוד שבחרת אין תרגיל משיכה וגם לא תרגיל גב, ולכן המחזור בלי משיכה. גומייה תאפשר חתירה.'));
+  if(miss.jump)notes.push(_t('לא נמצאה קפיצה שמתאימה לך, ולכן במחזור אין תחנה אירובית.'));
+  if(miss.legs)notes.push(_t('עם הציוד שבחרת אין תרגיל רגליים, ולכן המחזור בלי התחנה הזאת.'));
+  if(miss.hinge)notes.push(_t('עם הציוד שבחרת אין תרגיל לירך האחורית, ולכן המחזור בלי התחנה הזאת.'));
+  if(miss.push)notes.push(_t('עם הציוד שבחרת אין תרגיל דחיפה, ולכן המחזור בלי התחנה הזאת.'));
+  if(miss.core)notes.push(_t('עם הציוד שבחרת אין תרגיל ליבה, ולכן המחזור בלי התחנה הזאת.'));
+  /* the stretches: for what worked, as the summary offers them (rule 1) */
+  var mainAll=[];circ.forEach(function(C){C.st.forEach(function(x){mainAll.push({name:x.n,sets:new Array(C.R)});});});
+  var stc=stCooldown(mainAll),cool=[],altC=[];
+  for(i=0;i<stc.length;i++){e=exAll().filter(function(x){return x.id===stc[i];})[0];if(!e||!EX_DEMO[exDemoId(e)]||(e.q||[]).some(function(t){return !ok[t];}))continue;if(cool.length<Cn)cool.push(e);else altC.push(e);}
+  var altW=all.filter(function(x){return TMZ_WARM.indexOf(x.id)>=0&&warm.indexOf(x)<0;});
+  var p={work:work,rest:rest,rr:rr,warm:warm,cool:cool,circ:circ,cand:cand,alt:{w:altW,c:altC},notes:notes,out:out,lvl:s.lvl};
+  if(s.min<30&&tmzPlan(p).secs>T+120)notes.push(_t('האימון יוצא ארוך מהזמן שבחרת: זה הקצר ביותר שמכיל את כל התחנות.'));
+  return p;
+}
+/* the earlier pick, for the command line when it asks for part of the body */
+function tmzPickGrp(s){
   var pace=TMZ_PACE[s.lvl],work=pace[0],rest=pace[1],ok={'משקל גוף':1,'מזרן':1},lim=genLimitSet(),i,j,e;   // i18n-exempt: equipment tags, compared
   for(i=0;i<TMZ_EQ.length;i++)if(s.eq.indexOf(TMZ_EQ[i][0])>=0)for(j=0;j<TMZ_EQ[i][1].length;j++)ok[TMZ_EQ[i][1][j]]=1;
   function fits(e){
@@ -31512,33 +31677,122 @@ function tmzBuild(s){
   /* the cool-down: the stretches for what worked, as the summary offers them */
   var st=stCooldown(main.map(function(x){return {name:x.n,sets:new Array(R)};}));
   for(i=0;i<st.length&&cool.length<C;i++){e=exAll().filter(function(x){return x.id===st[i];})[0];if(e&&EX_DEMO[exDemoId(e)])cool.push(e);}
-  var names=[],part=[],setn=[],exi=[],adj={},cut=-rest*1000;
-  warm.forEach(function(e){adj[names.length]=cut;names.push(e.n);part.push('w');setn.push(1);exi.push(0);});
-  for(var r=1;r<=R;r++)main.forEach(function(e,k){names.push(e.n);part.push('m');setn.push(r);exi.push(k);});
-  cool.forEach(function(e){adj[names.length]=cut;names.push(e.n);part.push('c');setn.push(1);exi.push(0);});
-  adj[names.length-1]=cut;
-  return {work:work,rest:rest,names:names,gt:{title:_t('אימון על זמן'),setn:setn,exi:exi,sets:R,exn:main.length,adj:adj,part:part}};
+  /* what was not chosen stays, per group, as the swaps the preview offers */
+  var altW=all.filter(function(x){return TMZ_WARM.indexOf(x.id)>=0&&!lim[x.id]&&warm.indexOf(x)<0;}),altC=[];
+  for(;i<st.length;i++){e=exAll().filter(function(x){return x.id===st[i];})[0];if(e&&EX_DEMO[exDemoId(e)]&&cool.indexOf(e)<0)altC.push(e);}
+  return {work:work,rest:rest,R:R,warm:warm,main:main,cool:cool,alt:{w:altW,c:altC,g:by}};
 }
+/* a pick as the player takes it; secs is the whole length, the count-in included. A round ends on the long rest. */
+function tmzPlan(p){
+  var work=p.work,rest=p.rest,rr=p.rr||rest,c,r;
+  var names=[],part=[],setn=[],exi=[],rt=[],et=[],adj={},cut=-rest*1000,ex=0;
+  p.warm.forEach(function(e){adj[names.length]=cut;names.push(e.n);part.push('w');setn.push(1);exi.push(0);rt.push(1);et.push(1);});
+  for(c=0;c<p.circ.length;c++){var C=p.circ[c];ex+=C.st.length;
+    for(r=1;r<=C.R;r++){C.st.forEach(function(e,k){names.push(e.n);part.push('m');setn.push(r);exi.push(k);rt.push(C.R);et.push(C.st.length);});
+      if(rr!==rest)adj[names.length-1]=(rr-rest)*1000;}}
+  delete adj[names.length-1];   /* the last round runs into the stretches on the ordinary rest */
+  p.cool.forEach(function(e){adj[names.length]=cut;names.push(e.n);part.push('c');setn.push(1);exi.push(0);rt.push(1);et.push(1);});
+  adj[names.length-1]=cut;
+  var secs=GT_PREP+names.length*(work+rest)+Object.keys(adj).reduce(function(a,k){return a+adj[k]/1000;},0);
+  return {work:work,rest:rest,names:names,secs:secs,gt:{title:_t('אימון על זמן'),setn:setn,exi:exi,sets:p.circ[0].R,exn:ex,rt:rt,et:et,adj:adj,part:part}};
+}
+function tmzBuild(s){var p=tmzPick(s);return p?tmzPlan(p):null;}
+/* THE PREVIEW (19 Dec): Asaf - "before it starts, show me how the workout will run". 'להתחיל' plays the pick on screen. */
+var _tmzPrev=null;
 function tmzGo(){
   var s=tmzLoad();
   exLoad(function(){
-    var b=tmzBuild(s);
-    if(!b){showToast(_t('אין תרגילים מתאימים לציוד שבחרת'));return;}
-    _fitView='home';
-    document.getElementById('hdr-title').textContent=_t('כושר');   // the hub is what is under the player now
-    _wtFull=true;
-    wtPlanStart('follow',b.work,b.rest,1,GT_PREP,b.names,[],b.gt);
+    var p=tmzPick(s);
+    if(!p){showToast(_t('אין תרגילים מתאימים לציוד שבחרת'));return;}
+    _tmzPrev=p;_fitView='tmzprev';renderFitness();window.scrollTo(0,0);
   });
+}
+function tmzStart(){
+  var p=_tmzPrev;if(!p)return;
+  var b=tmzPlan(p);
+  _fitView='home';
+  document.getElementById('hdr-title').textContent=_t('כושר');   // the hub is what is under the player now
+  _wtFull=true;
+  wtPlanStart('follow',b.work,b.rest,1,GT_PREP,b.names,[],b.gt);
+}
+/* rule 14: an exercise left out for a limit comes back at her word, and stays back */
+function tmzBack(id){var s=tmzLoad();s.back[id]=1;tmzSave(s);tmzGo();}
+/* one exercise for another that keeps every rule: the same station, the same jump, the sets still in bounds */
+function tmzSwap(part,k,c){
+  var p=_tmzPrev;if(!p)return;
+  var used={},i;p.warm.concat(p.cool).forEach(function(e){used[exDemoId(e)]=1;});
+  p.circ.forEach(function(C){C.st.forEach(function(e){used[exDemoId(e)]=1;});});
+  function done(){var y=window.scrollY;renderFitness();window.scrollTo(0,y);}
+  if(part==='m'){
+    var C=p.circ[c],old=C&&C.st[k];if(!old)return;
+    if(p.cand){
+      var kind=C.sl[k],cnt=tmzCount(p,c,k),A=p.cand;
+      for(i=0;i<A.length;i++){var e=A[i];
+        if(used[exDemoId(e)]||!tmzSame(p,kind,e)||!tmzFit(cnt,e,C.R))continue;
+        C.st[k]=e;A.splice(i,1);A.push(e);var o=A.indexOf(old);if(o>=0){A.splice(o,1);A.push(old);}
+        return done();
+      }
+    }else{
+      var G=p.alt.g[TMZ_GRP[old.m[0]]]||[];
+      for(i=0;i<G.length;i++)if(!used[exDemoId(G[i])]){C.st[k]=G.splice(i,1)[0];G.push(old);return done();}
+    }
+  }else{
+    var arr=part==='w'?p.warm:p.cool,A2=part==='w'?p.alt.w:p.alt.c,old2=arr[k];if(!old2)return;
+    for(i=0;i<A2.length;i++)if(!used[exDemoId(A2[i])]){arr[k]=A2.splice(i,1)[0];A2.push(old2);return done();}
+  }
+  showToast(_t('אין תרגיל חלופי עם הציוד הזה'));
+}
+function tmzEffort(l){return l==='easy'?_t('מאמץ 4–6 מתוך 10.'):l==='hard'?_t('מאמץ 8–10 מתוך 10: עד 0–2 חזרות בטנק.'):_t('מאמץ 6–8 מתוך 10: נשארות 2–4 חזרות בטנק.');}
+function renderFitTmzPrev(){
+  var p=_tmzPrev;
+  if(!p){_fitView='timed';renderFitTimed();return;}
+  document.getElementById('hdr-title').textContent=_t('אימון על זמן');
+  fitUp('timed');
+  var b=tmzPlan(p),h='<div class="tmz tmzp">',rounds=p.circ.map(function(C){return nfmt(C.R);}).join(' + ');
+  h+='<div class="tmz-card tmzp-sum">'+
+     '<div><small>'+_t('משך')+'</small><b>'+esc(_t('{n} דקות',{n:Math.max(1,Math.round(b.secs/60))}))+'</b></div>'+
+     '<div><small>'+_t('עבודה|טיימר')+'</small><b>'+esc(_t('{n} שניות',{n:p.work}))+'</b></div>'+
+     '<div><small>'+_t('מנוחה')+'</small><b>'+esc(_t('{n} שניות',{n:p.rest}))+'</b></div>'+
+     '<div><small>'+_t('מנוחה בין סבבים')+'</small><b>'+esc(_t('{n} שניות',{n:p.rr||p.rest}))+'</b></div>'+
+     '<div><small>'+_t('סבבים')+'</small><b>'+esc(rounds)+'</b></div>'+
+     (p.lvl?'<p class="tmzp-eff">'+esc(tmzEffort(p.lvl))+'</p>':'')+'</div>';
+  if(p.notes&&p.notes.length)h+='<div class="tmz-card tmzp-notes">'+p.notes.map(function(x){return '<p>'+esc(x)+'</p>';}).join('')+'</div>';
+  function sec(title,sub,L,part,c){
+    if(!L.length)return '';
+    var o='<div class="tmz-card tmzp-sec"><div class="tmzp-h"><b>'+esc(title)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</div>',sw=esc(_t('להחליף תרגיל'));
+    L.forEach(function(e,k){
+      o+='<div class="tmzp-r"><video class="tmzp-v" src="'+stVidSrc(e)+'" muted loop playsinline autoplay preload="metadata"></video>'+
+         '<span class="tmzp-n">'+esc(exLabel(e.n))+'</span>'+
+         '<button class="tmzp-sw" aria-label="'+sw+'" title="'+sw+'" onclick="tmzSwap(\''+part+'\','+k+','+(c||0)+')">'+
+         '<svg viewBox="0 0 24 24"><path d="M5 9h13l-3.5-3.5"/><path d="M19 15H6l3.5 3.5"/></svg></button></div>';
+    });
+    return o+'</div>';
+  }
+  h+=sec(_t('חימום'),'',p.warm,'w');
+  p.circ.forEach(function(C,c){
+    var t=p.circ.length<2?_t('האימון המרכזי'):c===0?_t('מחזור א׳'):_t('מחזור ב׳');
+    h+=sec(t,C.R>1?_t('{n} סבבים',{n:C.R}):'',C.st,'m',c);
+  });
+  h+=sec(_t('שחרור|סוף אימון'),'',p.cool,'c');
+  if(p.out&&p.out.length){
+    h+='<details class="tmz-card tmzp-out"><summary>'+esc(_t('תרגילים שהוצאו בגלל כאב או מגבלה שסימנת'))+'<span>'+nfmt(p.out.length)+'</span></summary>';
+    p.out.forEach(function(e){h+='<div class="tmzp-o"><span>'+esc(exLabel(e.n))+'</span><button class="tmz-p" onclick="tmzBack(\''+e.id+'\')">'+esc(_t('להחזיר לאימון'))+'</button></div>';});
+    h+='</details>';
+  }
+  h+='<button class="tmz-go" onclick="tmzStart()">'+_t('להתחיל')+'</button>'+
+     '<button class="tmz-p tmzp-again" onclick="tmzGo()">'+_t('לבנות אחר')+'</button></div>';
+  document.getElementById('content').innerHTML=h;
 }
 /* the label over the name and the line under it, for a built workout's three parts */
 function gtLbl(g,i){
   if(g.part&&g.part[i]==='f')return '';
   if(g.part&&g.part[i]==='w')return _t('חימום');
   if(g.part&&g.part[i]==='c')return _t('שחרור|סוף אימון');
-  return g.exn>1?_t('תרגיל {n} מתוך {total}',{n:g.exi[i]+1,total:g.exn}):'';
+  var N=g.et?g.et[i]:g.exn;
+  return N>1?_t('תרגיל {n} מתוך {total}',{n:g.exi[i]+1,total:N}):'';
 }
 function gtOf(g,i){
-  if(g.part)return g.part[i]==='m'&&g.sets>1?_t('סבב {n} מתוך {total}',{n:g.setn[i],total:g.sets}):'';
+  if(g.part){var R=g.rt?g.rt[i]:g.sets;return g.part[i]==='m'&&R>1?_t('סבב {n} מתוך {total}',{n:g.setn[i],total:R}):'';}
   return _t('סט {n} מתוך {total}',{n:g.setn[i],total:g.sets});
 }
 /* ── THE DOOR ── four routines, and the way into the stretches themselves */
@@ -36872,6 +37126,10 @@ var MU_SECTIONS=[
 /* Equipment, drawn. Line work in the app's own weight rather than photographs
    of gym kit, which would be a fourth licence to keep track of. */
 var EQ_ICONS={
+  'מתקן מקבילים':'<path d="M3 9.5h7.5"/><path d="M13.5 13.5H21"/><path d="M4.6 9.5V20"/><path d="M8.9 9.5V20"/><path d="M15.1 13.5V20"/><path d="M19.4 13.5V20"/><path d="M3 20h7.5"/><path d="M13.5 20H21"/>',   // i18n-exempt: icon lookup key
+  'משטח מוגבה':'<rect class="f" x="3.5" y="9" width="17" height="4.4" rx="1.2"/><path d="M6 13.4V19"/><path d="M18 13.4V19"/>',   // i18n-exempt: icon lookup key
+  'גלגל בטן':'<circle class="f" cx="12" cy="12" r="5.2"/><circle cx="12" cy="12" r="1.4"/><path d="M3 12h3.8"/><path d="M17.2 12H21"/>',   // i18n-exempt: icon lookup key
+  'כלוב':'<path d="M5 3.2V21"/><path d="M19 3.2V21"/><path d="M5 3.2h14"/><path d="M3 21h18"/><path d="M5 8.2h3"/><path d="M16 8.2h3"/><rect class="f" x="3.6" y="11.2" width="16.8" height="1.8" rx="0.9"/>',   // i18n-exempt: icon lookup key
   'מיני-בנד':'<path class="f" fill-rule="evenodd" d="M7.6 8.4H16.4A3.6 3.6 0 0 1 16.4 15.6H7.6A3.6 3.6 0 0 1 7.6 8.4Z M8 10.6H16A1.4 1.4 0 0 1 16 13.4H8A1.4 1.4 0 0 1 8 10.6Z"/>',   // i18n-exempt: icon lookup key
   'סליידרים':'<ellipse class="f" cx="7.6" cy="15.2" rx="5" ry="2.4"/><ellipse class="f" cx="16.4" cy="9.4" rx="5" ry="2.4"/>',   // i18n-exempt: icon lookup key
   'כיסא':'<rect class="f" x="6" y="3.4" width="2.4" height="9.4" rx="1"/><rect class="f" x="6" y="11.4" width="11.6" height="2.4" rx="1"/><path d="M7.2 13.8V20.6"/><path d="M16.4 13.8V20.6"/>',   // i18n-exempt: icon lookup key
@@ -49500,7 +49758,7 @@ function handleVisionPhoto(input){
    The steps token is deliberately left out: it is a bearer secret, and a
    backup file travels - through mail, a cloud drive, a chat. A fresh
    install mints its own. */
-var BACKUP_SKIP={steps_token:1,last_export:1,health_v1:1,bk_session:1,bk_state:1,bk_pend:1,bk_test:1,gcal_tok:1,gcal_cache:1,gcal_pend:1};   // health stays on the device; the cloud key never travels in a file
+var BACKUP_SKIP={steps_token:1,last_export:1,health_v1:1,bk_session:1,bk_state:1,bk_pend:1,bk_test:1,gcal_tok:1,gcal_cache:1,gcal_pend:1,rf_place:1};   // health stays on the device; the cloud key never travels in a file
 
 function collectAppData(){
   var out={},i,k;
@@ -49938,7 +50196,7 @@ function bkApplyData(data,mode,skip){
    A blob is [flag][12-byte IV][ciphertext]; flag 2 means the plaintext was gzipped. A video's plaintext
    is its MIME type, a newline, then its bytes. Names: records, p/<key>, v/<key>; dev/ in front in dev. */
 var BKA_SERVER=SYNC_SERVER,BKA_SESSION='bk_session',BKA_STATE='bk_state';
-var BKA_AUTO_SKIP={steps_token:1,last_export:1,bk_session:1,bk_state:1,bk_pend:1,bk_test:1,gcal_tok:1,gcal_cache:1,gcal_pend:1};   // health goes, encrypted (Asaf, 29 Nov)
+var BKA_AUTO_SKIP={steps_token:1,last_export:1,bk_session:1,bk_state:1,bk_pend:1,bk_test:1,gcal_tok:1,gcal_cache:1,gcal_pend:1,rf_place:1};   // health goes, encrypted (Asaf, 29 Nov)
 var BKA_NAME=/^[A-Za-z0-9_-]{1,48}$/,_bkaBusy=false;
 function bkaSess(){try{return JSON.parse(localStorage.getItem(BKA_SESSION)||'null');}catch(e){return null;}}
 function bkaState(){try{var s=JSON.parse(localStorage.getItem(BKA_STATE)||'null');return s&&s.sent?s:{sent:{}};}catch(e){return {sent:{}};}}
@@ -50829,6 +51087,7 @@ function renderReflect(){
   else if(_rfView==='bridge')renderReflectBridge();
   else if(_rfView==='board')renderReflectBoard();
   else if(_rfView==='done')renderReflectDone();
+  rfPlaceKeep();
   hydratePhotos();
   window.scrollTo(0,0);
 }
@@ -52018,6 +52277,36 @@ function rfHold(){
 }
 document.addEventListener('visibilitychange',function(){if(document.hidden)rfHold();});
 window.addEventListener('pagehide',rfHold);
+/* ── COMING BACK TO THE SAME QUESTION (20 Dec) ── a user left the app for a moment in the middle of
+   the summary and came back to the beginning. Her answers were all saved; her PLACE was not - the view
+   and the step live in memory, and iOS discards a web app in the background whenever it wants the
+   memory back (opening the camera is enough). So the place is kept in storage while she is inside the
+   flow, read once when the page loads, and she is put back on that question. Not after three hours,
+   and not if she left the flow on purpose: going home or into another area forgets it. */
+var RF_PLACE_KEY='rf_place',RF_PLACE_MS=3*3600*1000,_rfPlaceAt=null;
+try{_rfPlaceAt=JSON.parse(localStorage.getItem(RF_PLACE_KEY)||'null');}catch(e){}
+function rfPlaceKeep(){
+  try{
+    if(currentModule==='endofday'&&(_rfView==='intro'||_rfView==='step'||_rfView==='bridge'||_rfView==='board'))
+      localStorage.setItem(RF_PLACE_KEY,JSON.stringify({d:_rfDate||todayStr(),v:_rfView,s:_rfStage,i:_rfStep,t:Date.now()}));
+    else localStorage.removeItem(RF_PLACE_KEY);
+  }catch(e){}
+}
+function rfPlaceDrop(){try{localStorage.removeItem(RF_PLACE_KEY);}catch(e){}}
+function rfPlaceBack(){
+  var p=_rfPlaceAt;_rfPlaceAt=null;
+  if(!p||!p.d||!p.v||!(Date.now()-(+p.t||0)<RF_PLACE_MS))return;
+  if(p.d>todayStr())return;
+  enterModule('endofday');
+  if(currentModule!=='endofday')return;   // refused (the subscription gate) - stay home
+  /* enterModule draws the module's home first; a view set in the same tick is painted over (see ?go=day) */
+  setTimeout(function(){try{
+    _rfDate=p.d;_rfStage=p.s===2?2:1;_rfView=p.v;
+    _rfStep=Math.max(0,Math.min(rfSteps().length-1,p.i|0));
+    renderReflect();
+  }catch(e){}},420);
+}
+document.addEventListener('visibilitychange',function(){if(document.hidden)rfPlaceKeep();});
 
 /* ── answering ── */
 function rfCommitText(){
@@ -59305,6 +59594,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)setT
   renderHomeGrid();
   renderHomeToday();
   renderGreeting();
+  if(!goParam())rfPlaceBack();   // back to the question she was on, if the page was discarded under her
   goRoute();   // ?go=nutrition and friends, once the home screen exists
 
   paintSky();
