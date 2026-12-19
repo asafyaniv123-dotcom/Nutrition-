@@ -12,7 +12,19 @@ const [url, out] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true })
   const unDoor = () => p.evaluate(() => { const d = document.getElementById('door'); if (d) d.remove(); try { asetClose(); } catch (e) {} });
   const errs = [], bad = []; p.on('pageerror', (e) => errs.push(String(e)));
   await p.goto(url); await p.waitForTimeout(3000); await unDoor();
-  for (const [name, want, tag] of [['BOSU', 'bosu', 'BOSU'], ['dips', 'dips', 'מתקן מקבילים']]) {
+  // the tiles: every picture the same rendered size as the existing ones (the box is the tile's, so a picture of another size would show)
+  await p.evaluate(() => { enterModule('fitness'); }); await p.waitForTimeout(500); await unDoor();
+  await p.evaluate(() => fitStartSheet()); await p.waitForTimeout(300);
+  await p.locator('#fss-ov button', { hasText: 'אימון על זמן' }).first().click(); await p.waitForTimeout(800);
+  const sizes = await p.$$eval('.tmz-t', (L) => L.map((t) => { const i = t.querySelector('img'), r = i ? i.getBoundingClientRect() : null, k = t.getAttribute('onclick').match(/'(\w+)'/)[1];
+    return { k, w: r && Math.round(r.width), h: r && Math.round(r.height), ok: !!i && i.complete && i.naturalWidth > 0, tw: Math.round(t.getBoundingClientRect().width), th: Math.round(t.getBoundingClientRect().height) }; }));
+  const NEW = ['miniband', 'sliders', 'chair', 'bosu', 'dips', 'hyper'], ref = sizes.find((x) => x.k === 'band');
+  for (const x of sizes) if (!x.ok || x.w !== ref.w || x.h !== ref.h || x.tw !== ref.tw || x.th !== ref.th) bad.push('tile ' + x.k + ': picture ' + x.w + 'x' + x.h + ' tile ' + x.tw + 'x' + x.th + ' (band ' + ref.w + 'x' + ref.h + ', ' + ref.tw + 'x' + ref.th + ')' + (x.ok ? '' : ' not loaded'));
+  console.log('tiles: ' + sizes.length + ', every picture ' + ref.w + 'x' + ref.h + ' in a ' + ref.tw + 'x' + ref.th + ' tile; new: ' + NEW.map((k) => { const x = sizes.find((y) => y.k === k); return k + (x ? ' ' + x.w + 'x' + x.h : ' MISSING'); }).join(', '));
+  for (const k of NEW) if (!sizes.find((x) => x.k === k)) bad.push('no tile ' + k);
+  await p.locator(".tmz-t[onclick=\"tmzEq('miniband')\"]").scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(out, 'tiles.png') });
+  await p.goto(url); await p.waitForTimeout(2500); await unDoor();
+  for (const [name, want, tag] of [['BOSU', 'bosu', 'BOSU'], ['dips', 'dips', 'מתקן מקבילים'], ['hyper', 'hyper', 'ספסל הרמת גב']]) {
     await p.evaluate(() => { enterModule('fitness'); }); await p.waitForTimeout(500); await unDoor();
     await p.evaluate(() => fitStartSheet()); await p.waitForTimeout(300);
     await p.locator('#fss-ov button', { hasText: 'אימון על זמן' }).first().click(); await p.waitForTimeout(400);
@@ -34,7 +46,7 @@ const [url, out] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true })
         return { n: m.length, hit: m.filter((e) => (e.q || []).indexOf(tag) >= 0).map((e) => e.id + ' ' + e.n), x117: m.some((e) => e.id === 'x117') }; }, tag);
       builds.push(r);
       if (i === 0) await p.screenshot({ path: path.join(out, name + '-preview.png'), fullPage: true });
-      if (name === 'BOSU' ? r.hit.length : r.x117) break;
+      if (name === 'dips' ? r.x117 : r.hit.length) break;
       await p.locator('.tmzp-again').click(); await p.waitForTimeout(1500);
     }
     const last = builds[builds.length - 1];
@@ -52,6 +64,13 @@ const [url, out] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true })
     await p.evaluate(() => { try { wtStop && wtStop(); } catch (e) {} });
     await p.goto(url); await p.waitForTimeout(2500); await unDoor();
   }
+  // without the dip station the dips never come in: every other item on, 40 builds a level, through the app's own pick
+  await p.evaluate(() => new Promise((r) => exLoad(r)));   // after the reload the library is not loaded yet
+  const nodip = await p.evaluate(() => { const all = TMZ_EQ.map((x) => x[0]).filter((k) => k !== 'dips'), sets = [[], ['mat', 'step'], ['db', 'bench'], all]; let n = 0, hit = 0;
+    sets.forEach((eq) => ['easy', 'mid', 'hard'].forEach((lvl) => [15, 30].forEach((min) => { for (let i = 0; i < 40; i++) { const q = tmzPick({ min, lvl, eq, back: {} }); n++;
+      if (q.circ.some((C) => C.st.some((e) => (e.q || []).indexOf('מתקן מקבילים') >= 0))) hit++; } })));
+    return { n, hit }; });
+  if (nodip.hit) bad.push('without the dip station, dips came in ' + nodip.hit + ' times'); console.log('without the dip station: ' + nodip.n + ' builds, dips in ' + nodip.hit);
   console.log('failures', bad.length); bad.forEach((x) => console.log('  ' + x)); console.log('errors', errs);
   await b.close(); process.exit(bad.length || errs.length ? 1 : 0);
 })();

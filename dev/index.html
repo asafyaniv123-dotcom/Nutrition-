@@ -28787,7 +28787,7 @@ var _gen=null,GEN_EQUIP_KEY='fit_equip';
 /* What each answer to "where are you training" actually means, in the
    equipment words the library uses. */
 var GEN_EQUIP={
-  gym:['מוט','משקולות יד','קטלבל','פולי','מכונה','משקל גוף','ספסל','מתח','גומייה','כדור פיזיו','מזרן','מכשיר אירובי','סמית׳','מוט EZ','מוט טרפז','פלטה','רצועות TRX','מדרגה','מזחלת','חבל קרב','כדור כוח','מיני-בנד','רולר','חבל קפיצה','מתקן מקבילים','משטח מוגבה','גלגל בטן','כלוב'],   // i18n-exempt: library equipment keys, compared against q and never shown
+  gym:['מוט','משקולות יד','קטלבל','פולי','מכונה','משקל גוף','ספסל','מתח','גומייה','כדור פיזיו','מזרן','מכשיר אירובי','סמית׳','מוט EZ','מוט טרפז','פלטה','רצועות TRX','מדרגה','מזחלת','חבל קרב','כדור כוח','מיני-בנד','רולר','חבל קפיצה','מתקן מקבילים','משטח מוגבה','גלגל בטן','כלוב','ספסל הרמת גב'],   // i18n-exempt: library equipment keys, compared against q and never shown
   home:['משקל גוף','מזרן','גומייה','משקולות יד','ספסל','מדרגה','כדור פיזיו','כיסא','משטח מוגבה'],   // i18n-exempt: same
   bands:['משקל גוף','מזרן','גומייה'],   // i18n-exempt: same
   park:['משקל גוף','מזרן','מתח','ספסל','מדרגה','מתקן מקבילים','משטח מוגבה'],   // i18n-exempt: same
@@ -31409,7 +31409,7 @@ var TMZ_KEY='fit_tmz';
 var TMZ_EQ=[['mat',['מזרן']],['db',['משקולות יד']],['kb',['קטלבל']],['bar',['מוט','מוט EZ','פלטה']],   // i18n-exempt: stored keys and the library's tags, compared
   ['band',['גומייה']],['bench',['ספסל','משטח מוגבה']],['pullup',['מתח']],['rope',['חבל קפיצה']],   // i18n-exempt: stored keys and the library's tags, compared
   ['roller',['רולר']],['ring',['טבעת פילאטיס']],['sball',['כדור קטן']],['ball',['כדור פיזיו']],   // i18n-exempt: stored keys and the library's tags, compared
-  ['ankle',['משקולות קרסול']],['mball',['כדור כוח']],['trx',['רצועות TRX']],['step',['מדרגה','משטח מוגבה']],['miniband',['מיני-בנד']],['sliders',['סליידרים']],['chair',['כיסא','משטח מוגבה']],['bosu',['BOSU']],['dips',['מתקן מקבילים']]];   // i18n-exempt: stored keys and the library's equipment tags, compared; in the comp's order, right to left
+  ['ankle',['משקולות קרסול']],['mball',['כדור כוח']],['trx',['רצועות TRX']],['step',['מדרגה','משטח מוגבה']],['miniband',['מיני-בנד']],['sliders',['סליידרים']],['chair',['כיסא','משטח מוגבה']],['bosu',['BOSU']],['dips',['מתקן מקבילים']],['hyper',['ספסל הרמת גב']]];   // i18n-exempt: stored keys and the library's equipment tags, compared; in the comp's order, right to left
 /* tagged body weight, and still needs the thing in the hands */
 var TMZ_NEED={x219:'rope'};   // i18n-exempt: an exercise id and a stored key
 /* the warm-up, gentlest first; the cardio of wave 1 joins this list as its demos land */
@@ -31425,7 +31425,7 @@ function tmzLabel(k){
   if(k==='ball')return _t('כדור פילאטיס');if(k==='sball')return _t('כדור קטן');if(k==='ring')return _t('טבעת פילאטיס');if(k==='roller')return _t('רולר');
   if(k==='step')return _t('מדרגה');if(k==='trx')return _t('רצועות TRX');if(k==='mball')return _t('כדור כוח');
   if(k==='miniband')return _t('מיני-בנד');if(k==='sliders')return _t('סליידרים');if(k==='chair')return _t('כיסא');
-  if(k==='bosu')return _t('BOSU');if(k==='dips')return _t('מתקן מקבילים');return _t('משקולות קרסול');
+  if(k==='bosu')return _t('BOSU');if(k==='dips')return _t('מתקן מקבילים');if(k==='hyper')return _t('ספסל הרמת גב');return _t('משקולות קרסול');
 }
 /* a kit item with no porcelain picture yet draws its line icon in the picture's box (17 Dec); since 19 Dec every item has one */
 var TMZ_NOPIC={};
@@ -31547,6 +31547,7 @@ function tmzEst(s,Rs,W,Cn){
 function tmzSame(p,kind,e){
   if(kind==='pullalt')return TMZ_GRP[tmzPrim(e)]==='pull'&&!!TMZ_BIG[tmzPrim(e)]&&e.pt!=='pull'&&e.pt!=='cardio';
   if(kind==='legsjump')return tmzJump(e);
+  if(kind==='hingeback')return e.pt==='hinge'&&tmzPrim(e)==='זוקפי גב';   // i18n-exempt: a stored muscle, compared
   var S=TMZ_SLOT.filter(function(x){return x[0]===kind;})[0];
   /* the pattern AND the group its first muscle belongs to: a back extension is not the core, a good morning led by the lower
      back is not the hinge station - otherwise two back exercises meet and rule 10 breaks */
@@ -31599,11 +31600,16 @@ function tmzPick(s){
         for(k=0;k<Lc.length;k++)if(tmzFit(cnt,Lc[k],R))return Lc[k];return null;}
       if(want==='legs'&&s.lvl!=='easy'){kind='legsjump';pick=take(tmzJump);   /* rule 4, by his answer: the jump is the aerobic station */
         if(!pick){kind='legs';pick=take(function(x){return tmzSame(null,'legs',x);});if(pick)miss.jump=1;}}
+      else if(want==='hinge'){   /* a hinge led by the lower back (the back-extension bench) is the hinge station too; its circuit is re-ordered below */
+        pick=take(function(x){return tmzSame(null,'hinge',x)||tmzSame(null,'hingeback',x);});if(pick&&tmzSame(null,'hingeback',pick))kind='hingeback';}
       else pick=take(function(x){return tmzSame(null,want,x);});
       if(!pick&&want==='pull'){pick=take(function(x){return tmzSame(null,'pullalt',x);});if(pick){kind='pullalt';miss.pullalt=pick;}}   /* rule 3: the nearest pull */
       if(!pick){miss[want]=1;return;}
       used[exDemoId(pick)]=1;tmzAdd(cnt,pick,R);st.push(pick);sl.push(kind);
     });
+    /* rule 10 with a back-led hinge: legs, pull, push, hinge, core - the two back stations never meet, nor do the two leg ones */
+    if(sl.indexOf('hingeback')>=0){var ORD=['legs','legsjump','pull','pullalt','push','hingeback','core'],ix=st.map(function(x,i){return i;});
+      ix.sort(function(a,b){return ORD.indexOf(sl[a])-ORD.indexOf(sl[b]);});st=ix.map(function(i){return st[i];});sl=ix.map(function(i){return sl[i];});}
     if(st.length<2)gap=99;
     circ.push({st:st,R:R,sl:sl});
   }

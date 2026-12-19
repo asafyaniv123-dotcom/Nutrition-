@@ -56,6 +56,7 @@ function tmzEst(s,Rs,W,Cn){
 function tmzSame(p,kind,e){
   if(kind==='pullalt')return TMZ_GRP[tmzPrim(e)]==='pull'&&!!TMZ_BIG[tmzPrim(e)]&&e.pt!=='pull'&&e.pt!=='cardio';
   if(kind==='legsjump')return tmzJump(e);
+  if(kind==='hingeback')return e.pt==='hinge'&&tmzPrim(e)==='זוקפי גב';   // i18n-exempt: a stored muscle, compared
   var S=TMZ_SLOT.filter(function(x){return x[0]===kind;})[0];
   /* the pattern AND the group its first muscle belongs to: a back extension is not the core, a good morning led by the lower
      back is not the hinge station - otherwise two back exercises meet and rule 10 breaks */
@@ -108,11 +109,16 @@ function tmzPick(s){
         for(k=0;k<Lc.length;k++)if(tmzFit(cnt,Lc[k],R))return Lc[k];return null;}
       if(want==='legs'&&s.lvl!=='easy'){kind='legsjump';pick=take(tmzJump);   /* rule 4, by his answer: the jump is the aerobic station */
         if(!pick){kind='legs';pick=take(function(x){return tmzSame(null,'legs',x);});if(pick)miss.jump=1;}}
+      else if(want==='hinge'){   /* a hinge led by the lower back (the back-extension bench) is the hinge station too; its circuit is re-ordered below */
+        pick=take(function(x){return tmzSame(null,'hinge',x)||tmzSame(null,'hingeback',x);});if(pick&&tmzSame(null,'hingeback',pick))kind='hingeback';}
       else pick=take(function(x){return tmzSame(null,want,x);});
       if(!pick&&want==='pull'){pick=take(function(x){return tmzSame(null,'pullalt',x);});if(pick){kind='pullalt';miss.pullalt=pick;}}   /* rule 3: the nearest pull */
       if(!pick){miss[want]=1;return;}
       used[exDemoId(pick)]=1;tmzAdd(cnt,pick,R);st.push(pick);sl.push(kind);
     });
+    /* rule 10 with a back-led hinge: legs, pull, push, hinge, core - the two back stations never meet, nor do the two leg ones */
+    if(sl.indexOf('hingeback')>=0){var ORD=['legs','legsjump','pull','pullalt','push','hingeback','core'],ix=st.map(function(x,i){return i;});
+      ix.sort(function(a,b){return ORD.indexOf(sl[a])-ORD.indexOf(sl[b]);});st=ix.map(function(i){return st[i];});sl=ix.map(function(i){return sl[i];});}
     if(st.length<2)gap=99;
     circ.push({st:st,R:R,sl:sl});
   }

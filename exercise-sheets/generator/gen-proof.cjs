@@ -6,7 +6,7 @@ const { chromium, devices } = require('C:/Users/asafy/AppData/Local/Temp/claude/
 const fs = require('fs');
 const [url, out] = process.argv.slice(2);
 const COMBOS = [['bodyweight', 'משקל גוף בלבד', []], ['band+mat', 'גומייה ומזרן', ['band', 'mat']], ['db+bench', 'משקולות יד וספסל', ['db', 'bench']],
-  ['gym', 'חדר כושר מלא', ['mat', 'db', 'kb', 'bar', 'band', 'bench', 'pullup', 'rope', 'trx', 'step', 'mball', 'ball', 'sball', 'roller', 'ring', 'ankle', 'miniband', 'sliders', 'chair', 'bosu', 'dips']],
+  ['gym', 'חדר כושר מלא', ['mat', 'db', 'kb', 'bar', 'band', 'bench', 'pullup', 'rope', 'trx', 'step', 'mball', 'ball', 'sball', 'roller', 'ring', 'ankle', 'miniband', 'sliders', 'chair', 'bosu', 'dips', 'hyper']],
   ['kb', 'קטלבל', ['kb']]];
 const LEVELS = [['easy', 'קל'], ['mid', 'בינוני'], ['hard', 'קשה']];
 function check(s, p, b, again) {
@@ -17,7 +17,7 @@ function check(s, p, b, again) {
   const mus = (e) => { const o = []; (e.m || []).concat(e.m2 || []).forEach((m) => { if (m !== 'אירובי' && o.indexOf(m) < 0) o.push(m); }); return o; };
   const pat = (e) => e.pt;
   const isJump = (e) => e.pt === 'cardio' && ['ארבע ראשי', 'ישבן', 'ירך אחורית'].indexOf(prim(e)) >= 0 && /סקוואט|קפיצה לרוחק|קפיצה לקופסה|לאנג/.test(e.n);
-  const slotOf = (e) => e.pt !== 'pull' && e.pt !== 'cardio' && G[prim(e)] === 'pull' ? 'pullalt' : isJump(e) || ['squat', 'single-leg'].indexOf(e.pt) >= 0 ? 'legs' : e.pt === 'hinge' ? 'hinge' : ['push-h', 'push-v'].indexOf(e.pt) >= 0 ? 'push' : e.pt === 'pull' ? 'pull' : ['core', 'rotation'].indexOf(e.pt) >= 0 ? 'core' : (['רחב גבי', 'מעוינים וטרפז אמצעי', 'זוקפי גב'].indexOf(prim(e)) >= 0 ? 'pullalt' : e.pt);
+  const slotOf = (e) => e.pt === 'hinge' ? 'hinge' : e.pt !== 'pull' && e.pt !== 'cardio' && G[prim(e)] === 'pull' ? 'pullalt' : isJump(e) || ['squat', 'single-leg'].indexOf(e.pt) >= 0 ? 'legs' : e.pt === 'hinge' ? 'hinge' : ['push-h', 'push-v'].indexOf(e.pt) >= 0 ? 'push' : e.pt === 'pull' ? 'pull' : ['core', 'rotation'].indexOf(e.pt) >= 0 ? 'core' : (['רחב גבי', 'מעוינים וטרפז אמצעי', 'זוקפי גב'].indexOf(prim(e)) >= 0 ? 'pullalt' : e.pt);
   const G = { 'ארבע ראשי': 'leg', 'ירך אחורית': 'leg', 'ישבן': 'leg', 'מקרבים': 'leg', 'מרחיקים': 'leg', 'שוקיים': 'leg', 'חזה': 'push', 'כתפיים': 'push', 'יד אחורית': 'push',
     'רחב גבי': 'pull', 'מעוינים וטרפז אמצעי': 'pull', 'טרפז עליון': 'pull', 'יד קדמית': 'pull', 'אמה': 'pull', 'זוקפי גב': 'pull', 'כתף אחורית': 'pull', 'בטן': 'core', 'אלכסונים': 'core' };
   const BIG = ['ארבע ראשי', 'ירך אחורית', 'ישבן', 'מקרבים', 'מרחיקים', 'חזה', 'רחב גבי', 'מעוינים וטרפז אמצעי', 'זוקפי גב'];
@@ -32,7 +32,10 @@ function check(s, p, b, again) {
   TMZ_EQ.forEach((x) => { if (s.eq.indexOf(x[0]) >= 0) x[1].forEach((t) => { ok[t] = 1; }); });
   const rule = (id, pass, why) => R.push({ id, pass: !!pass, why });
   const cnt = {}; main.forEach((m) => { const ms = mus(m.e); cnt[ms[0]] = cnt[ms[0]] || { d: 0, h: 0 }; cnt[ms[0]].d++; ms.slice(1).forEach((x) => { cnt[x] = cnt[x] || { d: 0, h: 0 }; cnt[x].h += 0.5; }); });
-  const slotsC = circ.map((c) => c.st.map(slotOf));
+  // a back-led hinge is the hinge station, unless the circuit has no pull and two hinges: then the back-led one is the nearest pull
+  const slotsC = circ.map((c) => { const sl = c.st.map(slotOf);
+    if (sl.indexOf('pull') < 0 && sl.indexOf('pullalt') < 0 && sl.filter((x) => x === 'hinge').length > 1) { const j = c.st.findIndex((e, i) => sl[i] === 'hinge' && G[prim(e)] === 'pull'); if (j >= 0) sl[j] = 'pullalt'; }
+    return sl; });
   // 1
   const groups = {}; main.forEach((m) => { groups[G[prim(m.e)]] = 1; });
   rule(1, warm.length > 0 && cool.length > 0 && circ.length >= 1 && groups.leg && groups.push && groups.core,
