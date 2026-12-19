@@ -26301,6 +26301,7 @@ var currentModule=null; // null = home, 'nutrition', 'endofday'
 var _verTag='',_verAt=0;
 function verWatch(){
   if(!navigator.onLine)return;
+  if(currentModule==='endofday'&&_rfView!=='home')return;   // not in the middle of the summary
   var now=Date.now();
   if(_verAt&&now-_verAt<300000)return;      // five minutes between asks
   _verAt=now;
@@ -26332,6 +26333,7 @@ addEventListener('visibilitychange',function(){if(!document.hidden)verWatch();})
    competes with the boot */
 setTimeout(verWatch,4000);
 function goHome(){
+  rfPlaceDrop();
   document.body.classList.remove('rf-night');
   jrnlFlush();
   rfmKeep();
@@ -26518,7 +26520,7 @@ function enterModule(mod){
   if(mod==='nutrition'||mod==='fitness')setTimeout(function(){asetMaybe(mod);},350);
   setTimeout(function(){areaTourMaybe(mod);},550);
   try{usageNote('area',mod);}catch(e){}
-  if(mod!=='endofday')document.body.classList.remove('rf-night');
+  if(mod!=='endofday'){document.body.classList.remove('rf-night');rfPlaceDrop();}
   jrnlFlush();
   dpRailClear();
   _mainTab='better';
@@ -49756,7 +49758,7 @@ function handleVisionPhoto(input){
    The steps token is deliberately left out: it is a bearer secret, and a
    backup file travels - through mail, a cloud drive, a chat. A fresh
    install mints its own. */
-var BACKUP_SKIP={steps_token:1,last_export:1,health_v1:1,bk_session:1,bk_state:1,bk_pend:1,bk_test:1,gcal_tok:1,gcal_cache:1,gcal_pend:1};   // health stays on the device; the cloud key never travels in a file
+var BACKUP_SKIP={steps_token:1,last_export:1,health_v1:1,bk_session:1,bk_state:1,bk_pend:1,bk_test:1,gcal_tok:1,gcal_cache:1,gcal_pend:1,rf_place:1};   // health stays on the device; the cloud key never travels in a file
 
 function collectAppData(){
   var out={},i,k;
@@ -50194,7 +50196,7 @@ function bkApplyData(data,mode,skip){
    A blob is [flag][12-byte IV][ciphertext]; flag 2 means the plaintext was gzipped. A video's plaintext
    is its MIME type, a newline, then its bytes. Names: records, p/<key>, v/<key>; dev/ in front in dev. */
 var BKA_SERVER=SYNC_SERVER,BKA_SESSION='bk_session',BKA_STATE='bk_state';
-var BKA_AUTO_SKIP={steps_token:1,last_export:1,bk_session:1,bk_state:1,bk_pend:1,bk_test:1,gcal_tok:1,gcal_cache:1,gcal_pend:1};   // health goes, encrypted (Asaf, 29 Nov)
+var BKA_AUTO_SKIP={steps_token:1,last_export:1,bk_session:1,bk_state:1,bk_pend:1,bk_test:1,gcal_tok:1,gcal_cache:1,gcal_pend:1,rf_place:1};   // health goes, encrypted (Asaf, 29 Nov)
 var BKA_NAME=/^[A-Za-z0-9_-]{1,48}$/,_bkaBusy=false;
 function bkaSess(){try{return JSON.parse(localStorage.getItem(BKA_SESSION)||'null');}catch(e){return null;}}
 function bkaState(){try{var s=JSON.parse(localStorage.getItem(BKA_STATE)||'null');return s&&s.sent?s:{sent:{}};}catch(e){return {sent:{}};}}
@@ -51085,6 +51087,7 @@ function renderReflect(){
   else if(_rfView==='bridge')renderReflectBridge();
   else if(_rfView==='board')renderReflectBoard();
   else if(_rfView==='done')renderReflectDone();
+  rfPlaceKeep();
   hydratePhotos();
   window.scrollTo(0,0);
 }
@@ -52274,6 +52277,36 @@ function rfHold(){
 }
 document.addEventListener('visibilitychange',function(){if(document.hidden)rfHold();});
 window.addEventListener('pagehide',rfHold);
+/* ── COMING BACK TO THE SAME QUESTION (20 Dec) ── a user left the app for a moment in the middle of
+   the summary and came back to the beginning. Her answers were all saved; her PLACE was not - the view
+   and the step live in memory, and iOS discards a web app in the background whenever it wants the
+   memory back (opening the camera is enough). So the place is kept in storage while she is inside the
+   flow, read once when the page loads, and she is put back on that question. Not after three hours,
+   and not if she left the flow on purpose: going home or into another area forgets it. */
+var RF_PLACE_KEY='rf_place',RF_PLACE_MS=3*3600*1000,_rfPlaceAt=null;
+try{_rfPlaceAt=JSON.parse(localStorage.getItem(RF_PLACE_KEY)||'null');}catch(e){}
+function rfPlaceKeep(){
+  try{
+    if(currentModule==='endofday'&&(_rfView==='intro'||_rfView==='step'||_rfView==='bridge'||_rfView==='board'))
+      localStorage.setItem(RF_PLACE_KEY,JSON.stringify({d:_rfDate||todayStr(),v:_rfView,s:_rfStage,i:_rfStep,t:Date.now()}));
+    else localStorage.removeItem(RF_PLACE_KEY);
+  }catch(e){}
+}
+function rfPlaceDrop(){try{localStorage.removeItem(RF_PLACE_KEY);}catch(e){}}
+function rfPlaceBack(){
+  var p=_rfPlaceAt;_rfPlaceAt=null;
+  if(!p||!p.d||!p.v||!(Date.now()-(+p.t||0)<RF_PLACE_MS))return;
+  if(p.d>todayStr())return;
+  enterModule('endofday');
+  if(currentModule!=='endofday')return;   // refused (the subscription gate) - stay home
+  /* enterModule draws the module's home first; a view set in the same tick is painted over (see ?go=day) */
+  setTimeout(function(){try{
+    _rfDate=p.d;_rfStage=p.s===2?2:1;_rfView=p.v;
+    _rfStep=Math.max(0,Math.min(rfSteps().length-1,p.i|0));
+    renderReflect();
+  }catch(e){}},420);
+}
+document.addEventListener('visibilitychange',function(){if(document.hidden)rfPlaceKeep();});
 
 /* ── answering ── */
 function rfCommitText(){
@@ -59561,6 +59594,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)setT
   renderHomeGrid();
   renderHomeToday();
   renderGreeting();
+  if(!goParam())rfPlaceBack();   // back to the question she was on, if the page was discarded under her
   goRoute();   // ?go=nutrition and friends, once the home screen exists
 
   paintSky();
