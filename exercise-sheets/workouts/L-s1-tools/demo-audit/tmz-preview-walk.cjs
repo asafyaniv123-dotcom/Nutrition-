@@ -33,22 +33,23 @@ const COMBOS = [['bodyweight', []], ['band+mat', ['band', 'mat']], ['db+bench', 
     const vids = await p.$$eval('.tmzp-v', (V) => V.map((v) => ({ w: v.videoWidth, t: v.currentTime, e: !!v.error })));
     const dead = vids.filter((v) => v.e || !v.w).length; if (dead) bad.push(name + ': ' + dead + '/' + vids.length + ' demos not playing');
     await p.screenshot({ path: path.join(out, name + '-preview.png'), fullPage: true });
-    // one swap in the main block
+    // one swap in circuit A: its second station, the push (the jump at the first has one other, and circuit B holds it)
     const mainSec = (await p.evaluate(() => _tmzPrev.warm.length)) ? 1 : 0;
-    await p.locator('.tmzp-sec').nth(mainSec).locator('.tmzp-sw').first().click(); await p.waitForTimeout(600);
-    const after = await rows(), swapped = after[mainSec][0] !== before[mainSec][0];
+    await p.locator('.tmzp-sec').nth(mainSec).locator('.tmzp-sw').nth(1).click(); await p.waitForTimeout(600);
+    const after = await rows(), swapped = after[mainSec][1] !== before[mainSec][1];
     const shownLen = await p.$eval('.tmzp-sum div:first-child b', (x) => x.textContent);
-    const st = await p.evaluate(() => { const q = _tmzPrev, b = tmzPlan(q); return { R: q.R, w: q.warm.length, m: q.main.length, c: q.cool.length, secs: b.secs, mins: _t('{n} דקות', { n: Math.max(1, Math.round(b.secs / 60)) }) }; });
+    const st = await p.evaluate(() => { const q = _tmzPrev, b = tmzPlan(q); return { Rs: q.circ.map((C) => C.R), w: q.warm.length, m: q.circ.map((C) => C.st.length).join('+'), c: q.cool.length, secs: b.secs, mins: _t('{n} דקות', { n: Math.max(1, Math.round(b.secs / 60)) }) }; });
     await p.locator('.tmzp .tmz-go').click(); await p.waitForTimeout(1200);
     const played = await p.evaluate(() => _wtPlan && _wtPlan.names.map((n) => exLabel(n)));
-    const secs = [after[0], after[1], after[2]].filter(Boolean);
-    let expect = [];
-    const [W, M, C] = st.w ? [after[0], after[1], after[2] || []] : [[], after[0], after[1] || []];
-    expect = expect.concat(W); for (let r = 0; r < st.R; r++) expect = expect.concat(M); expect = expect.concat(C);
+    // the sections in order: warm-up (when there is one), one per circuit, stretches (when there are)
+    let expect = [], j = 0;
+    if (st.w) expect = expect.concat(after[j++]);
+    st.Rs.forEach((R) => { const M = after[j++] || []; for (let r = 0; r < R; r++) expect = expect.concat(M); });
+    if (st.c) expect = expect.concat(after[j++] || []);
     const same = JSON.stringify(played) === JSON.stringify(expect);
     if (!same) bad.push(name + ': the player differs from the preview');
     if (shownLen !== st.mins) bad.push(name + ': length shown ' + shownLen + ' vs plan ' + st.mins);
-    console.log(`${name}: warm ${st.w}, main ${st.m} x ${st.R} rounds, cool ${st.c}; shown ${shownLen}; demos ${vids.length - dead}/${vids.length}; swap ${swapped ? before[mainSec][0] + ' -> ' + after[mainSec][0] : 'none (toast)'}; player = preview: ${same} (${played ? played.length : 0} intervals)`);
+    console.log(`${name}: warm ${st.w}, circuits ${st.m} x ${st.Rs.join('+')} rounds, cool ${st.c}; shown ${shownLen}; demos ${vids.length - dead}/${vids.length}; swap ${swapped ? before[mainSec][1] + ' -> ' + after[mainSec][1] : 'none (toast)'}; player = preview: ${same} (${played ? played.length : 0} intervals)`);
     await p.screenshot({ path: path.join(out, name + '-player.png') });
     await p.evaluate(() => { try { wtStop && wtStop(); } catch (e) {} });
     await p.goto(url); await p.waitForTimeout(2500); await unDoor();

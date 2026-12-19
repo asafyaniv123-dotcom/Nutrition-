@@ -1,0 +1,115 @@
+/* THE WORKOUT, from the library as it is today */
+function tmzPick(s){
+  var pace=TMZ_PACE[s.lvl],work=pace[0],rest=pace[1],ok={'משקל גוף':1,'מזרן':1},lim=genLimitSet(),i,j,e;   // i18n-exempt: equipment tags, compared
+  for(i=0;i<TMZ_EQ.length;i++)if(s.eq.indexOf(TMZ_EQ[i][0])>=0)for(j=0;j<TMZ_EQ[i][1].length;j++)ok[TMZ_EQ[i][1][j]]=1;
+  function fits(e){
+    if(!e||e.st||!EX_DEMO[exDemoId(e)])return false;
+    if(TMZ_NEED[e.id]&&s.eq.indexOf(TMZ_NEED[e.id])<0)return false;
+    var q=e.q||[];for(var k=0;k<q.length;k++)if(!ok[q[k]])return false;
+    return !!TMZ_GRP[(e.m||[])[0]];
+  }
+  /* health first: what the app knows she must not do never enters */
+  function safe(L){
+    var kept=hlAdjust(L.map(function(e){return {name:e.n};})).exs.map(function(x){return x.name;});
+    return L.filter(function(e){return kept.indexOf(e.n)>=0;});
+  }
+  var all=safe(exShown().filter(fits)),seen={},pool=[];
+  for(var cap=TMZ_LVMAX[s.lvl];cap<=2&&pool.length<8;cap++)
+    pool=all.filter(function(e){return (TMZ_LV[e.lv]===undefined?1:TMZ_LV[e.lv])<=cap;});
+  if(pool.length<2)return null;
+  /* the warm-up: gentle and whole-body, nothing she marked as hurting */
+  var W=s.min<=15?3:s.min<=30?4:5,warm=[];
+  for(i=0;i<TMZ_WARM.length&&warm.length<W;i++){e=all.filter(function(x){return x.id===TMZ_WARM[i];})[0];if(e&&!lim[e.id]){warm.push(e);seen[exDemoId(e)]=1;}}
+  /* the main block: groups taken in turn so a round is the whole body, the marked joints last */
+  var by={},order=s.lvl==='easy'?['leg','push','core','pull']:['leg','push','core','pull','cardio'];
+  if(s.grp&&s.grp.length)order=s.grp.slice();   /* the fitness command line can ask for part of the body */
+  tmzShuffle(pool.slice()).forEach(function(e){if(seen[exDemoId(e)])return;var g=TMZ_GRP[e.m[0]];(by[g]=by[g]||[]).push(e);});
+  for(var g in by)by[g].sort(function(a,b){return (lim[a.id]?1:0)-(lim[b.id]?1:0);});
+  var cool=[],C=s.min<=15?2:s.min<=30?3:4;
+  var mainS=s.min*60-GT_PREP-W*work-C*work,M=Math.max(2,Math.floor(mainS/(work+rest)));
+  var R=M<8?1:M<20?2:3,N=Math.max(2,Math.min(12,Math.round(M/R))),main=[],gi=0,tries=0;
+  while(main.length<N&&tries<order.length*N){
+    var L=by[order[gi%order.length]];gi++;tries++;
+    if(L&&L.length){e=L.shift();if(!seen[exDemoId(e)]){seen[exDemoId(e)]=1;main.push(e);}}
+  }
+  if(main.length<2)return null;
+  R=Math.max(1,Math.round(M/main.length));
+  /* the cool-down: the stretches for what worked, as the summary offers them */
+  var st=stCooldown(main.map(function(x){return {name:x.n,sets:new Array(R)};}));
+  for(i=0;i<st.length&&cool.length<C;i++){e=exAll().filter(function(x){return x.id===st[i];})[0];if(e&&EX_DEMO[exDemoId(e)])cool.push(e);}
+  /* what was not chosen stays, per group, as the swaps the preview offers */
+  var altW=all.filter(function(x){return TMZ_WARM.indexOf(x.id)>=0&&!lim[x.id]&&warm.indexOf(x)<0;}),altC=[];
+  for(;i<st.length;i++){e=exAll().filter(function(x){return x.id===st[i];})[0];if(e&&EX_DEMO[exDemoId(e)]&&cool.indexOf(e)<0)altC.push(e);}
+  return {work:work,rest:rest,R:R,warm:warm,main:main,cool:cool,alt:{w:altW,c:altC,g:by}};
+}
+/* a pick as the player takes it; secs is the whole length, the count-in included */
+function tmzPlan(p){
+  var work=p.work,rest=p.rest,R=p.R,main=p.main;
+  var names=[],part=[],setn=[],exi=[],adj={},cut=-rest*1000;
+  p.warm.forEach(function(e){adj[names.length]=cut;names.push(e.n);part.push('w');setn.push(1);exi.push(0);});
+  for(var r=1;r<=R;r++)main.forEach(function(e,k){names.push(e.n);part.push('m');setn.push(r);exi.push(k);});
+  p.cool.forEach(function(e){adj[names.length]=cut;names.push(e.n);part.push('c');setn.push(1);exi.push(0);});
+  adj[names.length-1]=cut;
+  var secs=GT_PREP+names.length*(work+rest)+Object.keys(adj).reduce(function(a,k){return a+adj[k]/1000;},0);
+  return {work:work,rest:rest,names:names,secs:secs,gt:{title:_t('אימון על זמן'),setn:setn,exi:exi,sets:R,exn:main.length,adj:adj,part:part}};
+}
+function tmzBuild(s){var p=tmzPick(s);return p?tmzPlan(p):null;}
+/* THE PREVIEW (19 Dec): Asaf - "before it starts, show me how the workout will run". 'להתחיל' plays the pick on screen. */
+var _tmzPrev=null;
+function tmzGo(){
+  var s=tmzLoad();
+  exLoad(function(){
+    var p=tmzPick(s);
+    if(!p){showToast(_t('אין תרגילים מתאימים לציוד שבחרת'));return;}
+    _tmzPrev=p;_fitView='tmzprev';renderFitness();window.scrollTo(0,0);
+  });
+}
+function tmzStart(){
+  var p=_tmzPrev;if(!p)return;
+  var b=tmzPlan(p);
+  _fitView='home';
+  document.getElementById('hdr-title').textContent=_t('כושר');   // the hub is what is under the player now
+  _wtFull=true;
+  wtPlanStart('follow',b.work,b.rest,1,GT_PREP,b.names,[],b.gt);
+}
+/* one exercise for another of the same kind: the same group in the main block, the warm-up's or the cool-down's own list */
+function tmzSwap(part,k){
+  var p=_tmzPrev;if(!p)return;
+  var arr=part==='w'?p.warm:part==='c'?p.cool:p.main,old=arr[k];if(!old)return;
+  var A=part==='w'?p.alt.w:part==='c'?p.alt.c:(p.alt.g[TMZ_GRP[old.m[0]]]||[]);
+  var used={};p.warm.concat(p.main,p.cool).forEach(function(e){used[exDemoId(e)]=1;});
+  for(var i=0;i<A.length;i++)if(!used[exDemoId(A[i])]){
+    var nx=A.splice(i,1)[0];A.push(old);arr[k]=nx;
+    var y=window.scrollY;renderFitness();window.scrollTo(0,y);return;
+  }
+  showToast(_t('אין תרגיל חלופי עם הציוד הזה'));
+}
+function renderFitTmzPrev(){
+  var p=_tmzPrev;
+  if(!p){_fitView='timed';renderFitTimed();return;}
+  document.getElementById('hdr-title').textContent=_t('אימון על זמן');
+  fitUp('timed');
+  var b=tmzPlan(p),h='<div class="tmz tmzp">';
+  h+='<div class="tmz-card tmzp-sum">'+
+     '<div><small>'+_t('משך')+'</small><b>'+esc(_t('{n} דקות',{n:Math.max(1,Math.round(b.secs/60))}))+'</b></div>'+
+     '<div><small>'+_t('עבודה|טיימר')+'</small><b>'+esc(_t('{n} שניות',{n:p.work}))+'</b></div>'+
+     '<div><small>'+_t('מנוחה')+'</small><b>'+esc(_t('{n} שניות',{n:p.rest}))+'</b></div>'+
+     '<div><small>'+_t('סבבים')+'</small><b>'+nfmt(p.R)+'</b></div></div>';
+  function sec(title,sub,L,part){
+    if(!L.length)return '';
+    var o='<div class="tmz-card tmzp-sec"><div class="tmzp-h"><b>'+esc(title)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</div>',sw=esc(_t('להחליף תרגיל'));
+    L.forEach(function(e,k){
+      o+='<div class="tmzp-r"><video class="tmzp-v" src="'+stVidSrc(e)+'" muted loop playsinline autoplay preload="metadata"></video>'+
+         '<span class="tmzp-n">'+esc(exLabel(e.n))+'</span>'+
+         '<button class="tmzp-sw" aria-label="'+sw+'" title="'+sw+'" onclick="tmzSwap(\''+part+'\','+k+')">'+
+         '<svg viewBox="0 0 24 24"><path d="M5 9h13l-3.5-3.5"/><path d="M19 15H6l3.5 3.5"/></svg></button></div>';
+    });
+    return o+'</div>';
+  }
+  h+=sec(_t('חימום'),'',p.warm,'w');
+  h+=sec(_t('האימון המרכזי'),p.R>1?_t('{n} סבבים',{n:p.R}):'',p.main,'m');
+  h+=sec(_t('שחרור|סוף אימון'),'',p.cool,'c');
+  h+='<button class="tmz-go" onclick="tmzStart()">'+_t('להתחיל')+'</button>'+
+     '<button class="tmz-p tmzp-again" onclick="tmzGo()">'+_t('לבנות אחר')+'</button></div>';
+  document.getElementById('content').innerHTML=h;
+}
