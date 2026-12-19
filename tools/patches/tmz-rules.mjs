@@ -23,6 +23,10 @@ var TMZ_LVOK={easy:{'מתחיל':1},mid:{'מתחיל':1,'בינוני':1},hard:{
 /* the muscles an exercise works, the aerobic label left out: the first takes the set, the others half of it (rule 7) */
 function tmzMus(e){var o=[],m=(e.m||[]).concat(e.m2||[]);for(var i=0;i<m.length;i++)if(m[i]!=='אירובי'&&o.indexOf(m[i])<0)o.push(m[i]);return o;}   // i18n-exempt: a stored muscle, compared
 function tmzPrim(e){return tmzMus(e)[0]||'';}
+/* an exercise that needs something besides her body and the floor - only what she chose ever reaches the pick */
+/* the stations of the last build, put last in the next one (rule 12) */
+var TMZ_LAST={};
+function tmzGear(e){return (e.q||[]).some(function(t){return t!=='משקל גוף'&&t!=='מזרן';});}   // i18n-exempt: equipment tags, compared
 /* a jump that is a squat: the legs station and the aerobic one at once */
 function tmzJump(e){return e.pt==='cardio'&&TMZ_GRP[tmzPrim(e)]==='leg'&&/סקוואט|קפיצה לרוחק|קפיצה לקופסה|לאנג/.test(e.n||'');}   // i18n-exempt: the library's names, matched
 function tmzAdd(cnt,e,R){var m=tmzMus(e);cnt.d[m[0]]=(cnt.d[m[0]]||0)+R;for(var i=1;i<m.length;i++)cnt.h[m[i]]=(cnt.h[m[i]]||0)+R/2;}
@@ -96,8 +100,11 @@ function tmzPick(s){
     TMZ_SLOT.forEach(function(S){
       var want=S[0],kind=want,pick=null,k,Lc;
       function take(f){Lc=cand.filter(function(x){return !used[exDemoId(x)]&&f(x);});
-        /* large before small (rule 9), and a horizontal push - the chest - before a vertical one */
-        Lc.sort(function(a,b){return (TMZ_SMALL[tmzPrim(a)]?1:0)-(TMZ_SMALL[tmzPrim(b)]?1:0)||(want==='push'?(a.pt==='push-h'?0:1)-(b.pt==='push-h'?0:1):0);});
+        /* what the last build did NOT use first (rule 12: with one kettlebell exercise per station, 'what she brought first' alone
+           built the same workout every time); then what she brought (Asaf, 19 Dec: choosing the dip station puts the dips in), shuffled; then the body-weight
+           ones, large before small (rule 9) and a horizontal push - the chest - before a vertical one. tmzFit still guards rules 6 and 8 */
+        Lc.sort(function(a,b){var la=TMZ_LAST[a.id]?1:0,lb=TMZ_LAST[b.id]?1:0,ka=tmzGear(a),kb=tmzGear(b);if(la!==lb)return la-lb;if(ka!==kb)return ka?-1:1;if(ka)return 0;
+          return (TMZ_SMALL[tmzPrim(a)]?1:0)-(TMZ_SMALL[tmzPrim(b)]?1:0)||(want==='push'?(a.pt==='push-h'?0:1)-(b.pt==='push-h'?0:1):0);});
         for(k=0;k<Lc.length;k++)if(tmzFit(cnt,Lc[k],R))return Lc[k];return null;}
       if(want==='legs'&&s.lvl!=='easy'){kind='legsjump';pick=take(tmzJump);   /* rule 4, by his answer: the jump is the aerobic station */
         if(!pick){kind='legs';pick=take(function(x){return tmzSame(null,'legs',x);});if(pick)miss.jump=1;}}
@@ -115,6 +122,7 @@ function tmzPick(s){
   }
   if(best.gap>=99)return null;
   cnt=best.cnt;circ=best.circ;miss=best.miss;used=best.used;
+  TMZ_LAST={};circ.forEach(function(C){C.st.forEach(function(x){TMZ_LAST[x.id]=1;});});
   if(miss.pullalt)notes.push(_t('עם הציוד שבחרת אין תרגיל משיכה, ולכן במקומו {name}, שעובד על הגב. גומייה תאפשר חתירה.',{name:exLabel(miss.pullalt.n)}));
   if(miss.pull&&!miss.pullalt)notes.push(_t('עם הציוד שבחרת אין תרגיל משיכה וגם לא תרגיל גב, ולכן המחזור בלי משיכה. גומייה תאפשר חתירה.'));
   if(miss.jump)notes.push(_t('לא נמצאה קפיצה שמתאימה לך, ולכן במחזור אין תחנה אירובית.'));

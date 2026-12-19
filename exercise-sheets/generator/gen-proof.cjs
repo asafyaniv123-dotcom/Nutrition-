@@ -6,7 +6,7 @@ const { chromium, devices } = require('C:/Users/asafy/AppData/Local/Temp/claude/
 const fs = require('fs');
 const [url, out] = process.argv.slice(2);
 const COMBOS = [['bodyweight', 'משקל גוף בלבד', []], ['band+mat', 'גומייה ומזרן', ['band', 'mat']], ['db+bench', 'משקולות יד וספסל', ['db', 'bench']],
-  ['gym', 'חדר כושר מלא', ['mat', 'db', 'kb', 'bar', 'band', 'bench', 'pullup', 'rope', 'trx', 'step', 'mball', 'ball', 'sball', 'roller', 'ring', 'ankle', 'miniband', 'sliders', 'chair']],
+  ['gym', 'חדר כושר מלא', ['mat', 'db', 'kb', 'bar', 'band', 'bench', 'pullup', 'rope', 'trx', 'step', 'mball', 'ball', 'sball', 'roller', 'ring', 'ankle', 'miniband', 'sliders', 'chair', 'bosu', 'dips']],
   ['kb', 'קטלבל', ['kb']]];
 const LEVELS = [['easy', 'קל'], ['mid', 'בינוני'], ['hard', 'קשה']];
 function check(s, p, b, again) {

@@ -31409,7 +31409,7 @@ var TMZ_KEY='fit_tmz';
 var TMZ_EQ=[['mat',['מזרן']],['db',['משקולות יד']],['kb',['קטלבל']],['bar',['מוט','מוט EZ','פלטה']],   // i18n-exempt: stored keys and the library's tags, compared
   ['band',['גומייה']],['bench',['ספסל','משטח מוגבה']],['pullup',['מתח']],['rope',['חבל קפיצה']],   // i18n-exempt: stored keys and the library's tags, compared
   ['roller',['רולר']],['ring',['טבעת פילאטיס']],['sball',['כדור קטן']],['ball',['כדור פיזיו']],   // i18n-exempt: stored keys and the library's tags, compared
-  ['ankle',['משקולות קרסול']],['mball',['כדור כוח']],['trx',['רצועות TRX']],['step',['מדרגה','משטח מוגבה']],['miniband',['מיני-בנד']],['sliders',['סליידרים']],['chair',['כיסא','משטח מוגבה']]];   // i18n-exempt: stored keys and the library's equipment tags, compared; in the comp's order, right to left
+  ['ankle',['משקולות קרסול']],['mball',['כדור כוח']],['trx',['רצועות TRX']],['step',['מדרגה','משטח מוגבה']],['miniband',['מיני-בנד']],['sliders',['סליידרים']],['chair',['כיסא','משטח מוגבה']],['bosu',['BOSU']],['dips',['מתקן מקבילים']]];   // i18n-exempt: stored keys and the library's equipment tags, compared; in the comp's order, right to left
 /* tagged body weight, and still needs the thing in the hands */
 var TMZ_NEED={x219:'rope'};   // i18n-exempt: an exercise id and a stored key
 /* the warm-up, gentlest first; the cardio of wave 1 joins this list as its demos land */
@@ -31424,10 +31424,11 @@ function tmzLabel(k){
   if(k==='band')return _t('גומייה');if(k==='bench')return _t('ספסל');if(k==='pullup')return _t('מתח');if(k==='rope')return _t('חבל קפיצה');
   if(k==='ball')return _t('כדור פילאטיס');if(k==='sball')return _t('כדור קטן');if(k==='ring')return _t('טבעת פילאטיס');if(k==='roller')return _t('רולר');
   if(k==='step')return _t('מדרגה');if(k==='trx')return _t('רצועות TRX');if(k==='mball')return _t('כדור כוח');
-  if(k==='miniband')return _t('מיני-בנד');if(k==='sliders')return _t('סליידרים');if(k==='chair')return _t('כיסא');return _t('משקולות קרסול');
+  if(k==='miniband')return _t('מיני-בנד');if(k==='sliders')return _t('סליידרים');if(k==='chair')return _t('כיסא');
+  if(k==='bosu')return _t('BOSU');if(k==='dips')return _t('מתקן מקבילים');return _t('משקולות קרסול');
 }
-/* a kit item with no porcelain picture yet draws its line icon in the picture's box (17 Dec) */
-var TMZ_NOPIC={miniband:'מיני-בנד',sliders:'סליידרים',chair:'כיסא'};   // i18n-exempt: icon lookup keys
+/* a kit item with no porcelain picture yet draws its line icon in the picture's box (17 Dec); since 19 Dec every item has one */
+var TMZ_NOPIC={};
 function tmzEqPic(k){
   var w=TMZ_NOPIC[k];
   return w?'<span class="tmz-ic"><svg viewBox="0 0 24 24">'+EQ_ICONS[w]+'</svg></span>':'<img src="'+liveBase()+'assets/fit/eq/'+k+'.webp" alt="">';
@@ -31513,6 +31514,10 @@ var TMZ_LVOK={easy:{'מתחיל':1},mid:{'מתחיל':1,'בינוני':1},hard:{
 /* the muscles an exercise works, the aerobic label left out: the first takes the set, the others half of it (rule 7) */
 function tmzMus(e){var o=[],m=(e.m||[]).concat(e.m2||[]);for(var i=0;i<m.length;i++)if(m[i]!=='אירובי'&&o.indexOf(m[i])<0)o.push(m[i]);return o;}   // i18n-exempt: a stored muscle, compared
 function tmzPrim(e){return tmzMus(e)[0]||'';}
+/* an exercise that needs something besides her body and the floor - only what she chose ever reaches the pick */
+/* the stations of the last build, put last in the next one (rule 12) */
+var TMZ_LAST={};
+function tmzGear(e){return (e.q||[]).some(function(t){return t!=='משקל גוף'&&t!=='מזרן';});}   // i18n-exempt: equipment tags, compared
 /* a jump that is a squat: the legs station and the aerobic one at once */
 function tmzJump(e){return e.pt==='cardio'&&TMZ_GRP[tmzPrim(e)]==='leg'&&/סקוואט|קפיצה לרוחק|קפיצה לקופסה|לאנג/.test(e.n||'');}   // i18n-exempt: the library's names, matched
 function tmzAdd(cnt,e,R){var m=tmzMus(e);cnt.d[m[0]]=(cnt.d[m[0]]||0)+R;for(var i=1;i<m.length;i++)cnt.h[m[i]]=(cnt.h[m[i]]||0)+R/2;}
@@ -31586,8 +31591,11 @@ function tmzPick(s){
     TMZ_SLOT.forEach(function(S){
       var want=S[0],kind=want,pick=null,k,Lc;
       function take(f){Lc=cand.filter(function(x){return !used[exDemoId(x)]&&f(x);});
-        /* large before small (rule 9), and a horizontal push - the chest - before a vertical one */
-        Lc.sort(function(a,b){return (TMZ_SMALL[tmzPrim(a)]?1:0)-(TMZ_SMALL[tmzPrim(b)]?1:0)||(want==='push'?(a.pt==='push-h'?0:1)-(b.pt==='push-h'?0:1):0);});
+        /* what the last build did NOT use first (rule 12: with one kettlebell exercise per station, 'what she brought first' alone
+           built the same workout every time); then what she brought (Asaf, 19 Dec: choosing the dip station puts the dips in), shuffled; then the body-weight
+           ones, large before small (rule 9) and a horizontal push - the chest - before a vertical one. tmzFit still guards rules 6 and 8 */
+        Lc.sort(function(a,b){var la=TMZ_LAST[a.id]?1:0,lb=TMZ_LAST[b.id]?1:0,ka=tmzGear(a),kb=tmzGear(b);if(la!==lb)return la-lb;if(ka!==kb)return ka?-1:1;if(ka)return 0;
+          return (TMZ_SMALL[tmzPrim(a)]?1:0)-(TMZ_SMALL[tmzPrim(b)]?1:0)||(want==='push'?(a.pt==='push-h'?0:1)-(b.pt==='push-h'?0:1):0);});
         for(k=0;k<Lc.length;k++)if(tmzFit(cnt,Lc[k],R))return Lc[k];return null;}
       if(want==='legs'&&s.lvl!=='easy'){kind='legsjump';pick=take(tmzJump);   /* rule 4, by his answer: the jump is the aerobic station */
         if(!pick){kind='legs';pick=take(function(x){return tmzSame(null,'legs',x);});if(pick)miss.jump=1;}}
@@ -31605,6 +31613,7 @@ function tmzPick(s){
   }
   if(best.gap>=99)return null;
   cnt=best.cnt;circ=best.circ;miss=best.miss;used=best.used;
+  TMZ_LAST={};circ.forEach(function(C){C.st.forEach(function(x){TMZ_LAST[x.id]=1;});});
   if(miss.pullalt)notes.push(_t('עם הציוד שבחרת אין תרגיל משיכה, ולכן במקומו {name}, שעובד על הגב. גומייה תאפשר חתירה.',{name:exLabel(miss.pullalt.n)}));
   if(miss.pull&&!miss.pullalt)notes.push(_t('עם הציוד שבחרת אין תרגיל משיכה וגם לא תרגיל גב, ולכן המחזור בלי משיכה. גומייה תאפשר חתירה.'));
   if(miss.jump)notes.push(_t('לא נמצאה קפיצה שמתאימה לך, ולכן במחזור אין תחנה אירובית.'));
