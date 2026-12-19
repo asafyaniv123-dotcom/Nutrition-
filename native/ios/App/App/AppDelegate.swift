@@ -1,4 +1,5 @@
 import UIKit
+import AVFoundation
 import Capacitor
 
 @UIApplicationMain
@@ -7,7 +8,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        /* The app's sounds are AMBIENT (a tester, 16 Dec: the opening chime stopped her music and rang on silent).
+           The web side asks for this through navigator.audioSession, which only iOS 17+ knows; set here, the whole
+           app starts out mixing with her music and quiet on the silent switch, whatever the WebView supports.
+           A video she plays with sound can still take the session, as every video on the phone does, and
+           dictation saves and restores this category around itself (SceneDelegate.swift). */
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [])
         return true
     }
 
