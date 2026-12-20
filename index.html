@@ -15544,9 +15544,13 @@ function dctStart(b){
   s={ta:ta,btn:b,base:v+(v&&!/\s$/.test(v)?' ':''),h:[]};
   _dct=s;dctPaint();dctIdle(s,8000);
   if(P){
-    P.addListener('result',function(d){dctPut(s,(d&&d.text)||'');}).then(function(h){s.h.push(h);if(s.done)h.remove();});
-    P.addListener('end',function(){dctDone(s);}).then(function(h){s.h.push(h);if(s.done)h.remove();});
-    P.start({locale:APP_LOCALE}).catch(function(e){dctFail(s,/denied/i.test(String(e&&(e.code||e.message))));});
+    /* the shell's injected plugin hands back { remove } from addListener, a registered one a promise of it: take either
+       (20 Dec: .then on the plain object threw before start, so the iPhone app never asked and never listened) */
+    try{
+      Promise.resolve(P.addListener('result',function(d){dctPut(s,(d&&d.text)||'');})).then(function(h){s.h.push(h);if(s.done)h.remove();});
+      Promise.resolve(P.addListener('end',function(){dctDone(s);})).then(function(h){s.h.push(h);if(s.done)h.remove();});
+      P.start({locale:APP_LOCALE}).catch(function(e){dctFail(s,/denied/i.test(String(e&&(e.code||e.message))));});
+    }catch(e){dctFail(s,false);}
     return;
   }
   try{
