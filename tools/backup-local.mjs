@@ -1,4 +1,4 @@
-// node tools/backup-local.mjs [--to=C:/Olimei-Backup] [--dry] - one tidy folder on this computer holding everything that
+// node tools/backup-local.mjs [--to=<folder>] [--dry] - one tidy folder on this computer holding everything that
 //   matters, under names a person can read (Asaf, 20 Dec: "a place with all our demos, so if something is deleted or crashes,
 //   everything is in order"). Copies, never moves: the repo and the worktrees stay exactly as they are, so no session and no
 //   tool loses a path. Incremental - a file already there with the same size and date is skipped - so running it again is cheap.
@@ -14,7 +14,7 @@ import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'
 
 const arg = (k, d) => (process.argv.find((a) => a.startsWith('--' + k + '=')) || '').slice(k.length + 3) || d;
 const DRY = process.argv.includes('--dry');
-const TO = arg('to', 'C:/Olimei-Backup');
+const TO = arg('to', path.join(os.homedir(), 'OneDrive/Olimei-Backup'));   // in OneDrive, so it reaches the cloud by itself (Asaf, 20 Dec)
 const here = execFileSync('git', ['rev-parse', '--show-toplevel']).toString().trim();
 const MAIN = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir']).toString().trim().replace(/\/\.git$/, '');
 const MEM = path.join(os.homedir(), '.claude/projects/C--Projects-Nutrition-/memory');
