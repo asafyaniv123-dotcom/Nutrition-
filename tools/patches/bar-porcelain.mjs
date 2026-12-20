@@ -1,14 +1,16 @@
 // node tools/patches/bar-porcelain.mjs [--reverse] - the bottom bar (Better | book | Me) in the app's porcelain (Asaf, 20 Dec, on
 //   review/bar-porcelain: "כן אהבתי את הלחצנים", then "כן, הסרגל עם הספר הזה ל-dev" for the redone book). One tray sunk into the
 //   ground, the two pills raised out of it; the one you are in is pressed in, with a soft amber light inside it. The book is the
-//   approved render's own disc (tools/patches/bar-porcelain-book.webp, cut as a circle - the book alone could not be cut from
-//   ivory porcelain cleanly), so it is drawn exactly as he chose it. One block, after every area's own bar rules; the :not(#tbp-0)
+//   approved render's own disc (tools/patches/bar-porcelain-book-lo/hi.webp, cut as a circle - the book alone could not be cut from
+//   ivory porcelain cleanly), so it is drawn exactly as he chose it. It is split into its shade and its light, laid over the ground, so it is the
+//   screen's own porcelain on every screen (IMG_6527: a white disc stood out on golden hour's beige). One block, after every area's own bar rules; the :not(#tbp-0)
 //   lifts it above all eleven of them without touching them. Reverses byte for byte.
 import fs from 'node:fs';
 const F = 'dev/index.html', REV = process.argv.includes('--reverse');
 let t = fs.readFileSync(F, 'utf8');
 if (t.includes('\r\n')) throw new Error('dev/index.html is CRLF - convert to LF first');
-const book = 'data:image/webp;base64,' + fs.readFileSync(new URL('./bar-porcelain-book.webp', import.meta.url)).toString('base64');
+const img = (k) => 'data:image/webp;base64,' + fs.readFileSync(new URL('./bar-porcelain-book-' + k + '.webp', import.meta.url)).toString('base64');
+const lo = img('lo'), hi = img('hi');
 const P = 'html body:not(#tbp-0)';
 const block =
 `/* ── THE BAR IN PORCELAIN (20 Dec, review/bar-porcelain) ──
@@ -29,7 +31,10 @@ ${P} .tb.on{background:radial-gradient(ellipse 70% 80% at 50% 58%,rgba(255,214,1
   box-shadow:inset 3px 4px 8px var(--nu-shade,rgba(176,168,156,.44)),inset -3px -3px 7px var(--nu-lit,rgba(255,255,255,.95)),
     inset 0 0 14px 2px rgba(255,196,120,.32)!important}
 ${P} .tb-j{position:relative;z-index:1;width:60px;height:60px;margin:0;border:none!important;border-radius:50%;
-  background:url(${book}) center/cover no-repeat,var(--nu-ground,#e9e7e3)!important;
+  /* the disc IS the screen's own ground, shaped by the render's light: its shade multiplied in, its light screened on
+     (20 Dec, IMG_6527: one white disc 'so white' on golden hour's beige) */
+  background:url(${hi}) center/cover no-repeat,url(${lo}) center/cover no-repeat,var(--nu-ground,#e9e7e3)!important;
+  background-blend-mode:screen,multiply;
   box-shadow:-4px -4px 10px var(--nu-lit,rgba(255,255,255,.95)),5px 7px 16px var(--nu-shade,rgba(176,168,156,.44))!important;
   transition:box-shadow .28s ease,transform .15s}
 ${P} .tb-j svg{display:none}
