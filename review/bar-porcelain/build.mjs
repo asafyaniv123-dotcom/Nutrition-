@@ -6,7 +6,7 @@ import fs from 'fs';
 import { reviewKit } from '../../tools/sheets/review-kit.mjs';
 const D = process.argv[2];
 const img = (n) => 'data:image/jpeg;base64,' + fs.readFileSync(D + '/bb-' + n + '.jpg').toString('base64');
-const kit = reviewKit('bar-porcelain', 'bar-porcelain', { words: true, init: { A: { no: true, pending: true } },
+const kit = reviewKit('bar-porcelain', 'bar-porcelain', { words: true, init: { B: { no: true, pending: true } },
   sum: 'נבחרו <b id="rk-y">0</b><b id="rk-cr" hidden>0</b>' });
 const fig = (n, cap) => `<figure><figcaption>${cap}</figcaption><div class="ph"><img src="${img(n)}" alt=""></div></figure>`;
 const html = `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -37,10 +37,16 @@ ${fig('now', 'היום')}
 <div class="q">הכפתור נלחץ פנימה, ואור ענברי עדין נדלק בתוכו. זה סימן שאתה נמצא ב-Me, כל עוד אתה שם. אותו דבר קורה ב-Better כשנמצאים בו. המסך עצמו שנפתח לא משתנה.</div>
 <div class="press"><figure><figcaption>הלחיצה, בתנועה</figcaption><div class="ph"><img src="${img('rest')}" alt=""><img class="top" src="${img('pressed')}" alt=""></div></figure></div>
 <div class="pr" style="margin-top:14px">${fig('rest', 'לפני')}${fig('pressed', 'Me לחוץ')}</div>
-${kit.choice('A', { yes: 'כן, לבנות ב-dev', no: 'לא', label: 'הסרגל בפורצלן' })}
+<div class="q"><b>קיבלתי (20.12): "כן אהבתי את הלחצנים, לא אהבתי איך שהיומן באמצע נראה".</b> הלחצנים מאושרים. את הספר באמצע עשיתי מחדש, למטה (קרדיט 1).</div>
+
+<h2>הספר באמצע, מחדש</h2>
+<div class="q">במקום הקו השטוח: מחברת פורצלן קטנה, באותו סגנון כמו האייקונים של הגלגל (הקערה, המשקולת, הפלטה). יש לה סימנייה, ואור חם עדין בין הדפים, כמו האור בתעלה של הירח. כל השאר לא השתנה.</div>
+<div class="pr">${fig('restzoom', 'קודם')}${fig('bookzoom', 'עכשיו')}</div>
+<div class="press" style="margin-top:14px">${fig('book', 'במסך')}</div>
+${kit.choice('B', { yes: 'כן, הסרגל עם הספר הזה ל-dev', no: 'לא', label: 'הספר באמצע' })}
 
 <div class="q">איך זה ייבנה: מ-CSS בלבד, לפי התמונה, בלי תמונות בתוך האפליקציה. כך זה חד בכל גודל מסך ונראה טוב גם בלילה. השדה, המיקרופון והגלגל שמעל לא משתנים. הם מופיעים בתמונה רק בשביל ההקשר.</div>
-<div class="rec"><b>ההמלצה שלי: כן.</b> זה אותו חומר כמו הגלגל, והאור בפנים הוא השפה שכבר אישרת: אין צבע, יש רק אור בתוך תעלה.</div>
+<div class="rec"><b>ההמלצה שלי: כן.</b> עכשיו גם הספר נראה כמו חלק מהגלגל. את הספר אשמור כתמונה קטנה ושקופה, כמו האייקונים בגלגל, ואת הסרגל עצמו אבנה ב-CSS.</div>
 ${kit.bar}${kit.js}</body></html>`;
 fs.writeFileSync(new URL('./index.html', import.meta.url), html);
 console.log('wrote review/bar-porcelain/index.html', html.length);
