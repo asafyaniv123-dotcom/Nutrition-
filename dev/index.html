@@ -15696,8 +15696,9 @@ function beemKit(){
     window.BEEM_ASSET_BASE=liveBase()+'assets/';
     var sc=document.createElement('script');
     sc.src=liveBase()+'vendor/beem-app.js';
-    sc.onload=function(){window.BeemKit.ready.then(function(){ok(window.BeemKit);},no);};
-    sc.onerror=function(){_beemP=null;no(new Error('beem'));};
+    /* a failure of either kind is forgotten, so the next mount tries again (20 Dec: one bad load hid him until the app was killed) */
+    sc.onload=function(){window.BeemKit.ready.then(function(){ok(window.BeemKit);},function(e){_beemP=null;sc.remove();no(e);});};
+    sc.onerror=function(){_beemP=null;sc.remove();no(new Error('beem'));};
     document.head.appendChild(sc);
   });
   return _beemP;
@@ -55355,6 +55356,7 @@ function beemHelpMount(){
   beemHelpSky();
   setInterval(beemHelpSky,60000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)beemHelpSky();});
+  addEventListener('online',beemHelpSky);
 }
 /* ── THE MOON ── the day is closed when today's summary is finished, and the
    app's day ends at 04:00, so the moon stays until then by itself */
@@ -55469,7 +55471,7 @@ function beemDayClosed(){return rfDone(rfRec(todayStr()));}
 function beemHelpSky(){
   var el=document.getElementById('bhelp-b');if(!el)return;
   var want=beemDayClosed()?'moon':'sun',prev=_bhelp.sky||'';   // i18n-exempt: state keys
-  if(want===prev)return;
+  if(want===prev&&el.firstChild)return;   // the same sky, and he is in it - an empty corner is filled again
   _bhelp.sky=want;
   beemKit().then(function(K){
     if(!el.isConnected)return;
@@ -55502,7 +55504,7 @@ function beemHelpSky(){
       var f=document.createElement('div');f.className='bhelp-flash';document.body.appendChild(f);
       setTimeout(function(){f.remove();},3000);
     },3600);
-  }).catch(function(){});
+  }).catch(function(){_bhelp.sky='';});   // he did not come: the next call tries again
 }
 /* ── THE HALO OF DAYS (Asaf chose it on 21.10, option C2) ──
    The streak used to be a line of text under the fan - "14 סיכומי יום · שיא 5"
