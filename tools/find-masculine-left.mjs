@@ -170,6 +170,8 @@ const ALLOW = new Set([
   'איך זה עובד?',                                               /* subject is the area */
   'בים חושב…',                                                  /* Beem is he, whoever is reading */
   'כדי לקבל תזכורת בטלפון, צריך להוסיף את האפליקציה למסך הבית.', /* impersonal */
+  'הרגעים היפים מתחבאים ביומיום. צריך רק לפקוח עיניים.',          /* impersonal: the month's opening line, Asaf's own (25 Dec) */
+  'רגע לזכור את הרגעים היפים שממלאים את היומיום. חלקם היו ברורים, ולחלקם היה צריך לעצור כדי להבחין.', /* impersonal, likewise */
   'צריך לפחות 2 אימונים לגרף',                                  /* impersonal */
   'צריך להתחבר שוב ליומן',                                      /* impersonal: the calendar needs reconnecting */
   'צריך משקל גוף בפרופיל כדי להעריך שריפה.',                    /* impersonal */
