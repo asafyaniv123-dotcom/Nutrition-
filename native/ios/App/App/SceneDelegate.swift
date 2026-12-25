@@ -127,7 +127,9 @@ public class DictationPlugin: CAPPlugin, CAPBridgedPlugin {
         task = rec.recognitionTask(with: req) { [weak self] result, error in
             guard let self = self else { return }
             if let result = result {
-                self.notifyListeners("result", data: ["text": result.bestTranscription.formattedString, "final": result.isFinal])
+                /* 25 Dec: the words too, so the page can join them with spaces - Hebrew arrived glued in formattedString */
+                let segs = result.bestTranscription.segments.map { $0.substring }
+                self.notifyListeners("result", data: ["text": result.bestTranscription.formattedString, "segs": segs, "final": result.isFinal])
             }
             if error != nil || (result?.isFinal ?? false) {
                 DispatchQueue.main.async {

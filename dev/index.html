@@ -4505,6 +4505,13 @@ body:has(.ws-dish) .bhelp{display:none}
 .dct-say i{display:inline-block;width:4px;height:4px;border-radius:50%;background:#f0a92e;margin-inline-start:4px;vertical-align:middle;box-shadow:0 0 5px rgba(240,169,46,.7);animation:dctb 1.2s ease-in-out infinite}
 .dct-say i:nth-child(2){animation-delay:.2s}.dct-say i:nth-child(3){animation-delay:.4s}
 @keyframes dctb{0%,100%{opacity:.35}50%{opacity:1}}
+.dct.dct-in{position:relative;flex:0 0 auto;align-self:flex-end;width:45px;height:45px}
+.dct-live{position:absolute;z-index:3;box-sizing:border-box;padding:7px 12px;border-radius:12px;background:var(--nu-ground,#e9e7e3);box-shadow:3px 4px 10px var(--nu-shade,rgba(176,168,156,.44));font-size:13.5px;line-height:1.4;color:var(--nu-muted,#6d675e);pointer-events:none;overflow:hidden}
+.dct-live span{display:block;white-space:nowrap;overflow:hidden;direction:inherit;unicode-bidi:plaintext;text-overflow:ellipsis;font-style:italic}
+.dct-live b{font-weight:700;color:#7a4e14}
+.dct-live i{display:inline-block;width:4px;height:4px;border-radius:50%;background:#f0a92e;margin-inline-start:4px;vertical-align:middle;box-shadow:0 0 5px rgba(240,169,46,.7);animation:dctb 1.2s ease-in-out infinite}
+.dct-live i:nth-child(2){animation-delay:.2s}.dct-live i:nth-child(3){animation-delay:.4s}
+@media (prefers-reduced-motion:reduce){.dct-live i{animation:none}}
 @media (prefers-reduced-motion:reduce){.dct-say i{animation:none}}
 /* a small step for tomorrow (gsCardHTML, gsmPaint): one raised card in the evening, one line in the
    morning; the cup and its niche are the render's own pixels (assets/gs-cup.webp), another area shows
@@ -15478,10 +15485,14 @@ function dctCan(){var P=dctNative();return P===null?!!dctWeb():!!P;}
 function dctPlace(b){
   var ta=b._ta,r,s,w,h;
   if(!ta||!ta.isConnected){if(_dct&&_dct.btn===b)dctStop();b.remove();return;}
+  if(b.classList.contains('dct-in'))return;
   if(!ta.offsetWidth||!ta.offsetHeight||ta.offsetParent!==b.offsetParent&&b.offsetParent){b.style.display='none';return;}
   b.style.display='';
   s=ta.offsetHeight<96;b.classList.toggle('s',s);
   w=s?38:46;h=s?8:12;
+  /* 25 Dec: the lines break before the button, so it never covers the end of one (or the keyboard's inline suggestion) */
+  if(ta._dctPad==null)ta._dctPad=parseFloat(getComputedStyle(ta).paddingInlineEnd)||0;
+  ta.style.paddingInlineEnd=Math.max(ta._dctPad,w+h+8)+'px';
   r=getComputedStyle(ta).direction==='rtl';
   b.style.top=(ta.offsetTop+ta.offsetHeight-w-h)+'px';
   b.style.left=(r?ta.offsetLeft+h:ta.offsetLeft+ta.offsetWidth-w-h)+'px';
@@ -15491,6 +15502,8 @@ function dctScan(){
   if(dctCan())for(i=0;i<T.length;i++){
     ta=T[i];
     if(ta._dct||ta.readOnly||ta.disabled||ta.hasAttribute('data-nomic'))continue;
+    /* a field whose screen drew its microphone itself, beside it (data-dct names the button) */
+    if(ta.getAttribute('data-dct')){b=document.getElementById(ta.getAttribute('data-dct'));if(b){b._ta=ta;ta._dct=b;b.setAttribute('aria-label',_t('לדבר במקום לכתוב'));b.onclick=function(e){e.preventDefault();dctToggle(this);};}continue;}
     if(ta.offsetWidth<200||ta.offsetHeight<64)continue;   // a one-line box (a chat line) has its own buttons
     /* the food box, the home line and the journal had a microphone of their own before this one */
     if(ta.parentElement&&(ta.parentElement.querySelector('.mic-btn')||ta.parentElement.parentElement&&ta.parentElement.parentElement.querySelector('.mic-btn')))continue;
@@ -15506,9 +15519,6 @@ function dctPaint(){
   for(i=0;i<B.length;i++){
     on=!!(_dct&&_dct.btn===B[i]);B[i].classList.toggle('on',on);
     B[i].setAttribute('aria-label',on?_t('לעצור את ההקלטה'):_t('לדבר במקום לכתוב'));
-    y=B[i].querySelector('.dct-say');
-    if(on&&!y)B[i].insertAdjacentHTML('beforeend','<span class="dct-say">'+esc(_t('מקשיב'))+'<i></i><i></i><i></i></span>');
-    if(!on&&y)y.remove();
   }
 }
 function dctToggle(b){
@@ -15516,20 +15526,72 @@ function dctToggle(b){
   if(_dct)dctStop();
   if(!same)dctStart(b);
 }
-/* silence ends it: 4 s after the last words, 8 s if nothing was said at all */
-function dctIdle(s,ms){clearTimeout(s.t);s.t=setTimeout(function(){if(_dct===s)dctStop();},ms);}
-function dctPut(s,txt){
-  if(s.done)return;
-  var ta=s.ta;
-  ta.value=s.base+txt;
+/* ── IT ADDS, IT NEVER REPLACES (25 Dec, Asaf) ──
+   Every piece that is settled goes to the END of what the field holds at that moment - typed before, typed
+   while listening, said earlier - with a space between pieces. The words still being heard are shown apart,
+   in a strip under the field, and change as they are revised; only settled words enter the field. Settled
+   means: the recogniser calls them final, she paused for 1.2 s, or a new transcript began.
+   It listens until the microphone is pressed again. iOS ends a recognition after a pause (and begins its
+   transcript again from nothing - which is what used to wipe the sentence before), so an end that she did
+   not ask for starts it again.
+   Why: on the phone each new sentence replaced the one before and words arrived glued ('ישבנובסארבקס'). */
+var DCT_NOSP=/^(ja|zh)/i;   // written without spaces between words: no space is added there
+function dctGlue(a,b){
+  if(!a||/\s$/.test(a)||DCT_NOSP.test(APP_LOCALE)||/^[\s.,!?;:\u060c\u061f\u3002\u3001\uff01\uff1f)\]]/.test(b))return a+b;
+  return a+' '+b;
+}
+function dctWords(x){return String(x||'').trim().split(/\s+/).filter(Boolean);}
+/* the part of this transcript that is not in the field yet. Earlier words may be revised a little after they
+   went in (a letter, a mark), so when the start no longer matches exactly, the count of words decides */
+function dctRest(s,txt){
+  if(!s.cm)return txt;
+  if(txt.indexOf(s.cm)===0||DCT_NOSP.test(APP_LOCALE))return txt.slice(s.cm.length);
+  return dctWords(txt).slice(dctWords(s.cm).length).join(' ');
+}
+function dctCommit(s){
+  var rest=dctRest(s,s.cur||'').trim(),ta=s.ta,n;
+  s.cm=s.cur||'';
+  dctShow(s,'');
+  if(!rest||s.drop)return;
+  /* the field was drawn again while listening: the same id is the same field */
+  if(!ta.isConnected&&ta.id&&(n=document.getElementById(ta.id)))ta=s.ta=n;
+  if(!ta.isConnected)return;
+  ta.value=dctGlue(ta.value,rest);
   ta.dispatchEvent(new Event('input',{bubbles:true}));
   ta.scrollTop=ta.scrollHeight;
-  if(_dct===s)dctIdle(s,4000);
+}
+function dctHear(s,txt,fin){
+  if(s.done)return;
+  txt=String(txt||'');
+  /* a transcript that no longer begins the way the last one did, and is shorter, is a new one: the last one goes in first */
+  var p=s.cur||'',k=Math.min(6,p.length);
+  if(k&&txt.slice(0,k)!==p.slice(0,k)&&txt.length<p.length){dctCommit(s);s.cm='';}
+  s.cur=txt;s.said=1;
+  clearTimeout(s.q);
+  if(fin){dctCommit(s);return;}
+  dctShow(s,dctRest(s,txt).trim());
+  s.q=setTimeout(function(){if(!s.done)dctCommit(s);},1200);
+}
+/* the strip under the field: 'listening' while nothing is heard, the words being heard otherwise */
+function dctShow(s,w){
+  var L=s.live,ta=s.ta;
+  if(!L){
+    if(s.done||!ta.isConnected)return;
+    L=s.live=document.createElement('div');L.className='dct-live';L.setAttribute('aria-live','polite');
+    (s.btn.isConnected?s.btn:ta).insertAdjacentElement('afterend',L);
+  }
+  if(s.done){L.remove();s.live=null;return;}
+  L.innerHTML=w?'<span>'+esc(w)+'</span>':'<b>'+esc(_t('מקשיב'))+'<i></i><i></i><i></i></b>';
+  L.style.top=(ta.offsetTop+ta.offsetHeight+6)+'px';
+  L.style.left=ta.offsetLeft+'px';L.style.width=ta.offsetWidth+'px';
+  L.firstChild.scrollLeft=1e6;
 }
 function dctDone(s){
   if(s.done)return;
-  s.done=true;clearTimeout(s.t);
+  if(!s.drop)dctCommit(s);
+  s.done=true;clearTimeout(s.t);clearTimeout(s.q);
   (s.h||[]).forEach(function(h){try{h.remove();}catch(e){}});
+  if(s.live){s.live.remove();s.live=null;}
   if(_dct===s)_dct=null;
   dctPaint();
   try{s.ta.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}
@@ -15539,26 +15601,48 @@ function dctFail(s,denied){
   if(denied)showToast(_t('אין גישה למיקרופון. אפשר לאשר אותה בהגדרות.'));
   else showToast(_t('זיהוי הדיבור לא זמין כרגע.'));
 }
+/* an end she did not ask for: settle what was heard and listen again. Five ends in ten seconds with nothing
+   said is a recogniser that cannot listen, not a pause - then it stops */
+function dctAgain(s,go){
+  dctCommit(s);s.cm='';s.cur='';
+  var now=Date.now();
+  s.ends=(s.ends||[]).filter(function(x){return now-x<10000;});s.ends.push(now);
+  if(s.ends.length>=5&&!s.said){dctDone(s);return;}
+  if(s.ends.length>=5)s.said=0;
+  setTimeout(function(){if(_dct!==s||s.done)return;try{go();}catch(e){dctDone(s);}},150);
+}
 function dctStart(b){
-  var ta=b._ta,P=dctNative(),W=dctWeb(),v=ta.value,s,R;
-  s={ta:ta,btn:b,base:v+(v&&!/\s$/.test(v)?' ':''),h:[]};
-  _dct=s;dctPaint();dctIdle(s,8000);
+  var ta=b._ta,P=dctNative(),W=dctWeb(),s,R;
+  s={ta:ta,btn:b,cm:'',cur:'',h:[]};
+  _dct=s;dctPaint();dctShow(s,'');
   if(P){
     /* the shell's injected plugin hands back { remove } from addListener, a registered one a promise of it: take either
-       (20 Dec: .then on the plain object threw before start, so the iPhone app never asked and never listened) */
+       (20 Dec: .then on the plain object threw before start, so the iPhone app never asked and never listened).
+       From the 25 Dec shell each result also carries its words (segs); joined with spaces they cannot arrive glued */
+    var go=function(){P.start({locale:APP_LOCALE}).catch(function(e){dctFail(s,/denied/i.test(String(e&&(e.code||e.message))));});};
     try{
-      Promise.resolve(P.addListener('result',function(d){dctPut(s,(d&&d.text)||'');})).then(function(h){s.h.push(h);if(s.done)h.remove();});
-      Promise.resolve(P.addListener('end',function(){dctDone(s);})).then(function(h){s.h.push(h);if(s.done)h.remove();});
-      P.start({locale:APP_LOCALE}).catch(function(e){dctFail(s,/denied/i.test(String(e&&(e.code||e.message))));});
+      Promise.resolve(P.addListener('result',function(d){
+        var x=(d&&d.text)||'';
+        /* only where the text has fewer words than the recogniser heard - glued - so its punctuation is kept otherwise */
+        if(d&&Array.isArray(d.segs)&&d.segs.length>dctWords(x).length&&!DCT_NOSP.test(APP_LOCALE))
+          x=d.segs.join(' ').replace(/\s+([.,!?;:\u060c\u061f])/g,'$1');
+        dctHear(s,x,false);
+      })).then(function(h){s.h.push(h);if(s.done)h.remove();});
+      Promise.resolve(P.addListener('end',function(){if(_dct===s)dctAgain(s,go);else dctDone(s);})).then(function(h){s.h.push(h);if(s.done)h.remove();});
+      go();
     }catch(e){dctFail(s,false);}
     return;
   }
   try{
     R=new W();s.rec=R;
     R.lang=APP_LOCALE;R.interimResults=true;R.continuous=true;
-    R.onresult=function(e){var t=[],i;for(i=0;i<e.results.length;i++)t.push(e.results[i][0].transcript.trim());dctPut(s,t.join(' '));};
-    R.onerror=function(e){var x=e&&e.error;if(x==='not-allowed'||x==='service-not-allowed')dctFail(s,true);else if(x!=='no-speech'&&x!=='aborted')dctFail(s,false);else dctDone(s);};
-    R.onend=function(){dctDone(s);};
+    R.onresult=function(e){
+      var t=[],fin=true,i;
+      for(i=0;i<e.results.length;i++){t.push(e.results[i][0].transcript.trim());if(!e.results[i].isFinal)fin=false;}
+      dctHear(s,t.filter(Boolean).join(DCT_NOSP.test(APP_LOCALE)?'':' '),fin);
+    };
+    R.onerror=function(e){var x=e&&e.error;if(x==='not-allowed'||x==='service-not-allowed')dctFail(s,true);else if(x!=='no-speech'&&x!=='aborted')dctFail(s,false);};
+    R.onend=function(){if(_dct===s)dctAgain(s,function(){R.start();});else dctDone(s);};
     R.start();
   }catch(e){dctFail(s,false);}
 }
@@ -15571,6 +15655,12 @@ function dctStop(){
   if(s.rec){try{s.rec.stop();}catch(e){dctDone(s);}}
   else{P=dctNative();if(P)P.stop().catch(function(){});}
   s.t=setTimeout(function(){dctDone(s);},1500);
+}
+/* 'הוסף' while listening: what is heard goes in now, and nothing heard after it lands in the next moment */
+function dctFlush(id){
+  var s=_dct;
+  if(!s||s.ta.id!==id)return;
+  dctCommit(s);s.drop=true;dctStop();
 }
 (function(){
   var go=function(){
@@ -51506,8 +51596,9 @@ function rfmCardHTML(){
       /* a textarea, one line high, that grows with what is written: a single
          line scrolled sideways hid the start of the sentence being written */
       '<textarea id="rfm-in" class="rfm-in" rows="1" maxlength="1000" enterkeyhint="done" autocomplete="off"'+
-      ' placeholder="'+_t('משהו קטן שקרה…')+'" oninput="rfmGrow(this)"'+
+      ' placeholder="'+_t('משהו קטן שקרה…')+'" oninput="rfmGrow(this)"'+(dctCan()?' data-dct="rfm-mic"':'')+
       ' onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();rfmAdd();}"></textarea>'+
+      (dctCan()?'<button type="button" class="dct dct-in" id="rfm-mic">'+DCT_MIC+'</button>':'')+
       '<button class="rfm-b" onclick="rfmAdd()">'+_t('הוסף')+'</button>'+
     '</div>'+
     (a.length?rfmRowsHTML(a,true):'')+
@@ -51522,6 +51613,7 @@ function rfmRepaint(focus){
   if(focus){var i=document.getElementById('rfm-in');if(i)i.focus();}
 }
 function rfmAdd(){
+  dctFlush('rfm-in');
   var i=document.getElementById('rfm-in');
   var w=i?String(i.value).trim():'';
   if(!w)return;

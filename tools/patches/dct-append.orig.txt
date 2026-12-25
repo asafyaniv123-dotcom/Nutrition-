@@ -1,0 +1,56 @@
+/* silence ends it: 4 s after the last words, 8 s if nothing was said at all */
+function dctIdle(s,ms){clearTimeout(s.t);s.t=setTimeout(function(){if(_dct===s)dctStop();},ms);}
+function dctPut(s,txt){
+  if(s.done)return;
+  var ta=s.ta;
+  ta.value=s.base+txt;
+  ta.dispatchEvent(new Event('input',{bubbles:true}));
+  ta.scrollTop=ta.scrollHeight;
+  if(_dct===s)dctIdle(s,4000);
+}
+function dctDone(s){
+  if(s.done)return;
+  s.done=true;clearTimeout(s.t);
+  (s.h||[]).forEach(function(h){try{h.remove();}catch(e){}});
+  if(_dct===s)_dct=null;
+  dctPaint();
+  try{s.ta.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}
+}
+function dctFail(s,denied){
+  dctDone(s);
+  if(denied)showToast(_t('אין גישה למיקרופון. אפשר לאשר אותה בהגדרות.'));
+  else showToast(_t('זיהוי הדיבור לא זמין כרגע.'));
+}
+function dctStart(b){
+  var ta=b._ta,P=dctNative(),W=dctWeb(),v=ta.value,s,R;
+  s={ta:ta,btn:b,base:v+(v&&!/\s$/.test(v)?' ':''),h:[]};
+  _dct=s;dctPaint();dctIdle(s,8000);
+  if(P){
+    /* the shell's injected plugin hands back { remove } from addListener, a registered one a promise of it: take either
+       (20 Dec: .then on the plain object threw before start, so the iPhone app never asked and never listened) */
+    try{
+      Promise.resolve(P.addListener('result',function(d){dctPut(s,(d&&d.text)||'');})).then(function(h){s.h.push(h);if(s.done)h.remove();});
+      Promise.resolve(P.addListener('end',function(){dctDone(s);})).then(function(h){s.h.push(h);if(s.done)h.remove();});
+      P.start({locale:APP_LOCALE}).catch(function(e){dctFail(s,/denied/i.test(String(e&&(e.code||e.message))));});
+    }catch(e){dctFail(s,false);}
+    return;
+  }
+  try{
+    R=new W();s.rec=R;
+    R.lang=APP_LOCALE;R.interimResults=true;R.continuous=true;
+    R.onresult=function(e){var t=[],i;for(i=0;i<e.results.length;i++)t.push(e.results[i][0].transcript.trim());dctPut(s,t.join(' '));};
+    R.onerror=function(e){var x=e&&e.error;if(x==='not-allowed'||x==='service-not-allowed')dctFail(s,true);else if(x!=='no-speech'&&x!=='aborted')dctFail(s,false);else dctDone(s);};
+    R.onend=function(){dctDone(s);};
+    R.start();
+  }catch(e){dctFail(s,false);}
+}
+/* Stopping is not the end: the recogniser hands over its last, punctuated words a moment after it is
+   told to stop. So the button goes quiet at once, and the session keeps taking words until it ends. */
+function dctStop(){
+  var s=_dct,P;
+  if(!s)return;
+  _dct=null;dctPaint();clearTimeout(s.t);
+  if(s.rec){try{s.rec.stop();}catch(e){dctDone(s);}}
+  else{P=dctNative();if(P)P.stop().catch(function(){});}
+  s.t=setTimeout(function(){dctDone(s);},1500);
+}
