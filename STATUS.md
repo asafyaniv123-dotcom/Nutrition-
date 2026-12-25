@@ -75,7 +75,10 @@ BOSU (`tools/patches/bosu-tag.mjs`, `tools/lang-bosu.mjs`).
 #### סשן 1 - 25-26.12: שמונת הסעיפים של אסף (הכל ב-dev, שחרור רק ב"כן" שלו)
 - **חלק א נעשה ונדחף:** 1+2 הכתבה מוסיפה ולא מוחקת, המיקרופון מחוץ לטקסט (41f0a1e, `tools/patches/dct-append.mjs`; גם Swift: segs, ייכנס בבנייה הבאה). 3 העברת סיכום ליום אחר + 'על אתמול או על היום?' (18cfb96, `rf-move.mjs`). 5 האנשים שלי בלי 'מאז שדיברתם' (4f52e49, `ppl-no-since.mjs`). הבדיקות: `exercise-sheets/workouts/L-s1-tools/app-walks/` (dct-walk, rfm-shots, rf-move-walk, ppl-walk). דף הדיווח: `exercise-sheets/workouts/L-s1-app/part-a.html`.
 - **4 יומן Google - מחכה לאסף ליד המחשב.** צעד 1 נשלח: באיזו אפליקציה (TestFlight לא מחובר ל-Google בכלל), שם הפרויקט של מזהה 1080377738409 ומצב ה-consent. אחר כך: Calendar API, ההרשאה calendar.events, test users, ובדיקת ארבעת המקרים.
-- **חלק ב:** 6 עיצוב 'לזכור' (שתי גרסאות בדף), 7 פתיחת כדורי הזיכרון לסיכום החודשי.
+- **חלק ב נבנה, לא ב-dev - מחכה לבחירה שלו בדף L-s1-app/part-b** (https://nutrition-push.nutrition-push.workers.dev/review/p/L-s1-app/part-b.html):
+  - 6 'לזכור' כפתקים: `tools/patches/rfm-notes.mjs` (הפיך; RFM_LOOK 'a' / 'b' - אחרי הבחירה מוחקים מהתיקון את ה-CSS של הגרסה השנייה וקובעים RFM_LOOK), תרגומים `tools/add-keys-rfm-notes.mjs`. בדיקה: `app-walks/rfm-notes-walk.cjs <url> <out> a|b <photo> he|en [rec]`.
+  - 7 כדורי הזיכרון: `tools/patches/mrc-orbs.mjs` (MRO_SOFT לפי התשובה שלו על 'ימים בלי תמונה'), תרגומים `tools/add-keys-mrc-orbs.mjs` (גם he-x). בדיקה: `app-walks/mro-walk.cjs <url> <out> <tag> <n> <photo dir> [soft] [still]`.
+  - **הסדר להכנסה ל-dev:** למשוך, להמיר dev ל-LF (`$TEMP/s1lf.cjs`), `node tools/patches/rfm-notes.mjs` ואז `mrc-orbs.mjs`, להריץ את שני ה-add-keys, `node tools/build-lang-template.mjs`, הבדיקות של CLAUDE.md (נבדק: שקטות עם שניהם), הבדיקות, לדחוף מיד. התיקון של כדורי הזיכרון משתמש ב-rfmPic מהתיקון של 'לזכור' רק דרך mrcData - אם 'לזכור' נדחה, להוריד מ-rfm-notes את השורה של החודש או להחיל את mrc-orbs לבד (הוא לא תלוי בו).
 - נשאר בצד: תיאור הכלי get_people בשרת עדיין מזכיר overdue (פריסה של אסף).
 
 #### סשן 1 - שוחרר ליציב 20.12 (e984447, "כן" של אסף בשיחה)
