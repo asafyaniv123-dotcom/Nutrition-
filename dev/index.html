@@ -47263,9 +47263,8 @@ function contactLabel(i){
    it always was: the small grey line under the name saying what they are to
    you. חדר כושר / אורון / מאמן בחדר כושר - the place, the person, the role. */
 var PEOPLE_PLACES=['חדר כושר','עבודה','משפחה','לימודים','שכונה','צבא','חברים','אונליין'];
-var _pplSort='recent',_pplQ='',_pplPlace='';
+var _pplSort='name',_pplQ='',_pplPlace='';
 var PPL_SORTS;langOn(function(){PPL_SORTS=[
-  {v:'recent', t:''+_t('הכי מזמן')+''},
   {v:'name',   t:''+_t('לפי שם')+''},
   {v:'place',  t:''+_t('לפי מקום')+''},
   {v:'added',  t:''+_t('לפי הוספה')+''}
@@ -47365,6 +47364,9 @@ function renderPeople(){
    renderer so the hero and the rows read the same answer rather than each
    deciding for itself. */
 function pplOverdue(people){
+  /* 25 Dec (Asaf): the app cannot know when they last spoke, so nobody is ever 'overdue'. The records keep lastContact
+     and contactFreq; nothing reads them for a reminder. */
+  return [];
   var out=[],i;
   for(i=0;i<people.length;i++){
     var p=people[i];
@@ -47517,7 +47519,7 @@ function renderPeopleHome(){
   order.sort(function(a,b){
     var fa=first[a],fb=first[b];
     if(fa!=null||fb!=null)return (fa==null?1e9:fa)-(fb==null?1e9:fb);
-    return (people[b].lastContact||0)-(people[a].lastContact||0);
+    return a-b;
   });
   h+='<div class="ppx-strip">';
   for(i=0;i<order.length;i++){
@@ -47603,7 +47605,6 @@ function pplListHTML(people){
        '<span class="pp-row-n">'+(over[p.name]?'<i></i>':'')+esc(p.name)+'</span>'+
        '<span class="pp-row-s">'+(said||sub.join(' \u00b7 '))+'</span>'+
        '</span>'+
-       '<span class="pp-row-w">'+(days===null?'&mdash;':days===0?_t('היום'):days===1?_t('אתמול'):_t('{n} ימים',{n:days}))+'</span>'+
        '</button>';
   }
   return h+'</div>';
@@ -48010,7 +48011,6 @@ function renderPersonPage(){
   h+='</span>';
   var line=[];
   if(p.relationship)line.push(esc(labelOf(p.relationship)));
-  line.push(days===null?_t('עדיין לא דיברתם'):days===0?pplTodayLine(p):_t('דיברנו לפני {n} ימים',{n:days}));
   h+='<span class="pp-face-x"><span class="pp-face-n">'+esc(p.name)+pplBdayHat(p)+'</span>'+
      '<span class="pp-face-s">'+line.join(' · ')+'</span></span></div>';
 
@@ -48104,11 +48104,8 @@ function ppxEditPaint(name,phone){
     '<div class="dps-l">'+_t('שם')+'</div><input id="ppx-ed-n" class="mtin" autocomplete="off" value="'+esc(name)+'">'+
     '<div class="dps-l">'+_t('סוג הקשר')+'</div>'+ppxEdChips(optOnce(RELATIONSHIP_TYPES),_ppxEd.rel,'rel',labelOf)+
     '<div class="dps-l">'+_t('טלפון')+'</div><input id="ppx-ed-t" class="mtin ppx-tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="'+esc(_t('מספר טלפון'))+'" value="'+esc(phone)+'">'+
-    '<div class="dps-l">'+_t('מאיפה אתם מכירים')+'</div>'+ppxEdChips(one(PEOPLE_PLACES),_ppxEd.place,'place',function(v){return _t(v);})+
-    '<div class="dps-l">'+_t('כל כמה זמן תזכורת?')+'</div><div class="ppx-chips">';
-  PEOPLE_FREQS.forEach(function(f){
-    h+='<button class="ppx-chip'+(_ppxEd.freq===f[0]?' on':'')+'" onclick="ppxEdSet(\'freq\',\''+f[0]+'\')">'+_t(f[1])+'</button>';});
-  h+='</div><button class="ppx-go ppx-ed-go" onclick="ppxEditSave()">'+_t('שמור')+'</button>'+
+    '<div class="dps-l">'+_t('מאיפה אתם מכירים')+'</div>'+ppxEdChips(one(PEOPLE_PLACES),_ppxEd.place,'place',function(v){return _t(v);});
+  h+='<button class="ppx-go ppx-ed-go" onclick="ppxEditSave()">'+_t('שמור')+'</button>'+
     '<button class="ppx-ed-del'+(_ppxEd.del?' on':'')+'" onclick="ppxEditDel()">'+
     (_ppxEd.del?esc(_t('למחוק את {name}? אי אפשר לבטל.',{name:p.name})):_t('מחק'))+'</button></div></div>';
   document.body.insertAdjacentHTML('beforeend',h);
@@ -48276,8 +48273,7 @@ function pplReachOpen(){
        '<button class="dps-ok" onclick="pplPhoneSave()">'+_t('שמור מספר')+'</button>'+
        (pplCanPick()?'<button class="dps-lib" onclick="pplPickContact()">'+_t('לבחור מאנשי הקשר')+'</button>':'');
   } else {
-    h+='<div class="ppc-t">'+esc(_t('לכתוב ל{name}',{name:p.name}))+'</div>'+
-       '<div class="ppc-s">'+_t('נרשום שדיברתם רק אם תשתמש באחד מאלה.')+'</div>';
+    h+='<div class="ppc-t">'+esc(_t('לכתוב ל{name}',{name:p.name}))+'</div>';
     [['wa',_t('וואטסאפ')],['sms',_t('הודעה')],['tel',_t('שיחה')]].forEach(function(w){
       h+='<button class="ppc-way" onclick="pplReach(\''+w[0]+'\')"><span class="ppc-ic">'+PPC_IC[w[0]]+'</span>'+
          '<span><b>'+esc(w[1])+'</b><small>'+esc(p.phone)+'</small></span></button>';
@@ -48536,15 +48532,8 @@ function renderEditPerson(){
   h+=pfield(''+_t('מה קורה עכשיו')+'','ep-update',p.currentUpdate,'',true);
   h+=pfield(''+_t('דברים שאני רוצה לשאול')+'','ep-ask',p.toAsk,'',true);
 
-  // Contact frequency
-  h+='<div class="pp-f"><span class="pp-fl">'+_t('כל כמה זמן תזכורת?')+'</div>';
-  var freqs=PEOPLE_FREQS;
-  h+='<div style="display:flex;gap:6px;flex-wrap:wrap" id="freq-btns">';
-  for(var fi=0;fi<freqs.length;fi++){
-    var f=freqs[fi];var isSelf=(p.contactFreq||'monthly')===f[0];
-    h+='<button type="button" class="pp-chip'+(isSelf?' on':'')+'" onclick="selectFreq(\''+f[0]+'\')" id="freq-btn-'+f[0]+'">'+_t(f[1])+'</button>';
-  }
-  h+='<input id="ep-freq" type="hidden" value="'+(p.contactFreq||'monthly')+'"></div></div>';
+  // the stored rhythm is kept as it was; there is no reminder to choose it for (25 Dec)
+  h+='<input id="ep-freq" type="hidden" value="'+(p.contactFreq||'monthly')+'">';
 
   // Add important date
   h+='<div class="pp-build">';
@@ -55565,10 +55554,10 @@ function areaTourStep(a,i){
     ['.plv',_t('משימה של כמה ימים? מותחים.'),_t('בחודש תופסים את הנקודה הכתומה בקצה של משימה ומושכים אותה על פני כמה ימים. כך היא מופיעה על כולם.'),'stretch'],
     [null,_t('ומשימה שחוזרת, שומרים.'),_t('לוחצים על משימה ובוחרים "שמור כמשימה חוזרת". בפעם הבאה גוררים אותה מהרשימה, במקום לכתוב אותה שוב.'),'lib']];
   if(a==='people')S=[
-    [null,_t('אלה האנשים שלך.'),_t('כאן שומרים את מי שחשוב: מה קורה איתו, ימי הולדת, ומתי דיברתם לאחרונה.')],
-    ['.pp-add',_t('מוסיפים אדם.'),_t('שם, מה הוא בשבילך, וכל כמה זמן לדבר איתו. כשעובר זמן, אני מזכיר.')],
-    ['#ppl-q',_t('מחפשים ומסדרים.'),_t('לפי שם, מקום או תפקיד, או לפי מי שהכי הרבה זמן לא דיברתם.')],
-    ['.pp-row',_t('לחיצה על אדם פותחת את הדף שלו.'),_t('שם רושמים שיחה, זיכרונות ותאריכים חשובים.')]];
+    [null,_t('אלה האנשים שלך.'),_t('כאן שומרים את מי שחשוב: מה קורה איתו וימי הולדת.')],
+    ['.pp-add',_t('מוסיפים אדם.'),_t('שם, מה הוא בשבילך ומאיפה אתם מכירים.')],
+    ['#ppl-q',_t('מחפשים ומסדרים.'),_t('לפי שם, מקום או תפקיד.')],
+    ['.pp-row',_t('לחיצה על אדם פותחת את הדף שלו.'),_t('שם רושמים זיכרונות ותאריכים חשובים.')]];
   if(a==='hobbies')S=[
     [null,_t('אלה התחביבים.'),_t('כאן עוקבים אחרי מה שאוהבים לעשות: כמה זמן, כמה פעמים, ואיך זה מתקדם.')],
     ['.hb-first,.hb-addp',_t('מוסיפים תחביב.'),_t('שלוש שאלות: מה זה, איך מודדים, ומה היעד.')],
@@ -56140,7 +56129,7 @@ function areaIntroText(id){
     p:[_t('נושאים: אני, אנשים, החיים, העולם'),_t('שאלה אחת בכל פעם, בקצב שלך'),_t('מהתשובות מצטיירת תמונה של מי שאתה')],
     go:_t('לבחור שאלה ראשונה'),later:_t('אחר כך')};
   if(id==='people')return {l:_t('מי שחשובים לך, כדי שלא תאבד קשר עם אף אחד.'),
-    p:[_t('מוסיפים אדם, עם תמונה אם בא לך'),_t('תזכורת עדינה כשמזמן לא דיברתם'),_t('מי היה איתך, בכל סיכום ערב')],
+    p:[_t('מוסיפים אדם, עם תמונה אם בא לך'),_t('תזכורת לימי הולדת ולתאריכים חשובים'),_t('מי היה איתך, בכל סיכום ערב')],
     go:_t('להוסיף אדם ראשון'),later:_t('אחר כך'),
     go2:function(){_peopleView='edit-person';_personIdx=-1;renderPeople();}};
   if(id==='planning')return {l:_t('מספרים לי מה צריך לקרות, ואני עוזר לסדר את היום והשבוע.'),
@@ -59088,8 +59077,7 @@ var HCH_READ={
     return {people:P.map(function(p,i){
       var soon=(p.importantDates||[]).filter(function(x){if(!x.date)return false;var d=x.date;if(x.yearly)d=t.slice(0,4)+d.slice(4);if(d<t&&x.yearly)d=(+t.slice(0,4)+1)+x.date.slice(4);
         var n=Math.round((new Date(d+'T12:00:00')-new Date(t+'T12:00:00'))/864e5);return n>=0&&n<=14;}).map(function(x){return {title:x.title,date:x.date};});
-      return {name:p.name,relationship:p.relationship||'',contact_every:p.contactFreq||'none',days_since_contact:daysSince(p.lastContact),
-        overdue:od.indexOf(i)>=0,dates_next_14_days:soon,
+      return {name:p.name,relationship:p.relationship||'',dates_next_14_days:soon,
         recent_notes:(p.memories||[]).filter(function(m){return m.content;}).slice(-3).map(function(m){return m.content;})};})};
   },
   get_closet:function(){
