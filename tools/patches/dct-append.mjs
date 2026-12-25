@@ -183,7 +183,7 @@ if (!REV) {
   fs.writeFileSync(ORIG, t.slice(a, b));
   t = t.slice(0, a) + NEW + t.slice(b);
 } else {
-  const old = fs.readFileSync(ORIG, 'utf8');
+  const old = fs.readFileSync(ORIG, 'utf8').replace(/\r\n/g, '\n');   // a clone checks it out as CRLF
   const n = t.split(NEW).length - 1;
   if (n !== 1) throw new Error('reverse: new block found ' + n + 'x');
   t = t.replace(NEW, () => old);
