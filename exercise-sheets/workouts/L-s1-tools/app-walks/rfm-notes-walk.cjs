@@ -5,7 +5,7 @@
 //   Screenshots <look>-<lang>-*.png. Exits 1 on any failed check.
 const { chromium, devices } = require('C:/Users/asafy/AppData/Local/Temp/claude/6f550a463564c2b9/33acf6d3-5afe-5f9f-af48-b542f46d5a6f/scratchpad/node_modules/playwright-core');
 const fs = require('fs'), path = require('path');
-const [url, out, look, photo, lang = 'he'] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
+const [url, out, look, photo, lang = 'he', rec] = process.argv.slice(2);   // rec: also record the walk as <look>-<lang>.mp4 fs.mkdirSync(out, { recursive: true });
 const PH = 'data:image/jpeg;base64,' + fs.readFileSync(photo).toString('base64');
 const M = {
   he: ['היום ישבנו בסטארבקס ודיברנו שם והיה כיף.', 'בבוקר הלכתי ברגל לעבודה במקום לנסוע, והשמש בדיוק עלתה מעל הגגות. עצרתי ליד המאפייה של יוסי, והוא נתן לי לטעום את הלחם החדש שהוא אופה, עם זיתים ורוזמרין. דיברנו כמה דקות על הבת שלו שמתחילה ללמוד באוניברסיטה, והוא היה כל כך גאה. הגעתי לעבודה עם חיוך, ובכלל לא שמתי לב שאיחרתי בעשר דקות. אני רוצה לזכור שהדברים הקטנים האלה הם מה שעושה את היום.', 'שקיעה מהמרפסת'],
@@ -14,10 +14,11 @@ const M = {
 const fails = []; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails.push(m); };
 (async () => {
   const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
-  const c = await b.newContext({ ...devices['iPhone 13'] });
+  const vdir = path.join(out, 'v-' + look + '-' + lang);
+  const c = await b.newContext({ ...devices['iPhone 13'], ...(rec ? { recordVideo: { dir: vdir, size: { width: 390, height: 844 } } } : {}) });
   await c.addInitScript((lang) => { try { for (const k of ['', 'dev:']) { localStorage.setItem(k + 'app_onboarded', '1'); localStorage.setItem(k + 'app_lang', lang); } } catch (e) {}
     window.SpeechRecognition = window.webkitSpeechRecognition = class { start() {} stop() {} }; }, lang);
-  const p = await c.newPage(); p.on('console', (x) => { if (x.type() === 'error') console.log('console:', x.text()); }); p.on('pageerror', (e) => ok(false, 'page error: ' + e.message));
+  const p = await c.newPage(); const tPage = Date.now(); let tA = 0, tB = 0; p.on('console', (x) => { if (x.type() === 'error') console.log('console:', x.text()); }); p.on('pageerror', (e) => ok(false, 'page error: ' + e.message));
   const tmp = path.join(out, 'pick.jpg'); fs.copyFileSync(photo, tmp);
   const open = async () => {
     await p.addStyleTag({ content: '#dev-badge{display:none!important}' });   // dev's own corner badge is not part of the screen being shown
@@ -34,7 +35,7 @@ const fails = []; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m
     const k = await photoPut(PH), d = todayStr(), t = Date.now();
     rfmSave(d, [{ ts: t - 9e6, w: M[0] }, { ts: t - 6e6, w: M[1] }, { ts: t - 3e6, w: M[2], ph: [k] }]);
   }, { M, PH });
-  await open();
+  await open(); tA = Date.now();
   let m = await p.evaluate(() => ({ rows: document.querySelectorAll('.rfm-list .rfm-row').length, at: document.querySelectorAll('.rfm-at').length,
     orbs: document.querySelectorAll('.rfm-list .rfm-orb').length, more: [...document.querySelectorAll('.rfm-more')].filter((x) => !x.hidden).length,
     img: [...document.querySelectorAll('.rfm-list img')].map((i) => i.naturalWidth) }));
@@ -115,12 +116,15 @@ const fails = []; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m
   ok(s.length === 4 && s[1].w === M[1], 'undo puts it back in its place');
 
   // reload: everything stays
-  await p.reload(); await p.waitForTimeout(2500); await open();
+  tB = Date.now(); await p.reload(); await p.waitForTimeout(2500); await open();
   m = await p.evaluate(() => ({ n: rfmLoad(todayStr()).length, img: [...document.querySelectorAll('.rfm-list img')].map((i) => i.naturalWidth) }));
   ok(m.n === 4 && m.img.length === 2 && m.img.every((w) => w > 0), 'after a reload: four notes, both photos drawn');
   await shot('7-reloaded');
   // the day's card and the month take the photo
   ok(await p.evaluate(() => !!rfmPic(todayStr()) && dayCardHTML(todayStr()).indexOf('sm2-mph') > 0), "the day's card shows the moment's photo; the month can take it");
   console.log(fails.length ? `${fails.length} FAILED` : 'ALL PASS');
-  await b.close(); process.exit(fails.length ? 1 : 0);
+  const vid = rec ? await p.video().path() : null;
+  await c.close(); await b.close();
+  if (vid) require('child_process').execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', ((tA - tPage) / 1000 - 0.4).toFixed(2), '-t', ((tB - tA) / 1000 + 0.6).toFixed(2), '-i', vid, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '26', '-preset', 'veryfast', '-an', path.join(out, look + '-' + lang + '.mp4')]);
+  process.exit(fails.length ? 1 : 0);
 })();

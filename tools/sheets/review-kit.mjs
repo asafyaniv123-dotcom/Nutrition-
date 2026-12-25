@@ -47,8 +47,10 @@ body{padding-bottom:110px!important}
   const choice = (id, o) => { const no = `<button class="rc-b rc-no" type="button">${esc(o.no)}</button>`, yes = `<button class="rc-b rc-yes" type="button">${esc(o.yes)}</button>`,
       fix = o.fix ? `<button class="rc-b rc-fix" type="button">${esc(o.fix)}</button>` : '',
       alt = o.alt ? `<button class="rc-b rc-alt" type="button">${esc(o.alt)}</button>` : '';   // o.alt = a second 'into dev' (Asaf, 16 Dec, fix3: 'להכניס את המתוקנת' / 'להכניס את החדשה'), stored {alt:true}
-    return `<div class="rk rc" id="rkb-${esc(id)}" data-rk="${esc(id)}" data-cost="${+o.cost || 0}"><div class="rc-t">${o.noFirst ? no + fix + alt + yes : yes + alt + fix + no}</div>` +
+    return `<div class="rk rc" id="rkb-${esc(id)}" data-rk="${esc(id)}" data-cost="${+o.cost || 0}"${o.yesTag ? ` data-ty="${esc(o.yesTag)}"` : ''}${o.altTag ? ` data-ta="${esc(o.altTag)}"` : ''}><div class="rc-t">${o.noFirst ? no + fix + alt + yes : yes + alt + fix + no}</div>` +
       `<span class="rk-l">${esc(o.label || id)}</span><input class="rk-n" type="text" maxlength="500" placeholder="הערה (לא חובה)"></div>`; };
+  //   o.yesTag / o.altTag = what the copied line writes after the item for each answer (Asaf, 25 Dec: 'גרסה א' / 'גרסה ב' on one
+  //   choice; without them an alt reads ' [החדשה]', as it always has)
   //   o.label = the item's name, hidden: review-save.mjs takes each item's name from its rk-l, as on a box (without it, a choice
   //   page read 'no review boxes', and a mixed page would have filed a choice under the NEXT box's name)
   const css2 = `
@@ -93,7 +95,7 @@ boxes.forEach(function(b){var id=b.dataset.rk;
     var i=s.tags.indexOf(t.dataset.t);if(i>=0)s.tags.splice(i,1);else s.tags.push(t.dataset.t);S[id]=s;save();paint();});});
   b.querySelector('.rk-n').addEventListener('input',function(e){him(e);var s=S[id]||{};s.note=e.target.value.trim();S[id]=s;save();paint();});});
 function line(){if(document.getElementById('rk-cr')){var y=[],n=[],f=[];boxes.forEach(function(b){var s=S[b.dataset.rk]||{};
-  if(s.pending)return;(s.fix?f:s.no?n:y).push(b.dataset.rk+(s.alt?' [החדשה]':'')+(s.note?' ('+s.note+')':''));});return NAME+': '+WY+': '+(y.join(', ')||'כלום')+(f.length?' · '+WF+': '+f.join(', '):'')+' · '+WN+': '+(n.join(', ')||'כלום');}
+  if(s.pending)return;(s.fix?f:s.no?n:y).push(b.dataset.rk+(s.alt?(b.dataset.ta||' [החדשה]'):(b.dataset.ty||''))+(s.note?' ('+s.note+')':''));});return NAME+': '+WY+': '+(y.join(', ')||'כלום')+(f.length?' · '+WF+': '+f.join(', '):'')+' · '+WN+': '+(n.join(', ')||'כלום');}
   var ok=[],bad=[];boxes.forEach(function(b){var s=S[b.dataset.rk]||{};var w=(s.tags||[]).join(', ')+(s.note?((s.tags||[]).length?': ':'')+s.note:'');
   (s.no?bad:ok).push(b.dataset.rk+(w?' ('+w+')':''));});   /* every number and every note in full, approved ones too (18 Dec) */
   return NAME+': אושרו: '+(ok.join(', ')||'אף אחד')+' · נפסלו: '+(bad.join(', ')||'אף אחד');}
