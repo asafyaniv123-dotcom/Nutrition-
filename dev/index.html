@@ -1081,9 +1081,8 @@ summary.who-hd::after{content:"";width:7px;height:7px;flex-shrink:0;align-self:c
 .co-box.m .co-in{padding-inline-end:48px}
 .co-in::placeholder{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dct.dct-in.co-mic{position:absolute;inset-inline-end:4px;bottom:4px;width:38px;height:38px}
-.co-mic.mic-btn svg{width:19px;height:19px;stroke:var(--nu-muted,#6d675e);stroke-width:1.6}
-.co-mic.mic-btn.listening{animation:none;box-shadow:inset 3px 4px 8px var(--nu-shade,rgba(176,168,156,.44)),inset -3px -3px 7px var(--nu-lit,rgba(255,255,255,.95)),0 0 0 2px rgba(240,169,46,.5),0 0 18px 3px rgba(240,169,46,.35)}
-.co-mic.mic-btn.listening svg,.co-mic.mic-btn.on svg{stroke:#7a4e14}
+.dct.co-mic svg{width:19px;height:19px;stroke:var(--nu-muted,#6d675e);stroke-width:1.6}
+.dct.co-mic.on svg{stroke:#7a4e14}
 /* the words being heard stand above the field: below it is the screen's edge, or the keyboard */
 .co-box .dct-live{top:auto!important;bottom:calc(100% + 6px)}
 /* camera or gallery, on the phones whose own chooser has no camera in it */
@@ -15845,11 +15844,9 @@ function dctPaint(){
     B[i].setAttribute('aria-label',on?_t('לעצור את ההקלטה'):_t('לדבר במקום לכתוב'));
   }
 }
-/* data-rec: a button that may also record and transcribe (micToggle), for a browser whose recogniser is there but
-   refuses - an iPhone home-screen app does. Once it refused, the next press records straight away. */
+/* a browser whose recogniser refused once: the next press records straight away */
 var _dctRec=false;
 function dctToggle(b){
-  if(b.hasAttribute('data-rec')&&(dctRecNow()||_micState!=='idle')){micToggle(b._ta.id,b.id);return;}
   if(_dctTape&&!_dctTape.bad)return;   // the last recording's words are a moment away
   var same=_dct&&_dct.btn===b;
   if(_dct)dctStop();
@@ -15930,7 +15927,7 @@ function dctDone(s){
 }
 function dctFail(s,denied){
   dctDone(s);
-  if(s.rec&&!s.said&&dctRecOk()&&s.btn.isConnected){_dctRec=true;if(s.btn.hasAttribute('data-rec'))micToggle(s.ta.id,s.btn.id);else dctTape(s.btn);return;}
+  if(s.rec&&!s.said&&dctRecOk()&&s.btn.isConnected){_dctRec=true;dctTape(s.btn);return;}
   if(denied)showToast(_t('אין גישה למיקרופון. אפשר לאשר אותה בהגדרות.'));
   else showToast(_t('זיהוי הדיבור לא זמין כרגע.'));
 }
@@ -19237,6 +19234,7 @@ function mrApply(r,text){
 }
 function coachSend(){
   if(_coachBusy)return;
+  if(dctHold(coachSend))return;   // sent while recording: the words are waited for, then it is sent
   dctFlush('co-in');   // sent while listening: what was heard goes with it
   if(_coachEdit){coachEditSend();return;}
   var el=document.getElementById('co-in');
@@ -20583,7 +20581,7 @@ function coachInnerHTML(){
        '<div class="co-edit-was">'+esc(_coachEdit.was)+'</div></div>'+
        '<button class="co-edit-x" onclick="coachEditCancel()" aria-label="'+esc(_t('ביטול'))+'">&times;</button></div>';
   /* what is half written stays in the box when the chat is drawn again: a picture added, an answer that arrived */
-  var _cin=document.getElementById('co-in'),_cdr=_cin?_cin.value:'',_cdc=dctCan(),_cmi=_cdc||micCan();
+  var _cin=document.getElementById('co-in'),_cdr=_cin?_cin.value:'',_cdc=dctCan();
   h+='<div class="co-bar">';
   h+='<button class="co-cam" onclick="coachPick()" aria-label="'+esc(_t('צלם'))+'">'+
      '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8">'+
@@ -20596,13 +20594,11 @@ function coachInnerHTML(){
      a line break at all, so Enter had nothing to do but send - and sending
      half a sentence is the one thing a chat must not do. The arrow sends;
      a hardware keyboard can also use Ctrl or Cmd with Enter. */
-  h+='<div class="co-box'+(_cmi?' m':'')+'"><textarea id="co-in" class="co-in" rows="1"'+(_cdc?' data-dct="co-mic"':'')+' placeholder="'+
+  h+='<div class="co-box'+(_cdc?' m':'')+'"><textarea id="co-in" class="co-in" rows="1"'+(_cdc?' data-dct="co-mic"':'')+' placeholder="'+
      esc(_t('מה אכלת? אפשר גם לשאול'))+'" oninput="coachGrow(this)"'+
      ' onkeydown="if(event.key===&quot;Enter&quot;&&(event.ctrlKey||event.metaKey))'+
      '{event.preventDefault();coachSend();}">'+esc(_cdr)+'</textarea>'+
-     (_cmi?'<button type="button" class="dct dct-in co-mic mic-btn" id="co-mic" data-base="dct dct-in co-mic mic-btn" data-rec'+
-       (_cdc?'':' onclick="micToggle(&quot;co-in&quot;,&quot;co-mic&quot;)"')+' aria-label="'+esc(_t('לדבר במקום לכתוב'))+'">'+DCT_MIC+'</button>':'')+'</div>';
-  if(_micBtn==='co-mic'&&_micState!=='idle')setTimeout(micPaint,0);   // drawn again while it records
+     (_cdc?'<button type="button" class="dct dct-in co-mic" id="co-mic" aria-label="'+esc(_t('לדבר במקום לכתוב'))+'">'+DCT_MIC+'</button>':'')+'</div>';
   h+='<button class="co-go'+(_coachEdit?' co-tick':'')+'" onclick="coachSend()"'+(_coachBusy?' disabled':'')+
      ' aria-label="'+esc(_coachEdit?_t('עדכון'):_t('שלח'))+'">'+(_coachEdit?'&#10003;':'&#8593;')+'</button>';
   h+='</div>';
