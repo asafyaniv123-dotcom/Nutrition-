@@ -133,7 +133,7 @@ function trdTrack(q,W,H,top,bot){
   k=trdGround(p,W,H,top,bot,.006);k.L=L;return k;
 }
 /* what one does: each part once, wide enough to stand on */
-function trdScene(q,big){
+function trdScene(q){
   var c=q.c,hs=trdHard(q),h=hs[0],e=trdFind(q,'e'),p=[[0,0]],L=[],F=[],a=0;
   function seg(u,g,lit,f,lab,sub){
     var pv=p[p.length-1][1],b=a+u;
@@ -145,9 +145,9 @@ function trdScene(q,big){
     F.push({t:c.k==='steps'?a+u*.65:g?a+u*.62:pv&&u>.6?a+u*.68:a+u/2,f:f,lab:lab,sub:sub,g:g});a=b;
   }
   var gg=hs.map(function(x){return x.g;}),g0=Math.min.apply(0,gg),g1=Math.max.apply(0,gg),up=trdHi(g1),hot=c.m==='run'?'run':'walk',
-      word=c.m==='walk'?_t('מהר|הליכון'):c.m==='run'?_t('ריצה'):g0===g1?_t('שיפוע {p}',{p:pfmt(g0)}):_t('שיפוע {a} עד {b}',{a:nfmt(g0),b:pfmt(g1)}),
+      word=c.m==='walk'?_t('מהר|הליכון'):c.m==='run'?_t('ריצה'):c.k==='rep'?_t('עלייה|הליכון'):g0===g1?_t('שיפוע {p}',{p:pfmt(g0)}):_t('שיפוע {a} עד {b}',{a:nfmt(g0),b:pfmt(g1)}),
       ew=c.m==='walk'?_t('לאט|הליכון'):c.m==='run'?_t('הליכה'):_t('במישור');
-  if(big)seg(1.05,0,0,'w0',_t('חימום'),trdShort(trdSum(q,0,2)));else seg(.3,0,0);
+  seg(.3,0,0);
   if(c.k==='rep'){seg(1.6,up,1,hot,word,trdShort(h.s));if(e)seg(1.6,trdHi(e.g),0,'walk0',ew,trdShort(e.s));}
   else if(c.k==='one')seg(3,up,1,hot,c.m==='hill'?word:c.m==='run'?_t('ריצה רצופה'):_t('הליכה רצופה'),trdShort(h.s));
   else if(c.k==='steps'){
@@ -156,9 +156,9 @@ function trdScene(q,big){
     F.slice(1).forEach(function(f,i){f.pc=hs[i].g;f.end=!i||i===hs.length-1;});
   }else{
     var m=q.filter(function(x){return x.k==='h'||x.k==='e';}),z=trdSum(m);
-    m.forEach(function(x){var r=x.k==='h';seg(3.6*x.s/z,0,r,r?'run':'','',r?nfmt(x.s/60):'');});
+    m.forEach(function(x){var r=x.k==='h';seg(3.6*x.s/z,0,r,r?'run':'','',r?x.s/60:'');});
   }
-  if(big)seg(1.05,0,0,'',_t('שחרור|סוף אימון'),trdShort(trdSum(q,q.length-2)));else seg(up||c.k==='steps'?.55:.3,0,0);
+  seg(up||c.k==='steps'?.55:.3,0,0);
   return {p:p,L:L,F:F};
 }
 /* the app's own porcelain man. Amber on him = this is the strong part */
@@ -196,14 +196,6 @@ function trdCarve(cv,k,W,H,gw,mode,ramp){
   /* the light it throws on the porcelain around it */
   if(mode!=='dim'){X.save();X.lineCap='butt';k.L.forEach(function(l){X.globalAlpha=.6;sh(X,'rgba(246,184,88,1)',gw*1.3,0,0);X.lineWidth=gw*.8;X.strokeStyle=fade(X,l,'246,194,116',1);X.stroke(new Path2D(k.line(l[0],l[1])));});X.restore();}
   X.drawImage(F.canvas,0,0,W,H);
-}
-function trdFlag(cv,x,y,W,rtl){
-  var D=cv.width/W,X=cv.getContext('2d'),g,p;
-  X.save();X.shadowColor='rgba(150,138,120,.6)';X.shadowBlur=5*D;X.shadowOffsetX=2.5*D;X.shadowOffsetY=3.5*D;
-  X.translate(x,y);if(!rtl)X.scale(-1,1);
-  g=X.createLinearGradient(0,-40,26,-16);g.addColorStop(0,'#fdfbf7');g.addColorStop(1,'#e2dcd2');X.fillStyle=g;
-  p=new Path2D('M-2.5 0V-38q0-3.5 3.5-3.5q12 1 25 8.5q2.5 1.8 0 3.6q-12 7-23.5 8.9V0q-2.5 2-5 0Z');X.fill(p);X.shadowColor='transparent';
-  X.clip(p);X.strokeStyle='rgba(255,255,255,.95)';X.lineWidth=2;X.stroke(p);X.restore();
 }
 /* the way to the goal: the road climbs from today to what one can do at the end */
 function trdDrawPlan(el,p,H){
@@ -246,9 +238,9 @@ function trdDraw(){
       if(o.live){_trdRS=k;trdCarve(cs[1],k,W,H,11,'lit');k.W=W;}
       continue;
     }
-    var big=o.big,z=trdScene(q,big),fs=big?80:64,st=q.c.k==='steps',gw=big?13:10,lb=[],up;
+    var big=o.big,z=trdScene(q),fs=big?104:64,st=q.c.k==='steps',gw=big?13:10,lb=[],up;
     k=trdGround(z.p,W,H,0,0,.03);
-    z.F.forEach(function(f){if(f.lab||f.sub)lb.push({x:k.X(f.t),h:'<b>'+esc(f.sub||'')+'</b> '+esc(f.lab||'')});});
+    z.F.forEach(function(f){if(f.lab||f.sub)lb.push({x:k.X(f.t),h:'<b>'+esc(q.c.k==='seq'&&f.sub?(big?_t('{n} דק׳',{n:f.sub}):nfmt(f.sub)):f.sub||'')+'</b> '+esc(f.lab||'')});});
     if(st)lb.push({x:W/2,h:esc(_t('{t} בכל שיפוע',{t:trdShort(trdFind(q,'h').s)}))});
     /* the words first: a longer language takes a second line, and the road makes room above it */
     up=Math.max(0,trdWords(el,lb,W)-(big?33:15));
@@ -256,27 +248,13 @@ function trdDraw(){
     k=trdGround(z.p,W,H,fs+(st?24:12),(big?50:28)+up,.03);k.L=z.L;trdCarve(cs[0],k,W,H,gw,'on');
     z.F.forEach(function(f){
       var x=k.X(f.t),y=k.Y(f.t);
-      if(f.f)h+='<i style="left:'+x+'px;top:'+(y-gw/2+2)+'px'+(f.g?';--r:'+(k.rtl?-7:7)+'deg':'')+'">'+trdFig(f.f,f.f==='w0'?fs*.86:fs)+'</i>';
+      if(f.f)h+='<i style="left:'+x+'px;top:'+(y-gw/2+2)+'px'+(f.g?';--r:'+(k.rtl?-7:7)+'deg':'')+'">'+trdFig(f.f,fs)+'</i>';
       if(f.pc!==undefined&&(f.f||f.end))h+='<span class="n" style="left:'+x+'px;top:'+(f.f?y-gw/2-fs-15:y-gw/2-18)+'px">'+esc(pfmt(f.pc))+'</span>';
     });
-    if(big)trdFlag(cs[0],k.X(k.T)+(k.rtl?6:-6),k.Y(k.T)-3,W,k.rtl);
     el.insertAdjacentHTML('beforeend',h);
   }
 }
-/* ── what it says: one sentence, the whole workout ── */
-function trdSent(c,q){
-  var h=trdFind(q,'h'),e=trdFind(q,'e'),mx=Math.max.apply(0,q.map(function(x){return x.g;})),a=trdLong(h.s),b=e?trdLong(e.s):'';
-  if(c.k==='rep'){
-    if(!e)return c.m==='run'?_t('{t} ריצה,\nפעם אחת',{t:a}):c.m==='hill'?_t('{t} בעלייה,\nפעם אחת',{t:a}):_t('{t} מהר,\nפעם אחת',{t:a});
-    return c.m==='run'?_t('{a} ריצה,\n{b} הליכה,\nחוזרים {n} פעמים',{a:a,b:b,n:q.n}):
-      c.m==='hill'?_t('{a} בעלייה,\n{b} במישור,\nחוזרים {n} פעמים',{a:a,b:b,n:q.n}):_t('{a} מהר,\n{b} לאט,\nחוזרים {n} פעמים',{a:a,b:b,n:q.n});
-  }
-  if(c.k==='one')return c.m==='run'?_t('{t}\nריצה רצופה',{t:a}):c.m==='walk'?_t('{t}\nהליכה רצופה',{t:a}):
-    h.g?_t('{t}\nהליכה בעלייה\nבשיפוע {p}',{t:a,p:pfmt(h.g)}):_t('{t}\nהליכה רצופה',{t:a});
-  if(c.k==='steps')return _t('מטפסים לאט\nעד שיפוע {p}\nוחוזרים למטה',{p:pfmt(mx)});
-  return _t('ריצות של\n{list} דקות,\nוהליכה ביניהן',{list:trdList(trdHard(q).map(function(x){return x.s/60;}))});
-}
-/* and one line for a plan's week */
+/* one line for a plan's week */
 function trdLine(c){
   var q=trdBuild(c),h=trdFind(q,'h'),e=trdFind(q,'e'),a=trdLong(h.s);
   if(c.k==='rep')return c.m==='run'?[_t('{n} ריצות של {t}',{n:q.n,t:a}),_t('{t} הליכה בין ריצה לריצה',{t:trdLong(e.s)})]:[_t('{n} פעמים {t} מהר',{n:q.n,t:a}),_t('{t} לאט בין לבין',{t:trdLong(e.s)})];
@@ -317,7 +295,7 @@ function trdPickPlan(id){_trd.pl=id;trdShow('plan');}
 function trdPickWeek(w,s){var p=trdPlan(_trd.pl);_trd.wk=w;_trd.se=s;_trd.c=p.w[w][s];_trd.id=p.id;_trd.adj=trdBlank();_trd.back='plan';trdShow('prev');}
 /* the plan is done and she wants it again: every workout is marked not done, nothing leaves the diary */
 function trdAgain(){delete trdS().done[_trd.pl];trdKeep();trdPickWeek(0,0);}
-function trdEdit(k){_trd.open=_trd.open===k?'':k;renderFitness();}
+function trdEdit(k,tog){_trd.open=tog&&_trd.open?'':k;renderFitness();}
 function trdSetupHTML(){
   var S=trdS(),h='<div class="trd"><div class="trd-seg two">'+trdSegB(S.tab==='one',"trdSet('tab','one')",_t('אימון בודד'))+trdSegB(S.tab==='plan',"trdSet('tab','plan')",_t('תוכנית אימונים'))+'</div>';
   if(S.tab==='one'){
@@ -355,24 +333,22 @@ function trdPlanHTML(){
   return h+(nx?'<button class="tmz-go" onclick="trdPickWeek('+nx.w+','+nx.s+')">'+esc(trdBegun(p)?_t('לאימון הבא'):_t('לאימון הראשון'))+'</button>':
     '<p class="trd-ps" style="margin-top:16px">'+esc(_t('סיימת את התוכנית'))+'</p><button class="tmz-go" onclick="trdAgain()">'+esc(_t('להתחיל את התוכנית מההתחלה'))+'</button>')+'</div>';
 }
+/* Before the start (Asaf, 27 Dec, on the first version: "עמוס מדי... מלא מלל, למשתמש חדש, זה מפחיד"): what one
+   does, as a picture, how many times, and Start. The numbers wait behind 'לשנות' - the player shows each in its turn. */
 function trdPrevHTML(){
-  var c=_trd.c,q=trdBuild(c,_trd.adj),h=trdHard(q),e=trdFind(q,'e'),S=trdS(),o='',
-      gs=h.map(function(x){return x.g;}),vs=h.map(function(x){return x.v;}),g0=Math.min.apply(0,gs),g1=Math.max.apply(0,gs),v0=Math.min.apply(0,vs),v1=Math.max.apply(0,vs),
-      vt=v0===v1?trdV(v0):trdV(v0)+'–'+trdV(v1);
-  function inc(a,b){return !b?_t('בלי שיפוע'):a===b?_t('שיפוע {p}',{p:pfmt(a)}):_t('שיפוע {a} עד {b}',{a:nfmt(a),b:pfmt(b)});}
-  function tile(k,x,v,g){
-    return '<button class="trd-tl" aria-expanded="'+(_trd.open===k)+'" onclick="trdEdit(\''+k+'\')"><b>'+esc(trdPart(k,c.m))+'</b><i class="trd-slit'+(k==='h'?' lt':'')+(v.length>5?' rg':'')+'">'+esc(v)+'</i><span>'+esc(speedUnit())+'</span><span>'+esc(g)+'</span>'+
-      (c.k==='seq'?'':'<span>'+esc(c.k==='steps'?_t('{t} בכל שיפוע',{t:trdLong(x.s)}):trdLong(x.s))+'</span>')+'<em>'+esc(_trd.open===k?_t('לסגור'):_t('לשנות'))+'</em></button>';
+  var c=_trd.c,q=trdBuild(c,_trd.adj),e=trdFind(q,'e'),S=trdS(),n=Math.round(trdSum(q)/60),k=_trd.open,o;
+  if(k==='e'&&!e)k='h';
+  function ed(){
+    var a=q.filter(function(x){return x.k===k;}),gs=a.map(function(x){return x.g;}),vs=a.map(function(x){return x.v;}),
+        g0=Math.min.apply(0,gs),g1=Math.max.apply(0,gs),v0=Math.min.apply(0,vs),v1=Math.max.apply(0,vs);
+    return '<div class="trd-ed">'+(e?'<div class="trd-seg two">'+['h','e'].map(function(x){return trdSegB(k===x,"trdEdit('"+x+"')",trdPart(x,c.m));}).join('')+'</div>':'')+
+      (c.k==='seq'?'':trdStepHTML(_t('זמן'),wtFace(a[0].s),k+'.s'))+trdStepHTML(_t('מהירות'),(v0===v1?trdV(v0):trdV(v0)+'–'+trdV(v1))+' '+speedUnit(),k+'.v')+
+      (S.inc?trdStepHTML(_t('שיפוע|הליכון'),g0===g1?pfmt(g0):_t('{a} עד {b}',{a:nfmt(g0),b:pfmt(g1)}),k+'.g'):'')+
+      (c.k==='rep'?trdStepHTML(_t('סבבים'),nfmt(q.n),'n'):'')+'</div>';
   }
-  function ed(k,x,v,g){
-    return _trd.open!==k?'':'<div class="tmz-card trd-card">'+(c.k==='seq'?'':trdStepHTML(_t('זמן'),wtFace(x.s),k+'.s'))+trdStepHTML(_t('מהירות'),v+' '+speedUnit(),k+'.v')+(S.inc?trdStepHTML(_t('שיפוע|הליכון'),g,k+'.g'):'')+'</div>';
-  }
-  o='<div class="trd"><div class="trd-top"><div><div class="trd-sm">'+esc(_trd.back==='plan'?_t('שבוע {w}, אימון {s}, {n} דקות',{w:_trd.wk+1,s:_trd.se+1,n:Math.round(trdSum(q)/60)}):_t('{n} דקות',{n:Math.round(trdSum(q)/60)}))+'</div><p class="trd-say">'+esc(trdSent(c,q))+'</p></div>'+
-    '<img class="trd-mc" src="'+liveBase()+'assets/fit/trd-machine.webp" alt=""></div>';
-  o+='<div class="tmz-card trd-slab">'+trdRoute(q,{h:c.m==='hill'?226:186,big:1})+
-    (c.k==='rep'?'<div class="trd-rep"><button class="trd-rb" aria-label="'+esc(_t('פחות סבבים'))+'" onclick="trdStep(\'n\',-1)">&minus;</button><b>'+esc(_t('חוזרים {n} פעמים',{n:q.n}))+'</b><button class="trd-rb" aria-label="'+esc(_t('יותר סבבים'))+'" onclick="trdStep(\'n\',1)">+</button></div>':'')+'</div>';
-  o+='<div class="trd-two'+(e?'':' uno')+'">'+tile('h',h[0],vt,inc(g0,g1))+(e?tile('e',e,trdV(e.v),inc(e.g,e.g)):'')+'</div>';
-  o+=ed('h',h[0],vt,g0===g1?pfmt(g0):_t('{a} עד {b}',{a:nfmt(g0),b:pfmt(g1)}))+(e?ed('e',e,trdV(e.v),pfmt(e.g)):'');
+  o='<div class="trd"><div class="tmz-card trd-slab"><div class="trd-hd"><b>'+esc(_trd.back==='plan'?_t('שבוע {w}, אימון {s}, {n} דקות',{w:_trd.wk+1,s:_trd.se+1,n:n}):_t('{n} דקות',{n:n}))+'</b>'+
+    '<button class="trd-ch" aria-expanded="'+!!k+'" onclick="trdEdit(\''+(k||'h')+'\',1)">'+esc(k?_t('לסגור'):_t('לשנות'))+'</button></div>'+
+    (k?ed():trdRoute(q,{h:c.m==='hill'?252:176,big:1})+(c.k==='rep'?'<div class="trd-rep">'+esc(_t('חוזרים {n} פעמים',{n:q.n}))+'</div>':''))+'</div>';
   return o+'<button class="tmz-go" onclick="trdGo()">'+esc(_t('להתחיל'))+'</button></div>';
 }
 function trdDoneHTML(){
@@ -399,13 +375,14 @@ function renderFitTread(){
 /* ── THE PLAYER ──
    Read off the wall clock like the timer, so a locked phone comes back to the right part. p.from is where the
    timeline began; a jump moves it. What was really walked is added up as it happens (did), so skipping ahead is
-   not counted as walking and slowing down is not counted at the old speed. */
+   not counted as walking and slowing down is not counted at the old speed.
+   Silent: no voice and no tones (Asaf, 27 Dec) - the coming change is on the screen ten seconds before it. */
 function trdGo(){
   if(_trp)return trdFull(true);
   if(_wtOpen||wtRunning())wtDone();
   var plan=_trd.back==='plan';
-  _trp={q:trdBuild(_trd.c,_trd.adj),m:_trd.c.m,title:trdName(_trd.id),plan:plan?_trd.pl:'',wk:_trd.wk,se:_trd.se,from:Date.now()+TRD_PREP*1000,paused:0,last:0,did:{s:0,d:0},seg:-1,cued:{},full:true};
-  sndPrime();trdRunOn();trdPaint();
+  _trp={q:trdBuild(_trd.c,_trd.adj),m:_trd.c.m,title:trdName(_trd.id),plan:plan?_trd.pl:'',wk:_trd.wk,se:_trd.se,from:Date.now()+TRD_PREP*1000,paused:0,last:0,did:{s:0,d:0},full:true};
+  trdRunOn();trdPaint();
 }
 function trdRunOn(){clearInterval(_trpIv);_trpIv=setInterval(trdTick,200);wtLockOn();trdTick();}
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&_trp&&!_trp.paused)wtLockOn();});
@@ -423,8 +400,8 @@ function trdWalk(t){
 }
 function trdPause(){
   if(!_trp)return;
-  if(_trp.paused){_trp.from+=Date.now()-_trp.paused;_trp.paused=0;sndPrime();trdRunOn();}
-  else{trdTick();if(!_trp)return;_trp.paused=Date.now();clearInterval(_trpIv);wtLockOff();try{window.speechSynthesis.cancel();}catch(e){}}
+  if(_trp.paused){_trp.from+=Date.now()-_trp.paused;_trp.paused=0;trdRunOn();}
+  else{trdTick();if(!_trp)return;_trp.paused=Date.now();clearInterval(_trpIv);wtLockOff();}
   trdPaint();
 }
 function trdJump(d){
@@ -432,7 +409,7 @@ function trdJump(d){
   var t=trdEl(),at=trdAt(t),to;
   trdWalk(t);
   to=t<0?0:d>0?at.a+at.x.s:(t-at.a>3||!at.i)?at.a:at.a-p.q[at.i-1].s;
-  p.from=(p.paused||Date.now())-to*1000;p.last=to;p.seg=-1;p.cued={};
+  p.from=(p.paused||Date.now())-to*1000;p.last=to;
   trdTick();
 }
 /* a change on the machine, from here on: this part, and every part like it */
@@ -447,31 +424,12 @@ function trdNow(f,d){
   trdRoad();trdTick();
 }
 function trdFull(on){if(!_trp)return;_trp.full=on;trdPaint();}
-function trdSnd(){gtAudNext();gtTx('trd-snd',gtAudLabel(gtAudMode()));}
-/* "in ten seconds": what to press on the machine, before it has to be pressed */
-function trdSay(nx){
-  var v=nfmt(toDisplaySpeed(nx.v),{maximumFractionDigits:1}),nm=trdPart(nx.k,_trp.m);
-  gtSpeak(!trdS().inc?_t('בעוד עשר שניות, {name}. מהירות {v}.',{name:nm,v:v}):nx.g?_t('בעוד עשר שניות, {name}. מהירות {v}, שיפוע {g}.',{name:nm,v:v,g:nfmt(nx.g)}):_t('בעוד עשר שניות, {name}. מהירות {v}, בלי שיפוע.',{name:nm,v:v}));
-}
 function trdTick(){
   var p=_trp;if(!p)return;
-  var t=trdEl(),T=trdSum(p.q),at;
+  var t=trdEl(),T=trdSum(p.q);
   trdWalk(t);
-  if(t>=T){wtSound('done');trdFinish();return;}
-  at=trdAt(t);
-  if(!p.paused){
-    if(t<0){var c=Math.ceil(-t);if(c<=3&&!p.cued['p'+c]){p.cued['p'+c]=1;wtSound('tick');}}
-    else{
-      if(at.i!==p.seg){
-        var first=p.seg<0&&!at.i&&t<2;
-        p.seg=at.i;p.cued={};wtSound(at.x.k==='h'||first?'go':'rest');
-        if(first)gtSpeak(_t('מתחילים בחימום. מהירות {v}.',{v:nfmt(toDisplaySpeed(at.x.v),{maximumFractionDigits:1})}));
-      }
-      if(at.nx&&at.left<=10&&at.left>6&&!p.cued.ten){p.cued.ten=1;wtSound('tick');trdSay(at.nx);}
-      if(at.left<=3&&at.left>0&&!p.cued['t'+at.left]){p.cued['t'+at.left]=1;wtSound('tick');}
-    }
-  }
-  trdWrite(t,T,at);
+  if(t>=T){trdFinish();return;}
+  trdWrite(t,T,trdAt(t));
 }
 function trdRoad(){var g=document.getElementById('trd-gr');if(g&&_trp){g.innerHTML=trdRoute(_trp.q,{live:1,h:_trp.q.some(function(x){return x.g>3;})&&window.innerHeight>700?100:58});trdDraw();}}
 function trdPaint(){
@@ -487,7 +445,7 @@ function trdPaint(){
   }
   function dial(f,lab){return '<div class="tmz-card"><small>'+esc(lab)+'</small><b id="trd-d'+f+'"></b><p><button class="trd-rb" aria-label="'+esc(_t('{what}: פחות',{what:lab}))+'" onclick="trdNow(\''+f+'\',-1)">&minus;</button><button class="trd-rb" aria-label="'+esc(_t('{what}: יותר',{what:lab}))+'" onclick="trdNow(\''+f+'\',1)">+</button></p></div>';}
   el.className='wtr trp';
-  h='<div class="trd-top3"><button class="wtr-min" onclick="trdFull(false)">&#8964; '+_t('הקטן')+'</button><span id="trd-rd"></span><button class="wtr-min" id="trd-snd" onclick="trdSnd()">'+esc(gtAudLabel(gtAudMode()))+'</button></div>'+
+  h='<div class="trd-top3"><button class="wtr-min" onclick="trdFull(false)">&#8964; '+_t('הקטן')+'</button><span id="trd-rd"></span><i></i></div>'+
     '<div class="wtr-face" id="trd-fc"></div><div class="wtr-track"><div class="wtr-fill" id="trd-tr" style="width:0"></div></div><div class="trd-nm" id="trd-nm"></div>'+
     '<div class="trd-dl'+(trdS().inc?'':' uno')+'">'+dial('v',_t('מהירות, {u}',{u:speedUnit()}))+(trdS().inc?dial('g',_t('שיפוע, אחוזים')):'')+'</div>'+
     '<div class="trd-nx" id="trd-nx"></div><div id="trd-gr"></div><div class="trd-gl"><span id="trd-el"></span><span id="trd-lf"></span></div>'+

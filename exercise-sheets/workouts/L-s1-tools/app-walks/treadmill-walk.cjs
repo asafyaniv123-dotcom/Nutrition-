@@ -14,7 +14,7 @@ const [url, out, langs, width] = process.argv.slice(2), W = +width || 390; fs.mk
     p.on('pageerror', (e) => fail('ERROR', e.message));
     await p.goto(url); await p.waitForTimeout(2500);
     const un = () => p.evaluate(() => { const d = document.getElementById('door'); if (d) d.remove(); try { asetClose(); } catch (e) {} });
-    await un(); await p.evaluate((im) => { if (im) APP_UNITS = 'imperial'; window.gtSpeak = (s) => window.__said.push(s); enterModule('fitness'); }, imperial); await p.waitForTimeout(400); await un();
+    await un(); await p.evaluate((im) => { if (im) APP_UNITS = 'imperial'; for (const f of ['gtSpeak', 'wtSound', 'wtCue', 'sndTone']) window[f] = () => window.__said.push(f); /* the treadmill is silent (Asaf, 27 Dec) */ enterModule('fitness'); }, imperial); await p.waitForTimeout(400); await un();
     const shot = (k) => p.screenshot({ path: path.join(out, lang + '-' + W + '-' + k + '.png') });
     const chk = async (w) => { n++; const x = await p.evaluate((he) => {
       const o = [], root = document.querySelector('#trp') || document.querySelector('.trd') || document.querySelector('#fss-ov');
@@ -38,9 +38,11 @@ const [url, out, langs, width] = process.argv.slice(2), W = +width || 390; fs.mk
       for (const lv of ['easy', 'mid', 'hard']) {
         await click(`[onclick="trdSet('lv','${lv}')"]`); await chk(lv + inc);
         for (const id of await p.$$eval('.trd-wk', (a) => a.map((x) => x.getAttribute('onclick')))) {
-          await p.evaluate((o) => document.querySelector(`[onclick="${o}"]`).click(), id); await chk(id + inc); if (inc === 15 && /g1|g2|d2|r3|s1/.test(id)) { await p.waitForTimeout(60); await top(); await shot('2' + id.match(/'(\w+)'/)[1]); }
-          for (const k of ['h', 'e']) if (await p.$(`[onclick="trdEdit('${k}')"]`)) { await click(`[onclick="trdEdit('${k}')"]`); for (const f of ['s', 'v', 'g']) for (const d of [1, 1, -1]) if (await p.$(`[onclick="trdStep('${k}.${f}',${d})"]`)) await click(`[onclick="trdStep('${k}.${f}',${d})"]`); await chk(id + ' edit ' + k); }
-          if (await p.$(`[onclick="trdStep('n',1)"]`)) { const a = await p.innerText('.trd-rep b'); await click(`[onclick="trdStep('n',1)"]`); if (a === await p.innerText('.trd-rep b')) fail(id, 'rounds stuck'); for (let i = 0; i < 9; i++) await click(`[onclick="trdStep('n',-1)"]`); await chk(id + ' one round'); }
+          await p.evaluate((o) => document.querySelector(`[onclick="${o}"]`).click(), id); await chk(id + inc); if (inc === 15 && /g1|g2|g4|w1|d2|r3|s1/.test(id)) { await p.waitForTimeout(60); await top(); await shot('2' + id.match(/'(\w+)'/)[1]); }
+          const go = await p.evaluate(() => { const g = document.querySelector('.trd .tmz-go').getBoundingClientRect(), a = document.elementFromPoint(g.left + g.width / 2, g.bottom - 6); return a && a.closest('.tmz-go') ? 0 : g.bottom; }); if (go) fail(id + inc, 'Start is not whole on the first screen ' + go);
+          await click('.trd-ch'); for (const k of ['h', 'e']) { if (k === 'e') { if (!await p.$(`[onclick="trdEdit('e')"]`)) continue; await click(`[onclick="trdEdit('e')"]`); } for (const f of ['s', 'v', 'g']) for (const d of [1, 1, -1]) if (await p.$(`[onclick="trdStep('${k}.${f}',${d})"]`)) await click(`[onclick="trdStep('${k}.${f}',${d})"]`); await chk(id + ' edit ' + k); if (inc === 15 && /g4/.test(id)) { await top(); await shot('2g4-edit'); } }
+          if (await p.$(`[onclick="trdStep('n',1)"]`)) { const a = await p.innerText('.trd-st:last-child b'); await click(`[onclick="trdStep('n',1)"]`); if (a === await p.innerText('.trd-st:last-child b')) fail(id, 'rounds stuck'); for (let i = 0; i < 9; i++) await click(`[onclick="trdStep('n',-1)"]`); await chk(id + ' one round'); }
+          await click('.trd-ch'); if (await p.$('.trd-ed') || !await p.$('.trd-rt')) fail(id, 'edit does not close');
           await p.evaluate(() => trdShow('setup'));
         } } }
     await click(`[onclick="trdSet('inc',15)"]`); await click(`[onclick="trdSet('tab','plan')"]`); await chk('plans'); await p.waitForTimeout(80); await shot('3plans');
@@ -57,7 +59,7 @@ const [url, out, langs, width] = process.argv.slice(2), W = +width || 390; fs.mk
     const T = await p.evaluate(() => trdSum(_trp.q)); await st(T - 20); await chk('player last'); await st(T - 0.4); await p.waitForTimeout(900);
     await chk('summary'); await shot('9done');
     const L = await p.evaluate(() => { const l = loadWorkoutLog(), e = l[l.length - 1]; return { e, n: l.filter((x) => x.tread).length, done: trdS().done, said: window.__said, left: !!document.getElementById('trp') }; });
-    if (L.n !== 1 || !L.done.p1 || !L.done.p1['0.0'] || L.left) fail('diary', L); if (lang === 'he' || lang === 'en') console.log(lang, JSON.stringify(L.e), JSON.stringify(L.said.slice(0, 3)));
+    if (L.n !== 1 || !L.done.p1 || !L.done.p1['0.0'] || L.left || L.said.length) fail('diary', L); if (lang === 'he' || lang === 'en') console.log(lang, JSON.stringify(L.e));
     const d0 = L.e.exercises[0].sets[0].dist; await p.locator('.trd .trd-rb').nth(1).tap(); const d1 = await p.evaluate(() => { const l = loadWorkoutLog(); return l[l.length - 1].exercises[0].sets[0].dist; }); if (!(d1 > d0)) fail('distance', [d0, d1]);
     await p.locator('.trd .tmz-go').tap(); await p.waitForTimeout(200); await chk('plan after'); await shot('10plan'); if (await p.$$eval('.trd-dn u.on', (a) => a.length) !== 1) fail('dots', 0);
     await p.reload(); await p.waitForTimeout(1800); await un(); await p.evaluate(() => { enterModule('fitness'); trdOpen(); }); await un(); await chk('after reload'); if (await p.evaluate(() => { const x = trdNext(trdPlan('p1')); return x.w + '.' + x.s; }) !== '0.1') fail('plan not kept', 0);
