@@ -87,6 +87,14 @@ Every row below plays 540x540 in dev (dev-check). Decisions in exercise-sheets/w
 | x515 | כפיפת ברכיים ב-TRX · TRX Hamstring Curl (new row, רצועות TRX, isolation) | L-l100-w2:10 (batch8) | res-b8 line, 27 Dec 14:14Z |
 | x516 | סקוואט על רגל אחת ב-TRX · TRX Single Leg Squat (new row, רצועות TRX, single-leg) | L-l100-w2:13 (batch8) | res-b8 line, 27 Dec 14:14Z |
 | x517 | דדליפט רומני בפולי · Cable Romanian Deadlift (new row, פולי, hinge) | L-s1-gym1:12 (batch7, the top cable erased locally) | fix-b7 line, 27 Dec 14:14Z |
+| x337 | demo only · דדליפט סומו עם משיכה גבוהה · Sumo Deadlift High Pull | L-s2-alt1:2 (batch9) | res-b9 line, 27 Dec 19:29Z |
+| x518 | בעיטה לאחור בעמידה עם מיני-בנד · Standing Mini Band Kickback (new row, מיני-בנד, isolation) | L-s2-alt1:3 (batch9) | res-b9 line, 27 Dec 19:29Z |
+| x191 | demo only · רגליים למוט · Toes to Bar | L-s2-alt2:1 (batch9) | res-b9 line, 27 Dec 19:29Z |
+| x146 | demo only · ירידות מדרגה · Step Downs | L-s2-alt1:9 (batch9) | res-b9 line, 27 Dec 19:29Z |
+| x133 | demo only · סקוואט לקופסה · Box Squat | L-s2-alt1:10 (batch9) | res-b9 line, 27 Dec 19:29Z |
+| x519 | הרמת גב הפוכה במכונה · Reverse Hyper Machine (new row, מכונה, hinge) | L-s2-alt1:13 (batch9) | res-b9 line, 27 Dec 19:29Z |
+| x520 | סקוואט בולגרי עם מוט · Barbell Bulgarian Split Squat (new row, מוט + ספסל, single-leg) | L-s2-alt3:3 (batch9) | res-b9 line, 27 Dec 19:29Z |
+| x521 | כפיפה צידית בפולי · Cable Side Bend (new row, פולי, core) | L-s2-alt3:5 (batch9) | res-b9 line, 27 Dec 19:29Z |
 
 Not in from batch7 (his 'לא'): L-s1-gym1:12 (erase the top cable - local, after the flight), L-s1-gym2:8 and :22 (movement not full).
 

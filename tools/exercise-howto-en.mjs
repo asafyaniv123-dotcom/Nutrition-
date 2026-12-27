@@ -4078,5 +4078,33 @@ export const EN = {
       'Lower until you feel a stretch in your hamstrings.',
       'Drive your hips forward and return to standing tall.'],
   m: ['Bending the knees like a squat instead of pushing your hips back.',
-      'Rounding your back as the cable pulls you forward.'] }
+      'Rounding your back as the cable pulls you forward.'] },
+  'בעיטה לאחור בעמידה עם מיני-בנד': {
+  s: ['Loop the mini band around your ankles and stand tall with your feet close together.',
+      'Shift your weight onto one leg and brace your stomach.',
+      'Kick the other leg straight back and squeeze your glutes.',
+      'Bring the leg back slowly, keeping tension in the band. Finish one side, then switch.'],
+  m: ['Leaning forward to get the leg higher.',
+      'Arching your lower back instead of working the glutes.'] },
+  'הרמת גב הפוכה במכונה': {
+  s: ['Lie face down on the pad with your hips at the edge, your ankles in the strap, and hold the handles.',
+      'Let your legs hang toward the floor and brace your stomach.',
+      'Raise your legs behind you until they line up with your body, squeezing your glutes.',
+      'Lower slowly without letting the weight pull you.'],
+  m: ['Swinging the weight with momentum instead of using your glutes.',
+      'Lifting past the line of your body, which arches the lower back.'] },
+  'סקוואט בולגרי עם מוט': {
+  s: ['Rest the bar on your upper traps and stand one step in front of a bench, facing away from it.',
+      'Place your back foot on the bench and brace your stomach.',
+      'Lower straight down until your back knee is close to the floor.',
+      'Push through your front foot and stand up. Finish one side, then switch.'],
+  m: ['Pushing off the back foot instead of the front.',
+      'Letting your front knee cave inward.'] },
+  'כפיפה צידית בפולי': {
+  s: ['Stand side-on to a low pulley, hold the handle in the near hand and put your other hand behind your head.',
+      'Bend slowly toward the machine until you feel a stretch along your far side.',
+      'Squeeze your obliques and bend to the other side, against the cable.',
+      'Return slowly, keeping your hips still. Finish one side, then switch.'],
+  m: ['Pulling the handle with your arm instead of bending your torso.',
+      'Shifting your hips sideways or twisting your body.'] }
 };

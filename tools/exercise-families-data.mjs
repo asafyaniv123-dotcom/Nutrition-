@@ -81,7 +81,7 @@ export const FAMILIES = [
     'Leg Press', 'Beinpresse', 'Prensa de piernas', 'Presse à cuisses', 'Pressa per gambe', 'Leg press', 'レッグプレス', '腿举', '腿推', 'ضغط الأرجل'],
   ['פשיטת ברך', 'ארבע ראשי', [], '140',
     'Leg Extension', 'Beinstrecken', 'Extensión de piernas', 'Leg extension', 'Leg extension', 'Cadeira extensora', 'レッグエクステンション', '腿屈伸', '腿伸展', 'تمديد الساق'],
-  ['לאנג׳', 'ארבע ראשי', ['ישבן', 'ירך אחורית', 'מקרבים'], '141 142 143 144 229 230 231 350 375 381 408 453 476 477 502',
+  ['לאנג׳', 'ארבע ראשי', ['ישבן', 'ירך אחורית', 'מקרבים'], '141 142 143 144 229 230 231 350 375 381 408 453 476 477 502 520',
     'Lunge', 'Ausfallschritt', 'Zancada', 'Fente', 'Affondo', 'Afundo', 'ランジ', '弓步', '弓步', 'الطعن'],
   ['עליות מדרגה', 'ארבע ראשי', ['ישבן'], '145 146 346',
     'Step-Up', 'Step-up', 'Subida al cajón', 'Step-up', 'Step-up', 'Subida no banco', 'ステップアップ', '登阶', '登階', 'الصعود على الدرجة'],
@@ -99,7 +99,7 @@ export const FAMILIES = [
     'Hip Thrust & Glute Bridge', 'Hip Thrust und Glute Bridge', 'Hip thrust y puente de glúteos', 'Hip thrust et pont fessier', 'Hip thrust e ponte glutei', 'Elevação pélvica e ponte', 'ヒップスラスト・グルートブリッジ', '臀推与臀桥', '臀推與臀橋', 'دفع الورك وجسر الأرداف'],
   ['סומו', 'ישבן', ['מקרבים', 'ארבע ראשי', 'זוקפי גב'], '163 164 327 328 329 330 331 332 333 334 335 336 337 338 406',
     'Sumo', 'Sumo', 'Sumo', 'Sumo', 'Sumo', 'Sumô', 'スモウ', '相扑', '相撲', 'السومو'],
-  ['בעיטת ישבן', 'ישבן', ['ירך אחורית'], '165 166 450 507',
+  ['בעיטת ישבן', 'ישבן', ['ירך אחורית'], '165 166 450 507 518',
     'Glute Kickback', 'Glute-Kickback', 'Patada de glúteo', 'Kickback fessier', 'Slanci posteriori', 'Coice para glúteos', 'グルートキックバック', '臀部后踢', '臀部後踢', 'ركلة الأرداف'],
   ['ציר ירך דינמי', 'ישבן', ['ירך אחורית', 'זוקפי גב'], '158 167 307 308 394',
     'Dynamic Hip Hinge', 'Dynamisches Hüftbeugen', 'Bisagra de cadera dinámica', 'Charnière de hanche dynamique', 'Hip hinge dinamico', 'Dobradiça de quadril dinâmica', 'ダイナミックヒップヒンジ', '动态髋铰链', '動態髖鉸鏈', 'مفصلة الورك الديناميكية'],
@@ -131,7 +131,7 @@ export const FAMILIES = [
     'Side Plank', 'Seitstütz', 'Plancha lateral', 'Gainage latéral', 'Plank laterale', 'Prancha lateral', 'サイドプランク', '侧平板支撑', '側棒式', 'اللوح الجانبي'],
   ['סיבוב גו', 'אלכסונים', ['בטן'], '203 204 207 208 362 373 403 415 436 454 501',
     'Torso Rotation', 'Rumpfrotation', 'Rotación del tronco', 'Rotation du buste', 'Rotazione del busto', 'Rotação do tronco', '体幹の回旋', '躯干旋转', '軀幹旋轉', 'تدوير الجذع'],
-  ['כפיפה צידית', 'אלכסונים', [], '205 253 421 466 467',
+  ['כפיפה צידית', 'אלכסונים', [], '205 253 421 466 467 521',
     'Side Bend', 'Seitbeuge', 'Flexión lateral', 'Flexion latérale', 'Piegamento laterale', 'Flexão lateral', 'サイドベンド', '侧屈', '側屈', 'الانحناء الجانبي'],
   ['ייצוב נגד סיבוב', 'אלכסונים', ['בטן', 'אמה'], '206 209 367',
     'Anti-Rotation', 'Anti-Rotation', 'Antirrotación', 'Anti-rotation', 'Antirotazione', 'Antirrotação', 'アンチローテーション', '抗旋转', '抗旋轉', 'مقاومة الدوران'],
@@ -139,7 +139,7 @@ export const FAMILIES = [
     'Rack Pull', 'Rack Pull', 'Rack pull', 'Rack pull', 'Rack pull', 'Rack pull', 'ラックプル', '架上硬拉', '架上硬舉', 'السحب من الحامل'],
   ['הרמת גב', 'זוקפי גב', ['ישבן', 'ירך אחורית'], '65 66 67 311 312 316 317 498 511',
     'Back Extension', 'Rückenstrecken', 'Hiperextensiones', 'Extensions lombaires', 'Iperestensioni', 'Extensão lombar', 'バックエクステンション', '背部伸展', '背部伸展', 'تمديد الظهر'],
-  ['הרמת גב הפוכה', 'ישבן', ['ירך אחורית', 'זוקפי גב'], '310 314 315 320',
+  ['הרמת גב הפוכה', 'ישבן', ['ירך אחורית', 'זוקפי גב'], '310 314 315 320 519',
     'Reverse Hyperextension', 'Reverse Hyperextension', 'Hiperextensión inversa', 'Hyperextension inversée', 'Iperestensione inversa', 'Hiperextensão reversa', 'リバースハイパーエクステンション', '反向山羊挺身', '反向山羊挺身', 'تمديد الظهر العكسي'],
   ['גוד מורנינג', 'זוקפי גב', ['ירך אחורית', 'ישבן'], '68 259 452',
     'Good Morning', 'Good Morning', 'Buenos días', 'Good morning', 'Good morning', 'Good morning', 'グッドモーニング', '早安式', '早安式', 'جود مورنينغ'],
@@ -203,9 +203,9 @@ export const EQT = ['משקל גוף', 'משקולות יד', 'מוט', 'מכו�
    Nordic curl share the tag - so those are named one by one. */
 export const LV = ['מתחיל', 'בינוני', 'מתקדם'];
 const nums = s => s.split(' ').map(n => 'x' + n);
-const EASY = nums('353 354 355 18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224 373 374 375 376 377 378 401 406 412 413 418 419 420 423 424 425 430 432 433 434 437 440 446 447 449 450 451 456 457 461 468 469 472 474 475 477 478 479 480 481 482 492 493 498 501 505 507 508 509 511');
+const EASY = nums('353 354 355 18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224 373 374 375 376 377 378 401 406 412 413 418 419 420 423 424 425 430 432 433 434 437 440 446 447 449 450 451 456 457 461 468 469 472 474 475 477 478 479 480 481 482 492 493 498 501 505 507 508 509 511 518 521');
 const MID = nums('221 222 311 317');
-const HARD = nums('225 226 227 228 93 156 157 191 188 201 147 172 302 316 323 324 325 327 329 31 23 57 129 194 248 198 264 366 386 388 427 438 443 444 445 485 486 494 499');
+const HARD = nums('225 226 227 228 93 156 157 191 188 201 147 172 302 316 323 324 325 327 329 31 23 57 129 194 248 198 264 366 386 388 427 438 443 444 445 485 486 494 499 520');
 export function levelOf(id, eqt) {
   if (MID.includes(id)) return 'בינוני';
   if (HARD.includes(id)) return 'מתקדם';
