@@ -1,13 +1,14 @@
 // node tools/patches/rfm-notes.mjs [--reverse] - 'דברים שאני רוצה לזכור' as notes (Asaf, 25 Dec, part B item 6).
 //   - no times; the writing order stays; each moment its own soft note with a small glowing dot (a tiny memory orb);
 //   - a long note folds after 4 lines, with 'עוד';
-//   - deleting is quiet (look A: a small faint x; look B: a swipe), and it can be undone for 5 s;
+//   - the thread look (Asaf chose it on L-s1-app/part-b, 27 Dec): the orbs on one faint line of light, a single photo wide;
+//   - deleting is quiet (a swipe shows 'מחק' behind the note), and it can be undone for 5 s;
+//   - a long press lifts a note to move it up or down (his note on the page, 27 Dec);
 //   - tapping a note opens it for editing in the same box, with the same microphone (which adds), 'שמור' and 'ביטול';
 //   - photos, from the camera or the gallery, on a new moment and in an edit - up to 3, scaled to 1280 px JPEG q0.8 and kept
 //     in IndexedDB ('bm-photos', like every other photo of the app); a small rounded thumbnail; tap for full screen, where
 //     it can be replaced or removed;
 //   - the day's card shows the photos with the words, and the month's recap takes a moment's photo for a day that has none.
-//   Two looks (RFM_LOOK 'a' / 'b') stand side by side for the review page; the one he does not pick is removed after.
 //   The replaced blocks are saved beside this file on apply (rfm-notes.orig.txt) and written back on --reverse.
 import fs from 'node:fs';
 const F = 'dev/index.html', REV = process.argv.includes('--reverse');
@@ -22,7 +23,6 @@ const JS = `function rfmAt(ts){var x=new Date(ts);return isFinite(x)?dpClock(x.g
    A moment may carry photos (m.ph, keys into the photo store, at most RFM_PH_MAX) - from the camera or the
    gallery, scaled before they are kept. Deleting is quiet and can be taken back for 5 s; only then do its photos
    leave the store. */
-var RFM_LOOK='a';          // the review page (L-s1-app/b6) shows 'a' and 'b'; the one not chosen is removed
 var RFM_PH_MAX=3;
 var _rfmEd=-1,_rfmEdPh=[],_rfmEdWas=[],_rfmNewPh=[],_rfmGone=null;
 function rfmPhs(m){return (m&&Array.isArray(m.ph))?m.ph.filter(Boolean):[];}
@@ -48,7 +48,7 @@ function rfmPendHTML(ph,where){
   return h+'</div>';
 }
 function rfmRowsHTML(a,canDelete){
-  var h='<div class="rfm-list rfm-lk-'+RFM_LOOK+'">',i,m,ph;
+  var h='<div class="rfm-list rfm-lk-b">',i,m,ph;
   for(i=0;i<a.length;i++){
     m=a[i];
     if(canDelete&&i===_rfmEd){h+=rfmEdHTML(m);continue;}
@@ -120,7 +120,7 @@ function rfmRepaint(focus){
   if(focus===true&&n)n.focus();
   if(focus==='ed'&&e){e.focus();try{e.setSelectionRange(e.value.length,e.value.length);}catch(x){}}
 }
-// after a draw: photos arrive from the store, a note longer than four lines shows its 'עוד', look B learns the swipe
+// after a draw: photos arrive from the store, a note longer than four lines shows its 'עוד', each note learns the swipe and the long press
 function rfmAfter(){
   var L=document.querySelectorAll('.rfm-list'),i,w,b;
   for(i=0;i<L.length;i++)hydratePhotos(L[i]);
@@ -283,24 +283,58 @@ function rfmViewDel(i,j){
   rfmSave(d,a);photoDel(was);
   rfmViewClose();rfmRepaint(false);
 }
-/* look B: a note slides toward its start to show 'מחק' behind it; a tap anywhere else slides it back */
+/* a note slides toward its start to show 'מחק' behind it; a tap anywhere else slides it back.
+   A long press lifts it (Asaf, 27 Dec: "לחיצה ארוכה ולהעביר את זה למעלה או למטה"): it follows the finger up or down
+   among the others, and where it is let go is its place - the order of the list is the order that is kept. */
+var RFM_HOLD=430;
 function rfmSwipe(){
   var R=document.querySelectorAll('.rfm-lk-b .rfm-row:not(.rfm-ed)'),i;
   for(i=0;i<R.length;i++)(function(r){
     if(r._sw||!r.querySelector('.rfm-x'))return;
     r._sw=1;
-    var body=r.querySelector('.rfm-body'),x0=0,y0=0,dx=0,on=0,rtl=getComputedStyle(r).direction==='rtl',sg=rtl?1:-1;
-    r.addEventListener('touchstart',function(e){x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;on=0;body.style.transition='none';},{passive:true});
+    var body=r.querySelector('.rfm-body'),x0=0,y0=0,dx=0,on=0,lift=0,hold=0,yb=0,rtl=getComputedStyle(r).direction==='rtl',sg=rtl?1:-1;
+    r.addEventListener('touchstart',function(e){
+      x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;on=0;lift=0;body.style.transition='none';
+      clearTimeout(hold);
+      if(_rfmEd<0&&!r.classList.contains('sw'))hold=setTimeout(function(){
+        lift=1;yb=y0-r.getBoundingClientRect().top;r.dataset.dy='0';r.classList.add('lift');try{appHaptic();}catch(x){}
+      },RFM_HOLD);
+    },{passive:true});
     r.addEventListener('touchmove',function(e){
-      var mx=e.touches[0].clientX-x0,my=e.touches[0].clientY-y0;
+      var mx=e.touches[0].clientX-x0,my=e.touches[0].clientY-y0,y=e.touches[0].clientY;
+      if(lift){
+        e.preventDefault();
+        // where the note should stand: under the finger, held where it was picked up
+        var top=y-yb,tr=parseFloat(r.dataset.dy)||0,nat=r.getBoundingClientRect().top-tr,cy=top+r.offsetHeight/2,p=r.previousElementSibling,n=r.nextElementSibling;
+        // its top edge past the middle of the note above, or its bottom edge past the middle of the one below - a tall note
+        // with a wide photo moves as easily as a one-line one - and past as many as the finger went by in one move (a quick drag can cross two in one event)
+        for(var g=0;g<40;g++){
+          p=r.previousElementSibling;n=r.nextElementSibling;
+          if(p&&p.dataset.i!=null&&top<p.getBoundingClientRect().top+p.offsetHeight/2)r.parentNode.insertBefore(r,p);
+          else if(n&&n.dataset.i!=null&&top+r.offsetHeight>n.getBoundingClientRect().top+n.offsetHeight/2)r.parentNode.insertBefore(n,r);
+          else break;
+        }
+        r.style.transform='none';nat=r.getBoundingClientRect().top;
+        r.dataset.dy=String(top-nat);r.style.transform='translateY('+(top-nat)+'px)';
+        return;
+      }
+      if(Math.abs(mx)>8||Math.abs(my)>8)clearTimeout(hold);
       if(!on&&Math.abs(mx)>10&&Math.abs(mx)>Math.abs(my)*1.4)on=1;
       if(!on)return;
       var base=r.classList.contains('sw')?78*sg:0;
       dx=Math.max(0,Math.min(96,(base+mx)*sg));
       body.style.transform='translateX('+(dx*sg)+'px)';
-    },{passive:true});
+    },{passive:false});
     r.addEventListener('touchend',function(){
+      clearTimeout(hold);
       body.style.transition='';
+      if(lift){
+        lift=0;r.classList.remove('lift');r.style.transform='';delete r.dataset.dy;r._swAt=Date.now();
+        var ord=[].map.call(r.parentNode.querySelectorAll('.rfm-row[data-i]'),function(x){return +x.dataset.i;}),d=todayStr(),a=rfmLoad(d);
+        if(ord.length===a.length&&ord.some(function(v,k){return v!==k;})){rfmSave(d,ord.map(function(k){return a[k];}));}
+        rfmRepaint(false);
+        return;
+      }
       if(!on)return;
       var open=dx>44;
       document.querySelectorAll('.rfm-row.sw').forEach(function(o){if(o!==r){o.classList.remove('sw');o.querySelector('.rfm-body').style.transform='';}});
@@ -308,11 +342,13 @@ function rfmSwipe(){
       body.style.transform=open?'translateX('+(78*sg)+'px)':'';
       r._swAt=Date.now();
     });
-    // a swipe is not a tap: the note does not open for editing at the end of one, and an open one closes on a tap
+    r.addEventListener('touchcancel',function(){clearTimeout(hold);if(lift){lift=0;r.classList.remove('lift');r.style.transform='';rfmRepaint(false);}});
+    // a swipe or a lift is not a tap: the note does not open for editing at the end of one, and an open one closes on a tap
     body.addEventListener('click',function(e){
       if(r._swAt&&Date.now()-r._swAt<350){e.stopPropagation();e.preventDefault();return;}
       if(r.classList.contains('sw')){e.stopPropagation();e.preventDefault();r.classList.remove('sw');body.style.transform='';}
     },true);
+    body.addEventListener('contextmenu',function(e){e.preventDefault();});
   })(R[i]);
 }
 `;
@@ -350,12 +386,7 @@ const CSS = `.rfm-list{margin-top:16px;display:flex;flex-direction:column;gap:12
 .rfm-ed .rfm-tools .rfm-b{min-height:40px;padding:0 15px}
 .rfm-ed .rfm-tools .rfm-no{background:none!important;box-shadow:none!important;color:var(--nu-muted,var(--muted))!important}
 .rfm-run{animation-duration:5s}
-/* look A - notes: each moment a soft raised note, the x small and faint in its corner, photos under the words */
-.rfm-lk-a .rfm-row{background:var(--nu-ground,#e9e7e3);border-radius:18px;padding:13px 14px;padding-inline-end:30px;
-  box-shadow:-3px -3px 8px var(--nu-lit,rgba(255,255,255,.95)),4px 5px 12px var(--nu-shade-soft,rgba(176,168,156,.28))}
-.rfm-lk-a .rfm-ed{padding-inline-end:14px}
-.rfm-lk-a .rfm-x{position:absolute;top:5px;inset-inline-end:5px;width:26px;height:26px;border-radius:50%;opacity:.42}
-/* look B - a thread: the orbs strung on one faint line of light, each note a pale card beside it, a single photo
+/* the thread (Asaf picked it, 27 Dec): the orbs strung on one faint line of light, each note a pale card beside it, a single photo
    wide above the words, and deleting by a swipe (the x waits behind the note) */
 .rfm-lk-b{position:relative;gap:16px;padding-inline-start:2px}
 .rfm-lk-b:before{content:"";position:absolute;top:14px;bottom:14px;inset-inline-start:6px;width:2px;border-radius:1px;
@@ -373,6 +404,9 @@ const CSS = `.rfm-list{margin-top:16px;display:flex;flex-direction:column;gap:12
   background:rgba(176,168,156,.2);color:#8a5a4a;font-size:13px;font-weight:800}
 .rfm-lk-b .rfm-x span{display:none}
 .rfm-lk-b .rfm-x b{display:inline}
+.rfm-lk-b .rfm-body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.rfm-row.lift{z-index:5;transition:none}
+.rfm-row.lift .rfm-body{transform:scale(1.03)!important;box-shadow:0 16px 30px rgba(120,100,80,.3),0 2px 4px rgba(120,100,80,.14)}
 /* the full screen */
 .rfm-vw{position:fixed;inset:0;z-index:1200;background:rgba(28,25,22,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
   padding:calc(56px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
@@ -389,6 +423,8 @@ const CSS = `.rfm-list{margin-top:16px;display:flex;flex-direction:column;gap:12
 const MON = ["    pic=sumSecOn('photo')?dayPic(r.ds,s):'';\n", "    pic=sumSecOn('photo')?(dayPic(r.ds,s)||rfmPic(r.ds)):'';\n"];
 const CARD = ["    for(i=0;i<_rfm.length;i++)mh+='<p>'+esc(_rfm[i].w)+'</p>';\n",
   "    for(i=0;i<_rfm.length;i++)mh+=(_rfm[i].w?'<p>'+esc(_rfm[i].w)+'</p>':'')+rfmPhs(_rfm[i]).map(function(k){return photoImg(k,'class=\"sm2-mph\" alt=\"\"');}).join('');\n"];
+const MVORD = ["  var mo=rfmLoad(m.to).concat(rfmLoad(m.from)).sort(function(x,y){return (x.ts||0)-(y.ts||0);});\n",
+  "  /* the day's own notes first, then the ones that came with the move, each in the order she put them in: since\n     27 Dec a long press can reorder them, so the time they were caught is no longer their order */\n  var mo=rfmLoad(m.to).concat(rfmLoad(m.from));\n"];
 const CLOSE = ["function rfmSheetClose(){rfSecsClose();", "function rfmSheetClose(){if(_rfmEd>=0)rfmEdSave(true);rfmViewClose();rfSecsClose();"];
 
 const J0 = 'function rfmAt(ts){', J1 = '/* ── MOVING A SUMMARY TO ANOTHER DAY';
@@ -408,11 +444,11 @@ if (!REV) {
   t = t.slice(0, a) + JS + t.slice(b);
   const [c, d] = cut(t, C0, C1), oc = t.slice(c, d);
   t = t.slice(0, c) + CSS + t.slice(d);
-  for (const [x, y] of [MON, CARD, CLOSE]) t = one(t, x, y);
+  for (const [x, y] of [MON, CARD, CLOSE, MVORD]) t = one(t, x, y);
   fs.writeFileSync(ORIG, JSON.stringify({ js: oj, css: oc }));
 } else {
   const o = JSON.parse(fs.readFileSync(ORIG, 'utf8').replace(/\r\n/g, '\n'));
-  for (const [x, y] of [MON, CARD, CLOSE]) t = one(t, y, x);
+  for (const [x, y] of [MON, CARD, CLOSE, MVORD]) t = one(t, y, x);
   t = one(t, CSS, o.css);
   t = one(t, JS, o.js);
 }

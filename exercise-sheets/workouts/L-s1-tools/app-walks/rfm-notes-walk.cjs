@@ -115,6 +115,28 @@ const fails = []; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m
   s = await st();
   ok(s.length === 4 && s[1].w === M[1], 'undo puts it back in its place');
 
+  // a long press lifts a note; moved up past two others and let go, it stays there (Asaf, 27 Dec)
+  {
+    const cdp = await c.newCDPSession(p);
+    const before = (await st()).map((m) => m.w);
+    const r = await p.locator('.rfm-list .rfm-row').nth(3).boundingBox();
+    const x = r.x + r.width * 0.5; let y = r.y + 24;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await p.waitForTimeout(650);
+    ok(await p.evaluate(() => document.querySelectorAll('.rfm-row.lift').length === 1), 'a long press lifts the note');
+    await shot('8-lifted');
+    const to = (await p.locator('.rfm-list .rfm-row').nth(1).boundingBox()).y + 10;
+    for (let k = 1; k <= 14; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + (to - y) * k / 14 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(500);
+    const after = (await st()).map((m) => m.w);
+    ok(after[1] === before[3] && after.length === before.length && !(await p.evaluate(() => !!document.getElementById('rfm-ed'))), 'let go two notes higher, it is kept there, and nothing opened for editing');
+    // a long press that does not move changes nothing
+    const r2 = await p.locator('.rfm-list .rfm-row').nth(0).boundingBox();
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: r2.y + 20 }] });
+    await p.waitForTimeout(650);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(400);
+    ok(JSON.stringify((await st()).map((m) => m.w)) === JSON.stringify(after), 'a long press without moving changes nothing');
+  }
   // reload: everything stays
   tB = Date.now(); await p.reload(); await p.waitForTimeout(2500); await open();
   m = await p.evaluate(() => ({ n: rfmLoad(todayStr()).length, img: [...document.querySelectorAll('.rfm-list img')].map((i) => i.naturalWidth) }));
