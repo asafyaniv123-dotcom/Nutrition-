@@ -22,7 +22,8 @@ const [url, out, langs, width, height] = process.argv.slice(2), W = +width || 39
       if (!he && /[\u05d0-\u05ea]/.test(R.innerText)) o.push('hebrew ' + R.innerText.match(/.{0,10}[\u05d0-\u05ea]+.{0,10}/)[0]);
       if (document.documentElement.scrollWidth > innerWidth) o.push('page scrolls sideways');
       R.querySelectorAll('button').forEach((e) => { if (e.scrollWidth > e.clientWidth + 2 && !e.matches('.fx-tab')) o.push('clipped ' + e.innerText.slice(0, 30)); });
-      for (const s of need) { const L = [...R.querySelectorAll(s)]; if (!L.length) o.push('missing ' + s);
+      const rl = R.querySelector('.fw2-rs span'); if (rl && rl.offsetParent && rl.scrollWidth > rl.clientWidth) o.push('rest label squeezed');
+      for (const s of need) { const L = [...R.querySelectorAll(s)].filter((e) => e.offsetParent && getComputedStyle(e).visibility !== 'hidden'); if (!L.length) o.push('missing ' + s);
         L.forEach((e) => { const q = e.getBoundingClientRect(); for (const y of [q.top + 3, q.bottom - 3]) { const a = document.elementFromPoint(q.left + q.width / 2, y); if (!a || !(e.contains(a) || a === e)) o.push('covered ' + s + ' ' + e.innerText.slice(0, 20)); } if (q.bottom > innerHeight - 34 || q.left < 0 || q.right > innerWidth) o.push('off screen ' + s + ' ' + Math.round(q.bottom)); }); }
       return [...new Set(o)]; }, [lang === 'he', root, need]); if (x.length) fail(w, x); };
     const PICK = ['.xd-back', '.ex-x', '.xd-two>button', '.xd-dock .xd-pick'], DOCK = ['.fw2-x', '.fw2-dock button', '.fw2-more'];
@@ -45,7 +46,16 @@ const [url, out, langs, width, height] = process.argv.slice(2), W = +width || 39
     await p.locator('.ex-bag .xd-pick').tap(); await p.waitForTimeout(700); let s = await st(); g = await bag(); if (s.n !== 1 || s.sheet || g.setup || s.c !== 0) fail('not started', [s, g]);
     await chk('set 1', '#content', DOCK); await shot('2set'); console.log(lang, W, H, 'below the fold:', await p.evaluate(() => document.documentElement.scrollHeight - innerHeight));
     await p.locator('.fw2-of2').tap(); await p.waitForTimeout(400); if (!await p.$('.fw2-pane')) fail('set pill', 'no pane'); await p.evaluate(() => fw2Pane('')); await p.evaluate(() => scrollTo(0, 0));
-    await p.fill('#fit-w', '40'); await p.fill('#fit-r', '9'); await p.locator('.fw2-log').tap(); await p.waitForTimeout(500); s = await st(); if (s.s[0] !== '1/3') fail('set not logged', s); await p.evaluate(() => restStop()); await p.waitForTimeout(200); await chk('after a set', '#content', DOCK); await shot('3logged');
+    // the bar line only when there are discs to put on; it opens the drawing
+    await p.locator('.fw2-rk').nth(1).tap(); if (await p.$('.fw2-load')) fail('bar line', 'shown for a dumbbell'); await p.evaluate(() => { loadKindSet(_fitWorkout.exercises[0].name, 'bar'); renderFitness(); }); await p.fill('#fit-w', '70'); await p.waitForTimeout(150); if (!await p.$('.fw2-load')) fail('bar line', 'missing'); else { await chk('bar', '#content', DOCK.concat('.fw2-load')); await shot('2bar'); await p.locator('.fw2-load').tap(); await p.waitForTimeout(400); await chk('bar drawing', '#xg-ov', []); await shot('2drawing'); await p.evaluate(() => exGearClose()); }
+    await p.fill('#fit-w', '40'); await p.fill('#fit-r', '9'); await p.locator('.fw2-log').tap(); await p.waitForTimeout(500); s = await st(); if (s.s[0] !== '1/3') fail('set not logged', s);
+    // the rest: chosen before the set, counted in its row after it, and nothing over the screen
+    const rs = () => p.evaluate(() => { const r = document.getElementById('fw2-rs'); return { on: r.classList.contains('on'), n: Math.ceil((_restEnd - Date.now()) / 1000), t: r.querySelector('b').textContent, len: restLen(), pill: !!document.getElementById('fw-rest') }; });
+    let q = await rs(); if (!q.on || q.pill || q.n < 115 || q.len !== 120) fail('rest after the set', q); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(150); await chk('after a set', '#content', DOCK); await shot('3resting');
+    await p.locator('.fw2-rk').nth(1).tap(); q = await rs(); if (q.n < 130) fail('rest +15', q); await p.locator('.fw2-rk').nth(0).tap(); await p.locator('.fw2-rk').nth(0).tap(); q = await rs(); if (q.n > 106 || q.len !== 120) fail('rest -15', q);
+    await p.evaluate(() => fitBack()); await p.waitForTimeout(600); if (!await p.$('#fw-rest')) fail('pill', 'none outside the workout'); await p.locator('.fw-res').tap(); await p.waitForTimeout(600); q = await rs(); if (!q.on || q.pill) fail('back to the row', q);
+    await p.evaluate(() => { _restEnd = Date.now() + 600; }); await p.waitForTimeout(1200); q = await rs(); if (q.on || q.pill) fail('rest ends', q); await p.locator('.fw2-rg').tap(); q = await rs(); if (!q.on) fail('start by hand', q); await p.locator('.fw2-rg').tap(); q = await rs(); if (q.on) fail('skip', q);
+    for (let i = 0; i < 7; i++) await p.locator('.fw2-rk').nth(0).tap(); q = await rs(); if (q.len !== 0) fail('off', q); await chk('rest off', '#content', DOCK); await p.locator('.fw2-rk').nth(1).tap(); await shot('3logged');
     await p.locator('.fw2-dock .fw2-nx').first().tap(); await p.waitForTimeout(400); await pick('רחב גבי', 1, 'B'); s = await st(); if (s.n !== 2 || s.c !== 1) fail('second', s);
     if (await p.inputValue('#fit-w') !== '') fail('typed carried over', await p.inputValue('#fit-w'));
     await chk('two', '#content', DOCK.concat('.fw2-plus')); await shot('4two');
