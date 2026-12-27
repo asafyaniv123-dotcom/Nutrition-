@@ -65,6 +65,30 @@ async function decisions(c, page, all, since) {
     fix: Object.entries(D).filter(([k, v]) => k[0] !== '_' && v && v.fix).map(([k]) => k) };
 }
 
+// The production prompt of one move, from the notes and the equipment catalogue; what is missing is pushed to miss
+export function promptFor(it, cl, notes, EQ, miss) {
+  const n = it.n;
+  const posture = (notes.posture || {})[n];
+  if (!posture) { miss.push(`notes.posture["${n}"]: one positive sentence, opening with the body's state`); return null; }
+  if (!POSTURE_OPEN.test(posture)) miss.push(`notes.posture["${n}"] must open with the body's state (Standing / Lying on the back / Seated ...)`);
+  // the hold is written per move where the catalogue has no default (kettlebell: one hand or two, handle or body, where it is);
+  //   notes.count[n] = 2 takes the kind's sentence for two (Asaf, 15 Dec)
+  const eq = it.kinds.filter((k) => k !== 'mat').map((k) => { const e = EQ.kinds[k]; const hv = (notes.hold || {})[n], hk = hv && typeof hv === 'object' ? hv[k] : hv;   // {kind: text}: a hold per kind (dumbbell + bench, 18 Dec)
+    const hold = hk || e.hold_default || '';
+    if (e.hold_default === null && !hk) miss.push(`notes.hold["${n}"]: how the ${k} is held (hands, handle or body, where), one positive sentence`);
+    const own = ((notes.sentence || {})[n] || {})[k];   // the kind's sentence for THIS clip, where the catalogue's contradicts it (a landmine: one plate; TRX feet, an anchor out of the picture)
+    const s0 = own || ((notes.count || {})[n] === 2 && e.sentence_two ? e.sentence_two : e.sentence), pos = (notes.pos || {})[n], mach = (notes.machine || {})[n];
+    if (s0.includes('{POS}') && !pos) miss.push(`notes.pos["${n}"]: where the ${k} is (bench: flat / incline at 30 degrees; cable: the pulley's height), positive`);
+    if (s0.includes('{MACHINE}') && !mach) miss.push(`notes.machine["${n}"]: which machine, as in the source (e.g. "seated leg press machine")`);
+    return s0.replace('{HOLD}', hold).replace('{POS}', pos || '').replace('{MACHINE}', mach || ''); }).filter(Boolean).join(' ').split(" Only the body glows amber; the equipment is solid and keeps its own colour.").join('').trimEnd() + (it.kinds.some((k) => k !== 'mat' && EQ.kinds[k].colour) ? " Only the body glows amber; the equipment is solid and keeps its own colour." : '');
+  const prompt = BASE.replace('{POSTURE}', posture + ((notes.as_is || {})[n] ? ' ' + SMOOTH : '')).replace('{EQUIPMENT}', eq || EQ.kinds.bodyweight.sentence).replace('{FEET}', FEET[notes.shoes] || '')
+    // 2-3 repetitions sent (16 Dec): the one-repetition sentence would contradict the video it is sent with
+    .replace(MULTI_FROM, (cl.reps_sent || 1) > 1 ? MULTI_TO : MULTI_FROM).replace(/\s+/g, ' ').trim();
+  if (/[{}]/.test(prompt)) miss.push(`${n}: a placeholder left in the prompt: ${prompt.match(/\{[^}]*\}/) || '{'}`);
+  const neg = (posture + ' ' + eq).match(NEGATIVE); if (neg) miss.push(`${n}: "${neg[0]}" in the prompt - the skill writes only what is wanted`);
+  return prompt;
+}
+
 export async function after(c) {
   const { ID, OUT, WK, R, S, opt, load, save, stage, dl, structure, match, ranges, clips, gate, EQ, pool, pyAsync, ff, esc, CSS, publish, log, reviewKit } = c;
   const notesF = path.join(OUT, 'notes.json'), notes = fs.existsSync(notesF) ? JSON.parse(fs.readFileSync(notesF, 'utf8')) : {};
@@ -106,23 +130,7 @@ export async function after(c) {
       // the pilot moves the gate chose go first; the rest of that kind wait until it passed and was promoted (--promote <kind>)
       const pilots = (notes.pilot || {})[pilot] || (gate.pilot || {})[pilot] || [];   // notes.pilot: the gate's pilot is gone (pilot-notes.mjs)
       if (pilot && !pilots.some((p) => p.n === n && !p.exists)) { deferred.push({ n, why: `after the pilot of ${pilot} (moves ${pilots.map((p) => p.n).join(', ')})` }); continue; }
-      const posture = (notes.posture || {})[n];
-      if (!posture) { miss.push(`notes.posture["${n}"]: one positive sentence, opening with the body's state`); continue; }
-      if (!POSTURE_OPEN.test(posture)) miss.push(`notes.posture["${n}"] must open with the body's state (Standing / Lying on the back / Seated ...)`);
-      // the hold is written per move where the catalogue has no default (kettlebell: one hand or two, handle or body, where it is);
-      //   notes.count[n] = 2 takes the kind's sentence for two (Asaf, 15 Dec)
-      const eq = it.kinds.filter((k) => k !== 'mat').map((k) => { const e = EQ.kinds[k]; const hv = (notes.hold || {})[n], hk = hv && typeof hv === 'object' ? hv[k] : hv;   // {kind: text}: a hold per kind (dumbbell + bench, 18 Dec)
-        const hold = hk || e.hold_default || '';
-        if (e.hold_default === null && !hk) miss.push(`notes.hold["${n}"]: how the ${k} is held (hands, handle or body, where), one positive sentence`);
-        const s0 = ((notes.count || {})[n] === 2 && e.sentence_two ? e.sentence_two : e.sentence), pos = (notes.pos || {})[n], mach = (notes.machine || {})[n];
-        if (s0.includes('{POS}') && !pos) miss.push(`notes.pos["${n}"]: where the ${k} is (bench: flat / incline at 30 degrees; cable: the pulley's height), positive`);
-        if (s0.includes('{MACHINE}') && !mach) miss.push(`notes.machine["${n}"]: which machine, as in the source (e.g. "seated leg press machine")`);
-        return s0.replace('{HOLD}', hold).replace('{POS}', pos || '').replace('{MACHINE}', mach || ''); }).filter(Boolean).join(' ').split(" Only the body glows amber; the equipment is solid and keeps its own colour.").join('').trimEnd() + (it.kinds.some((k) => k !== 'mat' && EQ.kinds[k].colour) ? " Only the body glows amber; the equipment is solid and keeps its own colour." : '');
-      const prompt = BASE.replace('{POSTURE}', posture + ((notes.as_is || {})[n] ? ' ' + SMOOTH : '')).replace('{EQUIPMENT}', eq || EQ.kinds.bodyweight.sentence).replace('{FEET}', FEET[notes.shoes] || '')
-        // 2-3 repetitions sent (16 Dec): the one-repetition sentence would contradict the video it is sent with
-        .replace(MULTI_FROM, (cl.reps_sent || 1) > 1 ? MULTI_TO : MULTI_FROM).replace(/\s+/g, ' ').trim();
-      if (/[{}]/.test(prompt)) miss.push(`${n}: a placeholder left in the prompt: ${prompt.match(/\{[^}]*\}/) || '{'}`);
-      const neg = (posture + ' ' + eq).match(NEGATIVE); if (neg) miss.push(`${n}: "${neg[0]}" in the prompt - the skill writes only what is wanted`);
+      const prompt = promptFor(it, cl, notes, EQ, miss); if (!prompt) continue;
       const b = rg.best, ref = (notes.ref || {})[n] || (b.posture === 'standing' ? (b.facing === 'side' ? 'figure-standing-side.png' : 'figure-standing.png') : 'figure-floor.png');
       // the loop plays at the pace rule (1.5-4 s a repetition, 6 s at most for an alternating cycle), not always at hers
       items.push({ n, label: it.label, sent: cl.sentF, sent_s: cl.sent, reps_sent: cl.reps_sent || 1, span: cl.span || cl.len, factor: cl.pace_factor || cl.factor, len: cl.pace || cl.len, her_len: cl.len, kb: it.kinds.includes('kettlebell'), under: it.kinds.some((k) => /^(ball-large|bosu-)/.test(k)), alt: /\bALT(ERNATING)?\b|ALTERNATE/i.test(it.label), duration: cl.duration, est: cl.est,

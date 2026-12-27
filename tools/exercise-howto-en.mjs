@@ -4036,5 +4036,47 @@ export const EN = {
       'Push the pad back with your back until your body is straight.',
       'Return slowly forward to the start. That is one repetition.'],
   m: ['Swinging the pad back instead of moving slowly and under control.',
-      'Arching the lower back past the straight line.'] }
+      'Arching the lower back past the straight line.'] },
+  'דדליפט מזוודה עם מוט': {
+  s: ['Stand beside the barbell so it runs along your side, and grip it in the middle with one hand.',
+      'Bend your hips and knees, back flat and shoulders level.',
+      'Push through your feet and stand up tall without leaning to the side.',
+      'Lower the bar back to the floor under control. Finish one side, then switch.'],
+  m: ['Letting your body lean toward the weight.',
+      'Rounding your back as you lift.'] },
+  'כפיפת בטן הפוכה בפולי': {
+  s: ['Attach ankle straps to a low pulley and lie on your back with your feet toward the machine.',
+      'Rest your arms on the floor by your sides, knees bent and the cable taut.',
+      'Pull your knees toward your chest and roll your hips off the floor.',
+      'Return slowly until your hips are down and the cable is still taut.'],
+  m: ['Yanking with your legs without rolling your hips.',
+      'Letting the cable snap you back.'] },
+  'חתירה אנכית בסמית׳': {
+  s: ['Stand tall close to the bar with it at thigh height and your hands close together.',
+      'Pull the bar straight up, leading with your elbows out to the sides.',
+      'Stop when the bar reaches your upper chest.',
+      'Lower slowly until your arms are straight.'],
+  m: ['Rocking your body back to help the pull.',
+      'Letting your wrists bend under the bar.'] },
+  'כפיפת ברכיים ב-TRX': {
+  s: ['Lie on your back with your heels in the straps and your arms on the floor by your sides.',
+      'Lift your hips off the floor until your body is in a straight line.',
+      'Bend your knees and pull your heels toward your glutes as your hips rise.',
+      'Straighten your legs slowly, keeping your hips off the floor.'],
+  m: ['Letting your hips drop to the floor between repetitions.',
+      'Straightening your legs fast, without control.'] },
+  'סקוואט על רגל אחת ב-TRX': {
+  s: ['Stand facing the anchor, holding the handles in front of your chest with the straps taut.',
+      'Shift your weight onto one leg and bend the other leg behind you.',
+      'Lower until your back knee is close to the floor.',
+      'Push through your front foot and stand up. Finish one side, then switch.'],
+  m: ['Pulling hard with your arms instead of working the leg.',
+      'Letting your front knee cave inward.'] },
+  'דדליפט רומני בפולי': {
+  s: ['Stand facing a low pulley, hold the handle in both hands and step back until the cable is taut.',
+      'Bend your knees slightly and push your hips back with a flat back.',
+      'Lower until you feel a stretch in your hamstrings.',
+      'Drive your hips forward and return to standing tall.'],
+  m: ['Bending the knees like a squat instead of pushing your hips back.',
+      'Rounding your back as the cable pulls you forward.'] }
 };

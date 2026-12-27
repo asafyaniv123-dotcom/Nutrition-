@@ -1,5 +1,5 @@
 # usage: python -I ve-loop.py <edit.mp4> <loop.mp4> --sent=<s> --factor=<f> [--min=2.5] [--strip=<frames.jpg>]
-#                     [--keep=a-b[,c-d]] [--target=<s>] [--direct]
+#                     [--keep=a-b[,c-d]] [--target=<s>] [--direct] [--frames=<dir>]
 #   --direct (Asaf, 16 Dec): never in-between frames - the end joins the start as it is and r is only reported; the caller
 #   (best-rep.py) has already picked the repetition that closes, and a loop over 1.2 is marked 'did not close', not bridged.
 #   15 Dec (Asaf: "the final loop is exactly one repetition, as long as the trainer's repetition"): --target = her rep length
@@ -71,7 +71,7 @@ def make(mult, tag):
     spans = []
     for si, (ka, kb) in enumerate(KEEP):
         dd = f'{tmp}/{tag}{si}'; os.makedirs(dd)
-        run(['-ss', f'{ka:.3f}', '-t', f'{kb - ka:.3f}', '-i', src, '-an', '-vf', vf, '-vsync', 'cfr', dd + '/p%04d.png'])
+        run(['-ss', f'{ka:.3f}', '-t', f'{kb - ka:.3f}', '-i', src, '-an', '-vf', vf, '-fps_mode', 'cfr', dd + '/p%04d.png'])
         spans.append(sorted(glob.glob(dd + '/p*.png')))
     fr = [p for sp in spans for p in sp]
     S = {p: np.asarray(Image.open(p).convert('L').resize((180, 180)).filter(ImageFilter.GaussianBlur(1.5))) > 55 for p in fr}
@@ -105,6 +105,9 @@ if TARGET:   # one uniform pace, seams included: correct it until the whole loop
         seq, bridge, fr, M = make(mult, 'b' + str(it))
 mode, r, diff, step, N = M['mode'], M['r'], M['diff'], M['step'], M['N']
 for i, p in enumerate(seq): Image.open(p).save(f'{tmp}/s{i:04d}.png')
+if opt.get('frames'):   # the loop's frames before the encode, lossless (27 Dec: a before / after pair is compared pixel by pixel on them)
+    os.makedirs(opt['frames'], exist_ok=True)
+    for i, p in enumerate(seq): Image.open(p).convert('RGB').save(f"{opt['frames']}/{i + 1:04d}.png")
 run(['-framerate', str(FPS), '-i', tmp + '/s%04d.png', '-c:v', 'libx264', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out])
 base = os.path.splitext(out)[0]
 info = {'mode': mode, 'r': round(r, 2), 'diff': round(diff, 2), 'step': round(step, 2), 'pace': round(mult, 3), 'frames': N,
