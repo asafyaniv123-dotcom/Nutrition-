@@ -11,7 +11,7 @@ const [url, out, langs, width, height] = process.argv.slice(2), W = +width || 39
     await c.addInitScript((l) => { for (const p of ['', 'dev:']) { localStorage.setItem(p + 'app_onboarded', '1'); localStorage.setItem(p + 'app_lang', l); } }, lang);
     const p = await c.newPage(), fail = (w, x) => { bad++; console.log(lang, W, w, JSON.stringify(x)); };
     p.on('pageerror', (e) => fail('ERROR', e.message));
-    await p.route('**/dev/', async (r) => { const q = await r.fetch(); let t = await q.text(); t = t.replace(/env\(safe-area-inset-top(,0px)?\)/g, '47px').replace(/env\(safe-area-inset-bottom(,0px)?\)/g, '34px'); await r.fulfill({ response: q, body: t }); });
+    await p.route((u) => u.href === url, async (r) => { const q = await r.fetch(); let t = await q.text(); t = t.replace(/env\(safe-area-inset-top(,0px)?\)/g, '47px').replace(/env\(safe-area-inset-bottom(,0px)?\)/g, '34px'); await r.fulfill({ response: q, body: t }); });
     await p.goto(url); await p.waitForTimeout(2500);
     const un = () => p.evaluate(() => { for (const i of ['door', 'dev-badge']) { const d = document.getElementById(i); if (d) d.remove(); } try { asetClose(); } catch (e) {} });
     await un(); await p.evaluate(() => { enterModule('fitness'); if (typeof beemPR === 'function') window.beemPR = () => {}; }); await p.waitForTimeout(400); await un();
