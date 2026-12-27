@@ -17,7 +17,7 @@ const [url, out, langs, width, height] = process.argv.slice(2), W = +width || 39
     for (const u of ['metric', 'imperial']) {
       const r = await p.evaluate((u) => { const was = APP_UNITS, o = []; APP_UNITS = u; exGearOpen(); let k = 0;
         for (let t = barWeight(); t <= (u === 'metric' ? 260 : 585); t += 2.5) { document.getElementById('fit-w').value = t; plateHint(); k++;
-          const L = plateSplit(t, barWeight()).plates, A = document.querySelector('#xg-body .pb'), R = A.getBoundingClientRect(), B = [...A.querySelectorAll('b')];
+          const L = plateSplit(t, barWeight()).plates, A = document.querySelector('#xg-body .brt'), R = A.getBoundingClientRect(), B = [...A.querySelectorAll('b')];
           if (A.querySelectorAll('.pt').length !== L.length || B.map((x) => x.textContent).join() !== L.map((x) => nfmt(x)).join()) o.push(t + ' not the same discs');
           const q = B.map((x) => x.getBoundingClientRect()); if (q.some((x) => x.top < R.top - 1 || x.left < R.left || x.right > R.right)) o.push(t + ' number outside');
           for (let i = 1; i < q.length; i++) if (q[i].left < q[i - 1].right - 1 && q[i].top < q[i - 1].bottom - 5) o.push(t + ' numbers touch: ' + L.join()); }
@@ -27,7 +27,7 @@ const [url, out, langs, width, height] = process.argv.slice(2), W = +width || 39
     await p.locator('.bld-p').nth(4).scrollIntoViewIfNeeded(); const box = await p.locator('.bld-p').nth(4).boundingBox(); await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await p.waitForTimeout(400);
     const now = await p.evaluate(() => [_bld.join(), document.getElementById('fit-w').value, plateSet().length, document.documentElement.scrollWidth > innerWidth]); if (JSON.stringify(now) !== '["20,5,2.5","75",7,false]') fail('added by hand', now);
     await p.screenshot({ path: path.join(out, lang + '-' + W + '-b2.png') }); await p.evaluate(() => rackOpen());
-    for (const k of ['plate', 'fixed', 'stack']) { await p.evaluate((k) => { loadKindSet(_fitWorkout.exercises[0].name, k); exGearPaint(); }, k); await p.waitForTimeout(300); if (!await p.$('#xg-body .pb,#xg-body .pb-o')) fail(k, 'no picture'); await p.screenshot({ path: path.join(out, lang + '-' + W + '-' + k + '.png') }); }
+    for (const k of ['plate', 'fixed', 'stack']) { await p.evaluate((k) => { loadKindSet(_fitWorkout.exercises[0].name, k); exGearPaint(); }, k); await p.waitForTimeout(300); if (!await p.$('#xg-body .brt,#xg-body .brt-o')) fail(k, 'no picture'); await p.screenshot({ path: path.join(out, lang + '-' + W + '-' + k + '.png') }); }
     await c.close();
   }));
   console.log(n + ' weights, ' + bad + ' bad'); await b.close();
