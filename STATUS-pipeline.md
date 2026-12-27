@@ -109,6 +109,11 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
   - gym4:2: the drawn arrow moves, a still cover missed it: erased frame by frame (L-s1-tools/erase-marker.py), and one repetition instead of two (he
     lets go of the bar in the second). rebuild-clips.mjs would NOT redo this one: run erase-marker.py (the call is in notes.cover_why) + ve-crop.py.
   - batch-page.mjs has a note box now; the note goes with the click (_by.note) and into the copied line.
+  - 27 Dec 12:45Z: a decision was RELAYED (6 yes, 4 no - w/decisions-batch8-relayed.json); Asaf's own message had not reached this session, so
+    nothing was produced. Produce only on Asaf's own words.
+- **Phone previews:** the keyed pages do not open on Asaf's phone. Each page's videos + cards.json go to a <page>-preview/ folder beside the run.
+- **Replacement videos (OPEX out), clip approval only:** L-s2-alt1/replace-preview/ - nine clips with cards.json. L-s2-alt1:2,3,7,9,10,11,13, L-s2-alt2:1,
+  L-s1-fix4:1. Being added: Bulgarian squat with a barbell, Smith deadlift, cable side bend.
 
 ## איפה עצרנו - LANDING MODE (Asaf, 18 Dec evening: away for a few days; nothing new starts)
 Nothing runs: no production, no preparation, no background job of this session. No page of this session waits for him.
