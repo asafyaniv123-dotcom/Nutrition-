@@ -300,11 +300,11 @@ export const EN = {
 /* ── the third movement of each group ──────────────────────────────── */
 
 'לחיצת חזה בשיפוע חיובי': {
-  s: ['Set the bench to about 30 degrees — no more.',
+  s: ['Set the bench to 30 to 45 degrees.',
       'Grip as you would on the flat press, bar over your upper chest.',
       'Lower to your collarbone, elbows not fully flared.',
       'Press back up over the same point.'],
-  m: ['An incline of 45 degrees or more — the movement becomes a shoulder press.',
+  m: ['An incline of more than 45 degrees — the movement becomes a shoulder press.',
       'Lowering to mid-chest instead of the upper chest.'] },
 
 'לחיצת כתפיים במשקולות': {
