@@ -29,6 +29,8 @@ const [url, out, langs, width, height] = process.argv.slice(2), W = +width || 39
     const PICK = ['.xd-back', '.ex-x', '.xd-two>button', '.xd-dock .xd-pick'], DOCK = ['.fw2-x', '.fw2-dock button', '.fw2-more'];
     const pick = async (mu, i, k) => { await p.locator('.gp[data-k="' + mu + '"]').tap(); await p.locator('.ex-go').tap(); await p.waitForTimeout(300); await p.locator('.ex-tile').nth(i).tap(); await p.waitForTimeout(700); await chk('page ' + k, '.ex-sheet', PICK.map((s) => (s === '.ex-x' ? '.xd-hd .ex-x' : s))); await shot('1page' + k); await p.locator('.xd-dock .xd-pick').tap(); await p.waitForTimeout(700); };
     const st = () => p.evaluate(() => ({ n: _fitWorkout.exercises.length, c: _fitWorkout.currentEx, s: _fitWorkout.exercises.map((e) => e.sets.length + '/' + e.targetSets), sheet: !!document.getElementById('ex-ov') }));
+    // the start: Mip over the ready workout, on nobody's way out for more than two seconds and a half
+    const start = async () => { await p.locator('.fws .xd-pick').tap(); await p.waitForTimeout(750); if (!await p.$('.fgo')) fail('go', 'no Mip'); else { if (!await p.$('.fgo-b canvas')) fail('go', 'words without Mip'); await shot('1go'); } await p.waitForTimeout(1900); if (await p.$('.fgo')) fail('go', 'still there'); };
     // through the sheet, by tapping its own row
     await p.evaluate(() => fitStartSheet()); await p.waitForTimeout(250); await p.locator('#fss-ov button[onclick*="startEmptyWorkout"]').tap(); await p.waitForTimeout(700);
     await shot('0picker'); await p.locator('#ex-ov .ex-hd .ex-x').tap(); await p.waitForTimeout(200); await chk('empty', '#content', ['button']); await shot('0empty'); await p.locator('#content button').first().tap(); await p.waitForTimeout(400);
@@ -39,11 +41,11 @@ const [url, out, langs, width, height] = process.argv.slice(2), W = +width || 39
     await p.locator('.ex-tile').nth(3).tap(); await p.waitForTimeout(300); await p.locator('.xd-dock .xd-pick').tap(); await p.waitForTimeout(300);
     await p.locator('.ex-back').tap(); await p.waitForTimeout(200); await chk('muscles', '.ex-sheet', BAG.concat('.ex-foot button')); await shot('1muscles'); if (await p.$('.gp.on')) fail('muscles', 'the last muscle is still chosen'); await pick('ארבע ראשי', 1, 'E');
     await p.fill('#ex-own', 'My own move'); await p.locator('.ex-add').tap(); await p.waitForTimeout(200); g = await bag(); if (g.n !== 3 || !g.sheet) fail('own', g);
-    await p.locator('.ex-bag-n').tap(); await p.waitForTimeout(400); await chk('chosen', '#content', ['.fw2-x', '.fw2-dock button', '.fws-x']); await shot('1chosen');
+    await p.locator('.ex-bag .xd-pick').tap(); await p.waitForTimeout(700); const lit = await p.evaluate(() => [document.querySelectorAll('.fws-ml span').length, [...document.querySelectorAll('.fws-mb img')].filter((i) => i.naturalWidth).length]); if (lit[0] < 2 || lit[1] !== lit[0] + 2) fail('body', lit); await chk('chosen', '#content', ['.fw2-x', '.fw2-dock button'].concat(H >= 700 ? '.fws-x' : [])); await shot('1chosen');
     // left before the start: the hub, with the choice waiting; and it comes back whole
     await p.reload(); await p.waitForTimeout(1500); await un(); await p.evaluate(() => enterModule('fitness')); await p.waitForTimeout(700); await shot('1hub'); if (!await p.$('.fw-res')) fail('hub', 'no resume card'); else await p.locator('.fw-res').tap(); await p.waitForTimeout(400);
     await p.locator('.fws-x').nth(2).tap(); await p.waitForTimeout(200); await p.locator('.fws-x').nth(1).tap(); await p.waitForTimeout(200); await p.locator('.fw2-dock .fw2-nx').tap(); await p.waitForTimeout(400); g = await bag(); if (g.n !== 1 || !g.sheet) fail('add from the chosen', g);
-    await p.locator('.ex-bag .xd-pick').tap(); await p.waitForTimeout(700); let s = await st(); g = await bag(); if (s.n !== 1 || s.sheet || g.setup || s.c !== 0) fail('not started', [s, g]);
+    await p.locator('.ex-bag .xd-pick').tap(); await p.waitForTimeout(300); await start(); let s = await st(); g = await bag(); if (s.n !== 1 || s.sheet || g.setup || s.c !== 0) fail('not started', [s, g]);
     await chk('set 1', '#content', DOCK); await shot('2set'); console.log(lang, W, H, 'below the fold:', await p.evaluate(() => document.documentElement.scrollHeight - innerHeight));
     await p.locator('.fw2-of2').tap(); await p.waitForTimeout(400); if (!await p.$('.fw2-pane')) fail('set pill', 'no pane'); await p.evaluate(() => fw2Pane('')); await p.evaluate(() => scrollTo(0, 0));
     // the bar line only when there are discs to put on; it opens the drawing
@@ -64,7 +66,7 @@ const [url, out, langs, width, height] = process.argv.slice(2), W = +width || 39
     // finish, then the same exercise again: last time is there, and the page has its history
     await p.evaluate(() => { restStop(); finishWorkout(); }); await p.waitForTimeout(500); await p.evaluate(() => { const y = document.querySelector('.cf-yes'); if (y) y.click(); }); await p.waitForTimeout(700);
     const lg = await p.evaluate(() => loadWorkoutLog().length); if (lg !== 1) fail('log', lg);
-    await p.evaluate(() => { fitwClear(); _fitView = 'home'; renderFitness(); startEmptyWorkout(); }); await p.waitForTimeout(500); await pick('חזה', 3, 'D'); await p.locator('.ex-bag .xd-pick').tap(); await p.waitForTimeout(500); await chk('again', '#content', DOCK); await shot('7again'); if (await p.inputValue('#fit-w') === '') fail('last time not offered', '');
+    await p.evaluate(() => { fitwClear(); _fitView = 'home'; renderFitness(); startEmptyWorkout(); }); await p.waitForTimeout(500); await pick('חזה', 3, 'D'); await p.locator('.ex-bag .xd-pick').tap(); await p.waitForTimeout(300); await start(); await chk('again', '#content', DOCK); await shot('7again'); if (await p.inputValue('#fit-w') === '') fail('last time not offered', '');
     // the kind row is gone and a stretch is still found: under a muscle, and alone from its own screen
     await p.evaluate(() => workoutAddExercise()); await p.waitForTimeout(300); if (await p.$('#ex-ov .ex-chips')) fail('kind row', 'still there');
     const lost = await p.evaluate(() => exShown().filter((e) => !e.m.some((m) => MU_SECTIONS.some((s) => s.m.includes(m)))).map((e) => e.n)); if (lost.length) fail('no muscle leads to', lost);

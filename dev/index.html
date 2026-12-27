@@ -441,12 +441,27 @@ summary.who-hd::after{content:"";width:7px;height:7px;flex-shrink:0;align-self:c
 .ex-sheet.bag .ex-foot{bottom:-18px;padding-bottom:10px}
 .ex-bag{flex:none;display:flex;align-items:stretch;gap:12px;margin:0 -14px;padding:10px 14px calc(14px + env(safe-area-inset-bottom));background:var(--panel);z-index:3}
 .ex-bag:empty,.ex-sheet.one .ex-bag{display:none}
-.ex-bag-n{flex:0 1 auto;border:none;background:none;padding:0 4px;font:inherit;font-size:13.5px;font-weight:700;color:var(--muted);cursor:pointer}
+.ex-bag-n{flex:0 1 auto;align-self:center;padding:0 4px;font-size:14px;font-weight:700;color:var(--ink)}
 .ex-bag .xd-pick{flex:1 1 0;min-width:0}
 .ex-tile.in .ex-tile-v::after{content:"";position:absolute;inset-block-start:8px;inset-inline-end:8px;width:28px;height:28px;border-radius:50%;
   background:#3f7a52 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center/18px no-repeat}
 /* the chosen exercises, before the start */
 .fws-t{font-size:24px;font-weight:800;color:var(--ink);margin:6px 2px 14px}
+/* what the workout works: the muscles in words beside one body, front and back, lit where they are */
+.fws-m{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 16px}
+.fws-ml{min-width:0;display:flex;flex-direction:column;gap:5px;font-size:15px;font-weight:700;line-height:1.25;color:var(--ink)}
+.fws-ml.lots{gap:2px;font-size:13px}
+.fws-mb{flex:none;display:flex;gap:16px;direction:ltr;filter:drop-shadow(1px 3px 4px rgba(120,105,85,.3))}
+.fws-mb span{position:relative;display:block;height:min(176px,24dvh)}
+.fws-mb img{display:block;height:100%;width:auto}
+.fws-mb img+img{position:absolute;inset:0;filter:saturate(1.7) contrast(1.08)}
+/* Mip sends her off: a breath between the choice and the first set, gone by itself or at a touch */
+.fgo{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--nu-ground,#e9e7e3);transition:opacity .3s}
+.fgo.out{opacity:0;pointer-events:none}
+.fgo-b{position:relative;width:min(58vw,230px);height:min(58vw,230px)}
+.fgo b{font-size:clamp(30px,9vw,40px);font-weight:800;line-height:1.1;color:var(--ink);animation:fgoIn .45s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes fgoIn{from{opacity:0;transform:translateY(16px) scale(.9)}}
+@media(prefers-reduced-motion:reduce){.fgo,.fgo b{animation:none;transition:none}}
 .fws-r{display:flex;align-items:center;gap:12px;padding:8px;margin-bottom:12px;border-radius:18px;background:var(--card);box-shadow:-3px -3px 8px var(--nu-lit),4px 5px 12px var(--nu-shade-soft)}
 .fws-v{flex:none;width:60px;height:60px;border-radius:13px;overflow:hidden;background:#140f0c}
 .fws-v video{width:100%;height:100%;display:block;object-fit:cover}
@@ -39229,8 +39244,9 @@ function exBagPaint(){
   var el=document.getElementById('ex-bag');if(!el)return;
   var n=exBagOn()?_fitWorkout.exercises.length:0;
   el.parentNode.classList.toggle('bag',n>0&&!_exDetail);
-  el.innerHTML=n?'<button class="ex-bag-n" onclick="exClose()">'+esc(_t('{n} תרגילים',{n:n}))+' &#8250;</button>'+
-    '<button class="xd-pick" onclick="fitSetupGo()">'+esc(_t('התחל אימון'))+'</button>':'';
+  /* on to the workout as a whole - what it is, what it works - and the start is there */
+  el.innerHTML=n?'<span class="ex-bag-n">'+esc(_t('{n} תרגילים',{n:n}))+'</span>'+
+    '<button class="xd-pick" onclick="exClose();window.scrollTo(0,0)">'+esc(_t('המשך'))+'</button>':'';
 }
 /* chosen: from here it is a workout like any other, and its clock starts now */
 function fitSetupGo(){
@@ -39238,10 +39254,45 @@ function fitSetupGo(){
   delete w.setup;w.startTime=Date.now();w.currentEx=0;_fitPinned=false;
   fitTypedClear();_fitRpe=null;_fitWarm=false;
   exClose();_fitView='workout';renderFitness();window.scrollTo(0,0);
+  fitGoMip();
+}
+/* The workout is already drawn underneath; this only stands over it. English in every build, like the
+   coach's four words (WT_SAY). No sound. If Mip is slow to load the words go alone, and nothing waits for him. */
+function fitGoMip(){
+  var o=document.createElement('div'),t0=Date.now(),off=0;o.className='fgo';
+  o.innerHTML='<div class="fgo-b"></div><b dir="ltr">Let’s do it!</b>';   // i18n-exempt: English in every build, by decision
+  function end(){if(off)return;off=1;o.classList.add('out');setTimeout(function(){o.remove();},320);}
+  o.onclick=end;document.body.appendChild(o);
+  var last=setTimeout(end,1900);
+  beemKit().then(function(K){
+    if(off||Date.now()-t0>1200)return;
+    K.mount(o.firstChild,{play:'react'});
+    clearTimeout(last);setTimeout(end,1500);
+  }).catch(function(){});
+}
+/* ── WHAT IT WORKS ── the main muscles of everything chosen, in the order the picker shows them. The pictures
+   are assets/muscles taken apart by tools/build-body-map.py: one body from each side, one light per muscle. */
+var MU_FRONT=['abductors','abs','adductors','biceps','chest','forearm','obliques','quads','shoulders'];
+function fitMuscles(w){
+  var on={},out=[],i,j;
+  w.exercises.forEach(function(x){var e=exByName(x.name);((e&&e.m)||[]).forEach(function(m){on[m]=1;});});
+  for(i=0;i<MU_SECTIONS.length;i++)for(j=0;j<MU_SECTIONS[i].m.length;j++)if(on[MU_SECTIONS[i].m[j]])out.push(MU_SECTIONS[i].m[j]);
+  return out;
+}
+function fitBodyHTML(w){
+  var L=fitMuscles(w),k=L.map(function(m){return MU_ART[m];}).filter(function(x){return x&&x!=='cardio';});
+  if(!k.length)return '';
+  function side(f){
+    function im(n){return '<img src="'+liveBase()+'assets/body/'+n+'.webp" alt="">';}
+    return '<span>'+im(f?'body-front':'body-back')+k.filter(function(x){return (MU_FRONT.indexOf(x)>=0)===f;}).map(im).join('')+'</span>';
+  }
+  return '<div class="fws-m"><div class="fws-ml'+(L.length>6?' lots':'')+'">'+L.map(function(m){return '<span>'+esc(_t(m))+'</span>';}).join('')+'</div>'+
+    '<div class="fws-mb" aria-hidden="true">'+side(true)+side(false)+'</div></div>';
 }
 function fitSetupHTML(w){
+  beemKit().catch(function(){});   // he takes a second to get ready, and the start is the next tap
   var h='<div class="fw2 fws"><div class="fw2-top"><button class="fw2-x" onclick="fw2Exit()" aria-label="'+esc(_t('סגור'))+'">&times;</button></div>'+
-    '<div class="fws-t">'+esc(w.name)+'</div>',i,x,le;
+    '<div class="fws-t">'+esc(w.name)+'</div>'+fitBodyHTML(w),i,x,le;
   for(i=0;i<w.exercises.length;i++){x=w.exercises[i];le=exByName(x.name);
     h+='<div class="fws-r">'+(le&&EX_DEMO[exDemoId(le)]?'<div class="fws-v"><video src="'+stVidSrc(le)+'" muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video></div>':'')+
       '<div class="fws-n">'+esc(exLabel(x.name))+'</div>'+
