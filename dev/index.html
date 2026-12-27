@@ -436,6 +436,22 @@ summary.who-hd::after{content:"";width:7px;height:7px;flex-shrink:0;align-self:c
 /* the footer of the picking half. Sticky against .ex-sheet, which is the
    scroller, so the count stays reachable however long the muscle list is. */
 .ex-foot{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));display:flex;gap:8px;margin-top:14px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:var(--panel)}
+/* choosing a whole workout: what is in it so far, and the start, under the list. The bar has the phone's bottom inset now */
+.ex-sheet.bag #ex-body{padding-bottom:18px}
+.ex-sheet.bag .ex-foot{bottom:-18px;padding-bottom:10px}
+.ex-bag{flex:none;display:flex;align-items:stretch;gap:12px;margin:0 -14px;padding:10px 14px calc(14px + env(safe-area-inset-bottom));background:var(--panel);z-index:3}
+.ex-bag:empty,.ex-sheet.one .ex-bag{display:none}
+.ex-bag-n{flex:0 1 auto;border:none;background:none;padding:0 4px;font:inherit;font-size:13.5px;font-weight:700;color:var(--muted);cursor:pointer}
+.ex-bag .xd-pick{flex:1 1 0;min-width:0}
+.ex-tile.in .ex-tile-v::after{content:"";position:absolute;inset-block-start:8px;inset-inline-end:8px;width:28px;height:28px;border-radius:50%;
+  background:#3f7a52 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center/18px no-repeat}
+/* the chosen exercises, before the start */
+.fws-t{font-size:24px;font-weight:800;color:var(--ink);margin:6px 2px 14px}
+.fws-r{display:flex;align-items:center;gap:12px;padding:8px;margin-bottom:12px;border-radius:18px;background:var(--card);box-shadow:-3px -3px 8px var(--nu-lit),4px 5px 12px var(--nu-shade-soft)}
+.fws-v{flex:none;width:60px;height:60px;border-radius:13px;overflow:hidden;background:#140f0c}
+.fws-v video{width:100%;height:100%;display:block;object-fit:cover}
+.fws-n{flex:1;min-width:0;font-size:15px;line-height:1.25;font-weight:800;color:var(--ink);unicode-bidi:plaintext;text-align:start}
+.fws-x{flex:none;width:44px;height:44px;border:none;background:none;font:inherit;font-size:20px;line-height:1;color:var(--muted);cursor:pointer;padding:0}
 .ex-clear{flex-shrink:0;border:1.5px solid var(--line-strong);background:var(--card);border-radius:14px;padding:12px 14px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer;font-family:inherit}
 .ex-go{flex:1;border:none;border-radius:14px;padding:12px;font-size:13.5px;font-weight:800;color:var(--white);cursor:pointer;font-family:inherit;background:var(--cta-fill)}
 .ex-back{display:flex;align-items:center;gap:8px;width:100%;border:none;background:none;padding:10px 2px;margin-bottom:4px;cursor:pointer;font-family:inherit;text-align:start}
@@ -27587,7 +27603,7 @@ function enterModule(mod){
   } else if(mod==='fitness'){
     /* Reopening the app mid-workout should put you back in the workout, not
        on the hub asking you to start one. */
-    if(!_fitWorkout&&fitwRestore())_fitView='workout';
+    if(!_fitWorkout&&fitwRestore())_fitView=_fitWorkout.setup?'home':'workout';   // chosen, not started: the hub's card holds it
     /* an empty workout holds nothing to come back to, so it does not take the area over (11 Dec) */
     if(_fitWorkout&&!(_fitWorkout.exercises||[]).length)fitwClear();
     document.querySelector('.app').style.display='block';
@@ -30636,7 +30652,7 @@ function fitStartSheet(){
      the schedule names for today starts straight away; otherwise the list. */
   h+='<button onclick="fitSheetClose();'+(ti>=0?'startWorkout('+ti+')':'_fitView=\'start\';renderFitness()')+'"><b>'+esc(_t('מהתוכניות שלי'))+'</b><span>'+
      (tp&&tp.type==='strength'?esc(_t('היום לפי הלוז: {name}',{name:fitPlanName(tp)})):(tpls.length?esc(tpls.slice(0,3).map(function(t){return t.name;}).join(' · ')):''))+'</span></button>';
-  h+='<button onclick="fitSheetClose();startEmptyWorkout()"><b>'+esc(_t('אימון ריק'))+'</b><span>'+esc(_t('מוסיפים תרגילים תוך כדי'))+'</span></button>';
+  h+='<button onclick="fitSheetClose();startEmptyWorkout()"><b>'+esc(_t('אימון ריק'))+'</b><span>'+esc(_t('בוחרים תרגילים ומתחילים'))+'</span></button>';
   /* a workout that already happened, right under the empty one (11 Dec): it was last, and nobody found it */
   h+='<button onclick="fitDidOpen(\'\')"><b>'+esc(_t('אימון שכבר עשיתי'))+'</b><span>'+esc(_t('היום או יום אחר, עם תרגילים או בלי'))+'</span></button>';
   /* THE LIBRARY (30 Nov): ready workouts, every exercise with its demo */
@@ -33553,8 +33569,8 @@ function fitResumeHTML(){
   for(i=0;i<w.exercises.length;i++)n+=(w.exercises[i].sets||[]).length;
   return '<button class="fw-res" onclick="_fitView=\'workout\';renderFitness()">'+
     '<span class="fw-res-x"><span class="fw-res-t">'+esc(w.name)+'</span>'+
-    '<span class="fw-res-s">'+_t('{n} דקות',{n:mins})+' &middot; '+
-      (n?_t('{n} סטים',{n:n}):_t('עוד לא נרשם כלום'))+'</span></span>'+
+    '<span class="fw-res-s">'+(w.setup?_t('{n} תרגילים',{n:w.exercises.length}):_t('{n} דקות',{n:mins})+' &middot; '+
+      (n?_t('{n} סטים',{n:n}):_t('עוד לא נרשם כלום')))+'</span></span>'+
     '<span class="fw-res-g">'+_t('המשך')+' &#8250;</span></button>';
 }
 /* ── THE WEEK, AS SEVEN DOTS ──
@@ -33662,7 +33678,7 @@ function fitGoalCardHTML(hub){
    with nothing in it and the picker opens straight away. */
 function startEmptyWorkout(){
   fitwReplaceAsk(function(){
-    _fitWorkout={templateIdx:-1,name:''+_t('אימון חדש')+'',startTime:Date.now(),exercises:[],currentEx:0};
+    _fitWorkout={templateIdx:-1,name:''+_t('אימון חדש')+'',startTime:Date.now(),exercises:[],currentEx:0,setup:true};
     _fitView='workout';renderFitness();
     workoutAddExercise();
   });
@@ -38417,7 +38433,7 @@ function exPicksChanged(){
 }
 function exClearFilters(){_exFilters=[];exPicksChanged();}
 function exShowResults(){_exShow=true;_exPaintBody();}
-function exBackToFilters(){_exShow=false;_exPaintBody();}
+function exBackToFilters(){_exShow=false;if(exBagOn()&&_fitWorkout.exercises.length)_exFilters=[];_exPaintBody();}
 function exSearch(v){_exQ=v;_exPaintBody();}
 function exSheet(){
   var old=document.getElementById('ex-ov');if(old)old.remove();
@@ -38427,7 +38443,7 @@ function exSheet(){
     '<div class="ex-hd"><span>'+_t('בחר תרגיל')+'</span>'+
     '<button class="ex-x" onclick="exClose()">&times;</button></div>'+
     '<input class="ex-q" id="ex-q" placeholder="'+_t("חפש בכל שפה")+'" oninput="exSearch(this.value)">'+
-    '<div id="ex-body"></div>'+
+    '<div id="ex-body"></div><div class="ex-bag" id="ex-bag"></div>'+
     '</div></div>');
   document.body.style.overflow='hidden';
 }
@@ -38444,6 +38460,7 @@ function _exPaintBody(){
   var el=document.getElementById('ex-body');
   if(!el)return;
   el.parentNode.classList.toggle('one',!!_exDetail&&_exState==='ready');
+  exBagPaint();
   if(_exState!=='ready'){el.innerHTML='<div class="ex-none">'+_t('טוען')+'&hellip;</div>';return;}
   // one exercise open takes the whole sheet: it is a page, not a row
   if(_exDetail){el.innerHTML=exDetailHTML(_exDetail);return;}
@@ -38514,7 +38531,7 @@ function _exPaintBody(){
         lastF=e.f;
         h+='<div class="ex-fam"><span class="ex-fam-t">'+esc(exFamTitle(e.f))+'</span><span class="ex-fam-n">'+nfmt(famN[e.f])+'</span></div>';
       }
-      h+='<button class="ex-tile" onclick="exDetailOpen('+j+')">'+
+      h+='<button class="ex-tile'+(exBagAt(e.n)>=0?' in':'')+'" onclick="exDetailOpen('+j+')">'+
          '<span class="ex-tile-n">'+esc(exTitle(e))+'</span>'+
          '<span class="ex-tile-v">'+(has
            ?'<video data-src="'+liveBase()+'assets/exdemo/'+exDemoId(e)+'.mp4'+(EX_DEMO[exDemoId(e)]>1?'?v='+EX_DEMO[exDemoId(e)]:'')+'" muted loop playsinline preload="none" aria-hidden="true"></video>'+
@@ -38550,6 +38567,7 @@ function exChooseOwn(){
   var el=document.getElementById('ex-own');
   var v=el&&el.value.trim();
   if(!v)return;
+  if(exBagOn()){_exPick(v,null);el.value='';exBagPaint();return;}
   exClose();
   if(_exPick)_exPick(v,null);
 }
@@ -38759,9 +38777,10 @@ function exDetailHTML(e){
   /* the small print, last: what it is called in English, its family, its level, what else it works */
   h+='<div class="xd-more"><div>'+esc([e.f?exFamTitle(e.f):'',exPatternLabel(exPattern(e)),e.lv?exLevelLabel(e.lv):''].filter(Boolean).join(' · '))+'</div>'+
     (e.m2&&e.m2.length?'<div>'+esc(_t('שרירים משניים: {list}',{list:e.m2.map(_t).join(' · ')}))+'</div>':'')+
-    (e.en&&e.en!==exTitle(e)?'<div class="xd-en">'+esc(e.en)+'</div>':'')+'</div>';
+    (e.en&&e.en!==exTitle(e)?'<div><span class="xd-en">'+esc(e.en)+'</span></div>':'')+'</div>';
   dock=(two?'<div class="xd-two">'+two+'</div>':'')+
-    (_exPick?'<button class="xd-pick" onclick="exDetailChoose()">'+(_exPickAdd?_t('הוסף לאימון'):_t('בחר את התרגיל הזה'))+'</button>':'');
+    (exBagAt(e.n)>=0?'<button class="xd-pick" onclick="exBagDrop(exBagAt(_exDetail.n));exDetailClose()">'+_t('הסר מהאימון')+'</button>'
+    :_exPick?'<button class="xd-pick" onclick="exDetailChoose()">'+(_exPickAdd?_t('הוסף לאימון'):_t('בחר את התרגיל הזה'))+'</button>':'');
   return h+(dock?'<div class="xd-dock">'+dock+'</div>':'')+'</div>';
 }
 /* The instructions in the best language available: the reader's own,
@@ -39188,18 +39207,56 @@ function exDemoHTML(e,how){
     (still?' controls':' autoplay')+' aria-hidden="true"></video>'+
     (e.m&&e.m.length?'<span class="xd-demo-m">'+esc(e.m.map(_t).join(' · '))+'</span>':'')+'</div>';
 }
+var _exListTop=0;
 function exDetailOpen(i){
   _exDetail=exList()[i];
   if(!_exDetail)return;
-  _exPaintBody();
   var b=document.getElementById('ex-body');
+  _exListTop=b?b.scrollTop:0;
+  _exPaintBody();
   if(b){b.scrollIntoView({block:'start'});b.scrollTop=0;}
   var sh=document.querySelector('.ex-sheet');
   if(sh)sh.scrollTop=0;
 }
-function exDetailClose(){_exDetail=null;_exPaintBody();}
+/* back to the list where it was left, not to its top */
+function exDetailClose(){
+  _exDetail=null;_exPaintBody();
+  var b=document.getElementById('ex-body');if(b)b.scrollTop=_exListTop;
+}
+/* ── CHOOSING A WHOLE WORKOUT ── the open workout is still being chosen (setup), so a pick returns to the list */
+function exBagOn(){return !!(_exPickAdd&&_fitWorkout&&_fitWorkout.setup);}
+function exBagAt(name){
+  if(exBagOn())for(var i=0;i<_fitWorkout.exercises.length;i++)if(_fitWorkout.exercises[i].name===name)return i;
+  return -1;
+}
+function exBagDrop(i){if(_fitWorkout&&i>=0){_fitWorkout.exercises.splice(i,1);renderFitness();}}
+function exBagPaint(){
+  var el=document.getElementById('ex-bag');if(!el)return;
+  var n=exBagOn()?_fitWorkout.exercises.length:0;
+  el.parentNode.classList.toggle('bag',n>0&&!_exDetail);
+  el.innerHTML=n?'<button class="ex-bag-n" onclick="exClose()">'+esc(_t('{n} תרגילים',{n:n}))+' &#8250;</button>'+
+    '<button class="xd-pick" onclick="fitSetupGo()">'+esc(_t('התחל אימון'))+'</button>':'';
+}
+/* chosen: from here it is a workout like any other, and its clock starts now */
+function fitSetupGo(){
+  var w=_fitWorkout;if(!w||!w.exercises.length)return;
+  delete w.setup;w.startTime=Date.now();w.currentEx=0;_fitPinned=false;
+  fitTypedClear();_fitRpe=null;_fitWarm=false;
+  exClose();_fitView='workout';renderFitness();window.scrollTo(0,0);
+}
+function fitSetupHTML(w){
+  var h='<div class="fw2 fws"><div class="fw2-top"><button class="fw2-x" onclick="fw2Exit()" aria-label="'+esc(_t('סגור'))+'">&times;</button></div>'+
+    '<div class="fws-t">'+esc(w.name)+'</div>',i,x,le;
+  for(i=0;i<w.exercises.length;i++){x=w.exercises[i];le=exByName(x.name);
+    h+='<div class="fws-r">'+(le&&EX_DEMO[exDemoId(le)]?'<div class="fws-v"><video src="'+stVidSrc(le)+'" muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video></div>':'')+
+      '<div class="fws-n">'+esc(exLabel(x.name))+'</div>'+
+      '<button class="fws-x" onclick="exBagDrop('+i+')" aria-label="'+esc(_t('הסר מהאימון'))+'">&times;</button></div>';}
+  return h+'<div class="fw2-dock"><div class="fw2-nav" style="margin:0 0 12px"><button class="fw2-nx" onclick="workoutAddExercise()">'+_t('+ הוסף תרגיל')+'</button></div>'+
+    '<button class="xd-pick" onclick="fitSetupGo()">'+esc(_t('התחל אימון'))+'</button></div></div>';
+}
 function exDetailChoose(){
   var e=_exDetail;
+  if(exBagOn()){_exPick(e.n,e);exDetailClose();return;}
   _exDetail=null;
   exClose();
   if(_exPick)_exPick(e.n,e);
@@ -39537,14 +39594,18 @@ function renderFitWorkout(){
     document.getElementById('content').innerHTML=
       '<div style="padding-bottom:20px">'+
       '<div style="background:var(--card);border-radius:20px;padding:28px 18px;text-align:center;box-shadow:-4px -4px 9px var(--nu-lit),5px 6px 13px var(--nu-shade-soft)">'+
-      '<div style="font-size:15px;font-weight:800;color:var(--ink);margin-bottom:6px">'+_t('אימון חדש')+'</div>'+
-      '<div style="font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:18px">'+_t('הוסף את התרגיל הראשון וההקלטה מתחילה.')+'</div>'+
+      '<div style="font-size:15px;font-weight:800;color:var(--ink);margin-bottom:18px">'+_t('אימון חדש')+'</div>'+
       '<button onclick="workoutAddExercise()" style="width:100%;background:var(--cta-fill);border:none;border-radius:14px;padding:14px;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer;color:var(--white)">'+_t('+ הוסף תרגיל')+'</button>'+
       /* Two different intentions, and they used to share one button: "I am
          not doing this" throws the workout away, "not now" does not. */
       '<button onclick="fitBack()" style="width:100%;background:none;border:none;padding:12px 0 0;font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer;color:var(--ink-soft)">&#8249; '+_t('חזרה לכושר')+'</button>'+
       '<button onclick="fitwClear();_fitView=&quot;home&quot;;renderFitness()" style="width:100%;background:none;border:none;padding:8px 0 0;font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer;color:var(--muted)">'+_t('ביטול')+'</button>'+
       '</div></div>';
+    return;
+  }
+  if(w.setup){
+    if(_exState!=='ready')exLoad();
+    document.getElementById('content').innerHTML=fitSetupHTML(w);
     return;
   }
   var ex=w.exercises[w.currentEx];
@@ -39758,6 +39819,7 @@ function fw2Menu(){
 }
 function fw2Exit(){
   if(!_fitWorkout)return;
+  if(_fitWorkout.setup){fw2Sheet(_fitWorkout.name||_t('אימון'),[[_t('חזרה לכושר'),'','fitBack()'],[_t('ביטול האימון'),'','fitCancelAsk()',1]]);return;}
   fw2Sheet(_fitWorkout.name||_t('אימון'),[
     [_t('חזרה לכושר'),_t('האימון ממשיך ברקע'),'fitBack()'],
     [_t('משהו קרה?'),'','fitCaseOpen()'],
