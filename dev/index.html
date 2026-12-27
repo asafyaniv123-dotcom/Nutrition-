@@ -1071,11 +1071,29 @@ summary.who-hd::after{content:"";width:7px;height:7px;flex-shrink:0;align-self:c
 .co-thumb img{width:100%;height:100%;object-fit:cover;display:block;border-radius:11px}
 .co-thumb span{position:absolute;inset-block-start:2px;inset-inline-end:3px;width:17px;height:17px;
   border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:17px}
-.co-bar{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
+.co-bar{position:relative;display:flex;gap:8px;align-items:flex-end;margin-top:10px}
 .co-in{flex:1;min-width:0;min-height:46px;max-height:30vh;padding:12px 14px;border-radius:14px;
   border:none;resize:none;overflow-y:auto;display:block;
-  font:400 16px/1.4 inherit;color:var(--nu-ink,#4a453f);background:var(--nu-ground,#e9e7e3);
+  font-family:inherit;font-size:16px;line-height:1.4;color:var(--nu-ink,#4a453f);background:var(--nu-ground,#e9e7e3);
   box-shadow:inset 2px 3px 6px var(--nu-shade,rgba(176,168,156,.44)),inset -2px -2px 5px var(--nu-lit,rgba(255,255,255,.95))}
+/* the field and its microphone: one box, the button in the field's own end corner */
+.co-box{position:relative;flex:1;min-width:0;display:flex}
+.co-box.m .co-in{padding-inline-end:48px}
+.co-in::placeholder{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dct.dct-in.co-mic{position:absolute;inset-inline-end:4px;bottom:4px;width:38px;height:38px}
+.co-mic.mic-btn svg{width:19px;height:19px;stroke:var(--nu-muted,#6d675e);stroke-width:1.6}
+.co-mic.mic-btn.listening{animation:none;box-shadow:inset 3px 4px 8px var(--nu-shade,rgba(176,168,156,.44)),inset -3px -3px 7px var(--nu-lit,rgba(255,255,255,.95)),0 0 0 2px rgba(240,169,46,.5),0 0 18px 3px rgba(240,169,46,.35)}
+.co-mic.mic-btn.listening svg,.co-mic.mic-btn.on svg{stroke:#7a4e14}
+/* the words being heard stand above the field: below it is the screen's edge, or the keyboard */
+.co-box .dct-live{top:auto!important;bottom:calc(100% + 6px)}
+/* camera or gallery, on the phones whose own chooser has no camera in it */
+.co-pop{position:absolute;z-index:4;inset-inline-start:0;bottom:calc(100% + 8px);display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:18px;
+  background:var(--nu-ground,#e9e7e3);box-shadow:-4px -4px 10px var(--nu-lit,rgba(255,255,255,.95)),5px 7px 18px var(--nu-shade,rgba(176,168,156,.44))}
+.co-pop[hidden]{display:none}
+.co-pop button{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 14px;border:none;border-radius:13px;background:none;font:inherit;font-size:15px;font-weight:700;
+  color:var(--nu-ink,#4a453f);text-align:start;white-space:nowrap;cursor:pointer}
+.co-pop button:active{box-shadow:inset 2px 3px 6px var(--nu-shade,rgba(176,168,156,.44)),inset -2px -2px 5px var(--nu-lit,rgba(255,255,255,.95))}
+.co-pop svg{width:21px;height:21px;flex:none;fill:none;stroke:var(--nu-muted,#6d675e);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .co-cam,.co-go{flex:0 0 auto;width:46px;height:46px;border:none;border-radius:14px;cursor:pointer;
   display:flex;align-items:center;justify-content:center;font-family:inherit}
 .co-cam{background:var(--nu-ground,#e9e7e3);color:var(--nu-muted,#6d675e);
@@ -15584,6 +15602,7 @@ function dctWeb(){return window.SpeechRecognition||window.webkitSpeechRecognitio
 function dctCan(){var P=dctNative();return P===null?!!dctWeb():!!P;}
 function dctPlace(b){
   var ta=b._ta,r,s,w,h;
+  if(!ta&&b.classList.contains('dct-in'))return;
   if(!ta||!ta.isConnected){if(_dct&&_dct.btn===b)dctStop();b.remove();return;}
   if(b.classList.contains('dct-in'))return;
   if(!ta.offsetWidth||!ta.offsetHeight||ta.offsetParent!==b.offsetParent&&b.offsetParent){b.style.display='none';return;}
@@ -15603,7 +15622,9 @@ function dctScan(){
     ta=T[i];
     if(ta._dct||ta.readOnly||ta.disabled||ta.hasAttribute('data-nomic'))continue;
     /* a field whose screen drew its microphone itself, beside it (data-dct names the button) */
-    if(ta.getAttribute('data-dct')){b=document.getElementById(ta.getAttribute('data-dct'));if(b){b._ta=ta;ta._dct=b;b.setAttribute('aria-label',_t('לדבר במקום לכתוב'));b.onclick=function(e){e.preventDefault();dctToggle(this);};}continue;}
+    if(ta.getAttribute('data-dct')){b=document.getElementById(ta.getAttribute('data-dct'));if(b){b._ta=ta;ta._dct=b;b.setAttribute('aria-label',_t('לדבר במקום לכתוב'));b.onclick=function(e){e.preventDefault();dctToggle(this);};
+      /* the screen was drawn again while listening: this is still that field's button */
+      if(_dct&&_dct.ta!==ta&&_dct.ta.id===ta.id&&!_dct.ta.isConnected){_dct.ta=ta;_dct.btn=b;_dct.live=null;dctPaint();dctShow(_dct,dctRest(_dct,_dct.cur||'').trim());}}continue;}
     if(ta.offsetWidth<200||ta.offsetHeight<64)continue;   // a one-line box (a chat line) has its own buttons
     /* the food box, the home line and the journal had a microphone of their own before this one */
     if(ta.parentElement&&(ta.parentElement.querySelector('.mic-btn')||ta.parentElement.parentElement&&ta.parentElement.parentElement.querySelector('.mic-btn')))continue;
@@ -15621,7 +15642,11 @@ function dctPaint(){
     B[i].setAttribute('aria-label',on?_t('לעצור את ההקלטה'):_t('לדבר במקום לכתוב'));
   }
 }
+/* data-rec: a button that may also record and transcribe (micToggle), for a browser whose recogniser is there but
+   refuses - an iPhone home-screen app does. Once it refused, the next press records straight away. */
+var _dctRec=false;
 function dctToggle(b){
+  if(b.hasAttribute('data-rec')&&(_dctRec||_micState!=='idle')){micToggle(b._ta.id,b.id);return;}
   var same=_dct&&_dct.btn===b;
   if(_dct)dctStop();
   if(!same)dctStart(b);
@@ -15698,6 +15723,7 @@ function dctDone(s){
 }
 function dctFail(s,denied){
   dctDone(s);
+  if(s.rec&&!s.said&&s.btn.hasAttribute('data-rec')&&micCan()){_dctRec=true;micToggle(s.ta.id,s.btn.id);return;}
   if(denied)showToast(_t('אין גישה למיקרופון. אפשר לאשר אותה בהגדרות.'));
   else showToast(_t('זיהוי הדיבור לא זמין כרגע.'));
 }
@@ -18818,10 +18844,29 @@ function coachKindsHTML(ids){
   }
   return h+'</div>';
 }
+/* ANDROID HAS NO CAMERA IN ITS CHOOSER (27 Dec). From Android 14 a plain image input opens the photo picker, and the
+   picker offers only pictures already taken - so the camera button could not take one. Only `capture` opens the camera
+   there, and an input with it cannot reach the gallery: hence two buttons, on Android alone. */
 function coachPick(){
-  var el=document.getElementById('co-file');
-  if(el)el.click();
+  if(!/Android/i.test(navigator.userAgent)){coachPickFrom(false);return;}
+  var p=document.getElementById('co-pop');
+  if(p)p.hidden=!p.hidden;
 }
+/* The input lives on the page's body, not in the chat: the chat may be drawn again while the camera is open, and a
+   picture handed to an input that is gone is lost */
+function coachPickFrom(cam){
+  var i=document.getElementById('co-file'),p=document.getElementById('co-pop');
+  if(p)p.hidden=true;
+  if(i)i.remove();
+  i=document.createElement('input');i.type='file';i.id='co-file';i.accept='image/*';i.style.display='none';
+  if(cam)i.setAttribute('capture','environment');else i.multiple=true;
+  i.onchange=function(){coachFiles(i);};
+  document.body.appendChild(i);i.click();
+}
+document.addEventListener('click',function(e){
+  var p=document.getElementById('co-pop');
+  if(p&&!p.hidden&&!(e.target.closest&&e.target.closest('#co-pop,.co-cam')))p.hidden=true;
+});
 /* grows to what is written in it, up to a third of the screen, and never
    shows its own scrollbar before that */
 function coachGrow(el){
@@ -18839,7 +18884,8 @@ function coachFiles(input){
   for(var i=0;i<fl.length&&_coachPics.length<COACH_PICS_MAX;i++){
     n++;
     picShrink(fl[i],function(d){
-      if(d&&_coachPics.length<COACH_PICS_MAX){_coachPics.push(d);coachPaint();}
+      if(!d){showToast(_t('לא הצלחתי לקרוא את התמונה.'));return;}
+      if(_coachPics.length<COACH_PICS_MAX){_coachPics.push(d);coachPaint();}
     });
   }
   input.value='';
@@ -18950,6 +18996,7 @@ function mrApply(r,text){
 }
 function coachSend(){
   if(_coachBusy)return;
+  dctFlush('co-in');   // sent while listening: what was heard goes with it
   if(_coachEdit){coachEditSend();return;}
   var el=document.getElementById('co-in');
   var text=el?el.value.trim():'';
@@ -20230,20 +20277,27 @@ function coachInnerHTML(){
        (_coachEdit.kind==='msg'?_t('עריכת הודעה'):_t('עריכת פריט'))+'</div>'+
        '<div class="co-edit-was">'+esc(_coachEdit.was)+'</div></div>'+
        '<button class="co-edit-x" onclick="coachEditCancel()" aria-label="'+esc(_t('ביטול'))+'">&times;</button></div>';
+  /* what is half written stays in the box when the chat is drawn again: a picture added, an answer that arrived */
+  var _cin=document.getElementById('co-in'),_cdr=_cin?_cin.value:'',_cdc=dctCan(),_cmi=_cdc||micCan();
   h+='<div class="co-bar">';
   h+='<button class="co-cam" onclick="coachPick()" aria-label="'+esc(_t('צלם'))+'">'+
      '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8">'+
      '<path d="M3 8.5h3.2l1.3-2h8l1.3 2H20a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z"/>'+
      '<circle cx="12" cy="13.5" r="3.3"/></svg></button>';
-  h+='<input id="co-file" type="file" accept="image/*" multiple style="display:none" onchange="coachFiles(this)">';
+  h+='<div class="co-pop" id="co-pop" hidden>'+
+     '<button onclick="coachPickFrom(true)"><svg viewBox="0 0 24 24"><path d="M3 8.5h3.2l1.3-2h8l1.3 2H20a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.3"/></svg>'+_t('צלם את הצלחת')+'</button>'+
+     '<button onclick="coachPickFrom(false)"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l4.8-4 3.2 2.6 3.6-3.6 4.6 4.4"/></svg>'+_t('בחר מהגלריה')+'</button></div>';
   /* A TEXTAREA, because Enter has to go down a line. An <input> cannot hold
      a line break at all, so Enter had nothing to do but send - and sending
      half a sentence is the one thing a chat must not do. The arrow sends;
      a hardware keyboard can also use Ctrl or Cmd with Enter. */
-  h+='<textarea id="co-in" class="co-in" rows="1" placeholder="'+
+  h+='<div class="co-box'+(_cmi?' m':'')+'"><textarea id="co-in" class="co-in" rows="1"'+(_cdc?' data-dct="co-mic"':'')+' placeholder="'+
      esc(_t('מה אכלת? אפשר גם לשאול'))+'" oninput="coachGrow(this)"'+
      ' onkeydown="if(event.key===&quot;Enter&quot;&&(event.ctrlKey||event.metaKey))'+
-     '{event.preventDefault();coachSend();}"></textarea>';
+     '{event.preventDefault();coachSend();}">'+esc(_cdr)+'</textarea>'+
+     (_cmi?'<button type="button" class="dct dct-in co-mic mic-btn" id="co-mic" data-base="dct dct-in co-mic mic-btn" data-rec'+
+       (_cdc?'':' onclick="micToggle(&quot;co-in&quot;,&quot;co-mic&quot;)"')+' aria-label="'+esc(_t('לדבר במקום לכתוב'))+'">'+DCT_MIC+'</button>':'')+'</div>';
+  if(_micBtn==='co-mic'&&_micState!=='idle')setTimeout(micPaint,0);   // drawn again while it records
   h+='<button class="co-go'+(_coachEdit?' co-tick':'')+'" onclick="coachSend()"'+(_coachBusy?' disabled':'')+
      ' aria-label="'+esc(_coachEdit?_t('עדכון'):_t('שלח'))+'">'+(_coachEdit?'&#10003;':'&#8593;')+'</button>';
   h+='</div>';
