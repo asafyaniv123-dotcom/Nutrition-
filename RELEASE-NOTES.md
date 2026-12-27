@@ -3,20 +3,22 @@
 The text for TestFlight's "What to Test" / the store's "What's New". Newest first. Each entry covers everything since the
 previous iPhone build, not only the last web release.
 
-## 27 Dec 2026, afternoon - stable 0ecb6b6
+## 27 Dec 2026, evening - stable 61a3157 (treadmill first released at 0ecb6b6)
 
-On top of the two entries below. The spoken cues have not been tried on a real iPhone yet.
+On top of the two entries below.
 
 ### עברית
 
 - אימוני הליכון: 14 אימונים בשלוש רמות ו-4 תוכניות של כמה שבועות, לפי המהירות שלך והשיפוע שיש בהליכון.
-- בזמן האימון רואים את הדרך, המהירות והשיפוע, וקול מודיע עשר שניות לפני כל שינוי.
+- אפשר גם פשוט ללכת או לרוץ לפי זמן, מ-5 עד 120 דקות.
+- בזמן האימון רואים את הדרך, המהירות והשיפוע, ואת השינוי הבא עשר שניות לפניו.
 - תיקון: אימון אירובי מציג ביומן דקות ומרחק.
 
 ### English
 
 - Treadmill workouts: 14 workouts in three levels and 4 multi-week plans, set to your own pace and the incline your treadmill has.
-- While you train you see the road, the speed and the incline, and a voice tells you ten seconds before every change.
+- Or simply walk or run for a set time, from 5 to 120 minutes.
+- While you train you see the road, the speed and the incline, and the next change ten seconds ahead.
 - Fix: cardio workouts now show minutes and distance in the diary.
 
 ## 27 Dec 2026 - stable a1353e6
