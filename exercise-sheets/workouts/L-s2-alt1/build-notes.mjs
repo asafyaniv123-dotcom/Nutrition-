@@ -1,0 +1,10 @@
+// node exercise-sheets/workouts/L-s2-alt1/build-notes.mjs - w/notes.json for s2-alt1.txt (item n = line order). Kinds and tags come from the clip each one replaces.
+import fs from 'fs';
+const W = 'exercise-sheets/workouts/', J = (f) => JSON.parse(fs.readFileSync(f, 'utf8')), P = [...J('exercise-sheets/lists/pool-s1.json').items, ...(J('exercise-sheets/l100-pool.json').items || J('exercise-sheets/l100-pool.json'))], LIB = J('data/exercises.json').exercises;
+const I = [['L-s1-gym2', 16, 'דדליפט סומו עם משיכה גבוהה'], ['L-s1-gym2', 16, 'דדליפט סומו עם משיכה גבוהה'], ['L-l100-w1', 18, 'בעיטה לאחור בעמידה עם מיני-גומייה'], ['L-l100-w1', 18, 'בעיטה לאחור בעמידה עם מיני-גומייה'], ['L-l100-w2', 17, 'הרמת רגליים ישרות עד המוט'], ['L-l100-w2', 17, 'הרמת רגליים ישרות עד המוט'],
+  ['L-l100-w2', 18, 'הרמת ברכיים לצד בתלייה'], ['L-l100-w2', 24, 'ירידה צידית מקופסה עם נגיעת עקב'], ['L-l100-w2', 24, 'ירידה צידית מקופסה עם נגיעת עקב'], ['L-l100-w2', 25, 'סקוואט לקופסה עם מוט'], ['L-l100-w2', 32, 'לחיצת חזה בשיפוע חיובי עם מוט'], ['L-s1-gym2', 10, 'הרמת גב הפוכה במכונה'], ['L-s1-gym2', 10, 'הרמת גב הפוכה במכונה']];
+const F = W + 'L-s2-alt1/w/notes.json', N = fs.existsSync(F) ? J(F) : {}; Object.assign(N, { _: 'L-s2-alt1 (27 Dec): session 2, replacements for the OPEX clips and gym2:10. No credits.', lib_id: {}, kinds: {}, tags: {}, show: {}, replaces: {}, shoes: 'sneakers', swipe: true, pool: true, produce_all: true });
+I.forEach(([run, m, he], i) => { const n = String(i + 1), p = P.find((x) => x.run === run && x.n === m), o = J(W + run + '/w/notes.json'), mt = J(W + run + '/w/04-match.json').items.find((x) => x.n === m); if (!p) throw new Error(run + ':' + m);
+  const lib = p.lib_id ? LIB.find((e) => e.id === p.lib_id) : null; if (p.lib_id) N.lib_id[n] = p.lib_id; N.kinds[n] = (o.kinds || {})[m] || p.kinds || mt.kinds; N.tags[n] = p.tags || (o.tags || {})[m] || null; N.replaces[n] = run + ':' + m; N.show[n] = he;
+  console.log(n, he, '|', p.lib_id || 'new', lib ? lib.n || lib.name || lib.he || '' : '', JSON.stringify(N.kinds[n]), N.tags[n] ? 'tags' : 'NO TAGS'); });
+fs.writeFileSync(F, JSON.stringify(N, null, 1) + '\n');

@@ -104,6 +104,11 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
   - gym2:8: the old span and the noted 0.12-1.42 both miss the top (head 44-74, the top is 6-20). The best FULL repetition is frames 8-45 (0.333-1.917 s),
     original frames only, 1.58 s, seam 2.46 - over 1.2, said on the card. No join of two original spans is better either.
   - gym2:22: DROPPED (pool-s1.json, dropped): SORINEX stays, an arm leaves the frame, the full two-sided cycle has a seam of 5.78.
+- **batch8 waits for his click:** /review/p/L-l100-w2/batch8.html - L-s1-gym3 2,4,6,10; L-s1-gym4 2,6,7; L-l100-w2 9,10,13; ~80 credits, balance 1090.79
+  (27 Dec) -> ~1010.79. NOT produced. All ten sent.mp4 are back in $TEMP (rebuilt-27dec.json). After a click: read the balance again, then production.
+  - gym4:2: the drawn arrow moves, a still cover missed it: erased frame by frame (L-s1-tools/erase-marker.py), and one repetition instead of two (he
+    lets go of the bar in the second). rebuild-clips.mjs would NOT redo this one: run erase-marker.py (the call is in notes.cover_why) + ve-crop.py.
+  - batch-page.mjs has a note box now; the note goes with the click (_by.note) and into the copied line.
 
 ## איפה עצרנו - LANDING MODE (Asaf, 18 Dec evening: away for a few days; nothing new starts)
 Nothing runs: no production, no preparation, no background job of this session. No page of this session waits for him.
