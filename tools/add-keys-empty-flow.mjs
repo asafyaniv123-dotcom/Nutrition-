@@ -3,7 +3,7 @@ import fs from 'fs';
 const A = {
   'הוסף לאימון': {
     en: 'Add to workout', de: 'Zum Training hinzufügen', es: 'Añadir al entrenamiento', fr: 'Ajouter à la séance',
-    it: 'Aggiungi all’allenamento', pt: 'Adicionar ao treino', ja: 'ワークアウトに追加', 'zh-Hans': '加入训练',
+    it: 'Aggiungi all’allenamento', pt: 'Adicionar ao treino', ja: 'トレーニングに追加', 'zh-Hans': '加入训练',
     'zh-Hant': '加入訓練', ar: 'أضف إلى التمرين',
   },
 };
