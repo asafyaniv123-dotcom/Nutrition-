@@ -38315,24 +38315,11 @@ function exHasAny(list){
   for(var i=0;i<_exFilters.length;i++)if(list.indexOf(_exFilters[i])>=0)return true;
   return false;
 }
-/* WHICH KIND, strength or stretch - asked before which muscle, because it is
-   the bigger question: a hamstring curl and a hamstring stretch answer
-   different needs. Every other filter applies inside it. */
+/* STRETCHES ONLY, when the sheet is opened from the stretching screen; otherwise everything. It was a
+   row of three chips under the search until 27 Dec: one more question before the muscle, and nobody
+   needed it - a stretch is found under its muscle or by its name. */
 var _exKind='all';
-function exKindOk(e){return _exKind==='st'?!!e.st:_exKind==='str'?!e.st:true;}
-function exKindLabel(){
-  return _exKind==='st'?_t('מתיחות וגמישות'):_exKind==='str'?_t('כוח'):_t('הכל');
-}
-function exKindHTML(){
-  var all=exShown(),ns=0,i;
-  for(i=0;i<all.length;i++)if(all[i].st)ns++;
-  function c(k,label,n){
-    return '<button class="ex-chip'+(_exKind===k?' on':'')+'" onclick="exSetKind(\''+k+'\')">'+esc(label)+'<b>'+nfmt(n)+'</b></button>';
-  }
-  return '<div class="ex-chips">'+c('all',_t('הכל'),all.length)+c('str',_t('כוח'),all.length-ns)+
-    c('st',_t('מתיחות וגמישות'),ns)+'</div>';
-}
-function exSetKind(k){_exKind=k;_exPaintBody();}
+function exKindOk(e){return _exKind!=='st'||!!e.st;}
 function exList(){
   var all=exShown(),out=[],i,e;
   for(i=0;i<all.length;i++){
@@ -38474,7 +38461,7 @@ function _exPaintBody(){
   if(_exDetail){el.innerHTML=exDetailHTML(_exDetail);return;}
   /* Typing is its own answer and skips the picking half entirely. */
   var choosing=!_exQ&&!_exShow;
-  var h=exKindHTML();
+  var h='';
   if(choosing){
     h+='<div class="ex-tabs">'+
        '<button class="ex-tab'+(_exTab==='muscle'?' on':'')+'" onclick="exSetTab(&quot;muscle&quot;)">'+_t('לפי שריר')+'</button>'+
@@ -38522,7 +38509,7 @@ function _exPaintBody(){
        filter you are inside is not worth hiding behind a bare arrow. */
     h+='<button class="ex-back" onclick="exBackToFilters()">'+
        '<svg class="ex-back-a" viewBox="0 0 9 15"><path d="M7.4 1.3 1.6 7.5l5.8 6.2"/></svg>'+
-       '<span class="ex-back-t">'+esc(_exFilters.length?_exFilters.map(_t).join(' · '):exKindLabel())+'</span></button>';
+       '<span class="ex-back-t">'+esc(_exFilters.length?_exFilters.map(_t).join(' · '):_exKind==='st'?_t('מתיחות וגמישות'):_t('הכל'))+'</span></button>';
   }
   if(!list.length){
     h+='<div class="ex-none">'+_t('לא מצאתי. אפשר גם להקליד שם משלך למטה.')+'</div>';
