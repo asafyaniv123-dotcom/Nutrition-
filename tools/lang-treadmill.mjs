@@ -7,6 +7,7 @@ const o = (one, other) => ({ one, other }), x = (other) => ({ other }), ar = (on
 const A = {
   'הליכון': ['Treadmill', 'Laufband', 'Cinta de correr', 'Tapis de course', 'Tapis roulant', 'Esteira', 'トレッドミル', '跑步机', '跑步機', 'جهاز المشي'],
   'הליכה, עלייה וריצה': ['Walking, climbing and running', 'Gehen, bergauf und Laufen', 'Caminar, subir y correr', 'Marche, montée et course', 'Camminata, salita e corsa', 'Caminhada, subida e corrida', 'ウォーキング、上り、ランニング', '步行、爬坡和跑步', '步行、爬坡和跑步', 'مشي وصعود وجري'],
+  'הליכה או ריצה לפי זמן': ['Walk or run for a set time', 'Gehen oder Laufen nach Zeit', 'Caminar o correr por tiempo', 'Marcher ou courir au temps', 'Camminare o correre a tempo', 'Caminhar ou correr por tempo', '時間を決めて歩く・走る', '按时间走或跑', '按時間走或跑', 'مشي أو جري لوقت محدد'],
   'אימון בודד': ['Single workout', 'Einzelnes Training', 'Un entrenamiento', 'Une séance', 'Un allenamento', 'Um treino', '1回のトレーニング', '单次训练', '單次訓練', 'تمرين واحد'],
   'תוכנית אימונים': ['Training plan', 'Trainingsplan', 'Plan de entrenamiento', 'Programme', 'Programma', 'Plano de treino', 'トレーニングプラン', '训练计划', '訓練計畫', 'خطة تمارين'],
   /* the workouts */
