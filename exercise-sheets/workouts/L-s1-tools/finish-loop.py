@@ -1,4 +1,7 @@
 # python -I finish-loop.py <result.mp4> <loop.mp4> --cut=first,count [--fps=22] [--chin=x0,y0,x1,y1 --head=x0,y0,x1,y1 --ref=N --open=right|left] [--black=r,g,b [--dark=x0,y0,x1,y1]] [--feather=px]
+#   --frames=0-20,22,24,30-96:2 : the exact list of the result's frames to play, in order (inside --cut); a few frames left out beside the join turn one jump
+#   into a short speed-up. join_vs_neighbours up to 1 = the join is no bigger than the movement on its two sides.
+#   --view=x0,width : the part of a wide result to show, instead of everything bright (a second rack post far to the side).
 #   A closed, silent loop from the model's own frames: frames first..first+count-1 (0-based) of the result, played at --fps. No frame is added, blended or
 #   interpolated (27 Dec). Square 540, the crop of ve-loop.py. Coordinates are in the result's own pixels, in frame N of it.
 #   --chin: the sliver the model leaves beside a lying head's chin; the box is followed with the head (shift and turn, ECC on --head) and takes the background
@@ -10,7 +13,7 @@ while True:
     ok, f = c.read()
     if not ok: break
     F.append(f)
-H, W = F[0].shape[:2]; a, n = I('cut'); fps = float(o.get('fps', 22)); N = int(o.get('ref', a)); chin, head, black, dark = I('chin'), I('head'), I('black'), I('dark'); px = int(o.get('feather', 0))
+H, W = F[0].shape[:2]; a, n = I('cut'); seq = [k for t in o['frames'].split(',') for k in (range(int(t.split('-')[0]), int(t.split('-')[-1].split(':')[0]) + 1, int(t.split(':')[1]) if ':' in t else 1) if '-' in t else [int(t)])] if 'frames' in o else list(range(a, a + n)); fps = float(o.get('fps', 22)); N = int(o.get('ref', a)); chin, head, black, dark = I('chin'), I('head'), I('black'), I('dark'); px = int(o.get('feather', 0))
 G = [cv2.cvtColor(f, cv2.COLOR_BGR2GRAY) for f in F]
 warps, cc = {}, 1.0
 if chin:
@@ -27,8 +30,9 @@ def poly(i, b):
 acc = np.zeros((H, W), bool)
 for i in range(a, a + n, 3): acc |= G[i] > 70
 xs = np.nonzero(acc.sum(0) > 1)[0]; cx, bw = (xs.min() + xs.max()) / 2, (xs.max() - xs.min()) * 1.1; cw = int(min(W, max(H, bw))) // 2 * 2; cx0 = int(min(max(cx - cw / 2, 0), W - cw)) // 2 * 2
+if 'view' in o: cx0, cw = I('view')
 R = []
-for i in range(a, a + n):
+for i in seq:
     g = F[i].astype(np.float32)
     if chin:
         mk = np.zeros((H, W), np.float32); cv2.fillConvexPoly(mk, np.round(poly(i, chin)).astype(np.int32), 1.0); mk = cv2.GaussianBlur(mk, (0, 0), 1.3)
@@ -45,5 +49,6 @@ for i in range(a, a + n):
 p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', '540x540', '-r', str(fps), '-i', '-', '-an', '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
 for g in R: p.stdin.write(g.tobytes())
 p.stdin.close(); p.wait()
-s = [np.abs(R[k + 1].astype(np.float32) - R[k]).mean() for k in range(n - 1)]
-print(json.dumps({'cut': [a, n], 'fps': fps, 'seconds': round(n / fps, 2), 'seam': round(float(np.abs(R[-1].astype(np.float32) - R[0]).mean() / np.median(s)), 2), 'crop': [cw, cx0], 'head_follow': round(float(cc), 3) if chin else None}))
+s = [np.abs(R[k + 1].astype(np.float32) - R[k]).mean() for k in range(len(R) - 1)]
+j = float(np.abs(R[-1].astype(np.float32) - R[0]).mean())
+print(json.dumps({'cut': [a, n], 'frames': o.get('frames'), 'fps': fps, 'join_vs_neighbours': round(j / float(max(s[0], s[1], s[-1], s[-2])), 2), 'biggest_step': round(float(max(s)) / float(np.median(s)), 2), 'seconds': round(len(seq) / fps, 2), 'seam': round(float(np.abs(R[-1].astype(np.float32) - R[0]).mean() / np.median(s)), 2), 'crop': [cw, cx0], 'head_follow': round(float(cc), 3) if chin else None}))
