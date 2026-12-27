@@ -98,7 +98,7 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
 ## NOW (27 Dec): session 2 is back, on branch claude/project-thread-pi6yg4 (Asaf's word to start; no credits)
 - **In dev on this branch (27 Dec, his lines of 14:14Z, dev only):** x512 barbell suitcase deadlift, x513 cable reverse crunch, x514 Smith upright row, x515 TRX hamstring curl,
   x516 TRX single leg squat, x517 cable Romanian deadlift (the repaired one). All new rows: L-l100-w2/ship-b8/ (make.mjs, then workout-ship.mjs --out). The coordinator brings the branch into main.
-  Smith inverted row (gym2:8): rejected twice, final. Smith deadlift: off the list. L-s2-alt3: Bulgarian squat and cable side bend approved as clips; x3 incline press still needs a calm clip.
+  Smith inverted row (gym2:8): rejected twice, final. Smith deadlift: off the list. L-s2-alt3: Bulgarian squat and cable side bend approved as clips; x3 incline press: L-s2-alt4/replace-preview (one slow repetition, 5 s, est. 10) waits for Asaf's yes on the clip; call file in replace-send/. Batch 9 (ten clips, est. 80): L-l100-w2/batch9-preview + batch9-send, waits for his yes. Nothing produced.
 - **$TEMP was emptied (~26 Dec):** every yt-* folder, the rbg venv and pose.task were empty shells. Rebuilt: venv (Recreate section), ffmpeg copied into
   $TEMP/fftool, results downloaded from runs.json. A clip is put back at its own path with L-s1-tools/rebuild-clips.mjs <run>:<n>. ffmpeg 9 has no
   -vsync: ve-loop.py now uses -fps_mode. Approved loops are kept in the repo from now on, not only in $TEMP.
