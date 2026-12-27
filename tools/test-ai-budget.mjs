@@ -39,8 +39,10 @@ subs[id(2)] = { p: 'olimei.pro.yearly', k: 'trial', id: 'T1' };
 ok((await w.call(id(2))).s === 429, 'the same trial on a new install does not get a second purse');
 subs[id(1)] = { p: 'olimei.pro.yearly', k: 'normal', id: 'T9' };
 ok((await w.call(id(1))).s === 200, 'paying opens it at once');
-n = 0; while ((r = await w.call(id(1))).s === 200 && n < 999) n++;
-ok(r.cap === 'month' && sum(w.st, 's:') <= 2.5 + 1e-9, 'a yearly subscriber stops at $2.5 a month', sum(w.st, 's:'));
+delete w.env.PARSE_DAILY_CAP; n = 0; while (n < 500 && (r = await w.call(id(1))).s === 200) n++;
+ok(n === 500 && sum(w.st, 's:') === 0, 'who pays is not stopped: 500 calls in a day, past the old daily 60', [n, r]);
+ok(w.env.PARSE_DAILY_CAP === undefined, 'and nobody else’s daily cap moved');
+subs[id(4)] = { p: 'olimei.pro.monthly', k: 'normal', id: 'M4' }; ok((await w.call(id(4))).s === 200, 'a monthly subscriber is the same');
 ok((await w.call(id(3))).s === 402, 'no subscription: the subscription screen, as before');
 
 /* the crowd: 1,500 trials at once against a small pot */

@@ -1,6 +1,6 @@
 /* ── THE MONEY GUARD ── (Asaf, 27 Dec 2026: 15,000 people who try a week and do not pay must not be able to ruin him)
    Every model call by somebody who is not paying is taken out of two purses, in dollars, BEFORE it is made:
-     their own    a trial has one for the whole trial, not per day; a subscriber has one per month
+     their own    a trial has one for the whole trial, not per day
      the pot      one per month for all the trials together, and one for the web app, which has no way to pay
    A purse that cannot cover the call refuses it. What the call really cost replaces the estimate when it ends; if that
    never arrives the estimate stands, so a fault costs the person an answer and never costs Asaf money.
@@ -9,8 +9,11 @@
    and kvSoft drops a write the day's quota refused. A guard with any of the three lets money through under exactly the
    crowd it is for. One object answers one call at a time.
 
-   Works only while PAYWALL is on. Vars, in dollars, all optional: TRIAL_AI_USD, TRIAL_POT_USD, WEB_AI_USD, WEB_POT_USD,
-   YEAR_AI_USD, MONTH_AI_USD. Check: node tools/test-ai-budget.mjs */
+   WHO PAYS IS NEVER STOPPED (Asaf, 27 Dec: "whoever paid did all they had to do"). No purse, and the daily caps written for
+   a free app are lifted for them to PAID_DAY, which no person reaches: it is there for a robot on a stolen account. What a
+   subscriber costs is kept down by the model that answers, not by a wall.
+
+   Works only while PAYWALL is on. Vars, in dollars, all optional: TRIAL_AI_USD, TRIAL_POT_USD, WEB_AI_USD, WEB_POT_USD. Check: node tools/test-ai-budget.mjs */
 
 /* $ per million tokens, input / output. Gemini 3.6 Flash is written at its price from 1 Jan 2027, double today's.
    A model that is not here is counted at the dearest price, never as free. The same list, by hand, is in admin/cost.html. */
@@ -29,15 +32,12 @@ export function callUsd(c) {
 }
 
 const usd = (v, d) => { const n = Number(v); return v !== undefined && v !== '' && n >= 0 ? n : d; };
-/* which purses this caller spends from. s is proStatus's answer; null when nobody is limited (a grant, PRO_ALL) */
+/* which purses this caller spends from. s is proStatus's answer; null when nobody is limited (who pays, a grant, PRO_ALL) */
 export function purses(env, s, web, who, now) {
-  if (s && s.pro && (s.why === 'grant' || s.why === 'all')) return null;
   const m = new Date(now).toISOString().slice(0, 7);
-  if (s && s.pro && s.kind === 'trial') return { why: 'trial',
+  if (s && s.pro && s.kind === 'trial' && s.why !== 'grant' && s.why !== 'all') return { why: 'trial',
     own: ['t:' + (s.sid || who), usd(env.TRIAL_AI_USD, 0.4)], pot: ['pot:trial:' + m, usd(env.TRIAL_POT_USD, 200)] };
-  /* a month paid by the month is one store transaction, which may straddle two calendar months and must not get two purses */
-  if (s && s.pro && s.kind === 'month' && s.sid) return { why: 'month', own: ['s:' + s.sid, usd(env.MONTH_AI_USD, 5)], pot: null };
-  if (s && s.pro) return { why: 'month', own: ['s:' + (s.sid || who) + ':' + m, usd(env.YEAR_AI_USD, 2.5)], pot: null };
+  if (s && s.pro) return null;
   if (web) return { why: 'month', own: ['w:' + who + ':' + m, usd(env.WEB_AI_USD, 0.4)], pot: ['pot:web:' + m, usd(env.WEB_POT_USD, 20)] };
   return null;
 }
@@ -46,14 +46,21 @@ const ask = async (env, body) => {
   const st = env.BUDGET.get(env.BUDGET.idFromName('all'));
   return (await st.fetch('https://budget/', { method: 'POST', body: JSON.stringify(body) })).json();
 };
-/* true when the call may be made. A guard that cannot be reached refuses whoever is not paying, and lets a subscriber through. */
+const PAID_DAY = 1000;
+/* env here is this one request's own copy, so nobody else's caps move */
+export function paidCaps(env) {
+  for (const k of ['COACH', 'COACH_IP', 'PARSE', 'MATCH', 'CROSS', 'PLAN', 'TRANSCRIBE', 'SAY', 'FITCMD', 'ROUTE', 'SCHEDULE', 'BEEM', 'ACT', 'ASK', 'EST',
+    'RECIPE', 'PARTS', 'SEE', 'VISION', 'ANALYZE', 'WEEK']) env[k + '_DAILY_CAP'] = PAID_DAY;
+  env.FREE_COACH_DAILY = 0;
+}
+/* true when the call may be made. A guard that cannot be reached refuses. */
 export async function budgetTake(env, p) {
-  try { return (await ask(env, { op: 'take', usd: HOLD, purses: [p.own, p.pot].filter(Boolean) })).ok === true; }
-  catch { return !p.pot; }
+  try { return (await ask(env, { op: 'take', usd: HOLD, purses: [p.own, p.pot] })).ok === true; }
+  catch { return false; }
 }
 export async function budgetSettle(env, p, calls) {
   const real = calls.reduce((a, c) => a + callUsd(c), 0);
-  try { await ask(env, { op: 'settle', usd: real - HOLD, purses: [p.own, p.pot].filter(Boolean) }); } catch {}
+  try { await ask(env, { op: 'settle', usd: real - HOLD, purses: [p.own, p.pot] }); } catch {}
 }
 
 export class Budget {

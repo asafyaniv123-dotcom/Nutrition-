@@ -1,6 +1,6 @@
 import { backupRoute } from './backup.js';
 import { reviewRoute } from './review.js';
-import { Budget, purses, budgetTake, budgetSettle } from './budget.js';
+import { Budget, purses, paidCaps, budgetTake, budgetSettle } from './budget.js';
 /* Daily reflection push server.
  *
  * Sends one payload-less Web Push per subscription per day, at the local time
@@ -1182,11 +1182,11 @@ async function proGate(req, env, url, M) {
   /* what it may still spend, see budget.js. The web app cannot pay, so it has a small purse instead of a 402 */
   const who = M.uid || 'ip:' + (req.headers.get('CF-Connecting-IP') || 'unknown');
   let p = purses(env, s, web, who, Date.now());
-  if (!p) return null;
+  if (!p) { if (s.pro) paidCaps(env); return null; }
   let may = await budgetTake(env, p);
   if (!may && p.why === 'trial') {   /* the trial may have become a subscription within the hour the answer is kept */
     s = await proStatus(env, M.uid, true);
-    if (s.pro && s.kind !== 'trial' && (p = purses(env, s, web, who, Date.now()))) may = await budgetTake(env, p);
+    if (s.pro && !purses(env, s, web, who, Date.now())) { paidCaps(env); return null; }
   }
   if (!may) return json({ error: 'too many for today', cap: p.why }, 429);
   M.purse = p;
