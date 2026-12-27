@@ -1,7 +1,6 @@
 import { backupRoute } from './backup.js';
 import { reviewRoute } from './review.js';
 import { Budget, purses, budgetTake, budgetSettle } from './budget.js';
-export { Budget };
 /* Daily reflection push server.
  *
  * Sends one payload-less Web Push per subscription per day, at the local time
@@ -1395,7 +1394,7 @@ function tgMember(m) {
 }
 
 // Exported for the test harness; unused by the Worker runtime itself.
-export { signJWT, localNow, toMin, subKey, b64url,
+export { Budget, signJWT, localNow, toMin, subKey, b64url,
          toGeminiTools, toGeminiContents, fromGeminiContent, geminiCallId, nameFromCallId,
          stripGemSig, cleanEst, labelClean, labelCompute, labelItem, coachBuckets, actCtxClean, activityBonus, weighCtxClean, weighResult, weighScrub, routeClean, scheduleClean, scheduleBoard, coachTotals, coachEditOnly, coachStaleUpdates, coachFreeKey, coachShareMissed, coachFraction, approxGrams, coachWholeG, coachNoFigures, coachBreadUnsaid, corrClean, coachMacrosShort, tgCode, tgPlan, tgMember };
 
