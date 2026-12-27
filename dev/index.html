@@ -19345,7 +19345,7 @@ function coachPost(d,text,pics,rec,ed){
       _coachErr=(j&&j.error==='free limit')
         ?_t('סיימת את ההודעות למאמן להיום בגרסה החינמית. אפשר להמשיך מחר.')
         :(j&&j.error==='too many for today')
-        ?''+_t('הגעת למכסה היומית של השאלות.')+''
+        ?''+aiLim(_t('הגעת למכסה היומית של השאלות.'))+''
         :''+_t('לא הצלחתי לענות כרגע.')+'';
       coachPaint();return;
     }
@@ -19890,6 +19890,24 @@ function aicSetRow(){
   return '<button class="set-hl" onclick="aicSet(!aicOk())" aria-pressed="'+aicOk()+'"><span><b>'+_t('שליחת מידע ל־AI')+'</b><i>'+
     _t('מה שכתבת, אמרת או צילמת נשלח כדי לענות לך')+'</i></span><em>'+(aicOk()?_t('פעיל'):_t('כבוי'))+'</em></button>';
 }
+/* ── THE AI RAN OUT ── (27 Dec) a refusal of the money guard is a 429 with cap: 'trial' or 'month'. Every screen already
+   has its line for a 429; aiLim gives it the true one, because a purse does not come back tomorrow. */
+var _aiCap='',AI_TRY_N=20;
+function aiLim(s){
+  return _aiCap==='trial'?_t('נגמר ה־AI של שבוע הניסיון. כל השאר ממשיך לעבוד, וה־AI חוזר כשהמנוי מתחיל.')
+    :_aiCap==='month'?_t('נגמר ה־AI של החודש. כל השאר ממשיך לעבוד.'):s;
+}
+(function(){
+  var f=window.fetch;if(!f)return;
+  window.fetch=function(u){
+    var p=f.apply(this,arguments);
+    try{if(!aicRoute(String((u&&u.url)||u)))return p;}catch(e){return p;}
+    return p.then(function(r){
+      if(r.status!==429)return r;
+      return r.clone().json().then(function(j){_aiCap=(j&&j.cap)||'';return r;},function(){return r;});
+    });
+  };
+})();
 /* the two moments it is offered: the first evening closed, once, and a week's summary just read */
 function olpAfterWeek(){if(olpLocked())olpOpen();}
 function olpAfterDay(){
@@ -19951,7 +19969,7 @@ function olpPaint(){
   }
   h+='<button class="olp-cta" onclick="olpBuy()"'+(pk&&!_olp.busy?'':' disabled')+'>'+(_olp.busy?'&#8230;':fr?_t('להתחיל {n} ימים חינם',{n:fr}):_t('להמשיך עם {name}',{name:name}))+'</button>'+
     '<p class="olp-m">'+esc(_olp.msg)+'</p>';
-  if(pk)h+='<p class="olp-fine">'+(fr?_t('{n} הימים הראשונים חינם, והחיוב מתחיל רק אחריהם.',{n:fr})+' ':'')+(_olp.per==='year'
+  if(pk)h+='<p class="olp-fine">'+(fr?_t('{n} הימים הראשונים חינם, והחיוב מתחיל רק אחריהם.',{n:fr})+' '+_t('בשבוע הזה ה־AI מוגבל לכ־{n} פעולות, וכל השאר פתוח.',{n:AI_TRY_N})+' ':'')+(_olp.per==='year'
       ?_t('{p} לשנה, מתחדש לבד, אלא אם מבטלים עד {h} שעות לפני החידוש, בהגדרות של ה־App Store.',{p:pk.product.priceString,h:24})
       :_t('{p} לחודש, מתחדש לבד, אלא אם מבטלים עד {h} שעות לפני החידוש, בהגדרות של ה־App Store.',{p:pk.product.priceString,h:24}))+' '+
     _t('סיום יום, וכל הימים שכבר נכתבו, נשארים חינם גם בלי מנוי.')+'</p>';
@@ -20956,7 +20974,7 @@ function picSee(dataUrl,note){
            answerable by taking another picture, and being told only that it
            failed is not. */
         if(j&&j.error==='too many for today'){
-          picFail(''+_t('הגעת למכסה היומית של הצילומים.')+'');return;
+          picFail(''+aiLim(_t('הגעת למכסה היומית של הצילומים.'))+'');return;
         }
         /* Not a dead end. The picture is kept and the panel asks for the one
            thing it cannot see - what was made from what is in the frame. */
@@ -21288,7 +21306,7 @@ function sayGo(){
     .then(function(j){
       _sayBusy=false;
       if(!j||!j.ok||!j.items||!j.items.length){
-        _sayErr=(j&&j.error==='too many for today')?''+_t('הגעת למכסה היומית של הפירוק.')+''
+        _sayErr=(j&&j.error==='too many for today')?''+aiLim(_t('הגעת למכסה היומית של הפירוק.'))+''
                :sayAiDown(j)?''+_t('הפירוק לא זמין כרגע. אפשר לחפש ידנית.')+''
                :''+_t('לא הצלחתי לקרוא את זה. נסה לנסח אחרת, או חפש ידנית.')+'';
         sayPaint();return;
@@ -22741,7 +22759,7 @@ function offLive(q){
        under its own heading - so it is allowed to ask for one. The released
        app does none of that and does not ask, which is what keeps it from
        paying for rows it could never display. */
-    body:JSON.stringify({q:term,country:tag,via:1})
+    body:JSON.stringify({q:term,country:tag,via:aicOk()?1:0})
   })
     .then(function(r){return r.json();})
     .then(function(j){
@@ -23190,7 +23208,7 @@ function askTurn(messages,depth){
     .then(function(j){
       if(!j||!j.ok){
         _askBusy=false;
-        _askErr=(j&&j.error==='too many for today')?''+_t('הגעת למכסה היומית של השאלות.')+''
+        _askErr=(j&&j.error==='too many for today')?''+aiLim(_t('הגעת למכסה היומית של השאלות.'))+''
                :''+_t('לא הצלחתי לענות כרגע.')+'';
         askPaint();return;
       }
@@ -23296,7 +23314,7 @@ function estAsk(q){
     .then(function(j){
       _estBusy=false;
       if(!j||j.error){
-        _estErr=(j&&j.error==='too many for today')?''+_t('הגעת למכסה היומית של ההערכות.')+''
+        _estErr=(j&&j.error==='too many for today')?''+aiLim(_t('הגעת למכסה היומית של ההערכות.'))+''
                :''+_t('לא הצלחתי להעריך את זה.')+'';
         fdbPaint();return;
       }
@@ -23443,7 +23461,7 @@ function anTurn(messages,depth,dish,cb){
     .then(function(j){
       if(!j||!j.ok){
         _anBusy=false;
-        var m1=(j&&j.error==='too many for today')?''+_t('הגעת למכסה היומית של הניתוחים.')+''
+        var m1=(j&&j.error==='too many for today')?''+aiLim(_t('הגעת למכסה היומית של הניתוחים.'))+''
               :''+_t('לא הצלחתי לנתח את זה.')+'';
         _anErr=m1;
         if(cb)cb(null,m1);else anPaint();
@@ -39763,7 +39781,7 @@ function tgTap(){
   tgPost('open',{name:tgName(),plan:{name:w.name,exercises:w.exercises.map(function(e){
     return {name:e.name,sets:e.targetSets,reps:e.targetReps};})}})
   .then(function(j){
-    if(!j||!j.ok){showToast(j&&j._s===429?_t('הגעת למגבלה של היום.'):_t('משהו השתבש. אפשר לנסות שוב.'));return;}
+    if(!j||!j.ok){showToast(j&&j._s===429?aiLim(_t('הגעת למגבלה של היום.')):_t('משהו השתבש. אפשר לנסות שוב.'));return;}
     if(!_fitWorkout)return;
     _fitWorkout.tg={code:j.code,token:j.token,host:true};
     beemPairWarm();
@@ -39816,7 +39834,7 @@ function tgJoin(code){
       if(!j||!j.ok){
         showToast(j&&j._s===404?_t('לא מצאתי אימון עם הקוד הזה. אולי הוא כבר נגמר?')
                  :j&&j._s===409?_t('באימון כבר יש שישה אנשים, וזה המקסימום')
-                 :j&&j._s===429?_t('הגעת למגבלה של היום.')
+                 :j&&j._s===429?aiLim(_t('הגעת למגבלה של היום.'))
                  :_t('משהו השתבש. אפשר לנסות שוב.'));
         return;
       }
@@ -42960,7 +42978,7 @@ function rbxNutCalc(r){
     if(res){
       if(r.sample){_rbxNutMem[id]=res;try{localStorage.setItem(RBX_NUT_KEY,JSON.stringify(_rbxNutMem));}catch(e){}}
       else{var x=rbxGet(id);if(x){x.nutri=res;rbxPut(x);}}
-    } else _rbxNutErr=limit?_t('הגעת למגבלה של היום.'):_t('לא הצלחתי לחשב ערכים למתכון הזה.');
+    } else _rbxNutErr=limit?aiLim(_t('הגעת למגבלה של היום.')):_t('לא הצלחתי לחשב ערכים למתכון הזה.');
     if(_rbxOpen===id)rbxSheetPaint();
   }
   fetch(SYNC_SERVER+'/coach'+meterQ(),{method:'POST',headers:{'Content-Type':'application/json'},
@@ -43112,7 +43130,7 @@ function rbxSmartGo(){
   .then(function(x){return x.json().then(function(j){return {s:x.status,j:j};},function(){return {s:x.status,j:null};});})
   .then(function(o){
     var j=o.j;
-    if(o.s===429)return rbxSmartDone(_t('הגעת למגבלה של היום.'));
+    if(o.s===429)return rbxSmartDone(aiLim(_t('הגעת למגבלה של היום.')));
     if(o.s===404)return rbxSmartDone(_t('ההוספה החכמה עוד לא זמינה. אפשר למלא ידנית.'));
     if(!j||!j.ok||!j.recipe)return rbxSmartDone(_rbxShots.length?_t('לא הצלחתי לקרוא את התמונות. צילום חד יותר יעזור.'):_t('לא הצלחתי לסדר את הטקסט הזה כמתכון.'));
     var m=j.recipe,r=_rbxEdit;
@@ -47505,7 +47523,7 @@ function psayGo(){
     return r.json().then(function(j){return {s:r.status,j:j};},function(){return {s:r.status,j:null};});
   }).then(function(x){
     _psay.busy=false;
-    if(x.s===429)_psay.msg=_t('הגעת למגבלה של היום.');
+    if(x.s===429)_psay.msg=aiLim(_t('הגעת למגבלה של היום.'));
     else if(!x.j||!x.j.ok)_psay.msg=_t('משהו השתבש. אפשר לנסות שוב.');
     else if(!x.j.items||!x.j.items.length)_psay.msg=_t('לא מצאתי כאן משהו להכניס ללוח.');
     else{
@@ -57477,7 +57495,7 @@ function beemHelpTurn(messages,depth,wait){
   }).then(function(r){return r.json();})
     .then(function(j){
       if(!j||!j.ok){
-        beemHelpDone(wait,(j&&j.error==='too many for today')?_t('הגעת למכסה היומית של השאלות.'):_t('לא הצלחתי לענות כרגע.'),true);
+        beemHelpDone(wait,(j&&j.error==='too many for today')?aiLim(_t('הגעת למכסה היומית של השאלות.')):_t('לא הצלחתי לענות כרגע.'),true);
         _bhelp.msgs.pop();return;
       }
       var content=j.content||[],uses=[],text='',i;
@@ -59718,7 +59736,7 @@ function fcmdGo(){
     return r.json().then(function(j){return {s:r.status,j:j};},function(){return {s:r.status,j:null};});
   }).then(function(x){
     _fc.busy=false;
-    if(x.s===429){_fc.msg=_t('הגעת למגבלה של היום.');fcmdPaint();return;}
+    if(x.s===429){_fc.msg=aiLim(_t('הגעת למגבלה של היום.'));fcmdPaint();return;}
     if(!x.j||!x.j.ok||!x.j.cmd){_fc.msg=_t('משהו השתבש. אפשר לנסות שוב.');fcmdPaint();return;}
     exLoad(function(){fcmdLand(x.j.cmd);});
   },function(){_fc.busy=false;_fc.msg=_t('אין חיבור כרגע.');fcmdPaint();});
@@ -59960,7 +59978,7 @@ function hcmdGo(){
     return r.json().then(function(j){return {s:r.status,j:j};},function(){return {s:r.status,j:null};});
   }).then(function(x){
     _hcmd.busy=false;
-    if(x.s===429){_hcmd.msg=_t('הגעת למגבלה של היום.');hcmdPaint();return;}
+    if(x.s===429){_hcmd.msg=aiLim(_t('הגעת למגבלה של היום.'));hcmdPaint();return;}
     if(!x.j||!x.j.ok||!x.j.route){_hcmd.msg=_t('משהו השתבש. אפשר לנסות שוב.');hcmdPaint();return;}
     /* several things in one sentence: one card that lists them all. Going
        somewhere is not something to do alongside other things, so "open"
@@ -60660,7 +60678,7 @@ function hchActTurn(k,messages,depth,food){
   .then(function(r){return r.json().then(function(j){return {s:r.status,j:j};},function(){return {s:r.status,j:null};});})
   .then(function(x){
     var j=x.j;
-    if(x.s===429||(j&&j.error==='too many for today')){done(_t('הגעת למגבלה של היום.'));return;}
+    if(x.s===429||(j&&j.error==='too many for today')){done(aiLim(_t('הגעת למגבלה של היום.')));return;}
     if(!j||!j.ok){done(_t('לא הצלחתי לענות כרגע.'));return;}
     var content=j.content||[],uses=[],text='',i;
     for(i=0;i<content.length;i++){if(content[i].type==='text')text+=content[i].text;else if(content[i].type==='tool_use')uses.push(content[i]);}
