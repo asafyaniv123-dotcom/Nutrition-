@@ -33,7 +33,7 @@ async function plan(lang, locale) {
   ok(T + 'the evening is free', await p.evaluate(() => { enterModule('endofday'); rfStart(todayStr(), 1); return !document.getElementById('olp') && _rfView === 'intro'; }));
   await p.evaluate(() => olpAfterDay()); await p.waitForTimeout(500);
   const t = await p.locator('#olp').innerText();
-  ok(T + 'after the first evening it is offered, with the free week and both prices', /7|٧/.test(await p.locator('.olp-cta').innerText()) && t.includes('$59.99') && t.includes('$9.99') && !/Pro/.test(t), t);
+  ok(T + 'after the first evening it is offered, with the free week and both prices', /7|٧/.test(await p.locator('.olp-cta').innerText()) && /20|٢٠/.test(t) && t.includes('$59.99') && t.includes('$9.99') && !/Pro/.test(t), t);
   ok(T + 'the box fits', await p.evaluate(() => { const r = document.querySelector('.olp-box').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && document.querySelector('.olp-box').scrollWidth <= document.querySelector('.olp-box').clientWidth + 1; }));
   if (shots) await p.screenshot({ path: shots + '/plan-' + lang + '.png' });
   await p.evaluate(() => { olpClose(); olpAfterDay(); }); ok(T + 'only the first evening', !(await p.$('#olp')));
@@ -43,6 +43,13 @@ async function plan(lang, locale) {
   await p.evaluate(() => { window.__elig = 1; _olp.rc = 'none'; _olp.offer = null; _olp.free = {}; olpOpen(); }); await p.waitForTimeout(400);
   ok(T + 'no free week is promised to someone who had it', !/7|٧/.test(await p.locator('.olp-cta').innerText()));
   await p.evaluate(() => { olpClose(); olpTake({ entitlements: { active: { base: {} } } }); }); ok(T + 'the old level counts as paid', await p.evaluate(() => olpLevel() === 'pro'));
+  await p.evaluate(() => olpClose && olpClose());
+  const cap = async (body) => { const u = '**/fitcmd*'; await p.evaluate(() => localStorage.setItem('ai_ok', '1'));
+    await p.route(u, (r) => r.fulfill({ status: 429, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body }));
+    const x = await p.evaluate(async () => { await fetch(SYNC_SERVER + '/fitcmd?u=1', { method: 'POST', body: '{}' }); return [aiLim('DAY'), _t('נגמר ה־AI של שבוע הניסיון. כל השאר ממשיך לעבוד, וה־AI חוזר כשהמנוי מתחיל.'), _t('נגמר ה־AI של החודש. כל השאר ממשיך לעבוד.')]; }); await p.unroute(u); return x; };
+  let x = await cap('{"error":"too many for today","cap":"trial"}'); ok(T + 'the trial’s AI ran out: said so', x[0] === x[1], x);
+  x = await cap('{"error":"too many for today","cap":"month"}'); ok(T + 'the month’s AI ran out: said so', x[0] === x[2], x);
+  x = await cap('{"error":"too many for today"}'); ok(T + 'the daily limit keeps its own line', x[0] === 'DAY', x);
   ok(T + 'no page errors', !errs.length, errs); await c.close();
 }
 async function consent(lang, locale) {

@@ -24,7 +24,7 @@ const clips=(p)=>p.evaluate(()=>vlogClips(todayStr()));
 const day=async()=>{const p=await open('he',390,844);
   await p.locator('#rf-vlog').tap();await p.waitForSelector('.vl-shot');await film(p,2200);
   await p.locator('#vl-day .vl-btn').tap();await p.waitForSelector('.vl-shot');
-  ok('a double tap is not a moment',await (async()=>{await p.locator('.vl-shot').tap();await p.waitForTimeout(200);await p.locator('.vl-shot').tap();await p.waitForTimeout(1300);return (await clips(p)).length===1&&await p.locator('.vl-shot').count()===1;})(),0);
+  ok('a double tap is not a moment',await (async()=>{await p.evaluate(()=>new Promise((r)=>{document.querySelector('.vl-shot').click();setTimeout(()=>{document.querySelector('.vl-shot').click();r();},200);}));await p.waitForTimeout(1500);return (await clips(p)).length===1&&await p.locator('.vl-shot').count()===1;})(),0);
   await film(p,1500);let L=await clips(p);
   ok('two moments, each with its still',L.length===2&&L.every((c)=>c.t&&c.c&&c.size>1000)&&L[0].k!==L[1].k,L);
   ok('the record keeps the old fields',await p.evaluate(()=>{const v=loadVlog(todayStr());return v.k===v.clips[0].k&&Math.abs(v.sec-v.clips[0].sec-v.clips[1].sec)<.01;}),0);
