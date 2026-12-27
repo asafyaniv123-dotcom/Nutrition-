@@ -24,7 +24,10 @@ says.push('ישבנו בסטארבקס.','ודיברנו שם על הטיול.')
 await p.locator('#rfm-mic').tap();await p.waitForTimeout(900);await p.evaluate(()=>document.getElementById('rfm').scrollIntoView({block:'center'}));await shot('1-listening');
 const strip=await p.evaluate(()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),a=q('.dct-live'),t=q('.rfm-tools'),i=q('#rfm-in');return a.top>=i.bottom-1&&a.bottom<=t.top+1;});ok(strip,'the listening line covers neither the words nor the buttons');
 ok(await p.evaluate(()=>!window.__sr&&window.__rec.length===1),'it records, the deaf recogniser is not started');
-await p.locator('#rfm-mic').tap();await p.waitForTimeout(200);await shot('2-writing');await p.waitForTimeout(800);ok(await val()==='היום ישבנו בסטארבקס.','first: '+await val());
+// the first words that leave the phone wait for the yes (27 Dec): a no sends nothing and keeps the recording
+await p.locator('#rfm-mic').tap();await p.waitForTimeout(400);ok(await p.locator('#aic').isVisible()&&!bodies.length,'asks before the voice is sent');await shot('2-consent');
+await p.locator('#aic .rf-ghost').tap();await p.waitForTimeout(400);ok(!bodies.length&&await p.locator('.dct-live.bad').count()===1,'a no sends nothing and keeps the recording');
+await p.locator('.dct-live.bad').tap();await p.waitForTimeout(300);await p.locator('#aic .olp-cta').tap();await p.waitForTimeout(200);await shot('2-writing');await p.waitForTimeout(800);ok(await val()==='היום ישבנו בסטארבקס.','first: '+await val());
 await p.locator('#rfm-mic').tap();await p.waitForTimeout(200);await p.locator('.rfm-add .rfm-b').tap();await p.waitForTimeout(1000);
 ok(JSON.stringify(await W())===JSON.stringify(['היום ישבנו בסטארבקס. ודיברנו שם על הטיול.'])&&await val()==='','add while recording waits for the words: '+JSON.stringify(await W()));
 ok(bodies.every(b=>b.mime==='audio/mp4'&&b.mode==='prose'&&b.data),'what was sent: '+JSON.stringify(bodies[0]));
