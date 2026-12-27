@@ -1,5 +1,6 @@
 import { backupRoute } from './backup.js';
 import { reviewRoute } from './review.js';
+import { Budget, purses, paidCaps, budgetTake, budgetSettle } from './budget.js';
 /* Daily reflection push server.
  *
  * Sends one payload-less Web Push per subscription per day, at the local time
@@ -695,7 +696,9 @@ export default {
     const M = meterStart(req);
     const soft = new URL(req.url).pathname.startsWith('/backup/') ? env : Object.assign(Object.create(env), { SUBS: kvSoft(env.SUBS, !!req.headers.get('X-Beem-Test') || adminOk(req, env)) });
     try { return await routeRequest(req, soft, ctx, M); }
-    finally { if (M.calls.length && !req.headers.get('X-Beem-Test')) ctx.waitUntil(meterSave(soft, M)); }
+    finally { if (M.calls.length && !req.headers.get('X-Beem-Test')) ctx.waitUntil(meterSave(soft, M));
+      /* also when no model was called: what was held goes back */
+      if (M.purse) ctx.waitUntil(Promise.all(M.wait).then(() => budgetSettle(env, M.purse, M.calls))); }
   },
 
   async scheduled(event, env, ctx) {
@@ -1141,7 +1144,8 @@ function activityBonus(a) {
    most once an hour per install, and if it cannot be reached the last answer
    stands - a store outage must not lock out somebody who paid.
    Secrets: RC_SECRET (RevenueCat secret API key). Vars: PAYWALL, PRO_ALL. */
-const PRO_ROUTES = ['/coach', '/see', '/vision', '/plan', '/week', '/beem', '/act', '/transcribe', '/say', '/recipe', '/analyze', '/ask', '/estimate', '/parts'];
+const PRO_ROUTES = ['/coach', '/see', '/vision', '/plan', '/week', '/beem', '/act', '/transcribe', '/say', '/recipe', '/analyze', '/ask', '/estimate', '/parts',
+  '/route', '/schedule', '/fitcmd', '/parse', '/match', '/cross'];
 async function proStatus(env, uid, fresh) {
   if (!uid) return { pro: false, why: 'none' };
   if (env.PRO_ALL === '1') return { pro: true, why: 'all' };
@@ -1149,27 +1153,44 @@ async function proStatus(env, uid, fresh) {
   let c = null;
   try { c = JSON.parse((await env.SUBS.get('pro:' + uid)) || 'null'); } catch {}
   const now = Date.now();
-  if (c && !fresh && now - c.at < 3600000) return { pro: c.until > now, until: c.until || 0, why: 'store' };
-  if (!env.RC_SECRET) return { pro: !!(c && c.until > now), until: (c && c.until) || 0, why: 'unset' };
+  /* kind and sid came with the money guard: an answer kept from before it is asked again */
+  if (c && !fresh && c.kind !== undefined && now - c.at < 3600000) return { pro: c.until > now, until: c.until || 0, why: 'store', kind: c.kind, sid: c.sid };
+  if (!env.RC_SECRET) return { pro: !!(c && c.until > now), until: (c && c.until) || 0, why: 'unset', kind: (c && c.kind) || 'trial', sid: c && c.sid };
   try {
     const r = await fetch('https://api.revenuecat.com/v1/subscribers/' + encodeURIComponent(uid),
       { headers: { Authorization: 'Bearer ' + env.RC_SECRET } });
     if (r.ok) {
       const j = await r.json();
-      const e = j && j.subscriber && j.subscriber.entitlements && j.subscriber.entitlements.pro;
+      const en = (j && j.subscriber && j.subscriber.entitlements) || {}, e = en.pro || en.base;
       /* a lifetime entitlement has no expiry */
       const until = e ? (e.expires_date ? Date.parse(e.expires_date) : 8.64e15) : 0;
-      await env.SUBS.put('pro:' + uid, JSON.stringify({ until, at: now }), { expirationTtl: 30 * 86400 });
-      return { pro: until > now, until, why: 'store' };
+      /* a trial, a year or a month, and the store's own id for it: a trial keeps its purse through a new install */
+      const pid = (e && e.product_identifier) || '', sub = (j.subscriber.subscriptions || {})[pid] || {};
+      const kind = sub.period_type === 'trial' || sub.period_type === 'intro' ? 'trial' : /year/.test(pid) ? 'year' : 'month';
+      const sid = String(sub.store_transaction_id || '');
+      await env.SUBS.put('pro:' + uid, JSON.stringify({ until, at: now, kind, sid }), { expirationTtl: 30 * 86400 });
+      return { pro: until > now, until, why: 'store', kind, sid };
     }
   } catch {}
-  return { pro: !!(c && c.until > now), until: (c && c.until) || 0, why: 'stale' };
+  return { pro: !!(c && c.until > now), until: (c && c.until) || 0, why: 'stale', kind: (c && c.kind) || 'trial', sid: c && c.sid };
 }
 async function proGate(req, env, url, M) {
   if (env.PAYWALL !== 'on' || req.method !== 'POST' || !PRO_ROUTES.includes(url.pathname)) return null;
-  if (!/^ios/.test(url.searchParams.get('p') || '')) return null;
-  const s = await proStatus(env, M.uid);
-  return s.pro ? null : json({ error: 'pro', pro: false }, 402);
+  const web = !/^ios/.test(url.searchParams.get('p') || '');
+  let s = await proStatus(env, M.uid);
+  if (!web && !s.pro) return json({ error: 'pro', pro: false }, 402);
+  /* what it may still spend, see budget.js. The web app cannot pay, so it has a small purse instead of a 402 */
+  const who = M.uid || 'ip:' + (req.headers.get('CF-Connecting-IP') || 'unknown');
+  let p = purses(env, s, web, who, Date.now());
+  if (!p) { if (s.pro) paidCaps(env); return null; }
+  let may = await budgetTake(env, p);
+  if (!may && p.why === 'trial') {   /* the trial may have become a subscription within the hour the answer is kept */
+    s = await proStatus(env, M.uid, true);
+    if (s.pro && !purses(env, s, web, who, Date.now())) { paidCaps(env); return null; }
+  }
+  if (!may) return json({ error: 'too many for today', cap: p.why }, 429);
+  M.purse = p;
+  return null;
 }
 
 /* the "how" of a day of usage (the app's usageNote names each): a fixed list
@@ -1373,7 +1394,7 @@ function tgMember(m) {
 }
 
 // Exported for the test harness; unused by the Worker runtime itself.
-export { signJWT, localNow, toMin, subKey, b64url,
+export { Budget, signJWT, localNow, toMin, subKey, b64url,
          toGeminiTools, toGeminiContents, fromGeminiContent, geminiCallId, nameFromCallId,
          stripGemSig, cleanEst, labelClean, labelCompute, labelItem, coachBuckets, actCtxClean, activityBonus, weighCtxClean, weighResult, weighScrub, routeClean, scheduleClean, scheduleBoard, coachTotals, coachEditOnly, coachStaleUpdates, coachFreeKey, coachShareMissed, coachFraction, approxGrams, coachWholeG, coachNoFigures, coachBreadUnsaid, corrClean, coachMacrosShort, tgCode, tgPlan, tgMember };
 
@@ -1392,7 +1413,7 @@ async function routeRequest(req, env, ctx, M) {
 
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 
-    /* the subscription: a paid route asked for without Olimei Pro is a 402 */
+    /* the subscription: a paid route asked for without it is a 402 */
     const gate = await proGate(req, env, url, M);
     if (gate) return gate;
     /* GET /pro?u=<install>[&fresh=1] - what the app shows: has it Pro, and why */

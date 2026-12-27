@@ -22,7 +22,7 @@ const fails = []; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m
   const tmp = path.join(out, 'pick.jpg'); fs.copyFileSync(photo, tmp);
   const open = async () => {
     await p.addStyleTag({ content: '#dev-badge{display:none!important}' });   // dev's own corner badge is not part of the screen being shown
-    await p.evaluate((look) => { const d = document.getElementById('door'); if (d) d.remove(); try { asetClose(); } catch (e) {} RFM_LOOK = look; enterModule('endofday'); rfmSheetOpen(); }, look);
+    await p.evaluate((look) => { const d = document.getElementById('door'); if (d) d.remove(); try { asetClose(); } catch (e) {} RFM_LOOK = look; enterModule('endofday'); document.getElementById('rfm').scrollIntoView({ block: 'center' }); }, look);
     await p.waitForTimeout(900);
     await p.evaluate(() => { const i = document.getElementById('rfm-in'); if (i) i.blur(); });
   };

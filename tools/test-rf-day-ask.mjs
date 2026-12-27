@@ -1,0 +1,82 @@
+// test-rf-day-ask.mjs [url] - the evening's own question, walked in a browser: every kind, no repeat two nights running,
+// frozen once shown, nothing extra on an empty day, off stays off, old lists migrate. Serve the repo first:
+//   python3 -m http.server 8123 &   then   node tools/test-rf-day-ask.mjs [http://localhost:8123/dev/index.html] [shots-dir]
+import { createRequire } from 'module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const url = process.argv[2] || 'http://localhost:8123/dev/index.html', shots = process.argv[3];
+const b = await chromium.launch();
+let bad = 0;
+const ok = (n, v, x) => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, v ? '' : JSON.stringify(x)); };
+async function walk(lang, locale) {
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, locale, timezoneId: 'Asia/Jerusalem', isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  await c.route((u) => !/localhost/.test(u.host), (r) => r.abort());
+  const p = await c.newPage(), errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.clock.install({ time: new Date('2026-12-27T21:35:00+02:00') });
+  await p.goto(url);
+  await p.waitForFunction(() => typeof doorSkip === 'function' && typeof rfDayAskQ === 'function');
+  await p.waitForTimeout(1200);
+  await p.evaluate(() => { doorSkip(); });
+  await p.evaluate((l) => new Promise((r) => { localStorage.setItem('app_lang', l); r(); }), lang);
+  const r = await p.evaluate(() => {
+    const t = todayStr(), y = dayShift(-1), out = {}, clean = () => { const K = ['fit_log', 'people_v2', 'rf_nightly']; for (let i = 0; i < 7; i++) for (const x of ['sum_', 'day_', 'dplan_', 'steps_', RFM_PRE]) K.push(x + dayShift(-i)); K.forEach((k) => localStorage.removeItem(k)); };
+    const kind = () => { const q = rfDayAskQ(t); return q && q.pick.k; };
+    _rfDate = t; _rfStage = 1;
+    clean(); out.empty = rfSteps().map((q) => q.id);
+    saveDay(t, { meals: [{ kind: 'dinner', name: 'Salmon (200g)', kcal: 1 }, { kind: 'snack', name: 'Apple' }], water: 0 });
+    out.meal = [kind(), rfDayAskQ(t).pick.what]; out.steps5 = rfSteps().map((q) => q.id);
+    for (let i = 1; i < 6; i++) saveSteps(dayShift(-i), 5000, 'manual'); saveSteps(t, 9100, 'manual'); out.steps = kind();
+    localStorage.setItem('fit_log', JSON.stringify([{ date: appNow().toISOString(), name: 'Push', exercises: [] }])); out.fit = kind();
+    saveDPlan(t, { items: [{ id: 'a', w: 'Dentist', h: 9, c: 'lav' }, { id: 'b', w: 'Late film', h: 23, c: 'lav' }], hours: {}, mins: {}, ends: {}, notes: {}, rem: {} });
+    out.plan = [kind(), rfDayAskQ(t).pick.what];
+    savePeople([{ name: 'Dana', importantDates: [], memories: [], lastVia: { k: 'tel', day: t } }]); out.call = kind();
+    rfmSave(t, [{ ts: 1, w: '<b>rain</b> on the "roof"' }]); out.note = [kind(), rfDayAskQ(t).q];
+    saveSummary(y, { date: y, dayAskQ: { k: 'note', what: 'x' } }); out.noRepeat = kind();
+    const P = loadPeople(); P[0].importantDates = [{ type: 'birthday', date: '1990' + t.slice(4) }]; savePeople(P); out.bday = kind();
+    saveSummary(t, { date: t, lastStep: 2 }); out.underway = kind();
+    localStorage.setItem('rf_nightly', JSON.stringify({ on: ['moment', 'grateful'], asked: ['more', 'quote'] })); out.migrated = rfNightly().on;
+    localStorage.removeItem('sum_' + t); rfNightlyToggle('dayAsk'); rfNightlyClose(); out.off = [rfNightly().on, rfSteps().map((q) => q.id)];
+    clean(); return out;
+  });
+  const four = ['moment', 'photo', 'song', 'more'], eq = (a, z) => JSON.stringify(a) === JSON.stringify(z);
+  ok(lang + ' an empty day asks the four', eq(r.empty, four), r.empty);
+  ok(lang + ' a day with a meal asks one more', eq(r.steps5, ['dayAsk', ...four]), r.steps5);
+  ok(lang + ' meal, without the grams or the snack', eq(r.meal, ['meal', 'Salmon']), r.meal);
+  ok(lang + ' steps', r.steps === 'steps', r.steps); ok(lang + ' workout', r.fit === 'fit', r.fit);
+  ok(lang + ' plan, not one still ahead', eq(r.plan, ['plan', 'Dentist']), r.plan);
+  ok(lang + ' call', r.call === 'call', r.call);
+  ok(lang + ' note, escaped', r.note[0] === 'note' && !/<b>/.test(r.note[1]), r.note);
+  ok(lang + ' not the same kind two nights running', r.noRepeat === 'call', r.noRepeat);
+  ok(lang + ' birthday first', r.bday === 'bday', r.bday);
+  ok(lang + ' an evening under way is left alone', r.underway === null, r.underway);
+  ok(lang + ' an older list gains it once', eq(r.migrated, ['dayAsk', 'moment', 'grateful']), r.migrated);
+  ok(lang + ' switched off stays off', eq(r.off, [['moment', 'grateful'], ['moment', 'grateful']]), r.off);
+  /* the real path: type, press, change the day, come back */
+  await p.reload(); await p.waitForTimeout(1500);
+  await p.evaluate(() => { const d = document.getElementById('door'); if (d) d.remove(); saveDay(todayStr(), { meals: [{ kind: 'dinner', name: 'Pasta', kcal: 600, p: 20, c: 80, f: 15 }], water: 2 }); enterModule('endofday'); });
+  await p.waitForTimeout(900);
+  await p.evaluate(() => { rfStart(todayStr(), 1); });
+  await p.locator('.rf .rf-next').click();
+  const q = await p.locator('.rf-q').innerText();
+  ok(lang + ' the question names the day', /Pasta/.test(q), q); console.log('     ', q);
+  if (shots) await p.waitForTimeout(1200);
+  if (shots) await p.screenshot({ path: shots + '/ask-' + lang + '.png' });
+  await p.locator('#rf-in').fill('Mum’s kitchen, with Dana');
+  await p.evaluate(() => { saveSteps(todayStr(), 90000, 'manual'); });
+  await p.locator('.rf .rf-next').click(); await p.waitForTimeout(200);
+  const s = await p.evaluate(() => { const r = loadSummary(todayStr()); return { a: r.dayAsk, k: r.dayAskQ, still: rfSteps()[0].q, step: _rfStep, body: summaryBodyHTML(todayStr()) }; });
+  ok(lang + ' the answer is kept', s.a === 'Mum’s kitchen, with Dana' && s.k.k === 'meal' && s.step === 1, s);
+  ok(lang + ' the question stays the one asked', s.still === q, s.still);
+  ok(lang + ' question and answer are on the day’s page', s.body.includes('Mum') && s.body.includes('Pasta'), '');
+  await p.evaluate(() => { _rfStage = 2; _rfView = 'board'; renderReflect(); }); await p.waitForTimeout(300);
+  if (shots) await p.screenshot({ path: shots + '/board-' + lang + '.png' });
+  await p.evaluate(() => { openDayCard(todayStr()); }); await p.waitForTimeout(900);
+  if (shots) await p.screenshot({ path: shots + '/day-' + lang + '.png' });
+  ok(lang + ' no sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '');
+  ok(lang + ' no page errors', !errs.length, errs);
+  await c.close();
+}
+await Promise.all([walk('he', 'he-IL'), walk('en', 'en-US'), walk('ar', 'ar')]);
+await b.close();
+console.log(bad ? bad + ' FAILED' : 'all good');
+process.exit(bad ? 1 : 0);

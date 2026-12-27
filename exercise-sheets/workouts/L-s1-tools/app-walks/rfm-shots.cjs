@@ -21,7 +21,7 @@ const TXT = {
     await p.evaluate(() => { const d = document.getElementById('door'); if (d) d.remove(); try { asetClose(); } catch (e) {} enterModule('endofday'); });
     await p.waitForTimeout(600);
     for (const [i, n] of [[0, 1], [1, 3], [2, 6]]) {
-      await p.evaluate(() => rfmSheetOpen()); await p.waitForTimeout(400);
+      await p.evaluate(() => document.getElementById('rfm').scrollIntoView({ block: 'center' })); await p.waitForTimeout(400);
       await p.evaluate((t) => { const a = document.getElementById('rfm-in'); a.value = t; a.dispatchEvent(new Event('input', { bubbles: true })); a.focus(); a.setSelectionRange(t.length, t.length); }, TXT[lang][i]);
       await p.waitForTimeout(1000);   // the corner microphone is placed on a 700 ms tick
       const m = await p.evaluate(() => {
@@ -32,9 +32,9 @@ const TXT = {
         return { lines, over, hidden: a.scrollHeight > a.clientHeight + 1, mics: [...document.querySelectorAll('.dct')].filter((d) => d.offsetWidth).length };
       });
       res.push({ tag, lang, want: n, ...m });
-      const box = await p.locator('.rf-secs').boundingBox();
+      const box = await p.locator('#rfm').boundingBox();
       await p.screenshot({ path: path.join(out, `${tag}-${lang}-${n}.png`), clip: box ? { x: 0, y: Math.max(0, box.y), width: 390, height: Math.min(508 - Math.max(0, box.y), box.height) } : undefined });
-      await p.evaluate(() => { const a = document.getElementById('rfm-in'); a.value = ''; rfmSheetClose(); });
+      await p.evaluate(() => { const a = document.getElementById('rfm-in'); a.value = ''; });
     }
     await c.close();
   }

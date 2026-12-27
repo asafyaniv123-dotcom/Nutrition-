@@ -29,7 +29,7 @@ try {
   new vm.Script(asScript, { filename: W });
   for (const f of locals) {
     if (!fs.existsSync(f)) throw new Error('imported module missing: ' + f);
-    new vm.Script(fs.readFileSync(f, 'utf8').replace(/^export (async function|function|const)/mg, '$1'), { filename: f });
+    new vm.Script(fs.readFileSync(f, 'utf8').replace(/^export (async function|function|const|class)/mg, '$1'), { filename: f });
   }
   console.log('worker compiles' + (locals.length ? ' (with ' + locals.join(', ') + ')' : ''));
 } catch (e) {
