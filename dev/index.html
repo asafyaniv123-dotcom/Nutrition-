@@ -5239,81 +5239,114 @@ body.mod-home.hch-chat .bhelp,body.mod-home.hch-chat .bhalo{display:none!importa
 .vlog-dot svg{width:21px;height:21px;fill:none;stroke:var(--white);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 /* a filled ring says the day already has one */
 .vlog-dot.has{background:#2b5f83;box-shadow:0 0 0 3px rgba(58,124,165,.28),0 3px 9px rgba(29,74,102,.4)}
-/* the recorder */
-.vl-ov{position:fixed;inset:0;z-index:460;background:rgba(28,26,32,.88);display:flex;align-items:flex-end;justify-content:center}
-.vl-sheet{width:100%;max-width:480px;background:#15131a;border-radius:22px 22px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom));max-height:96vh;overflow-y:auto}
-.vl-hd{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:800;color:#f0ece6;margin-bottom:10px}
-.vl-x{background:none;border:none;color:#8d8792;font-size:22px;line-height:1;cursor:pointer;font-family:inherit;padding:0 4px}
-/* the shape comes from the chosen frame, set in vlogSetOrient. touch-action
-   none so a pinch reaches the page instead of zooming the whole app. */
-/* Driven by height, not width. With width:100% and a height cap, a portrait
-   aspect-ratio cannot win - the box keeps the full width and simply loses
-   the height it asked for, which is how a 9:16 frame came out landscape.
-   Given a height and told to take its width from the ratio, it is portrait.
-   touch-action:none so a pinch reaches the canvas instead of zooming the app. */
-.vl-stage{position:relative;height:58vh;max-width:100%;aspect-ratio:9/16;background:#000;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none;margin:0 auto}
-/* contain, not cover. The recording is the whole frame; a preview cropped to
-   fill a 3:4 box would have you framing yourself against something the file
-   does not contain - and on a wide camera it looks zoomed in besides. */
-/* the canvas is the picture being recorded; the video element only ever
-   plays a finished clip back */
-.vl-canvas{width:100%;height:100%;display:block;background:#000}
+/* ── THE VLOG, IN PORCELAIN (27 Dec; Asaf approved the mock-up: claude.ai/artifact/DL9fnYDeVWW6KNaSevV7Uc) ──
+   One full page with three faces: the camera, the day, the month's film. The page is the light material of סיום יום, and
+   behind a face in the evening that much white is also a lamp. It opens from anywhere, so it carries the tokens itself. */
+.vl-ov{--nu-ground:#e9e7e3;--nu-lit:rgba(255,255,255,.95);--nu-shade:rgba(176,168,156,.44);--nu-shade-soft:rgba(176,168,156,.28);--nu-ink:#4a453f;--nu-muted:#6d675e;
+  position:fixed;inset:0;z-index:460;background:var(--nu-ground);color:var(--nu-ink);display:flex;justify-content:center;user-select:none;-webkit-user-select:none}
+.vl-sheet{width:100%;max-width:480px;height:100%;display:flex;flex-direction:column;overflow-y:auto;
+  padding:calc(10px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom))}
+.vl-hd{flex:none;display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:18px;font-weight:800}
+.vl-hd>i{width:44px}
+.vl-rb{flex:none;width:44px;height:44px;border:none;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;color:var(--nu-muted);background:var(--nu-ground);
+  box-shadow:-3px -3px 7px var(--nu-lit),3px 4px 9px var(--nu-shade-soft)}
+.vl-rb:active{box-shadow:inset 3px 4px 8px var(--nu-shade),inset -3px -3px 7px var(--nu-lit)}
+.vl-rb svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+[dir="ltr"] .vl-back svg{transform:scaleX(-1)}
+/* Mip asks: something from the day itself, so there is always something to say */
+.vl-ask{flex:none;display:flex;align-items:center;gap:12px;min-height:66px;margin:6px 0 10px}
+.vl-ask>i{flex:none;width:58px;height:58px;background:var(--mip) center/100% 100%;-webkit-mask:radial-gradient(closest-side,#000 88%,transparent 100%);mask:radial-gradient(closest-side,#000 88%,transparent 100%)}
+.vl-ask p{flex:1;min-width:0;margin:0;font-family:"Frank Ruhl Libre",Georgia,serif;font-size:19px;font-weight:500;line-height:1.28;overflow-wrap:anywhere;unicode-bidi:plaintext;text-align:start}
+.vl-ask p.long{font-size:16px}
+/* the lens: whatever room is left, and the picture keeps its own shape inside it */
+.vl-lw{flex:1 1 auto;min-height:150px;display:grid;place-items:center}
+.vl-lens{position:relative;padding:11px;border-radius:34px;box-shadow:-6px -6px 14px var(--nu-lit),7px 9px 20px var(--nu-shade),inset 0 0 0 1px rgba(255,255,255,.6)}
+.vl-lens>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.vl-lens>svg rect{fill:none;stroke:#f0a92e;stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 5px rgba(240,169,46,.85))}
+/* touch-action:none so a pinch reaches the canvas instead of zooming the app */
+.vl-stage{position:relative;width:200px;height:355px;border-radius:24px;overflow:hidden;background:#ddd8d0;touch-action:none}
+/* contain, not cover: the recording is the whole frame, and a cropped preview would frame something the file does not hold */
+.vl-canvas{width:100%;height:100%;display:block}
 .vl-canvas.mirror{transform:scaleX(-1)}
-.vl-video{width:100%;height:100%;object-fit:contain;background:#000}
-/* the correction control, at the foot of the frame so it does not crowd the
-   two at the top */
-/* the zoom readout: quiet at 1x, lit past it, and a tap puts it back */
-.vl-zoom{position:absolute;bottom:10px;inset-inline-end:10px;min-width:44px;height:32px;padding:0 10px;border-radius:16px;background:rgba(0,0,0,.42);border:none;display:none;align-items:center;justify-content:center;cursor:pointer;color:var(--white);font-family:inherit;font-size:11.5px;font-weight:800}
-.vl-zoom.live{display:flex}
-.vl-zoom.on{background:rgba(255,255,255,.92);color:#2a2438}
-.vl-flip{position:absolute;top:10px;inset-inline-end:10px;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.5);border:none;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0}
-.vl-flip.on{display:flex}
-.vl-flip svg{width:19px;height:19px;fill:none;stroke:var(--white);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.vl-flip:active{transform:scale(.9)}
-/* portrait or landscape, chosen before the clip starts and fixed while it
-   runs - the encoder is built around one frame size */
-.vl-orient{position:absolute;top:10px;inset-inline-end:56px;height:38px;padding:0 11px;border-radius:19px;background:rgba(0,0,0,.5);border:none;display:none;align-items:center;gap:6px;cursor:pointer;color:var(--white)}
-.vl-orient.on{display:flex}
-.vl-orient.locked{opacity:.4;pointer-events:none}
-.vl-orient svg{width:15px;height:15px;fill:none;stroke:var(--white);stroke-width:1.9}
-.vl-orient b{font-size:10.5px;font-weight:800;font-family:inherit}
-/* the countdown: a ring that empties, so the time left is a shape not a number
-   you have to read */
-.vl-ring{position:absolute;top:10px;inset-inline-start:10px;width:44px;height:44px;display:none;align-items:center;justify-content:center;pointer-events:none}
-.vl-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.vl-ring-bg{fill:rgba(0,0,0,.45);stroke:rgba(255,255,255,.25);stroke-width:5}
-.vl-ring-fg{fill:none;stroke:#e06a6a;stroke-width:5;stroke-linecap:round;stroke-dasharray:201.06;stroke-dashoffset:0;transition:stroke-dashoffset .1s linear}
-.vl-ring span{position:relative;font-size:13px;font-weight:800;color:var(--white)}
-/* ── CHOOSING THE COVER ──
-   On the sheet's own dark surface, not the app's light material: this sits
-   over a video, and a pale panel here would be a second world. */
-.vl-strip{display:flex;gap:3px;width:100%;margin-top:11px;border-radius:9px;overflow:hidden;
-  background:#0c0b10}
-.vl-strip canvas{flex:1;min-width:0;height:52px;display:block;background:#0c0b10;
-  cursor:pointer;opacity:.5;transition:opacity .2s ease}
+.vl-video{width:100%;height:100%;object-fit:contain;display:block}
+.vl-left,.vl-orient,.vl-zoom{position:absolute;border:none;border-radius:99px;background:rgba(251,248,243,.9);color:#4a453f;font-family:inherit;font-weight:800}
+.vl-left{top:10px;inset-inline-start:10px;padding:4px 11px;font-size:13px;font-variant-numeric:tabular-nums}
+.vl-left:empty{display:none}
+.vl-orient{top:10px;inset-inline-end:10px;width:44px;height:36px;padding:0;display:none;place-items:center;cursor:pointer}
+.vl-orient.on{display:grid}.vl-orient.locked{opacity:0;pointer-events:none}
+.vl-orient svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;display:block}
+/* quiet at 1x, lit past it, and a tap puts it back */
+.vl-zoom{bottom:10px;inset-inline-end:10px;min-width:44px;height:32px;padding:0 10px;font-size:12.5px;display:none;cursor:pointer;opacity:.75}
+.vl-zoom.live{display:block}.vl-zoom.on{opacity:1;box-shadow:0 0 0 2px #f0a92e}
+.vl-msg{flex:none;font-size:14px;font-weight:600;color:var(--nu-muted);line-height:1.5;text-align:center;margin:8px 6px 0}
+.vl-msg:empty{display:none}
+.vl-actions{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:12px}
+.vl-bar{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 26px}
+.vl-bar.go .vl-rb{visibility:hidden}
+#vl-flip{visibility:hidden}#vl-flip.on{visibility:visible}.vl-bar.go #vl-flip.on{visibility:visible}
+/* the shutter is the app's dish, with the light in it */
+.vl-shot{position:relative;width:90px;height:86px;border:none;padding:0;cursor:pointer;background:var(--dish) center/100% 100%;-webkit-mask:radial-gradient(closest-side,#000 90%,transparent 100%);mask:radial-gradient(closest-side,#000 90%,transparent 100%)}
+.vl-shot span{position:absolute;left:50%;top:50%;width:40px;height:40px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 36% 30%,#ffe3a6,#f3ae37 58%,#dd8c14);box-shadow:0 0 16px rgba(240,169,46,.75);transition:border-radius .18s,width .18s,height .18s}
+.vl-shot.rec span{width:28px;height:28px;border-radius:9px}
+.vl-btn{position:relative;display:block;width:100%;min-height:54px;padding:15px;border:none;border-radius:18px;background:var(--nu-ground);color:var(--nu-ink);font-family:inherit;font-size:16px;font-weight:800;line-height:1.5;text-align:center;cursor:pointer;margin-bottom:8px;
+  box-shadow:-4px -4px 9px var(--nu-lit),5px 6px 13px var(--nu-shade-soft)}
+.vl-btn::after{content:"";position:absolute;inset:auto 32% -7px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#f0a92e,transparent);box-shadow:0 0 9px rgba(240,169,46,.7)}
+.vl-btn:active{box-shadow:inset 3px 4px 8px var(--nu-shade),inset -3px -3px 7px var(--nu-lit)}
+.vl-flat{border:none;background:none;min-height:44px;padding:11px 10px;color:var(--nu-muted);font-size:14px;font-weight:700;font-family:inherit;text-align:center;cursor:pointer}
+.vl-del{color:#a8432f}
+/* choosing the calendar's picture */
+.vl-strip{display:flex;gap:3px;width:100%;border-radius:12px;overflow:hidden}
+.vl-strip canvas{flex:1;min-width:0;height:52px;display:block;background:#ddd8d0;cursor:pointer;opacity:.55;transition:opacity .2s ease}
 .vl-strip canvas.on{opacity:1}
-.vl-scrub{-webkit-appearance:none;appearance:none;width:100%;height:26px;margin:2px 0 0;
-  background:none;cursor:pointer}
-.vl-scrub::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:#3a3545}
-.vl-scrub::-moz-range-track{height:4px;border-radius:2px;background:#3a3545}
-.vl-scrub::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;
-  border-radius:50%;background:#f0a92e;border:none;margin-top:-8px;
-  box-shadow:0 0 0 3px rgba(240,169,46,.28)}
-.vl-scrub::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#f0a92e;
-  border:none;box-shadow:0 0 0 3px rgba(240,169,46,.28)}
-.vl-msg{font-size:11.5px;color:#a9a2b3;line-height:1.6;text-align:center;margin:11px 4px 0;min-height:19px}
-.vl-actions{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:12px}
-/* the shutter: a ring with a dot, the dot turning into a square while running */
-.vl-shot{width:62px;height:62px;border-radius:50%;background:none;border:3px solid var(--white);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
-.vl-shot span{width:44px;height:44px;border-radius:50%;background:#e06a6a;transition:border-radius .18s,width .18s,height .18s;display:block}
-.vl-shot.rec span{width:24px;height:24px;border-radius:6px}
-.vl-btn{width:100%;border:none;border-radius:14px;padding:14px;background:linear-gradient(135deg,#5b9cc4,var(--water-500));color:var(--white);font-size:13.5px;font-weight:800;font-family:inherit;cursor:pointer;text-align:center;display:block}
-.vl-flat{width:100%;border:none;background:none;padding:11px;color:#a9a2b3;font-size:12.5px;font-weight:700;font-family:inherit;cursor:pointer}
-.vl-del{color:#e08a8a}
-/* and the clip where it ends up: inside the day's summary */
-.vl-inline{margin-bottom:12px}
-.vl-inline-v{width:100%;max-height:300px;border-radius:16px;background:#000;display:block}
-.vl-inline-c{font-size:9px;color:var(--muted);letter-spacing:.08em;margin-top:5px;text-align:center}
+.vl-scrub{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:2px 0 4px;background:none;cursor:pointer}
+.vl-scrub::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:rgba(176,168,156,.5)}
+.vl-scrub::-moz-range-track{height:5px;border-radius:3px;background:rgba(176,168,156,.5)}
+.vl-scrub::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;border-radius:50%;background:#f0a92e;border:none;margin-top:-9.500px;box-shadow:0 0 0 3px rgba(240,169,46,.28)}
+.vl-scrub::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#f0a92e;border:none;box-shadow:0 0 0 3px rgba(240,169,46,.28)}
+/* two videos on top of each other: one plays while the other gets the next clip ready, so nothing blinks between them */
+.vl-pl{position:absolute;inset:0;overflow:hidden}
+.vl-pl video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none}
+.vl-pl video.on{opacity:1}
+/* the day, playing inside its polaroid */
+.vl-pol{position:relative;width:min(272px,76vw,calc(100vh - 500px));min-width:140px;margin:14px auto 0;padding:13px 13px 0;background:#fbf8f3;border-radius:4px;transform:rotate(-2deg);color:#4a453f;box-shadow:0 16px 32px rgba(70,50,30,.2),0 2px 6px rgba(70,50,30,.12)}
+.vl-pol-v{position:relative;aspect-ratio:4/5;border-radius:2px;overflow:hidden;background:#ece6dc}
+.vl-cap{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 3px 13px;font-family:"Frank Ruhl Libre",Georgia,serif;font-size:18px;line-height:1.2}
+.vl-cap small{font-size:15px;color:#6d675e;white-space:nowrap}
+.vl-prog{position:absolute;z-index:2;top:8px;inset-inline:8px;display:flex;gap:4px}
+.vl-prog i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.45);overflow:hidden}
+.vl-prog i::before{content:"";display:block;height:100%;width:calc(var(--p,0)*100%);background:#fff}
+.vl-snd{position:absolute;z-index:3;bottom:8px;inset-inline-end:8px;width:44px;height:44px;border:none;border-radius:50%;padding:0;display:grid;place-items:center;background:rgba(251,248,243,.9);color:#4a453f;cursor:pointer}
+.vl-snd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vl-snd .w{display:none}.vl-snd.on .w{display:inline}.vl-snd.on .n{display:none}
+.vl-dishes{display:flex;flex-wrap:wrap;gap:6px 4px;margin:20px 0 6px}
+.vl-dishes>*{flex:0 0 calc(25% - 3px);min-width:0;border:none;background:none;padding:0;font-family:inherit;font-size:13px;font-weight:700;color:var(--nu-muted);text-align:center;cursor:pointer}
+.vl-dishes.five>*{flex-basis:calc(20% - 4px)}
+.vl-dish{position:relative;display:block;aspect-ratio:356/340;max-width:84px;margin:0 auto;background:var(--dish) center/100% 100%;-webkit-mask:radial-gradient(closest-side,#000 88%,transparent 100%);mask:radial-gradient(closest-side,#000 88%,transparent 100%)}
+.vl-dish img{position:absolute;left:18%;top:17%;width:64%;height:66%;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px rgba(255,255,255,.6),0 0 9px rgba(240,169,46,.4)}
+.vl-dishes .on{color:var(--nu-ink)}.vl-dishes .on img{box-shadow:0 0 0 2px #f0a92e,0 0 14px rgba(240,169,46,.8)}
+.vl-pop{animation:vlPop .6s cubic-bezier(.2,1.3,.4,1)}@keyframes vlPop{from{transform:scale(.3);opacity:0}}
+.vl-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px}.vl-links .vl-flat{padding-inline:7px}
+#vl-day,#vl-film{flex:1 0 auto;display:flex;flex-direction:column}
+.vl-sp{flex:1}
+/* the month's film: a second of every day, and the month lighting up as it goes */
+.vl-fr{position:relative;border-radius:26px;overflow:hidden;margin:8px 0 18px;aspect-ratio:358/392;max-height:52vh;width:100%;background:#ddd8d0;box-shadow:-5px -5px 12px var(--nu-lit),7px 9px 20px var(--nu-shade)}
+.vl-fr-t{position:absolute;z-index:2;inset:auto 0 0;padding:46px 18px 14px;color:#fff;background:linear-gradient(transparent,rgba(30,22,14,.66));font-family:"Frank Ruhl Libre",Georgia,serif;line-height:1.12;pointer-events:none}
+.vl-fr-t b{display:block;font-size:40px;font-weight:700}.vl-fr-t span{font-size:17px}
+.vl-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:7px 6px;justify-items:center;margin:0 6px 18px}
+.vl-cal i{width:28px;height:28px;border-radius:50%;box-shadow:inset 2px 2px 5px var(--nu-shade),inset -2px -2px 4px var(--nu-lit);position:relative}
+.vl-cal i.f::before{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--c);opacity:.45;transition:opacity .25s}
+.vl-cal i.s::before,.vl-cal i.now::before{opacity:1}.vl-cal i.now{box-shadow:0 0 0 2px #f0a92e,0 0 12px rgba(240,169,46,.9)}
+/* the way in, on the evening's own screen */
+html body.mod-endofday .vl-row{border-radius:22px;padding:14px 16px;margin:0 0 16px;background:var(--nu-ground);box-shadow:-4px -4px 9px var(--nu-lit),5px 6px 13px var(--nu-shade-soft)}
+html body.mod-endofday .vl-row .rf-vlog{margin:0;padding:0;box-shadow:none;background:none;justify-content:space-between}
+html body.mod-endofday .vl-row .rf-vlog-t b{font-family:"Frank Ruhl Libre",Georgia,serif;font-size:19px;font-weight:700}
+html body.mod-endofday .vl-row .rf-vlog-t i{font-size:14px}
+html body.mod-endofday .vl-row .vlog-dot{width:62px;height:62px;border-radius:50%;background:var(--tl) -62px 0/124px 62px no-repeat;box-shadow:none;-webkit-mask:radial-gradient(closest-side,#000 90%,transparent 100%);mask:radial-gradient(closest-side,#000 90%,transparent 100%)}
+html body.mod-endofday .vl-row .vl-dishes{margin:10px 0 0}
+html body.mod-endofday .vl-filmrow{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:58px;margin:12px 0;padding:8px 18px;border:none;border-radius:18px;cursor:pointer;font-family:inherit;color:var(--nu-ink);background:var(--nu-ground);box-shadow:-4px -4px 9px var(--nu-lit),5px 6px 13px var(--nu-shade-soft);text-align:start}
+.vl-filmrow b{font-family:"Frank Ruhl Libre",Georgia,serif;font-size:18px;font-weight:700}.vl-filmrow span{font-size:14px;color:var(--nu-muted)}
+.rfp-ph{position:relative}
+@media (prefers-reduced-motion:reduce){.vl-pop{animation:none}}
 .home-card-icon{width:46px;height:46px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(160,140,120,.16)}
 .home-card-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .home-card-title{font-size:15px;font-weight:800;color:var(--ink)}
@@ -15104,6 +15137,7 @@ var HE={
   '{n} משפטים שמורים':{one:'משפט שמור אחד',two:'שני משפטים שמורים',other:'{n} משפטים שמורים'},
   '{n} שנים. והיום הזה כולו שלך.':{one:'שנה אחת. והיום הזה כולו שלך.',two:'שנתיים. והיום הזה כולו שלך.',other:'{n} שנים. והיום הזה כולו שלך.'},
   'לפני {n} ימים':{one:'אתמול',two:'לפני יומיים',other:'לפני {n} ימים'},
+  'נשארו {n} שניות':{one:'נשארה שנייה',two:'נשארו שתי שניות',other:'נשארו {n} שניות'},
   'דיברנו לפני {n} ימים':{one:'דיברנו אתמול',two:'דיברנו לפני יומיים',other:'דיברנו לפני {n} ימים'},
   'לפני {n} שבועות':{one:'לפני שבוע',two:'לפני שבועיים',other:'לפני {n} שבועות'},
   'עד משקל היעד: כ־{n} שבועות':{one:'עד משקל היעד: כשבוע',two:'עד משקל היעד: כשבועיים',other:'עד משקל היעד: כ־{n} שבועות'},
@@ -15118,6 +15152,7 @@ var HE={
   'בעוד {n} ימים':{one:'מחר',two:'בעוד יומיים',other:'בעוד {n} ימים'},
   'ממוצע ליום, על פני {n} ימים':{one:'ממוצע ליום, על פני יום',two:'ממוצע ליום, על פני יומיים',other:'ממוצע ליום, על פני {n} ימים'},
   '{n} ימים ברצף':{one:'יום אחד ברצף',two:'יומיים ברצף',other:'{n} ימים ברצף'},
+  '{n} רגעים מהיום':{one:'רגע אחד מהיום',two:'שני רגעים מהיום',other:'{n} רגעים מהיום'},
   '{n} ימים':{one:'יום',two:'יומיים',other:'{n} ימים'},
   '{n} ארוחות':{one:'ארוחה אחת',two:'שתי ארוחות',other:'{n} ארוחות'},
   '{n} תמונות':{one:'תמונה אחת',two:'שתי תמונות',other:'{n} תמונות'},
@@ -16452,7 +16487,28 @@ function hydratePhotos(root){
    ever hands straight back to a <video> element. */
 var VLOG_MAX=30;
 function vlogKey(d){return 'vlog_'+d;}
-function loadVlog(d){try{var x=localStorage.getItem(vlogKey(d));return x?JSON.parse(x):null;}catch(e){return null;}}
+/* A day is several short clips that share the thirty seconds (27 Dec). clips:[{k,at,sec,size,t,c}] - t a small round
+   still, c its average colour for the month's calendar. k, at, sec and size on the record itself are the first clip's and
+   the total, as they were when a day held one clip, and an old record is read as a day of one. */
+function loadVlog(d){
+  try{
+    var x=localStorage.getItem(vlogKey(d)),v=x?JSON.parse(x):null;
+    if(v&&!v.clips)v.clips=v.k?[{k:v.k,at:v.at,sec:v.sec||0,size:v.size||0}]:[];
+    return v;
+  }catch(e){return null;}
+}
+function vlogClips(d){var v=loadVlog(d);return v?v.clips:[];}
+function vlogUsed(d){return vlogClips(d).reduce(function(a,c){return a+(c.sec||0);},0);}
+function vlogLeft(d){return Math.max(0,VLOG_MAX-vlogUsed(d));}
+var VL_MIN=2;   // less than this left is a full day
+function vlogPutClips(d,clips){
+  var v=loadVlog(d)||{},f=clips[0];
+  v.clips=clips;
+  if(f){v.k=f.k;v.at=f.at;v.sec=clips.reduce(function(a,c){return a+(c.sec||0);},0);v.size=clips.reduce(function(a,c){return a+(c.size||0);},0);}
+  else{delete v.k;delete v.at;delete v.sec;delete v.size;}
+  if(!f&&!v.cover){try{localStorage.removeItem(vlogKey(d));}catch(e){}return;}
+  saveVlog(d,v);
+}
 /* A vlog gets its own record rather than a field on the summary. A summary
    record means "this day has been reflected on" - the evening reminder goes
    quiet when one exists - and a clip recorded at noon must not be taken for
@@ -16460,7 +16516,7 @@ function loadVlog(d){try{var x=localStorage.getItem(vlogKey(d));return x?JSON.pa
 function saveVlog(d,v){try{localStorage.setItem(vlogKey(d),JSON.stringify(v));}catch(e){}}
 function clearVlog(d){
   var v=loadVlog(d);
-  if(v&&v.k)photoDel(v.k);
+  if(v)v.clips.forEach(function(c){photoDel(c.k);if(c.t)photoDel(c.t);});
   try{localStorage.removeItem(vlogKey(d));}catch(e){}
 }
 function vlogPut(blob){
@@ -16491,13 +16547,6 @@ function vlogCanRecord(){
 function vlogCanCanvas(){
   try{return !!document.createElement('canvas').captureStream;}catch(e){return false;}
 }
-function vlogSecs(v){return v&&v.sec?Math.round(v.sec):0;}
-// A short clip rounded to megabytes reads as "0MB", which looks like a failure.
-function vlogSize(b){
-  return b<1024*1024?nfmt(Math.max(1,Math.round(b/1024)))+'KB'
-                    :nfmt(b/1024/1024,{maximumFractionDigits:1})+'MB';
-}
-
 /* ── THE CANVAS IN THE MIDDLE ──
    The recorder does not read the camera. It reads a canvas, and the camera is
    painted onto that canvas thirty times a second.
@@ -16516,59 +16565,114 @@ function vlogSize(b){
 var _vlDate='',_vlRec=null,_vlChunks=[],_vlTimer=null,_vlEnd=0,
     _vlBlob=null,_vlURL='',_vlSec=0,_vlStarted=0,_vlFacing='user',_vlCams=0,
     _vlSrcV=null,_vlCamV=null,_vlAudio=null,_vlRAF=0,_vlFlipping=false,
-    _vlOrient='portrait',_vlOut=null;
-var VL_RING=201.06;   // 2 * PI * 32, the countdown circle
+    _vlOrient='portrait',_vlOut=null,_vlCap=VLOG_MAX,_vlTh=null,_vlQ=0,_vlSel=0,_vlP=null,_vlYm='',_vlFrom='';
 /* What to ask the camera for. It is only a preference - the shape that
    comes back is what gets used - but asking for 720 got 720, and then the
    clip was 720 however high the bitrate went. Ask for the full sensor and
    let vlogAdoptShape take whatever arrives. */
 var VL_SIZES={portrait:[1080,1920],landscape:[1920,1080]};
 
+/* the camera; a day with no seconds left opens on what it already holds */
 function vlogOpen(d){
   _vlDate=d||todayStr();
-  _vlBlob=null;_vlSec=0;_vlZoom=1;
-  vlogSheet();
-  /* The zoom label has one writer, so the sheet no longer carries a second
-     copy of it as markup - it asks for the label it already has. */
-  vlogZoomSet(_vlZoom);
-  var have=loadVlog(_vlDate);
-  if(have&&have.k)vlogShowSaved(have);
-  else vlogStartCam();
+  if(vlogLeft(_vlDate)<VL_MIN)return vlogOpenDay(_vlDate);
+  vlogCam();
 }
+function vlogOpenDay(d,i){
+  _vlDate=d||todayStr();
+  vlogSheet();
+  vlogDay(i||0,true);
+}
+/* a page of its own rather than a sheet: the light of the page is also the light on the face */
 function vlogSheet(){
-  var old=document.getElementById('vl-ov');if(old)old.remove();
-  var h='<div class="vl-ov" id="vl-ov">'+
-    '<div class="vl-sheet">'+
-    '<div class="vl-hd"><span id="vl-title">'+_t('ולוג יומי')+'</span>'+
-    '<button class="vl-x" onclick="vlogClose()">&times;</button></div>'+
-    '<div class="vl-stage">'+
-    '<canvas id="vl-canvas" class="vl-canvas"></canvas>'+
-    '<video id="vl-video" class="vl-video" playsinline webkit-playsinline muted style="display:none"></video>'+
-    '<button class="vl-flip" id="vl-flip" onclick="vlogFlip()" aria-label="'+_t("החלף מצלמה")+'">'+
-    '<svg viewBox="0 0 24 24"><path d="M3.6 9.4a8.6 8.6 0 0 1 14.2-3.2l2.6 2.4"/>'+
-    '<path d="M20.4 4.6v4.2h-4.2"/><path d="M20.4 14.6a8.6 8.6 0 0 1-14.2 3.2l-2.6-2.4"/>'+
-    '<path d="M3.6 19.4v-4.2h4.2"/></svg></button>'+
-    '<button class="vl-orient" id="vl-orient" onclick="vlogToggleOrient()" aria-label="'+_t("לאורך או לרוחב")+'"></button>'+
-    '<button class="vl-zoom" id="vl-zoom" onclick="vlogZoomReset()" aria-label="'+_t("אפס זום")+'"></button>'+
-    '<div class="vl-ring" id="vl-ringwrap">'+
-    '<svg viewBox="0 0 72 72"><circle class="vl-ring-bg" cx="36" cy="36" r="32"/>'+
-    '<circle class="vl-ring-fg" id="vl-ring" cx="36" cy="36" r="32"/></svg>'+
-    '<span id="vl-count">'+nfmt(VLOG_MAX)+'</span></div>'+
-    '</div>'+
-    '<div class="vl-msg" id="vl-msg"></div>'+
-    '<div class="vl-actions" id="vl-actions"></div>'+
-    '</div></div>';
-  document.body.insertAdjacentHTML('beforeend',h);
+  vlogDrop();
+  vlPlStopAll();
+  var A=liveBase()+'assets/';
+  document.body.insertAdjacentHTML('beforeend','<div class="vl-ov" id="vl-ov" style="--dish:url('+A+'rf-dish.webp);--mip:url('+A+'vl-mip.webp)"><div class="vl-sheet">'+
+    '<div class="vl-hd"><button class="vl-rb" id="vl-x" onclick="vlogBack()"></button><span id="vl-title"></span><i></i></div>'+
+    '<div id="vl-body" style="display:contents"></div></div></div>');
   document.body.style.overflow='hidden';
 }
-function vlogMsg(t){var e=document.getElementById('vl-msg');if(e)e.innerHTML=t||'';}
-function vlogActions(h){var e=document.getElementById('vl-actions');if(e)e.innerHTML=h;}
-function vlogRing(on,frac){
-  var w=document.getElementById('vl-ringwrap');if(!w)return;
-  w.style.display=on?'flex':'none';
-  var r=document.getElementById('vl-ring');
-  if(r)r.style.strokeDashoffset=(1-(frac===undefined?1:frac))*VL_RING;
+var VL_X='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',VL_B='<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
+/* back: what the round button does now. No function given is the way out, drawn as an x */
+var _vlBack=null;
+function vlogHead(t,back){
+  var e=document.getElementById('vl-title'),x=document.getElementById('vl-x');if(!e||!x)return;
+  e.textContent=t;_vlBack=back||null;
+  x.innerHTML=back?VL_B:VL_X;x.classList.toggle('vl-back',!!back);
+  x.setAttribute('aria-label',back?_t('חזרה'):_t('סגור'));
 }
+function vlogBack(){if(_vlBack)_vlBack();else vlogClose();}
+function vlogStageHTML(ask){
+  return (ask?'<div class="vl-ask"><i></i><p id="vl-q"></p><button class="vl-rb" id="vl-nq" onclick="vlogAskNext()" aria-label="'+esc(_t('שאלה אחרת'))+'">'+
+      '<svg viewBox="0 0 24 24"><path d="M4 9a8.500 8.500 0 0 1 14.500-2.500L20.500 8.500M20.500 4.200v4.300h-4.300M20 15a8.500 8.500 0 0 1-14.500 2.500L3.500 15.500M3.500 19.800v-4.300h4.300"/></svg></button></div>':'')+
+    '<div class="vl-lw"><div class="vl-lens"><div class="vl-stage">'+
+    '<canvas id="vl-canvas" class="vl-canvas"></canvas>'+
+    '<video id="vl-video" class="vl-video" playsinline webkit-playsinline muted style="display:none"></video>'+
+    '<span class="vl-left" id="vl-left"></span>'+
+    '<button class="vl-orient" id="vl-orient" onclick="vlogToggleOrient()" aria-label="'+_t("לאורך או לרוחב")+'"></button>'+
+    '<button class="vl-zoom" id="vl-zoom" onclick="vlogZoomReset()" aria-label="'+_t("אפס זום")+'"></button>'+
+    '</div><svg aria-hidden="true"><rect id="vl-ring" x="4" y="4" rx="30" pathLength="100" stroke-dasharray="0 200"/></svg></div></div>'+
+    '<div class="vl-msg" id="vl-msg" aria-live="polite"></div>'+
+    '<div class="vl-actions" id="vl-actions"></div>';
+}
+function vlogBody(h){var e=document.getElementById('vl-body');if(e)e.innerHTML=h;}
+function vlogCam(){
+  _vlBlob=null;_vlSec=0;_vlZoom=1;
+  vlogSheet();
+  vlogBody(vlogStageHTML(true));
+  vlogHead(_t('ולוג יומי'));
+  vlogAskPaint();
+  /* The zoom label has one writer, so the page asks for the label it already has. */
+  vlogZoomSet(_vlZoom);
+  vlogFitStage(9,16);
+  vlogStartCam();
+}
+/* ── WHAT TO SAY ── the evening's own questions about this day (rfDayAskFind: a call, a plan, a workout, a meal), made on
+   the phone, and after them a few that fit any day. Nothing is stored: it is a way to begin, not a question to answer. */
+function vlogAsks(){
+  var a=[];
+  try{a=rfDayAskFind(_vlDate).map(rfDayAskText).filter(Boolean);}catch(e){}
+  return a.concat([_t('מה היה הרגע הכי טוב שלך היום?'),_t('איך הרגשת היום?'),_t('מה נתן לך הכי הרבה אנרגיה היום?'),
+    _t('מי היה האדם שהכי השפיע על היום שלך?'),_t('איזו מחשבה חזרה אליך היום יותר מפעם אחת?')]);
+}
+function vlogAskPaint(){
+  var p=document.getElementById('vl-q'),a=vlogAsks(),q=a[_vlQ%a.length];
+  if(p){p.innerHTML=q;p.classList.toggle('long',p.textContent.length>64);}
+}
+function vlogAskNext(){_vlQ++;vlogAskPaint();}
+function vlogMsg(t){var e=document.getElementById('vl-msg');if(e)e.innerHTML=t||'';vlogFitStage();}
+function vlogActions(h){var e=document.getElementById('vl-actions');if(e)e.innerHTML=h;vlogFitStage();}
+/* the light round the lens is the day's thirty seconds: what is already filmed, and now this clip on top of it */
+function vlogRing(sec){
+  var r=document.getElementById('vl-ring'),n=document.getElementById('vl-left'),u=vlogUsed(_vlDate)+(sec||0);
+  if(r)r.style.display=sec===null||u<0.05?'none':'';
+  if(r)r.setAttribute('stroke-dasharray',Math.min(100,u/VLOG_MAX*100).toFixed(2)+' 200');
+  if(n)n.textContent=sec===null?'':_t('נשארו {n} שניות',{n:Math.max(0,Math.ceil(VLOG_MAX-u-0.05))});
+}
+/* The frame is as large as the room between the question and the shutter, at the picture's own shape. Measured rather
+   than written in vh: the room differs by phone, by language and by whether there is a message under the frame. */
+var _vlShape=[9,16];
+function vlogFitStage(w,h){
+  if(w)_vlShape=[w,h];
+  var lw=document.querySelector('.vl-lw'),st=document.querySelector('.vl-stage'),r=document.getElementById('vl-ring');
+  if(!lw||!st||st.style.display==='none')return;
+  st.style.width=st.style.height='10px';
+  var W=lw.clientWidth-26,H=lw.clientHeight-26,k=Math.min(W/_vlShape[0],H/_vlShape[1]);
+  st.style.width=Math.max(80,Math.round(_vlShape[0]*k))+'px';
+  st.style.height=Math.max(80,Math.round(_vlShape[1]*k))+'px';
+  if(r){r.setAttribute('width',st.offsetWidth+14);r.setAttribute('height',st.offsetHeight+14);}
+}
+/* the day and the film the same way: on a small phone, or in a language with longer words, the picture gives up the room */
+function vlogFitPage(){
+  var s=document.querySelector('.vl-sheet'),p=document.querySelector('#vl-day .vl-pol'),f=document.querySelector('#vl-film .vl-fr'),o;
+  if(!s||!(p||f))return;
+  o=s.scrollHeight-s.clientHeight;
+  if(o<=0)return;
+  if(p)p.style.width=Math.max(140,Math.floor(p.offsetWidth-o/1.25)-1)+'px';
+  else{o=Math.max(170,f.offsetHeight-o);f.style.aspectRatio='auto';f.style.height=o+'px';}
+}
+addEventListener('resize',function(){if(document.getElementById('vl-ov')){vlogFitStage();vlogFitPage();}});
 
 /* Portrait or landscape. It cannot change while a clip is running: the
    encoder is built around one frame size, and resizing the canvas underneath
@@ -16593,15 +16697,7 @@ function vlogAdoptShape(){
   var k=Math.min(1,VL_CAP/Math.max(sw,sh));
   var w=Math.max(2,Math.round(sw*k/2)*2),h=Math.max(2,Math.round(sh*k/2)*2);
   if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
-  var st=document.querySelector('.vl-stage');
-  if(st){
-    st.style.aspectRatio=w+' / '+h;
-    var tall=h>w;
-    st.style.height=tall?'58vh':'auto';
-    st.style.width=tall?'auto':'100%';
-    st.style.maxWidth='100%';
-    st.style.maxHeight='58vh';
-  }
+  vlogFitStage(w,h);
 }
 function vlogSetOrient(o){
   if(_vlRec&&_vlRec.state==='recording')return;
@@ -16618,7 +16714,7 @@ function vlogOrientLabel(){
   return '<svg viewBox="0 0 24 24">'+
     (land?'<rect x="2.6" y="6.4" width="18.8" height="11.2" rx="2"/>'
          :'<rect x="6.4" y="2.6" width="11.2" height="18.8" rx="2"/>')+
-    '</svg><b>'+(land?''+_t('לרוחב')+'':''+_t('לאורך')+'')+'</b>';
+    '</svg>';
 }
 function vlogToggleOrient(){
   vlogSetOrient(_vlOrient==='portrait'?'landscape':'portrait');
@@ -16721,8 +16817,7 @@ function vlogPaintStop(){
 }
 
 function vlogStartCam(){
-  document.getElementById('vl-title').textContent=''+_t('ולוג יומי')+'';
-  vlogRing(false);
+  vlogRing(0);
   vlogActions('');
   if(!vlogCanRecord())return vlogFallback(''+_t('ההקלטה בתוך האפליקציה לא נתמכת בדפדפן הזה.')+'');
   vlogMsg(''+_t('מפעיל מצלמה')+'&hellip;');
@@ -16731,12 +16826,8 @@ function vlogStartCam(){
     /* closed, or opened anew, while the phone was still asking: this camera belongs to nobody */
     if(sheet!==document.getElementById('vl-ov')){if(!document.getElementById('vl-ov'))vlogCamOff();return;}
     vlogLive();
-    vlogCountCams();
-    vlogMsg((_vlAudio?'':_t('המיקרופון לא זמין כרגע, אז הסרטון יוקלט בלי קול.')+'<br>')+
-      _t('עד {n} שניות. ההקלטה נעצרת לבד.',{n:VLOG_MAX}));
-    vlogActions('<button class="vl-shot" onclick="vlogRecord()" aria-label="'+_t("התחל הקלטה")+'"><span></span></button>'+
-      '<label class="vl-flat">'+_t('תמונה מסרטון בגלריה')+
-      '<input type="file" accept="video/*" style="display:none" onchange="vlogFromGallery(this)"></label>');
+    vlogMsg(_vlAudio?'':_t('המיקרופון לא זמין כרגע, אז הסרטון יוקלט בלי קול.'));
+    vlogBar(false);
   },function(err){
     if(sheet!==document.getElementById('vl-ov'))return;
     var n=err&&err.name;
@@ -16753,6 +16844,18 @@ function vlogStartCam(){
    when the phone says anything but "no", ask again and then ask for less.
    A plain no, or no camera at all, is an answer and is not asked twice. */
 var _vlWhy='',_vlMute=false;   // _vlMute: this clip opened without a microphone, so switching cameras does not ask for one
+/* under the lens: a clip from the gallery, the shutter, the other camera. While filming only the last two are there. */
+function vlogBar(rec){
+  vlogActions('<div class="vl-bar'+(rec?' go':'')+'"><label class="vl-rb" aria-label="'+esc(_t('סרטון מהגלריה'))+'">'+
+    '<svg viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="14" rx="3"/><path d="M4 16l4.500-4.500 4 4 2.500-2.500 5 4.500"/><circle cx="15.500" cy="9.500" r="1.300"/></svg>'+
+    '<input type="file" accept="video/*" style="display:none" onchange="vlogPicked(this)"></label>'+
+    (rec?'<button class="vl-shot rec" onclick="vlogStop()" aria-label="'+_t("עצור")+'"><span></span></button>'
+        :'<button class="vl-shot" onclick="vlogRecord()" aria-label="'+_t("התחל הקלטה")+'"><span></span></button>')+
+    '<button class="vl-rb" id="vl-flip" onclick="vlogFlip()" aria-label="'+_t("החלף מצלמה")+'">'+
+    '<svg viewBox="0 0 24 24"><path d="M4 8.500h3l1.500-2.500h7L17 8.500h3v10H4z"/><path d="M9.300 13.500a2.800 2.800 0 0 1 5-1.500M14.700 13.500a2.800 2.800 0 0 1-5 1.500"/></svg></button></div>');
+  var q=document.getElementById('vl-nq');if(q)q.style.visibility=rec?'hidden':'';
+  vlogCountCams();
+}
 function vlogOpenCam(){
   _vlWhy='';_vlMute=false;
   var held=false,wait=function(ms){return new Promise(function(r){setTimeout(r,ms);});};
@@ -16817,7 +16920,7 @@ function vlogGetCam(snd){
    - the four-way correction control is gone, because it was four answers to
    a question that has one. */
 function vlogLive(){
-  var c=document.getElementById('vl-canvas'),v=document.getElementById('vl-video'),sg=document.querySelector('.vl-stage');
+  var c=document.getElementById('vl-canvas'),v=document.getElementById('vl-video'),sg=document.querySelector('.vl-lens');
   if(sg)sg.style.display='';
   if(c){c.style.display='block';c.classList.toggle('mirror',_vlFacing==='user');}
   if(v)v.style.display='none';
@@ -16885,37 +16988,84 @@ function vlogOutStream(){
    quietly kept - the cap is the point. */
 function vlogFallback(why){
   vlogCamOff();
-  vlogRing(false);
   var fb=document.getElementById('vl-flip');if(fb)fb.classList.remove('on');
   var fo=document.getElementById('vl-orient');if(fo)fo.classList.remove('on');
   var z2=document.getElementById('vl-zoom');if(z2)z2.classList.remove('live');
   var fc=document.getElementById('vl-canvas');if(fc)fc.style.display='none';
   /* nothing to show, so no black box where a picture should be; vlogSetSrc and vlogLive bring the stage back */
-  var fs=document.querySelector('.vl-stage');if(fs)fs.style.display='none';
-  vlogMsg((why?why+'<br>':'')+''+_t('אפשר להקליט במצלמה של הטלפון, עד {n} שניות.',{n:VLOG_MAX})+
+  var fs=document.querySelector('.vl-lens');if(fs)fs.style.display='none';
+  vlogMsg((why?why+'<br>':'')+''+_t('אפשר להקליט במצלמה של הטלפון, עד {n} שניות.',{n:Math.floor(vlogLeft(_vlDate))})+
     (_vlWhy&&document.getElementById('dev-badge')?'<br><small dir="ltr">'+esc(_vlWhy)+'</small>':''));
   vlogActions('<label class="vl-btn">'+_t('הקלט במצלמת הטלפון')+''+
     '<input type="file" accept="video/*" capture="user" style="display:none" onchange="vlogPicked(this)"></label>'+
-    '<label class="vl-flat">'+_t('תמונה מסרטון בגלריה')+
-    '<input type="file" accept="video/*" style="display:none" onchange="vlogFromGallery(this)"></label>'+
-    '<button class="vl-flat" onclick="vlogClose()">'+_t('בטל')+'</button>');
+    '<label class="vl-flat">'+_t('סרטון מהגלריה')+
+    '<input type="file" accept="video/*" style="display:none" onchange="vlogPicked(this)"></label>');
 }
+/* ── A CLIP THAT CAME FROM OUTSIDE ── the gallery, or the phone's own camera. One that fits in what is left of the day
+   becomes a moment like any other. A longer one is not cut behind anyone's back: it is read, one picture can be taken out
+   of it for the calendar, and the clip itself is thrown away - 200KB instead of 40MB. */
 function vlogPicked(inp){
   var f=inp&&inp.files&&inp.files[0];
   inp.value='';
   if(!f)return;
-  var url=URL.createObjectURL(f),probe=document.createElement('video');
-  probe.preload='metadata';
-  probe.onloadedmetadata=function(){
-    var sec=probe.duration;URL.revokeObjectURL(url);
-    if(!(sec>0)||sec>VLOG_MAX+0.6){
-      vlogMsg(_t('הסרטון באורך {n} שניות. הגבול הוא {max}.',{n:(sec>0?Math.round(sec):'?'),max:VLOG_MAX}));
-      return;
+  vlogCamOff();
+  vlogActions('');
+  vlogMsg(''+_t('טוען')+'&hellip;');
+  var sheet=document.getElementById('vl-ov');
+  vlogProbe(f,0,function(sec,th){
+    if(sheet!==document.getElementById('vl-ov'))return;
+    if(!(sec>0))return vlogOops(_t('לא הצלחתי לקרוא את הסרטון.'));
+    if(sec>vlogLeft(_vlDate)+0.6){
+      if(_vlURL)URL.revokeObjectURL(_vlURL);
+      _vlURL=URL.createObjectURL(f);_vlSec=sec;
+      return vlogCoverPage(_vlURL,_t('הסרטון ארוך מהזמן שנשאר היום, אז הוא לא יישמר. אפשר לקחת ממנו תמונה ללוח השנה.'));
     }
-    _vlBlob=f;_vlSec=sec;vlogPreview();
-  };
-  probe.onerror=function(){URL.revokeObjectURL(url);vlogMsg(''+_t('לא הצלחתי לקרוא את הסרטון.')+'');};
-  probe.src=url;
+    _vlBlob=f;_vlSec=sec;_vlTh=th;vlogKeep();
+  });
+}
+function vlogOops(t){
+  vlogMsg(t);
+  vlogActions('<button class="vl-btn" onclick="vlogCam()">'+_t('נסה שוב')+'</button>');
+}
+/* a small still and its average colour, from whatever is being shown right now */
+function vlogThumb(src,w,h){
+  if(!w||!h)return null;
+  try{
+    var c=document.createElement('canvas'),x=c.getContext('2d'),n=132,s=Math.max(n/w,n/h);
+    c.width=c.height=n;
+    x.drawImage(src,(n-w*s)/2,(n-h*s)/2,w*s,h*s);
+    var t=c.toDataURL('image/jpeg',0.7),o=document.createElement('canvas');
+    o.width=o.height=1;
+    var y=o.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(c,0,0,1,1);
+    var p=y.getImageData(0,0,1,1).data;
+    return {t:t,c:'#'+[p[0],p[1],p[2]].map(function(v){return ('0'+v.toString(16)).slice(-2);}).join('')};
+  }catch(e){return null;}
+}
+/* how long a clip is, and a still from inside it */
+function vlogProbe(blob,known,cb){
+  var v=document.createElement('video'),u=URL.createObjectURL(blob),done=false;
+  function fin(sec){
+    if(done)return;done=true;
+    var th=v.readyState>=2?vlogThumb(v,v.videoWidth,v.videoHeight):null;
+    v.onerror=null;v.removeAttribute('src');v.load();URL.revokeObjectURL(u);
+    cb(sec||0,th);
+  }
+  v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';
+  v.onerror=function(){fin(0);};
+  v.src=u;
+  // a phone reads nothing of a video that was never asked to play
+  try{v.play().then(function(){v.pause();},function(){});}catch(e){}
+  vlogReady(v,function(ok){
+    if(done)return;
+    if(!ok)return fin(isFinite(v.duration)&&v.duration>0?v.duration:known);
+    vlogDuration(v,function(dur){
+      if(done)return;
+      dur=dur||known;
+      v.addEventListener('seeked',function(){fin(dur);});
+      setTimeout(function(){fin(dur);},1500);
+      try{v.currentTime=dur*0.4;}catch(e){fin(dur);}
+    },known);
+  });
 }
 
 function vlogRecord(){
@@ -16949,20 +17099,18 @@ function vlogRecord(){
   _vlRec.ondataavailable=function(e){if(e.data&&e.data.size)_vlChunks.push(e.data);};
   _vlRec.onstop=vlogStopped;
   try{_vlRec.start(250);}catch(e3){return vlogFallback(''+_t('ההקלטה לא התחילה.')+'');}
-  _vlStarted=Date.now();_vlEnd=_vlStarted+VLOG_MAX*1000;
-  vlogMsg(''+_t('מקליט')+'&hellip;');
-  vlogRing(true,1);
+  _vlCap=vlogLeft(_vlDate);_vlTh=null;_vlSec=0;
+  _vlStarted=Date.now();_vlEnd=_vlStarted+_vlCap*1000;
+  vlogMsg('');
   // the frame size is fixed for the length of a clip; the camera is not
   var ob=document.getElementById('vl-orient');if(ob)ob.classList.add('locked');
-  vlogActions('<button class="vl-shot rec" onclick="vlogStop()" aria-label="'+_t("עצור")+'"><span></span></button>');
+  vlogBar(true);
   _vlTimer=setInterval(vlogTick,100);
   vlogTick();
 }
 function vlogTick(){
   var left=Math.max(0,(_vlEnd-Date.now())/1000);
-  vlogRing(true,left/VLOG_MAX);
-  var n=document.getElementById('vl-count');
-  if(n)n.textContent=nfmt(Math.ceil(left));
+  vlogRing(_vlCap-left);
   if(left<=0)vlogStop();
 }
 /* Leaving the page stops the painting, and a stopped canvas records a frozen
@@ -16974,16 +17122,29 @@ function vlogVisChange(){
 document.addEventListener('visibilitychange',vlogVisChange);
 function vlogStop(){
   if(_vlTimer){clearInterval(_vlTimer);_vlTimer=null;}
-  if(_vlRec&&_vlRec.state!=='inactive'){try{_vlRec.stop();}catch(e){}}
+  if(_vlRec&&_vlRec.state!=='inactive'){
+    var c=document.getElementById('vl-canvas');
+    if(c)_vlTh=vlogThumb(c,c.width,c.height);   // the last moment the picture is still there to copy
+    _vlSec=(Date.now()-_vlStarted)/1000;        // now, not when the recorder gets round to saying it stopped
+    try{_vlRec.stop();}catch(e){}
+  }
 }
 function vlogStopped(){
-  _vlSec=(Date.now()-_vlStarted)/1000;
+  if(!_vlSec)_vlSec=(Date.now()-_vlStarted)/1000;
   var mt=(_vlRec&&_vlRec.mimeType)||vlogMime()||'video/mp4';
   _vlBlob=_vlChunks.length?new Blob(_vlChunks,{type:mt}):null;
   _vlChunks=[];
   vlogCamOff();
-  if(!_vlBlob){vlogMsg(''+_t('לא נקלט כלום. אפשר לנסות שוב.')+'');return vlogStartCam();}
-  vlogPreview();
+  if(!document.getElementById('vl-ov')){_vlBlob=null;return;}
+  if(!_vlBlob||_vlSec<0.8){
+    /* a double tap, not a moment */
+    _vlBlob=null;
+    var sheet=document.getElementById('vl-ov');
+    vlogStartCam();
+    setTimeout(function(){if(sheet===document.getElementById('vl-ov')&&_vlCamV)vlogMsg(_t('לא נקלט כלום. אפשר לנסות שוב.'));},900);
+    return;
+  }
+  vlogKeep();
 }
 // The live stream is let go the moment it is not needed - a camera light that
 // stays on after you have finished is its own kind of alarm.
@@ -16999,7 +17160,7 @@ function vlogSetSrc(url){
   var v=document.getElementById('vl-video');
   if(!v)return;
   try{v.srcObject=null;}catch(e){}
-  var sg=document.querySelector('.vl-stage');if(sg)sg.style.display='';
+  var sg=document.querySelector('.vl-lens');if(sg)sg.style.display='';
   v.style.display='block';
   v.muted=false;v.controls=true;v.src=url;
   var c=document.getElementById('vl-canvas');if(c)c.style.display='none';
@@ -17009,62 +17170,281 @@ function vlogSetSrc(url){
   var z=document.getElementById('vl-zoom');
   if(z){z.classList.remove('live');z.classList.remove('on');}
 }
-function vlogPreview(){
-  vlogRing(false);
-  if(_vlURL)URL.revokeObjectURL(_vlURL);
-  _vlURL=URL.createObjectURL(_vlBlob);
-  vlogSetSrc(_vlURL);
-  vlogMsg(_t('{n} שניות',{n:Math.round(_vlSec)})+' &middot; '+vlogSize(_vlBlob.size));
-  vlogActions('<button class="vl-btn" onclick="vlogSave()">'+_t('שמור ליום הזה')+'</button>'+
-              '<button class="vl-flat" onclick="vlogCoverOpen()">'+_t('בחר תמונה לכיסוי')+'</button>'+
-              '<button class="vl-flat" onclick="vlogRetake()">'+_t('הקלט שוב')+'</button>');
-}
-function vlogRetake(){
-  if(_vlURL){URL.revokeObjectURL(_vlURL);_vlURL='';}
-  _vlBlob=null;_vlSec=0;
-  var v=document.getElementById('vl-video');
-  if(v){v.removeAttribute('src');v.controls=false;v.load();v.style.display='none';}
-  vlogStartCam();
-}
-function vlogSave(){
+/* kept at once, and shown where it landed: the day. A clip that did not come out well is one tap from gone there. */
+function vlogKeep(){
   if(!_vlBlob)return;
-  var prev=loadVlog(_vlDate),d=_vlDate,sec=_vlSec,size=_vlBlob.size;
+  var d=_vlDate,b=_vlBlob,th=_vlTh,sec=Math.min(_vlSec,VLOG_MAX),sheet=document.getElementById('vl-ov');
   vlogMsg(''+_t('שומר')+'&hellip;');
   vlogActions('');
-  vlogPut(_vlBlob).then(function(key){
+  vlogPut(b).then(function(key){
     if(!key){
-      vlogMsg(''+_t('לא הצלחתי לשמור את הסרטון על המכשיר.')+'');
-      vlogActions('<button class="vl-flat" onclick="vlogRetake()">'+_t('נסה שוב')+'</button>');
+      if(sheet!==document.getElementById('vl-ov'))return;
+      vlogMsg(_t('לא הצלחתי לשמור את הסרטון על המכשיר.'));
+      vlogActions('<button class="vl-btn" onclick="vlogKeep()">'+_t('נסה שוב')+'</button>');
       return;
     }
-    saveVlog(d,{k:key,at:new Date().toISOString(),sec:sec,size:size});
-    if(prev&&prev.k&&prev.k!==key)photoDel(prev.k);
-    _vlBlob=null;
-    showToast(''+_t('✓ נשמר בסיכום היום')+'');
-    vlogClose();
-    vlogAfter();
+    return (th?photoPut(th.t):Promise.resolve('')).then(function(tk){
+      var c={k:key,at:new Date().toISOString(),sec:sec,size:b.size};
+      if(tk)c.t=tk;if(th)c.c=th.c;
+      var L=vlogClips(d).concat([c]);
+      vlogPutClips(d,L);
+      if(_vlBlob===b)_vlBlob=null;
+      if(sheet===document.getElementById('vl-ov'))vlogDay(L.length-1,false,true);
+      else vlogAfter();
+    });
   });
 }
-// An already-saved clip: watch it, replace it, or take it out.
-function vlogShowSaved(v){
-  document.getElementById('vl-title').textContent=''+_t('הוולוג של היום')+'';
-  vlogRing(false);
-  vlogMsg(''+_t('טוען')+'&hellip;');
-  vlogActions('');
-  photoGet(v.k).then(function(b){
-    if(!b){
-      vlogMsg(''+_t('הסרטון לא נמצא על המכשיר. אפשר להקליט חדש.')+'');
-      vlogActions('<button class="vl-btn" onclick="vlogRetake()">'+_t('הקלט ולוג')+'</button>');
-      return;
-    }
-    if(_vlURL)URL.revokeObjectURL(_vlURL);
-    _vlURL=URL.createObjectURL(b);
-    vlogSetSrc(_vlURL);
-    vlogMsg(_t('{n} שניות',{n:vlogSecs(v)})+' &middot; '+fmtDate(_vlDate));
-    vlogActions('<button class="vl-btn" onclick="vlogCoverOpen()">'+_t('בחר תמונה לכיסוי')+'</button>'+
-                '<button class="vl-flat" onclick="vlogRetake()">'+_t('הקלט במקומו')+'</button>'+
-                '<button class="vl-flat vl-del" onclick="vlogDelete()">'+_t('מחק')+'</button>');
+/* ── ONE PLAYER ──
+   A row of clips as one film. Two <video> elements lie on top of each other: one plays, the other already holds the next
+   clip on its first frame, and they trade places - so nothing blinks between two moments. items: {k,sec} with an optional
+   from and len for a piece of a clip (the month's film). It lets go of itself when its place on the page is gone, keeps
+   only the clip it plays and the one after it, and rests while the app is in the background.
+   Sound needs a tap on an iPhone. When the phone refuses it the film goes on silent, and says so through onsnd. */
+var _vlPls=[];
+function vlPlStopAll(){_vlPls.slice().forEach(function(p){p.stop();});}
+function vlPlay(host,items,o){
+  host.innerHTML='<div class="vl-pl"><video></video><video></video></div>';
+  var V=[].slice.call(host.querySelectorAll('video')),U={},P={i:-1,snd:!!o.snd,on:true},at=0,want=-1,t0=0,bad=0,iv;
+  V.forEach(function(v){v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v._j=-1;});
+  function get(j){return U[j]||(U[j]=photoGet(items[j].k).then(function(b){return b&&typeof b!=='string'&&P.on?{b:b,u:URL.createObjectURL(b)}:null;},function(){return null;}));}
+  function drop(j){var x=U[j];delete U[j];if(x)x.then(function(q){if(q)URL.revokeObjectURL(q.u);});}
+  function prep(v,j){
+    if(v._j===j)return v._p;
+    v._j=j;v.classList.remove('on');
+    return v._p=get(j).then(function(q){
+      if(!q||!P.on||v._j!==j)return false;
+      return new Promise(function(res){
+        var over=false,t;
+        function fin(x){if(over)return;over=true;clearTimeout(t);v.onseeked=v.onloadeddata=v.onerror=null;res(x);}
+        t=setTimeout(function(){fin(v.readyState>=2);},5000);
+        v.onerror=function(){fin(false);};
+        v.onloadeddata=function(){
+          var f=items[j].from||0;
+          v.onloadeddata=null;v.pause();
+          v.onseeked=function(){fin(true);};
+          try{v.currentTime=f||0.001;}catch(e){fin(true);}
+          setTimeout(function(){fin(v.readyState>=2);},1500);
+        };
+        v.muted=true;v.src=q.u;
+        // a phone reads nothing of a video that was never asked to play
+        try{v.play().catch(function(){});}catch(e){}
+      });
+    });
+  }
+  function run(v){
+    v.muted=!P.snd;
+    var hush=function(){if(!P.on||!v.classList.contains('on'))return;v.muted=true;v.play().catch(function(){});if(P.snd){P.snd=false;if(o.onsnd)o.onsnd(false);}};
+    try{v.play().catch(hush);}catch(e){hush();}
+    if(P.snd)setTimeout(function(){if(P.on&&P.snd&&v.paused&&!v.ended&&!document.hidden)hush();},400);
+  }
+  P.go=function(j){
+    want=j;
+    /* the element that already holds it, else the one that is not showing */
+    var a=V[1-at]._j===j||V[at]._j!==j?1-at:at,v=V[a];
+    if(a===at&&P.i===j){try{v.currentTime=items[j].from||0;}catch(e){}t0=Date.now();run(v);return;}
+    prep(v,j).then(function(ok){
+      if(!P.on||want!==j)return;
+      if(!ok){
+        v._j=-1;
+        if(++bad>=items.length){P.i=-1;if(o.onfail)o.onfail();return;}
+        if(o.once&&j===items.length-1){P.end=true;if(o.onend)o.onend();return;}
+        P.go((j+1)%items.length);return;
+      }
+      bad=0;at=a;P.i=j;P.end=false;t0=Date.now();
+      V[1-a].classList.remove('on');v.classList.add('on');V[1-a].pause();
+      run(v);
+      if(o.onitem)o.onitem(j);
+      var n=(j+1)%items.length;
+      Object.keys(U).forEach(function(q){if(+q!==j&&+q!==n)drop(+q);});
+      if(n!==j&&!(o.once&&n===0))prep(V[1-a],n);
+    });
+  };
+  P.sound=function(x){P.snd=x;if(P.i>=0)run(V[at]);};
+  P.blob=function(){return P.i<0?Promise.resolve(null):get(P.i).then(function(q){return q&&q.b;});};
+  P.stop=function(){
+    if(!P.on)return;P.on=false;clearInterval(iv);
+    _vlPls=_vlPls.filter(function(x){return x!==P;});
+    V.forEach(function(v){v.onseeked=v.onloadeddata=v.onerror=null;try{v.pause();v.removeAttribute('src');v.load();}catch(e){}});
+    Object.keys(U).forEach(function(q){drop(+q);});
+  };
+  iv=setInterval(function(){
+    if(!host.isConnected){P.stop();return;}
+    if(P.i<0||P.end||want!==P.i)return;
+    var v=V[at],it=items[P.i],len=it.len||it.sec||1,p=(v.currentTime-(it.from||0))/len;
+    if(document.hidden){if(!v.paused)v.pause();t0=Date.now();return;}
+    if(o.ontick)o.ontick(P.i,Math.max(0,Math.min(1,p)));
+    /* its own end, the end of its piece, or a clip that stopped moving */
+    if(v.ended||(it.len&&p>=1)||Date.now()-t0>(len+4)*1000){
+      if(o.once&&P.i===items.length-1){v.pause();P.end=true;if(o.onend)o.onend();return;}
+      P.go((P.i+1)%items.length);
+    }else if(v.paused)run(v);
+  },50);
+  _vlPls.push(P);
+  P.go(o.at||0);
+  return P;
+}
+var VL_SND='<svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="w" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="n" d="M16 9.500l5 5M21 9.500l-5 5"/></svg>';
+function vlogSndPaint(b,on){if(b){b.classList.toggle('on',on);b.setAttribute('aria-label',on?_t('להשתיק'):_t('להפעיל קול'));}}
+function vlogAt(c){var d=new Date(c.at);return isFinite(d)?dfmt(d,{hour:'2-digit',minute:'2-digit'}):'';}
+/* the polaroid a day plays in: here, and on the day's own page */
+function vlogPolHTML(d){
+  return '<div class="vl-pol" data-vlpol="'+d+'"><div class="vl-pol-v"><div class="vl-scr" style="position:absolute;inset:0"></div>'+
+    '<div class="vl-prog">'+vlogClips(d).map(function(){return '<i></i>';}).join('')+'</div><button class="vl-snd">'+VL_SND+'</button></div>'+
+    '<div class="vl-cap"><span>'+esc(dfmt(new Date(d+'T12:00:00'),{day:'numeric',month:'long'}))+'</span><small></small></div></div>';
+}
+function vlogPolMount(el,o){
+  var L=vlogClips(el.getAttribute('data-vlpol')),B=el.querySelectorAll('.vl-prog i'),s=el.querySelector('.vl-snd'),P;
+  el.removeAttribute('data-vlpol');
+  if(!L.length)return null;
+  P=vlPlay(el.querySelector('.vl-scr'),L,{at:o.at||0,snd:o.snd,
+    onsnd:function(x){vlogSndPaint(s,x);},
+    onitem:function(j){el.querySelector('small').textContent=vlogAt(L[j]);if(o.onitem)o.onitem(j);},
+    ontick:function(j,p){for(var i=0;i<B.length;i++)B[i].style.setProperty('--p',i<j?1:i>j?0:p);},
+    onfail:function(){el.querySelector('.vl-scr').innerHTML='';s.style.display='none';el.querySelector('small').textContent='';if(o.onfail)o.onfail();}});
+  vlogSndPaint(s,P.snd);
+  s.onclick=function(e){e.stopPropagation();P.sound(!P.snd);vlogSndPaint(s,P.snd);};
+  return P;
+}
+function vlogDishesHTML(d,sel,pop){
+  return vlogClips(d).map(function(c,i){
+    return '<button class="'+(i===sel?'on':'')+'" onclick="vlogPick('+i+')"><span class="vl-dish'+(pop===i?' vl-pop':'')+'">'+(c.t?photoImg(c.t,'alt=""'):'')+'</span>'+esc(vlogAt(c))+'</button>';
+  }).join('');
+}
+/* ── THE DAY ── its moments one after another in the polaroid, and under them the same moments to choose from */
+function vlogDay(i,snd,fresh){
+  var d=_vlDate,L=vlogClips(d);
+  vlogCamOff();vlPlStopAll();
+  if(_vlURL){URL.revokeObjectURL(_vlURL);_vlURL='';}
+  if(!L.length){if(vlogLeft(d)>=VL_MIN)vlogCam();else vlogClose();return;}
+  _vlSel=Math.min(i||0,L.length-1);
+  var ym=mrcYm(d),more=d===todayStr()&&vlogLeft(d)>=VL_MIN;
+  vlogHead(d===todayStr()?_t('היום שלך'):fmtDate(d));
+  vlogBody('<div id="vl-day">'+vlogPolHTML(d)+
+    '<div class="vl-dishes'+(L.length>4?' five':'')+'" id="vl-dishes">'+vlogDishesHTML(d,_vlSel,fresh?_vlSel:-1)+'</div>'+
+    '<div class="vl-msg" id="vl-msg" aria-live="polite"></div><div class="vl-links" id="vl-links"></div><div class="vl-sp"></div>'+
+    '<div class="vl-actions">'+(more?'<button class="vl-btn" onclick="vlogCam()">'+_t('לצלם עוד רגע')+'</button>':'')+
+    (vlogFilmDays(ym).length>1?'<button class="vl-flat" onclick="vlogFilm(\''+ym+'\',\'day\')">'+esc(_t('הסרט של {month}',{month:mrcMonthName(ym)}))+'</button>':'')+'</div></div>');
+  hydratePhotos(document.getElementById('vl-day'));
+  vlogLinks();
+  /* the sound was asked for by the tap that opened this, or by the shutter a moment ago */
+  _vlP=vlogPolMount(document.querySelector('#vl-day .vl-pol'),{at:_vlSel,snd:!!(snd||fresh),onitem:function(j){
+      _vlSel=j;var B=document.querySelectorAll('#vl-dishes button');
+      for(var q=0;q<B.length;q++)B[q].classList.toggle('on',q===j);
+    },onfail:function(){vlogMsg(_t('הסרטון לא נמצא על המכשיר. אפשר להקליט חדש.'));}});
+  vlogFillThumbs(d);
+}
+function vlogPick(i){_vlSel=i;vlogLinks();if(_vlP&&_vlP.on)_vlP.go(i);}
+function vlogLinks(){
+  var e=document.getElementById('vl-links');if(!e)return;
+  vlogMsg('');
+  e.innerHTML='<button class="vl-flat" onclick="vlogShare()">'+_t('לשמור לגלריה')+'</button>'+
+    '<button class="vl-flat" onclick="vlogCoverFrom()">'+_t('תמונה ללוח השנה')+'</button>'+
+    '<button class="vl-flat" onclick="vlogDelete()">'+_t('למחוק')+'</button>';
+  vlogFitPage();
+}
+/* clips from before there were stills get theirs the first time their day is opened */
+function vlogFillThumbs(d){
+  var c=vlogClips(d).filter(function(x){return !x.t;})[0],sheet=document.getElementById('vl-ov');
+  if(!c)return;
+  photoGet(c.k).then(function(b){
+    if(!b||typeof b==='string')return;
+    vlogProbe(b,c.sec,function(sec,th){
+      if(!th)return;
+      photoPut(th.t).then(function(tk){
+        if(!tk)return;
+        var L=vlogClips(d),x=L.filter(function(q){return q.k===c.k;})[0];
+        if(!x){photoDel(tk);return;}
+        x.t=tk;x.c=th.c;vlogPutClips(d,L);
+        var e=document.getElementById('vl-dishes');
+        if(e&&sheet===document.getElementById('vl-ov')&&_vlDate===d){e.innerHTML=vlogDishesHTML(d,_vlSel,-1);hydratePhotos(e);vlogFillThumbs(d);}
+      });
+    });
   });
+}
+/* Out of the app and into her own pictures: the phone's share page, which has "save video" on it. The clips live only on
+   this phone and are too large for the backup, so this is also the one way to keep them. */
+function vlogShare(){
+  if(!_vlP||_vlP.i<0)return;
+  var c=vlogClips(_vlDate)[_vlP.i],d=_vlDate,n=_vlP.i+1;
+  if(!c)return;
+  _vlP.blob().then(function(b){
+    if(!b)return;
+    var ty=(b.type||'video/mp4').split(';')[0],nm='olimei-'+d+'-'+n+(/webm/.test(ty)?'.webm':/quicktime/.test(ty)?'.mov':'.mp4'),f=null;
+    try{f=new File([b],nm,{type:ty});}catch(e){}
+    if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).then(function(){},function(){});return;}
+    var a=document.createElement('a'),u=URL.createObjectURL(b);
+    a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(u);},20000);
+  });
+}
+function vlogDelete(sure){
+  var e=document.getElementById('vl-links');if(!e)return;
+  if(!sure){
+    vlogMsg(''+_t('הסרטון יימחק מהמכשיר ולא יהיה אפשר לשחזר אותו.')+'');
+    var c=vlogClips(_vlDate)[_vlSel];if(!c)return;
+    /* the moment that was showing when she pressed, not the one the film has reached since */
+    e.innerHTML='<button class="vl-flat vl-del" onclick="vlogDelete(\''+esc(c.k)+'\')">'+_t('למחוק')+'</button>'+
+      '<button class="vl-flat" onclick="vlogLinks()">'+_t('ביטול')+'</button>';
+    vlogFitPage();
+    if(_vlP)_vlP.go(_vlSel);
+    return;
+  }
+  var L=vlogClips(_vlDate),x=L.filter(function(q){return q.k===sure;})[0];
+  if(x){photoDel(x.k);if(x.t)photoDel(x.t);}
+  vlogPutClips(_vlDate,L.filter(function(q){return q.k!==sure;}));
+  showToast(''+_t('נמחק')+'');
+  if(vlogClips(_vlDate).length)vlogDay(Math.max(0,_vlSel-1));
+  else vlogClose();
+}
+/* ── THE MONTH'S FILM ── one second of every day that has a clip, in order, put together as it plays: nothing is rendered
+   and nothing is stored, so it is always up to date. The second comes from inside the day's longest clip, where people
+   are already talking and not yet reaching for the button. */
+function vlogFilmDays(ym){
+  return mrcDays(ym).map(function(d){
+    var c=vlogClips(d).slice().sort(function(a,b){return (b.sec||0)-(a.sec||0);})[0];
+    if(!c)return null;
+    var s=c.sec||1,len=Math.min(1,s);
+    return {d:d,k:c.k,sec:s,len:len,from:Math.max(0,Math.min(s-len-0.1,s*0.4)),c:c.c||'#d9b98a'};
+  }).filter(Boolean);
+}
+function vlogFilmOpen(ym){_vlDate=todayStr();vlogSheet();vlogFilm(ym,'');}
+function vlogFilm(ym,from){
+  var L=vlogFilmDays(ym),D=mrcDays(ym),pad=new Date(D[0]+'T12:00:00').getDay(),h='',i,f;
+  vlPlStopAll();_vlYm=ym;_vlFrom=from;
+  vlogHead(_t('הסרט של {month}',{month:mrcMonthName(ym)}),from==='day'?function(){vlogDay(0,true);}:null);
+  for(i=0;i<pad;i++)h+='<b></b>';
+  D.forEach(function(d){f=L.filter(function(x){return x.d===d;})[0];h+='<i data-d="'+d+'"'+(f?' class="f" style="--c:'+f.c+'"':'')+'></i>';});
+  var older=vlogFilmNear(ym,-1),newer=vlogFilmNear(ym,1);
+  vlogBody('<div id="vl-film"><div class="vl-fr"><div class="vl-scr" style="position:absolute;inset:0"></div><button class="vl-snd" style="z-index:4">'+VL_SND+'</button>'+
+    '<div class="vl-fr-t"><b></b><span></span></div></div><div class="vl-cal" aria-hidden="true">'+h+'</div><div class="vl-sp"></div>'+
+    '<div class="vl-actions"><button class="vl-btn" onclick="vlogFilm(_vlYm,_vlFrom)">'+_t('לראות מההתחלה')+'</button>'+
+    (older||newer?'<div class="vl-links">'+(older?'<button class="vl-flat" onclick="vlogFilm(\''+older+'\',_vlFrom)">'+esc(_t('הסרט של {month}',{month:mrcMonthName(older)}))+'</button>':'')+
+      (newer?'<button class="vl-flat" onclick="vlogFilm(\''+newer+'\',_vlFrom)">'+esc(_t('הסרט של {month}',{month:mrcMonthName(newer)}))+'</button>':'')+'</div>':'')+'</div></div>');
+  vlogFitPage();
+  var R=document.getElementById('vl-film'),s=R.querySelector('.vl-snd');
+  _vlP=vlPlay(R.querySelector('.vl-scr'),L,{snd:_vlFilmSnd,once:true,onsnd:function(x){vlogSndPaint(s,x);},
+    onitem:function(j){
+      var day=new Date(L[j].d+'T12:00:00');
+      R.querySelector('.vl-fr-t b').textContent=dfmt(day,{day:'numeric',month:'long'});
+      R.querySelector('.vl-fr-t span').textContent=dfmt(day,{weekday:'long'});
+      [].forEach.call(R.querySelectorAll('.vl-cal i.f'),function(e){var x=e.getAttribute('data-d');e.classList.toggle('s',x<L[j].d);e.classList.toggle('now',x===L[j].d);});
+    },
+    onend:function(){[].forEach.call(R.querySelectorAll('.vl-cal i.f'),function(e){e.classList.add('s');e.classList.remove('now');});},
+    onfail:function(){R.querySelector('.vl-fr-t span').textContent=_t('הסרטון לא נמצא על המכשיר. אפשר להקליט חדש.');s.style.display='none';}});
+  vlogSndPaint(s,_vlP.snd);
+  s.onclick=function(){_vlFilmSnd=!_vlP.snd;_vlP.sound(_vlFilmSnd);vlogSndPaint(s,_vlP.snd);};
+}
+var _vlFilmSnd=false;
+/* the nearest other month that has a film, up to a year away */
+function vlogFilmNear(ym,dir){
+  for(var i=1,m;i<=12;i++){m=mrcShift(ym,i*dir);if(m>mrcYm(todayStr()))return '';if(vlogFilmDays(m).length>1)return m;}
+  return '';
+}
+/* the film's own way in, on the week tab: this month's once it has two days, else the last month that had */
+function vlogFilmRowHTML(){
+  var ym=mrcYm(todayStr()),n=vlogFilmDays(ym).length;
+  if(n<2){ym=vlogFilmNear(ym,-1);if(!ym)return '';n=vlogFilmDays(ym).length;}
+  return '<button class="vl-filmrow" onclick="vlogFilmOpen(\''+ym+'\')"><b>'+esc(_t('הסרט של {month}',{month:mrcMonthName(ym)}))+'</b><span>'+_t('{n} ימים',{n:n})+'</span></button>';
 }
 /* ── THE COVER FRAME ──
    "כמו שבאינסטגרם כשמעלים סרטון אפשר לבחור מתוך הסרטון איזה תמונה תראה בפיד"
@@ -17085,9 +17465,9 @@ var VL_STRIP=8;
    length out, which is the standard way to ask - and without it the picker
    drew eight black squares for every clip the app itself had recorded.
    The seconds the app counted while recording are the floor under that. */
-function vlogDuration(v,cb){
+function vlogDuration(v,cb,sec){
   if(isFinite(v.duration)&&v.duration>0)return cb(v.duration);
-  var known=_vlSec||((loadVlog(_vlDate)||{}).sec||0),done=false;
+  var known=sec||_vlSec||0,done=false;
   function fin(d){
     if(done)return;
     done=true;
@@ -17115,19 +17495,44 @@ function vlogReady(v,cb){
   }
   tick();
 }
+/* its own page, for a clip of the day or for one out of the gallery that is too long to keep */
+function vlogCoverPage(url,note){
+  vlPlStopAll();
+  vlogBody(vlogStageHTML(false));
+  vlogHead(_t('תמונה ללוח השנה'),vlogCoverCancel);
+  vlogSetSrc(url);
+  document.getElementById('vl-video').controls=false;   // the strip and the scrubber are the controls here
+  vlogRing(null);
+  _vlCovNote=note||'';
+  vlogCoverOpen();
+}
+var _vlCovNote='';
+function vlogCoverFrom(){
+  var c=vlogClips(_vlDate)[_vlSel];if(!c)return;
+  photoGet(c.k).then(function(b){
+    if(!b||!document.getElementById('vl-day'))return;
+    if(_vlURL)URL.revokeObjectURL(_vlURL);
+    _vlURL=URL.createObjectURL(b);_vlSec=c.sec||0;
+    vlogCoverPage(_vlURL);
+  });
+}
 function vlogCoverOpen(){
   var v=document.getElementById('vl-video');
   if(!v||!v.getAttribute('src'))return;
-  v.pause();
+  v.muted=true;
+  try{v.play().then(function(){v.pause();},function(){});}catch(e){}
   vlogMsg(''+_t('טוען')+'&hellip;');
   vlogActions('');
   vlogReady(v,function(ok){
+  if(v!==document.getElementById('vl-video'))return;
   if(!ok){
     vlogMsg(''+_t('לא הצלחתי לקרוא את התמונה מהסרטון.')+'');
     vlogActions('<button class="vl-flat" onclick="vlogCoverCancel()">'+_t('בטל')+'</button>');
     return;
   }
+  vlogFitStage(v.videoWidth,v.videoHeight);
   vlogDuration(v,function(dur){
+    if(v!==document.getElementById('vl-video'))return;
     if(!dur){
       vlogMsg(''+_t('לא הצלחתי לקרוא את התמונה מהסרטון.')+'');
       vlogActions('<button class="vl-flat" onclick="vlogCoverCancel()">'+_t('בטל')+'</button>');
@@ -17140,13 +17545,14 @@ function vlogCoverOpen(){
 }
 function vlogCoverUI(v){
   _vlCovT=_vlCovDur/2;
-  vlogMsg(''+_t('בחר את התמונה שתופיע בלוח השנה')+'');
+  vlogMsg(_vlCovNote||_t('בחר את התמונה שתופיע בלוח השנה'));
   vlogActions('<div class="vl-strip" id="vl-strip"></div>'+
     '<input class="vl-scrub" id="vl-scrub" type="range" min="0" max="1000" value="500" '+
     'oninput="vlogCoverSeek(this.value)" aria-label="'+esc(_t('בחר את התמונה שתופיע בלוח השנה'))+'">'+
     '<button class="vl-btn" onclick="vlogCoverSave()">'+_t('שמור כתמונת היום')+'</button>'+
     '<button class="vl-flat" onclick="vlogCoverCancel()">'+_t('בטל')+'</button>');
   vlogFilmstrip(v);
+  vlogFitStage();   // the strip has its height only now
 }
 /* eight stills, taken one at a time: a video element seeks to one place at a
    time, so this is a chain and not a loop. The timeout is the guard for a
@@ -17236,47 +17642,11 @@ function vlogCoverSave(){
     saveVlog(d,rec);
     if(old&&old!==rec.cover&&isPhotoKey(old))photoDel(old);
     showToast(''+_t('✓ נשמר בסיכום היום')+'');
-    vlogClose();
-    vlogAfter();
+    if(vlogClips(d).length)vlogDay(_vlSel);
+    else vlogClose();
   });
 }
-function vlogCoverCancel(){
-  var have=loadVlog(_vlDate);
-  if(_vlBlob)vlogPreview();
-  else if(have&&have.k)vlogShowSaved(have);
-  else vlogClose();
-}
-/* ── A VIDEO FROM THE GALLERY ──
-   Only the frame is kept. A two-minute clip off the camera roll is forty
-   megabytes and the day wants one picture out of it, so the clip is read,
-   scrubbed and thrown away - 200KB instead of 40MB, and no permission to
-   record needed at all. */
-function vlogFromGallery(input){
-  var file=input.files&&input.files[0];
-  input.value='';
-  if(!file)return;
-  if(_vlURL)URL.revokeObjectURL(_vlURL);
-  _vlBlob=null;
-  _vlURL=URL.createObjectURL(file);
-  vlogCamOff();
-  vlogSetSrc(_vlURL);
-  vlogMsg(''+_t('הסרטון עצמו לא נשמר — רק התמונה שתבחר.')+'');
-  vlogCoverOpen();
-}
-function vlogDelete(){
-  var a=document.getElementById('vl-actions');
-  if(a&&a.getAttribute('data-armed')!=='1'){
-    a.setAttribute('data-armed','1');
-    vlogMsg(''+_t('הסרטון יימחק מהמכשיר ולא יהיה אפשר לשחזר אותו.')+'');
-    a.innerHTML='<button class="vl-flat vl-del" onclick="vlogDelete()">'+_t('כן, מחק')+'</button>'+
-                '<button class="vl-flat" onclick="vlogShowSaved(loadVlog(_vlDate))">'+_t('בטל')+'</button>';
-    return;
-  }
-  clearVlog(_vlDate);
-  showToast(''+_t('נמחק')+'');
-  vlogClose();
-  vlogAfter();
-}
+function vlogCoverCancel(){if(vlogClips(_vlDate).length)vlogDay(_vlSel);else vlogCam();}
 /* The clip used to be a lit button floating over the home screen. Asaf: it
    belongs to the day's summary, not hanging over the main screen - so it is
    a door in סיום יום now, and the home board no longer carries it. */
@@ -17285,41 +17655,38 @@ function vlogAfter(){
   if(document.getElementById('rf-vlog'))renderReflectHome();
 }
 function rfVlogHTML(){
-  var has=!!loadVlog(todayStr());
-  // the dot's look without its own button - the whole row is the button
-  return '<button class="rf-vlog" id="rf-vlog" onclick="vlogOpen()"><span class="vlog-dot" aria-hidden="true">'+
-    '<svg viewBox="0 0 24 24"><path d="M15.2 9.6 20.4 6.6v10.8l-5.2-3"/>'+
-    '<rect x="3.6" y="6" width="11.6" height="12" rx="2.6"/></svg></span>'+
-    '<span class="rf-vlog-t"><b>'+_t('ולוג יומי')+'</b>'+
-    '<i>'+(has?_t('צילמת היום. אפשר לצפות או לצלם מחדש.'):_t('כמה שניות על היום, במצלמה.'))+'</i></span></button>';
+  var d=todayStr(),L=vlogClips(d),A=liveBase()+'assets/';
+  return '<div class="vl-row" style="--tl:url('+A+'rf-tiles.webp);--dish:url('+A+'rf-dish.webp)">'+
+    '<button class="rf-vlog" id="rf-vlog" onclick="vlogOpen()"><span class="rf-vlog-t"><b>'+_t('ולוג יומי')+'</b>'+
+    '<i>'+(L.length?_t('{n} רגעים מהיום',{n:L.length}):_t('כמה שניות על היום, במצלמה.'))+'</i></span><span class="vlog-dot" aria-hidden="true"></span></button>'+
+    (L.length?'<div class="vl-dishes'+(L.length>4?' five':'')+'">'+L.map(function(c,i){
+      return '<button onclick="vlogOpenDay(null,'+i+')"><span class="vl-dish">'+(c.t?photoImg(c.t,'alt=""'):'')+'</span>'+esc(vlogAt(c))+'</button>';
+    }).join('')+'</div>':'')+'</div>';
 }
-function vlogClose(){
+function vlogDrop(){
   vlogStop();
   vlogCamOff();
   if(_vlURL){URL.revokeObjectURL(_vlURL);_vlURL='';}
-  _vlBlob=null;_vlChunks=[];
+  _vlBlob=null;_vlP=null;
   var o=document.getElementById('vl-ov');if(o)o.remove();
+}
+function vlogClose(){
+  vlogDrop();
+  vlPlStopAll();
   document.body.style.overflow='';
+  vlogAfter();
 }
 // A clip is far too big to travel inside a pasteable backup, so it is left out
 // of the photo sweep rather than silently turning into "{}" in the file.
-function vlogPlayerHTML(v){
-  return '<div class="vl-inline"><video class="vl-inline-v" controls playsinline webkit-playsinline '+
-    'data-vlog="'+esc(v.k)+'"></video>'+
-    '<div class="vl-inline-c">&#9679; '+_t('ולוג')+' &middot; '+_t('{n} שניות',{n:vlogSecs(v)})+'</div></div>';
-}
+/* every place on a page that a day plays in: its polaroid on סיום יום (silent, the picture simply moves), and the day's
+   own page, where the sound is a tap away */
 function hydrateVlogs(root){
-  var els=(root||document).querySelectorAll('video[data-vlog]'),i;
-  for(i=0;i<els.length;i++)(function(el){
-    var k=el.getAttribute('data-vlog');
-    el.removeAttribute('data-vlog');
-    photoGet(k).then(function(b){
-      if(!b)return;
-      var u=URL.createObjectURL(b);
-      el.src=u;
-      el.addEventListener('emptied',function(){try{URL.revokeObjectURL(u);}catch(e){}});
-    });
-  })(els[i]);
+  root=root||document;
+  [].forEach.call(root.querySelectorAll('[data-vlpol]'),function(el){vlogPolMount(el,{});});
+  [].forEach.call(root.querySelectorAll('[data-vlmini]'),function(el){
+    var L=vlogClips(el.getAttribute('data-vlmini'));el.removeAttribute('data-vlmini');
+    if(L.length)vlPlay(el,L,{onfail:function(){el.innerHTML='';}});
+  });
 }
 
 /* One-time move of the photos already written into the day records. Each one
@@ -26716,7 +27083,7 @@ function summaryBodyHTML(dateStr,given){
 
   /* The clip is offered at the END now. It led the sheet before, which put a
      video player above the day it belongs to. */
-  if(vlg&&vlg.k)h+=vlogPlayerHTML(vlg);
+  if(vlg&&vlg.k)h+='<div style="margin-bottom:22px">'+vlogPolHTML(dateStr)+'</div>';
 
   return h;
 }
@@ -53028,7 +53395,7 @@ function rfMvTo(d){
 function rfMvPick(g,w){if(_rfMv){_rfMv.pick[g]=w;rfMvPaint();}}
 function rfMvShow(k,v){
   if(k==='photo'||k==='_vlog'){
-    var ph=k==='photo'?(v.photo||''):(v&&v.cover)||'';
+    var ph=k==='photo'?(v.photo||''):(v&&(v.cover||(v.clips&&v.clips[0]&&v.clips[0].t)))||'';
     return ph?'<span class="rfmv-ph">'+photoImg(ph,'alt=""')+'</span>':'';
   }
   var s='';
@@ -53145,6 +53512,7 @@ var RFP_LAY='side';
 function rfPolHTML(ds,r){
   var day=new Date(ds+'T12:00:00'),col=r&&r.dayColor?dayColorOf(r.dayColor):'';
   var pic=r&&r.photo?photoImg(r.photo,'alt=""'):'<span class="rfp-fill"'+(col?' style="--dc:'+col+'"':'')+'></span>';
+  if(vlogClips(ds).length)pic+='<span data-vlmini="'+ds+'" style="position:absolute;inset:0"></span>';
   return '<button class="rfp" onclick="openDayCard(\''+ds+'\')" aria-label="'+esc(fmtDate(ds))+'">'+
     '<span class="rfp-ph">'+pic+'</span>'+
     '<span class="rfp-cap"><small>'+esc(dfmt(day,{weekday:'long'}))+'</small><b>'+esc(dfmt(day,{day:'numeric',month:'long'}))+'</b></span></button>';
@@ -53201,7 +53569,7 @@ function renderReflectHome(){
   h+='</div><div class="rf-pane'+(_rfTab==='week'?' on':'')+'">';
 
   var _wk=weekCardHTML(),_mo=monthCardHTML();
-  h+=mrcShelfHTML()+_wk+_mo;
+  h+=mrcShelfHTML()+vlogFilmRowHTML()+_wk+_mo;
   /* the wheel is placed by wkPlace, which needs the cards to exist - so it is
      called once the home has been put in the page below */
 
@@ -53232,6 +53600,7 @@ function renderReflectHome(){
   if(!_wk&&!_mo&&!prev.length)h+='<div class="rf-wk-empty">'+_t('השבוע יתמלא כאן, יום אחרי יום.')+'</div>';
   h+='</div></div>';
   document.getElementById('content').innerHTML=h;
+  vlPlStopAll();hydratePhotos(document.getElementById('content'));hydrateVlogs(document.getElementById('content'));
   var _rin=document.getElementById('rfm-in');if(_rin&&_rin.value)rfmGrow(_rin);
   rfmAfter();
   var _bNight=_bDone&&_rfDate===todayStr();

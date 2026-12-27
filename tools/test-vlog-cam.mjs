@@ -18,8 +18,8 @@ const run=async(name,rule,wait=2600,slow=0)=>{await p.evaluate(([r,s])=>{__asks.
 const shut=async()=>{await p.evaluate(()=>vlogClose());await p.waitForTimeout(150);ok('  all tracks let go',await p.evaluate(()=>__live.every((t)=>t.readyState==='ended')),0);};
 let s=await run('ok','()=>null');ok('opens at once',s.rec&&s.asks===1&&s.snd&&s.box>300,s);
 /* the real path: record, stop, save */
-await p.locator('.vl-shot').tap();await p.waitForTimeout(1500);await p.locator('.vl-shot').tap();await p.waitForTimeout(900);await p.locator('.vl-btn').tap();await p.waitForTimeout(900);
-ok('records and saves',await p.evaluate(()=>{const v=loadVlog(todayStr());clearVlog(todayStr());return !!(v&&v.k&&v.sec>1);}),0);
+await p.locator('.vl-shot').tap();await p.waitForTimeout(1500);await p.locator('.vl-shot').tap();await p.waitForTimeout(1200);
+ok('records and saves',await p.evaluate(()=>{const v=loadVlog(todayStr());clearVlog(todayStr());vlogClose();return !!(v&&v.k&&v.sec>1);}),0);
 s=await run('busy-once','(q,n)=>n===1?"NotReadableError":null');ok('busy for a moment: opens on the second ask, with sound',s.rec&&s.asks===2&&s.snd,s);await shut();
 s=await run('mic-busy','(q)=>q.audio?"NotReadableError":null',4000);ok('microphone busy: opens without sound and says so',s.rec&&!s.snd&&/בלי קול/.test(s.msg),s);
 await p.evaluate(()=>vlogFlip());await p.waitForTimeout(700);ok('  switching cameras does not ask for sound',await p.evaluate(()=>__asks.at(-1)===false&&_vlCamV.readyState==='live'),0);await shut();
