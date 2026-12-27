@@ -1141,7 +1141,8 @@ function activityBonus(a) {
    most once an hour per install, and if it cannot be reached the last answer
    stands - a store outage must not lock out somebody who paid.
    Secrets: RC_SECRET (RevenueCat secret API key). Vars: PAYWALL, PRO_ALL. */
-const PRO_ROUTES = ['/coach', '/see', '/vision', '/plan', '/week', '/beem', '/act', '/transcribe', '/say', '/recipe', '/analyze', '/ask', '/estimate', '/parts'];
+const PRO_ROUTES = ['/coach', '/see', '/vision', '/plan', '/week', '/beem', '/act', '/transcribe', '/say', '/recipe', '/analyze', '/ask', '/estimate', '/parts',
+  '/route', '/schedule', '/fitcmd', '/parse', '/match', '/cross'];
 async function proStatus(env, uid, fresh) {
   if (!uid) return { pro: false, why: 'none' };
   if (env.PRO_ALL === '1') return { pro: true, why: 'all' };
@@ -1156,7 +1157,7 @@ async function proStatus(env, uid, fresh) {
       { headers: { Authorization: 'Bearer ' + env.RC_SECRET } });
     if (r.ok) {
       const j = await r.json();
-      const e = j && j.subscriber && j.subscriber.entitlements && j.subscriber.entitlements.pro;
+      const en = (j && j.subscriber && j.subscriber.entitlements) || {}, e = en.pro || en.base;
       /* a lifetime entitlement has no expiry */
       const until = e ? (e.expires_date ? Date.parse(e.expires_date) : 8.64e15) : 0;
       await env.SUBS.put('pro:' + uid, JSON.stringify({ until, at: now }), { expirationTtl: 30 * 86400 });
@@ -1392,7 +1393,7 @@ async function routeRequest(req, env, ctx, M) {
 
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 
-    /* the subscription: a paid route asked for without Olimei Pro is a 402 */
+    /* the subscription: a paid route asked for without it is a 402 */
     const gate = await proGate(req, env, url, M);
     if (gate) return gate;
     /* GET /pro?u=<install>[&fresh=1] - what the app shows: has it Pro, and why */
