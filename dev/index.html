@@ -43629,6 +43629,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){dpL
    Her events are read on the phone and kept only as a short cache on the phone: gcal_cache, gcal_tok and
    gcal_pend never travel in a backup (BKA_AUTO_SKIP / BACKUP_SKIP). Events this app wrote carry
    extendedProperties.private.olimei = "<date>|<task id>", so they are never shown twice. */
+var GCAL_ON=!!window.__DEV__;     // dev only until the Google Cloud setup is done (Asaf, 27 Dec)
 var GCAL_SCOPE='https://www.googleapis.com/auth/calendar.events',
     GCAL_API='https://www.googleapis.com/calendar/v3/calendars/primary/events',
     GCAL_IDEA_MIN=30,GCAL_IDEA_SHOW=45,GCAL_ICON='<svg class="gc-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>';
@@ -43636,11 +43637,11 @@ var _gcal;
 function gcalS(){return _gcal||(_gcal={open:0,t:{},busy:0,back:''});}
 function gcalGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 function gcalPut(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
-function gcalConn(){return gcalGet('gcal_conn',null);}
+function gcalConn(){return GCAL_ON?gcalGet('gcal_conn',null):null;}
 function gcalTok(){var t=gcalGet('gcal_tok',null);return t&&t.exp>Date.now()+60000?t.t:'';}
 /* connected and able to act: a live Google token, or the dev demo */
 function gcalLive(){var c=gcalConn();return !!c&&(c.p==='demo'||(c.p==='google'&&!!gcalTok()));}
-function gcalCanGoogle(){try{return !!bkaCfg().google&&!bkaNative();}catch(e){return false;}}
+function gcalCanGoogle(){try{return GCAL_ON&&!!bkaCfg().google&&!bkaNative();}catch(e){return false;}}
 
 /* ── back from Google: read at parse, before the backup's own reader wipes any fragment with a state ── */
 (function(){
@@ -43794,6 +43795,7 @@ function gcalStrip(){var S=gcalS();S.open=!S.open;renderPlanDay();}
 
 /* ── C: the button beside the switch, and the sheet it opens - once by itself, then from the button ── */
 function gcalBtnHTML(){
+  if(!GCAL_ON)return '';
   return '<button class="plv-shot gc-btn'+(gcalConn()?' on':'')+'" onclick="gcalSheet()" aria-label="'+esc(_t('היומן שלך'))+'">'+GCAL_ICON+'</button>';
 }
 function gcalSheet(msg){
@@ -43878,6 +43880,7 @@ function gcalSyncDay(date){
 
 /* ── after the day is drawn ── */
 function gcalOnDay(){
+  if(!GCAL_ON)return;
   var c=gcalConn();
   if(!c){
     if(!gcalGet('gcal_asked',0)&&(gcalCanGoogle()||window.__DEV__)){var S=gcalS();clearTimeout(S.t.ask);
