@@ -67,7 +67,9 @@ const fails = []; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m
   await p.waitForTimeout(STILL ? 800 : 3800);
   await p.screenshot({ path: path.join(out, tag + '-settled.png') });
   const hits = await p.evaluate(() => _mro.played || 0);
-  if (!STILL) ok(hits > 0, `the glass was heard (${hits} hits asked for a sound)`);
+  const SND = await p.evaluate(() => typeof MRO_SOUND === 'undefined' || MRO_SOUND);
+  if (!STILL && SND) ok(hits > 0, `the glass was heard (${hits} hits asked for a sound)`);
+  if (!SND) ok(await p.evaluate(() => !_mro.out), 'silent: no sound was built (MRO_SOUND off)');
   // a settled orb opens its day, above the month
   await p.locator('.mro-o').nth(Math.floor(g.n / 2)).click({ force: true }); await p.waitForTimeout(500);
   ok(await p.evaluate(() => { const d = document.getElementById('daycard-ov'); return !!d && +getComputedStyle(d).zIndex > 1200; }), 'a settled orb opens its day above the month');
@@ -84,7 +86,11 @@ const fails = []; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m
   await p.evaluate(() => mrcClose());
   const vid = STILL ? null : await p.video().path();
   await c.close(); await b.close();
-  if (!STILL) {
+  if (!STILL && !SND) {
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', Math.max(0, (tOpen - tPage) / 1000 - 0.3).toFixed(2), '-t', (tSettle / 1000 + 4.2).toFixed(2), '-i', vid, '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '24', '-preset', 'veryfast', path.join(out, tag + '.mp4')]);
+    console.log('wrote ' + path.join(out, tag + '.mp4') + ' (no sound)');
+  }
+  if (!STILL && SND) {
     const aw = path.join(out, tag + '-audio.webm'); fs.writeFileSync(aw, Buffer.from(audio, 'base64'));
     const ss = Math.max(0, (tOpen - tPage) / 1000 - 0.3), dur = tSettle / 1000 + 4.2;
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', ss.toFixed(2), '-t', dur.toFixed(2), '-i', vid,

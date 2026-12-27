@@ -54650,6 +54650,7 @@ function mrcStandout(o){
    between their centres; an orb turns by the distance it travels, which is what reads as rolling. Everything is in the
    stage's own 360 x 760, so the pile is the same on every phone. A landing sounds one soft note of a scale (see
    the sound, below). The drop is seeded by the month, so 'reduce motion' can work the same pile out at once and show it. */
+var MRO_SOUND=false;     // the falling orbs are silent until Asaf picks their sound (27 Dec)
 var MRO_SOFT=false;      // an evening without a photo as a soft orb too - off: only days with a photo (Asaf approved, 27 Dec)
 var MRO_W=360,MRO_FLOOR=660,MRO_G=2300;
 var _mro=null;
@@ -54723,6 +54724,7 @@ function mroSettle(B){
    little room. The first time an orb lands is the one you hear; later bumps are fainter, and a nudge is silent. */
 var MRO_SCALE=[392,440,523.25,587.33,659.25,783.99,880,1046.5,1174.66];   // G major pentatonic, G4 to D6
 function mroPrime(){
+  if(!MRO_SOUND)return;
   var a=sndCtx();if(!a)return;
   try{var s=a.createBufferSource();s.buffer=a.createBuffer(1,1,22050);s.connect(a.destination);s.start(0);}catch(e){}
 }
@@ -54751,8 +54753,8 @@ function mroTink(b,v,now){
   if(v<(landed?120:420))return;                       // a nudge is silent; after the landing only a real knock is heard
   if(now-b.hit<200||now-_mro.lastHit<70)return;
   b.hit=now;b.heard=1;_mro.lastHit=now;_mro.played=(_mro.played||0)+1;
-  var a=sndCtx();if(!a)return;
-  try{
+  var a=MRO_SOUND&&sndCtx();
+  if(a)try{
     var out=mroOut(a),t=a.currentTime+0.01,amt=Math.min(1,v/1400),f=b.note||660;
     var vol=(landed?0.16:0.06)*(0.45+0.55*amt),len=0.9+0.9*amt;
     var pan=a.createStereoPanner?a.createStereoPanner():null,bus=a.createGain();
