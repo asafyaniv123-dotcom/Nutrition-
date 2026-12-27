@@ -2,8 +2,8 @@
 //   - a glass orb for every day of the month that has a photo (the summary's, the vlog's cover, or a 'לזכור' moment's),
 //     falling one after another in the day's order, with gravity; they collide, roll and stack until the screen fills;
 //   - our own physics (no library): circles, gravity, walls, a floor, impulses along the normal, rolling from the travel;
-//   - a soft glass sound on each hit, made with Web Audio (no files): louder and brighter with the speed of the hit,
-//     higher for a small orb, a little different each time; through the app's own context, so the sound setting and the
+//   - a soft sound as each orb lands, made with Web Audio (no files): every orb one note of a pentatonic scale (big
+//     ones low), so the landings make a chime and not a clatter - redone 27 Dec after Asaf heard the first ('צורם'); through the app's own context, so the sound setting and the
 //     silent switch ('ambient') are obeyed; a light haptic on a strong hit, where the platform has one;
 //   - 'דלג' from the first moment; once they settle, one of five opening sentences (picked at random) and 'המשך';
 //   - a settled orb opens its day; with reduced motion the same pile is worked out at once and simply appears;
@@ -20,10 +20,9 @@ const JS = `/* ── THE MONTH OPENS: MEMORY ORBS (25 Dec, Asaf) ──
    until the screen is full; then one sentence. Our own physics, small on purpose: circles under gravity, walls and a
    floor, two orbs that overlap are pushed apart by their masses (the area) and exchange an impulse along the line
    between their centres; an orb turns by the distance it travels, which is what reads as rolling. Everything is in the
-   stage's own 360 x 760, so the pile is the same on every phone. A hit makes a glass sound built on the spot: a few
-   inharmonic partials that die away, brighter and louder with the speed of the hit, higher for a smaller orb, and never
-   twice the same. The drop is seeded by the month, so 'reduce motion' can work the same pile out at once and show it. */
-var MRO_SOFT=false;      // an evening without a photo as a soft orb too (the review page shows both; off until he picks)
+   stage's own 360 x 760, so the pile is the same on every phone. A landing sounds one soft note of a scale (see
+   the sound, below). The drop is seeded by the month, so 'reduce motion' can work the same pile out at once and show it. */
+var MRO_SOFT=false;      // an evening without a photo as a soft orb too - off: only days with a photo (Asaf approved, 27 Dec)
 var MRO_W=360,MRO_FLOOR=660,MRO_G=2300;
 var _mro=null;
 function mroSeed(s){var h=2166136261,i;for(i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}
@@ -89,44 +88,55 @@ function mroSettle(B){
     if(B[B.length-1].on){quiet=mroFast(B)<30?quiet+h*1000:0;if(quiet>400)break;}
   }
 }
-/* ── the sound of glass ── built for each hit; the app's own context, so the sound setting and the silent switch hold */
+/* ── the sound ── (rewritten 27 Dec: Asaf, on the first one - "צורם ולא כיפי". It was a bright glass ping with a click of
+   noise on every touch, high and hard.) Now each orb owns one note of a pentatonic scale - the big ones low, the small
+   ones high - so whatever order they land in, the notes agree with each other, like a wind chime. A note is soft: a
+   rounded sine with a quiet octave above it, a slow-ish attack (no click), a long gentle decay, through a low-pass and a
+   little room. The first time an orb lands is the one you hear; later bumps are fainter, and a nudge is silent. */
+var MRO_SCALE=[392,440,523.25,587.33,659.25,783.99,880,1046.5,1174.66];   // G major pentatonic, G4 to D6
 function mroPrime(){
   var a=sndCtx();if(!a)return;
   try{var s=a.createBufferSource();s.buffer=a.createBuffer(1,1,22050);s.connect(a.destination);s.start(0);}catch(e){}
 }
 function mroOut(a){
   if(_mro&&_mro.out&&_mro.out.context===a)return _mro.out;
-  var g=a.createGain(),k=a.createDynamicsCompressor();
-  g.gain.value=0.9;k.threshold.value=-14;k.ratio.value=6;k.attack.value=0.002;k.release.value=0.12;
-  g.connect(k);k.connect(a.destination);
+  var g=a.createGain(),lp=a.createBiquadFilter(),dry=a.createGain(),wet=a.createGain(),cv=a.createConvolver(),k=a.createDynamicsCompressor();
+  g.gain.value=1;lp.type='lowpass';lp.frequency.value=3200;lp.Q.value=0.4;
+  dry.gain.value=0.8;wet.gain.value=0.32;
+  // a small room, made on the spot: two seconds of decaying noise, a little different in each ear
+  var len=Math.round(a.sampleRate*1.8),ir=a.createBuffer(2,len,a.sampleRate),ch,i,d;
+  for(ch=0;ch<2;ch++){d=ir.getChannelData(ch);for(i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2);}
+  cv.buffer=ir;
+  k.threshold.value=-18;k.ratio.value=4;k.attack.value=0.005;k.release.value=0.2;
+  g.connect(lp);lp.connect(dry);lp.connect(cv);cv.connect(wet);dry.connect(k);wet.connect(k);k.connect(a.destination);
   if(_mro){_mro.out=g;if(_mro.tap)k.connect(_mro.tap);}
   return g;
 }
+// each orb its note: rank by size (the biggest lowest), a step of chance so neighbours in size do not all match
+function mroNotes(B){
+  var ix=B.map(function(b,i){return i;}).sort(function(x,y){return B[y].rad-B[x].rad;}),n=MRO_SCALE.length;
+  ix.forEach(function(i,k){var s=Math.round(k/Math.max(1,B.length-1)*(n-1)+(Math.random()-0.5)*2);B[i].note=MRO_SCALE[Math.max(0,Math.min(n-1,s))];});
+}
 function mroTink(b,v,now){
   if(!_mro||!sndOn())return;
-  if(now-b.hit<90||now-_mro.lastHit<28)return;
-  b.hit=now;_mro.lastHit=now;_mro.played=(_mro.played||0)+1;
+  var landed=!b.heard;
+  if(v<(landed?120:420))return;                       // a nudge is silent; after the landing only a real knock is heard
+  if(now-b.hit<200||now-_mro.lastHit<70)return;
+  b.hit=now;b.heard=1;_mro.lastHit=now;_mro.played=(_mro.played||0)+1;
   var a=sndCtx();if(!a)return;
   try{
-    var out=mroOut(a),t=a.currentTime+0.005,amt=Math.min(1,v/1300),rnd=Math.random;
-    var f0=2350*Math.pow(42/b.rad,0.55)*(0.96+rnd()*0.08)*(0.9+amt*0.16);
-    var vol=0.03+0.22*Math.pow(amt,1.25),len=(0.35+0.75*amt)*Math.pow(b.rad/48,0.35);
+    var out=mroOut(a),t=a.currentTime+0.01,amt=Math.min(1,v/1400),f=b.note||660;
+    var vol=(landed?0.16:0.06)*(0.45+0.55*amt),len=0.9+0.9*amt;
     var pan=a.createStereoPanner?a.createStereoPanner():null,bus=a.createGain();
     bus.gain.value=vol;
-    if(pan){pan.pan.value=Math.max(-0.7,Math.min(0.7,(b.x/MRO_W-0.5)*1.4));bus.connect(pan);pan.connect(out);}else bus.connect(out);
-    [[1,1,1],[2.32,0.46,0.62],[4.25,0.24,0.4],[6.63,0.11,0.26]].forEach(function(p){
+    if(pan){pan.pan.value=Math.max(-0.5,Math.min(0.5,(b.x/MRO_W-0.5)));bus.connect(pan);pan.connect(out);}else bus.connect(out);
+    [[1,1,1],[2,0.16,0.55],[3,0.05,0.3]].forEach(function(p){
       var o=a.createOscillator(),g=a.createGain();
-      o.type='sine';o.frequency.value=f0*p[0]*(0.995+rnd()*0.01);
-      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(p[1],t+0.004);
+      o.type='sine';o.frequency.value=f*p[0]*(0.998+Math.random()*0.004);
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(p[1],t+0.012);
       g.gain.exponentialRampToValueAtTime(0.0001,t+len*p[2]);
       o.connect(g);g.connect(bus);o.start(t);o.stop(t+len*p[2]+0.05);
     });
-    // the touch itself: a few milliseconds of bright noise
-    var n=a.createBuffer(1,Math.round(a.sampleRate*0.012),a.sampleRate),d=n.getChannelData(0),i;
-    for(i=0;i<d.length;i++)d[i]=(rnd()*2-1)*Math.pow(1-i/d.length,3);
-    var ns=a.createBufferSource(),bp=a.createBiquadFilter(),ng=a.createGain();
-    ns.buffer=n;bp.type='bandpass';bp.frequency.value=Math.min(9000,f0*2.6);bp.Q.value=1.4;ng.gain.value=0.35*amt;
-    ns.connect(bp);bp.connect(ng);ng.connect(bus);ns.start(t);
   }catch(e){}
   if(v>950&&now-_mro.lastBuzz>260){_mro.lastBuzz=now;try{appHaptic();}catch(e){}}
 }
@@ -153,6 +163,9 @@ function mroDone(pg){
   if(!_mro||_mro.settled)return;
   _mro.settled=true;
   pg.classList.add('settled');
+  // the photographs turn upright as the orbs come to rest: a day upside down is a day you cannot read
+  var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  [].forEach.call(pg.querySelectorAll('.mro-i'),function(el){if(!still)el.style.transition='transform 1.1s cubic-bezier(.3,.7,.25,1)';el.style.transform='rotate(0deg)';});
   var s=pg.querySelector('.mro-t'),L=MRO_SAY();
   s.textContent=L[_mro.say%L.length];s.hidden=false;
   mrcWords(s,90);
@@ -163,6 +176,7 @@ function mroStart(pg,o){
   still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   _mro={B:B,settled:false,lastHit:-1e9,lastBuzz:-1e9,out:null,tap:window.__mroTap||null,say:Math.floor(Math.random()*5)};
   if(window.__mroSay!=null)_mro.say=window.__mroSay;
+  mroNotes(B);
   w.innerHTML=B.map(mroOrbHTML).join('');
   var els=[].slice.call(w.children);
   els.forEach(function(el,k){el.onclick=function(){if(_mro&&_mro.settled)openDayCard(B[k].r.ds);};});
