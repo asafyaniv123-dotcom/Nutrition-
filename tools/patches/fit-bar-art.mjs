@@ -20,14 +20,14 @@ const PAIRS = [
   [R`.pl-gr2{width:100%;max-width:300px}
 `,
    R`/* THE BAR, WITH EXACTLY WHAT IS ON IT (27 Dec): one picture per disc, laid where it belongs */
-.pb{position:relative;display:block;width:100%;max-width:330px;margin:0 auto;aspect-ratio:5/4;direction:ltr;overflow:hidden}
-.pb i{position:absolute;background-size:100% 100%;background-repeat:no-repeat}
-.pb i.sh{-webkit-mask:linear-gradient(90deg,transparent 10%,#000 34%);mask:linear-gradient(90deg,transparent 10%,#000 34%)}
-.pb i.pt{filter:drop-shadow(3px 5px 5px rgba(120,108,94,.34))}
-.pb b{position:absolute;transform:translate(-50%,-100%);font-size:13px;font-weight:800;line-height:1.1;color:var(--ink);white-space:nowrap}
-.fx-art .pb b{display:none}
-.pb-o{display:block;width:100%;aspect-ratio:1;background-size:contain;background-position:center;background-repeat:no-repeat}
-.pb-o.pl-gr{width:180px;max-width:100%}
+.brt{position:relative;display:block;width:100%;max-width:330px;margin:0 auto;aspect-ratio:5/4;direction:ltr;overflow:hidden}
+.brt i{position:absolute;background-size:100% 100%;background-repeat:no-repeat}
+.brt i.sh{-webkit-mask:linear-gradient(90deg,transparent 10%,#000 34%);mask:linear-gradient(90deg,transparent 10%,#000 34%)}
+.brt i.pt{filter:drop-shadow(3px 5px 5px rgba(120,108,94,.34))}
+.brt b{position:absolute;transform:translate(-50%,-100%);font-size:13px;font-weight:800;line-height:1.1;color:var(--ink);white-space:nowrap}
+.fx-art .brt b{display:none}
+.brt-o{display:block;width:100%;aspect-ratio:1;background-size:contain;background-position:center;background-repeat:no-repeat}
+.brt-o.pl-gr{width:180px;max-width:100%}
 `],
   [R`/* HOW HEAVY, IN COLOUR. Three photographs - a bare bar, one plate a side, a
    full stack - picked by how many discs the arithmetic put on.
@@ -48,7 +48,7 @@ var PB_D={25:[25,.98,.25],20:[20,.90,.225],15:[15,.80,.20],10:[10,.69,.18],5:[5,
     PB_LB={45:25,35:20,25:15};
 function pbDisc(p){return PB_D[APP_UNITS==='imperial'&&PB_LB[p]||p]||PB_D[5];}
 function pbImg(n){return 'background-image:url('+liveBase()+'assets/fit/bar/'+n+'.webp)';}
-function pbObj(n,cls){return '<span class="pb-o '+(cls||'')+'" style="'+pbImg(n)+'"></span>';}
+function pbObj(n,cls){return '<span class="brt-o '+(cls||'')+'" style="'+pbImg(n)+'"></span>';}
 /* one end of the bar, from the collar out: every disc in the list and nothing that is not in it */
 function plateArtHTML(plates){
   var S=2.3,cx=.669,cy=.167,L=plates||[],x=0,l=-1.0,r=.42,t=-.5,b=.5,D=[],i,d,k,ox,oy,h;
@@ -61,7 +61,7 @@ function plateArtHTML(plates){
   k=Math.min(1/(r-l),.8/(b-t),.40);
   ox=.5-k*(l+r)/2;oy=.4-k*(t+b)/2;
   var at=function(X){return 'left:'+((ox+k*(cx*X-S/2))*100).toFixed(2)+'%;top:'+((oy+k*(cy*X-S/2))*125).toFixed(2)+'%;width:'+(k*S*100).toFixed(2)+'%;height:'+(k*S*125).toFixed(2)+'%;';};
-  h='<span class="pb" aria-hidden="true"><i class="sh" style="'+at(0)+pbImg('shaft')+'"></i>';
+  h='<span class="brt" aria-hidden="true"><i class="sh" style="'+at(0)+pbImg('shaft')+'"></i>';
   D.forEach(function(o){h+='<i class="pt" style="'+at(o.x)+pbImg('p'+o.d[0])+'"></i>';});
   h+='<i style="'+at(x)+pbImg('end')+'"></i>';
   D.forEach(function(o){h+='<b style="left:'+((ox+k*(cx*(o.x+o.d[2]*.6)+.04))*100).toFixed(2)+'%;top:'+((oy+k*(cy*o.x-o.d[1]*.985-.03))*125).toFixed(2)+'%">'+nfmt(o.p)+'</b>';});
