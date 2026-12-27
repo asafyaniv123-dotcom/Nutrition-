@@ -96,16 +96,19 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
   screen; review-notes read the note and the reasons back word for word. 0 page errors. Not yet on his phone.
 
 ## NOW (27 Dec): session 2 is back, on branch claude/project-thread-pi6yg4 (Asaf's word to start; no credits)
+- **In dev on this branch (27 Dec, his lines of 14:14Z, dev only):** x512 barbell suitcase deadlift, x513 cable reverse crunch, x514 Smith upright row, x515 TRX hamstring curl,
+  x516 TRX single leg squat, x517 cable Romanian deadlift (the repaired one). All new rows: L-l100-w2/ship-b8/ (make.mjs, then workout-ship.mjs --out). The coordinator brings the branch into main.
+  Smith inverted row (gym2:8): rejected twice, final. Smith deadlift: off the list. L-s2-alt3: Bulgarian squat and cable side bend approved as clips; x3 incline press still needs a calm clip.
 - **$TEMP was emptied (~26 Dec):** every yt-* folder, the rbg venv and pose.task were empty shells. Rebuilt: venv (Recreate section), ffmpeg copied into
   $TEMP/fftool, results downloaded from runs.json. A clip is put back at its own path with L-s1-tools/rebuild-clips.mjs <run>:<n>. ffmpeg 9 has no
   -vsync: ve-loop.py now uses -fps_mode. Approved loops are kept in the repo from now on, not only in $TEMP.
-- **fix-b7 waits for his swipes:** /review/p/L-l100-w2/fix-b7.html (spec L-s1-tools/fix-b7.json, loops in L-l100-w2/fix-b7/).
+- **fix-b7 (decided 27 Dec: gym1:12 in dev, gym2:8 out):** /review/p/L-l100-w2/fix-b7.html (spec L-s1-tools/fix-b7.json, loops in L-l100-w2/fix-b7/).
   - gym1:12: the top cable erased in 89 frames; 0 px changed in the body + handle (lossless frames); seam 1.07. The small ring over the hand stays.
   - gym2:8: the old span and the noted 0.12-1.42 both miss the top (head 44-74, the top is 6-20). The best FULL repetition is frames 8-45 (0.333-1.917 s),
     original frames only, 1.58 s, seam 2.46 - over 1.2, said on the card. No join of two original spans is better either.
   - gym2:22: DROPPED (pool-s1.json, dropped): SORINEX stays, an arm leaves the frame, the full two-sided cycle has a seam of 5.78.
 - **batch8 was produced (27 Dec, by the project's coordinator session on Asaf's yes to six clips): 5 of 6, 40 credits net.** Runs and charges in each run's runs.json
-  (w/runs-batch8.json). Loops + trainer clips + cards for the phone: L-l100-w2/res-b8-preview/ - waiting for his decision per card, nothing in dev.
+  (w/runs-batch8.json). Loops + trainer clips + cards for the phone: L-l100-w2/res-b8-preview/ - decided: all five in dev.
   gym4:7 (landmine lunge) was blocked by the provider's safety system and refunded: not sent again without his word. His four rejections: gym3:2, gym4:2, gym4:6, w2:9.
   - Loops now: L-s1-tools/finish-loop.py cuts them from the model's own frames at 22 fps (ve-loop --target slows with interpolated frames, which he does not want), silent.
     The raw results carry a music track: never commit one. The model cannot draw a lying head's chin: the sliver beside it is erased there (--chin/--head).

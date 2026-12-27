@@ -81,6 +81,12 @@ Every row below plays 540x540 in dev (dev-check). Decisions in exercise-sheets/w
 | x509 | סקוואט קדמי בפולי · Cable Front Squat (new row, פולי, squat) | L-s1-gym2 move 2 (batch7) | res-b7 send 18:34:45Z |
 | x510 | סקוואט קדמי בסמית׳ · Smith Machine Front Squat (new row, סמית׳, squat) | L-s1-gym2 move 7 (batch7) | res-b7 send 18:34:45Z |
 | x511 | פשיטת גב במכונה, בישיבה · Seated Back Extension Machine (new row, מכונה, hinge) | L-s1-gym2b move 5 (batch7) | res-b7 send 18:34:45Z |
+| x512 | דדליפט מזוודה עם מוט · Barbell Suitcase Deadlift (new row, מוט, hinge) | L-s1-gym3:4 (batch8) | res-b8 line, 27 Dec 14:14Z |
+| x513 | כפיפת בטן הפוכה בפולי · Cable Reverse Crunch (new row, פולי, core) | L-s1-gym3:6 (batch8) | res-b8 line, 27 Dec 14:14Z |
+| x514 | חתירה אנכית בסמית׳ · Smith Machine Upright Row (new row, סמית׳, pull) | L-s1-gym3:10 (batch8) | res-b8 line, 27 Dec 14:14Z |
+| x515 | כפיפת ברכיים ב-TRX · TRX Hamstring Curl (new row, רצועות TRX, isolation) | L-l100-w2:10 (batch8) | res-b8 line, 27 Dec 14:14Z |
+| x516 | סקוואט על רגל אחת ב-TRX · TRX Single Leg Squat (new row, רצועות TRX, single-leg) | L-l100-w2:13 (batch8) | res-b8 line, 27 Dec 14:14Z |
+| x517 | דדליפט רומני בפולי · Cable Romanian Deadlift (new row, פולי, hinge) | L-s1-gym1:12 (batch7, the top cable erased locally) | fix-b7 line, 27 Dec 14:14Z |
 
 Not in from batch7 (his 'לא'): L-s1-gym1:12 (erase the top cable - local, after the flight), L-s1-gym2:8 and :22 (movement not full).
 
