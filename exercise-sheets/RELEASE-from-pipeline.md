@@ -95,6 +95,9 @@ Every row below plays 540x540 in dev (dev-check). Decisions in exercise-sheets/w
 | x519 | הרמת גב הפוכה במכונה · Reverse Hyper Machine (new row, מכונה, hinge) | L-s2-alt1:13 (batch9) | res-b9 line, 27 Dec 19:29Z |
 | x520 | סקוואט בולגרי עם מוט · Barbell Bulgarian Split Squat (new row, מוט + ספסל, single-leg) | L-s2-alt3:3 (batch9) | res-b9 line, 27 Dec 19:29Z |
 | x521 | כפיפה צידית בפולי · Cable Side Bend (new row, פולי, core) | L-s2-alt3:5 (batch9) | res-b9 line, 27 Dec 19:29Z |
+| x339 | demo only · דדליפט רומני בעמידת סומו · Sumo Romanian Deadlift | L-s2-alt5:1 (batch9, loop repaired or re-made) | fix-b9 line, 27 Dec 20:03Z |
+| x3 | demo only · לחיצת חזה בשיפוע חיובי · Incline Bench Press | L-s2-alt4:1 (batch9, loop repaired or re-made) | fix-b9 line, 27 Dec 20:03Z |
+| x522 | הרמת ברכיים לצד בתלייה · Hanging Oblique Knee Raise (new row, מתח, core) | L-s2-alt1:7 (batch9, loop repaired or re-made) | fix-b9 line, 27 Dec 20:03Z |
 
 Not in from batch7 (his 'לא'): L-s1-gym1:12 (erase the top cable - local, after the flight), L-s1-gym2:8 and :22 (movement not full).
 

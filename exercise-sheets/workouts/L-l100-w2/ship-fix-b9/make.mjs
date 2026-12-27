@@ -1,0 +1,33 @@
+// node exercise-sheets/workouts/L-l100-w2/ship-fix-b9/make.mjs - library.json and the small stage files workout-ship.mjs reads, for the three loops of
+//   fix-b9 Asaf approved for dev on 27 Dec 20:03Z: x339 and x3 had no demo; the hanging side knee raise is a new row. Then: workout-ship.mjs L-l100-w2 --out=<this folder>
+import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
+const D = path.dirname(process.argv[1]), P = 'exercise-sheets/workouts/L-l100-w2/', R = P + 'fix-b9/';
+const X = [
+ { id: 'x339', key: 'L-s2-alt5:1', en: 'Sumo Romanian Deadlift', kinds: ['barbell'] },
+ { id: 'x3', key: 'L-s2-alt4:1', en: 'Incline Bench Press', kinds: ['barbell', 'bench'] },
+ { id: 'x522', key: 'L-s2-alt1:7', kinds: ['pullup-bar'], fam: 'הרמת רגליים וברכיים', lv: 'בינוני', pt: 'core', m: ['בטן', 'אלכסונים'], m2: ['מכופפי ירך'], q: ['מתח'],
+  he: 'הרמת ברכיים לצד בתלייה', en: 'Hanging Oblique Knee Raise', aka: ['הרמת ברכיים באלכסון בתלייה', 'ברכיים לצדדים על מתח'],
+  n: { de: 'Hängendes Knieheben zur Seite', es: 'Elevación lateral de rodillas colgado', fr: 'Relevé de genoux oblique suspendu', it: 'Sollevamento laterale delle ginocchia alla sbarra', pt: 'Elevação lateral de joelhos na barra', ja: 'ハンギング・オブリークニーレイズ', 'zh-Hans': '悬垂侧向提膝', 'zh-Hant': '懸垂側向提膝', ar: 'رفع الركبتين إلى الجانب أثناء التعلق' },
+  s: { he: [['היתלה על מוט מתח בזרועות ישרות, הרגליים צמודות והבטן מהודקת.', 'כופף את הברכיים והרם אותן באלכסון לכיוון צד אחד, והאגן מסתובב איתן.', 'עצור לרגע למעלה וכווץ את הבטן.', 'הורד לאט עד תלייה ישרה, והרם לצד השני.'], ['נדנוד של הגוף במקום הרמה עם הבטן.', 'ירידה בנפילה חופשית בין הצדדים.']],
+   en: [['Hang from a pull-up bar with straight arms, legs together and stomach braced.', 'Bend your knees and raise them diagonally to one side, letting your hips turn with them.', 'Pause for a moment at the top and squeeze your stomach.', 'Lower slowly to a straight hang, then raise to the other side.'], ['Swinging your body instead of lifting with your stomach.', 'Letting your legs drop between sides.']],
+   de: [['Häng dich mit gestreckten Armen an eine Klimmzugstange, die Beine zusammen, der Bauch angespannt.', 'Beug die Knie und heb sie schräg zu einer Seite, die Hüfte dreht sich mit.', 'Halt oben kurz inne und spann den Bauch an.', 'Senk die Beine langsam ab, bis du gerade hängst, und heb sie dann zur anderen Seite.'], ['Mit dem Körper schwingen, statt mit dem Bauch zu heben.', 'Die Beine zwischen den Seiten fallen lassen.']],
+   es: [['Cuélgate de una barra de dominadas con los brazos estirados, las piernas juntas y el abdomen apretado.', 'Flexiona las rodillas y súbelas en diagonal hacia un lado, dejando que la cadera gire con ellas.', 'Haz una pausa breve arriba y aprieta el abdomen.', 'Baja despacio hasta quedar colgado recto y sube hacia el otro lado.'], ['Balancear el cuerpo en vez de subir con el abdomen.', 'Dejar caer las piernas entre un lado y otro.']],
+   fr: [['Suspends-toi à une barre de traction bras tendus, jambes serrées et ventre gainé.', 'Plie les genoux et monte-les en diagonale vers un côté, en laissant les hanches tourner avec eux.', 'Marque une courte pause en haut et contracte le ventre.', "Redescends lentement jusqu'à la suspension droite, puis monte de l'autre côté."], ["Balancer le corps au lieu de monter avec le ventre.", 'Laisser tomber les jambes entre les deux côtés.']],
+   it: [['Appenditi a una sbarra per trazioni con le braccia tese, le gambe unite e l’addome contratto.', 'Piega le ginocchia e sollevale in diagonale verso un lato, lasciando ruotare anche il bacino.', 'Fermati un attimo in alto e stringi l’addome.', 'Scendi lentamente fino a restare appeso dritto, poi solleva dall’altro lato.'], ['Far oscillare il corpo invece di sollevare con l’addome.', 'Lasciar cadere le gambe tra un lato e l’altro.']],
+   pt: [['Pendure-se em uma barra fixa com os braços esticados, as pernas unidas e o abdômen contraído.', 'Flexione os joelhos e eleve-os na diagonal para um lado, deixando o quadril girar junto.', 'Faça uma breve pausa em cima e contraia o abdômen.', 'Desça devagar até ficar pendurado reto e eleve para o outro lado.'], ['Balançar o corpo em vez de subir com o abdômen.', 'Deixar as pernas caírem entre um lado e outro.']],
+   ja: [['腕を伸ばして懸垂バーにぶら下がり、脚をそろえてお腹に力を入れる。', '膝を曲げ、骨盤も一緒に回しながら、斜め横へ引き上げる。', '上で少し止まり、お腹を締める。', 'まっすぐぶら下がった姿勢までゆっくり下ろし、次は反対側へ上げる。'], ['お腹で上げず、体を振って勢いをつける。', '左右を切り替えるときに脚を落とす。']],
+   'zh-Hans': [['双臂伸直悬垂在单杠上，双腿并拢，收紧腹部。', '屈膝，向一侧斜上方抬起，髋部随之转动。', '在顶端稍停，收紧腹部。', '缓慢放下至身体伸直悬垂，再抬向另一侧。'], ['靠身体摆动，而不是用腹部发力。', '换边时让双腿直接落下。']],
+   'zh-Hant': [['雙臂伸直懸垂在單槓上，雙腿併攏，收緊腹部。', '屈膝，向一側斜上方抬起，髖部隨之轉動。', '在頂端稍停，收緊腹部。', '緩慢放下至身體伸直懸垂，再抬向另一側。'], ['靠身體擺動，而不是用腹部發力。', '換邊時讓雙腿直接落下。']],
+   ar: [['تعلّق بالعقلة بذراعين مستقيمتين وساقين متلاصقتين وبطن مشدود.', 'اثنِ ركبتيك وارفعهما بشكل مائل نحو جهة واحدة، ودع الوركين يدوران معهما.', 'توقف لحظة في الأعلى واعصر بطنك.', 'أنزل ببطء حتى التعلق المستقيم، ثم ارفع إلى الجهة الأخرى.'], ['أرجحة الجسم بدل الرفع بعضلات البطن.', 'ترك الساقين تسقطان بين الجهتين.']] } },
+];
+const N = X.filter((x) => x.s), L9 = ['de', 'es', 'fr', 'it', 'pt', 'ja', 'zh-Hans', 'zh-Hant', 'ar'], w = (f, o) => fs.writeFileSync(path.join(D, f), JSON.stringify(o, null, 1) + '\n'), sm = (a) => ({ s: a[0], m: a[1] });
+w('library.json', { _note: "fix-b9 into dev on Asaf's line of 27 Dec 20:03Z; written by make.mjs",
+  rows: N.map((x) => [x.id, x.he, x.m, x.q, x.en, x.aka, x.fam, x.lv, x.n, sm(x.s.he), sm(x.s.en)]),
+  sl: Object.fromEntries(N.map((x) => [x.id, Object.fromEntries(L9.map((l) => [l, { s: x.s[l][0], k: x.s[l][1] }]))])),
+  tags: Object.fromEntries(N.map((x) => [x.id, { pt: x.pt, m: x.m, m2: x.m2, q: x.q }])), map: Object.fromEntries(X.map((x, i) => [i + 1, x.id])), key: Object.fromEntries(X.map((x) => [x.id, x.key])) });
+fs.copyFileSync(path.join(D, 'library.json'), P + 'w/library-fix-b9.json');   // where patterns-record.mjs reads the tags
+const tmp = path.join(os.tmpdir(), 'ship-fix-b9'), posts = {};
+X.forEach((x, i) => { const d = path.join(tmp, x.id); fs.mkdirSync(d, { recursive: true }); fs.copyFileSync(R + x.key.replace(':', '-') + '-loop.mp4', path.join(d, 'loop.mp4')); posts[i + 1] = { dir: d }; });
+w('03-structure.json', { list: true, moves: X.map((x, i) => ({ n: i + 1, label: x.en })) }); w('06-motion.json', { items: X.map((x, i) => ({ n: i + 1, kinds: x.kinds })) });
+w('09-gate.json', { page: 'L-l100-w2/fix-b9' }); w('10-decide.json', { use_existing: {}, same_as: {} });
+w('11-prod.json', { items: X.map((x, i) => ({ n: i + 1 })) }); w('14-ship.json', { decided: { approved: X.map((x, i) => i + 1) } }); w('post-items.json', posts);

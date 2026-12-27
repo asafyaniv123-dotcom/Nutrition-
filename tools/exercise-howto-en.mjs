@@ -4106,5 +4106,12 @@ export const EN = {
       'Squeeze your obliques and bend to the other side, against the cable.',
       'Return slowly, keeping your hips still. Finish one side, then switch.'],
   m: ['Pulling the handle with your arm instead of bending your torso.',
-      'Shifting your hips sideways or twisting your body.'] }
+      'Shifting your hips sideways or twisting your body.'] },
+  'הרמת ברכיים לצד בתלייה': {
+  s: ['Hang from a pull-up bar with straight arms, legs together and stomach braced.',
+      'Bend your knees and raise them diagonally to one side, letting your hips turn with them.',
+      'Pause for a moment at the top and squeeze your stomach.',
+      'Lower slowly to a straight hang, then raise to the other side.'],
+  m: ['Swinging your body instead of lifting with your stomach.',
+      'Letting your legs drop between sides.'] }
 };
