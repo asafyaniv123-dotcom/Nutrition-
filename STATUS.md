@@ -77,9 +77,9 @@ BOSU (`tools/patches/bosu-tag.mjs`, `tools/lang-bosu.mjs`).
 - **4 יומן Google - מחכה לאסף ליד המחשב.** צעד 1 נשלח: באיזו אפליקציה (TestFlight לא מחובר ל-Google בכלל), שם הפרויקט של מזהה 1080377738409 ומצב ה-consent. אחר כך: Calendar API, ההרשאה calendar.events, test users, ובדיקת ארבעת המקרים.
 - **חלק ב ב-dev (27.12, אסף: "גרסה ב" + "הכל מאושר, את הכל תבנה בדב"):**
   - 6 'לזכור' כפתקים, גרסה ב + לחיצה ארוכה שמזיזה פתק למעלה/למטה (89de8a6f, `tools/patches/rfm-notes.mjs`, הפיך דרך rfm-notes.orig.txt שאינו בריפו). בדיקה: `app-walks/rfm-notes-walk.cjs <url> <out> b <photo> he|en [rec]`.
-  - 7 כדורי הזיכרון, רק ימים עם תמונה, צליל חדש (פעמונים פנטטוניים) אחרי "צורם ולא כיפי", התמונות מתיישרות בסוף (adc21a1f, `tools/patches/mrc-orbs.mjs`). בדיקה: `app-walks/mro-walk.cjs`.
+  - 7 כדורי הזיכרון, רק ימים עם תמונה, בלי צליל (27.12, אסף: "בלי צליל כרגע", הוא יבחר צליל אחר; הפעמונים נשארו בקובץ מאחורי MRO_SOUND=false, 92251f65, `tools/patches/mro-mute.mjs`), התמונות מתיישרות בסוף (adc21a1f, `tools/patches/mrc-orbs.mjs`). בדיקה: `app-walks/mro-walk.cjs`.
   - **מחכה לו: דף L-s1-app/part-b2** (https://nutrition-push.nutrition-push.workers.dev/review/p/L-s1-app/part-b2.html) - הכדורים עם תמונות אמיתיות והצליל החדש, ו'לזכור' עם ההזזה. בלי Higgsfield ובלי קרדיטים (הוא אמר).
-  - 14 רעיונות פתיחה אחרים ב-TODO.md, לא נבנו - שאלתי אם "הכל מאושר" כולל אותם.
+  - 14 רעיונות פתיחה אחרים ב-TODO.md, לא נבנו ולא יבנו בלי שיבקש (הוא לא זיהה אותם, 27.12).
 - נשאר בצד: תיאור הכלי get_people בשרת עדיין מזכיר overdue (פריסה של אסף).
 
 #### סשן 1 - שוחרר ליציב 20.12 (e984447, "כן" של אסף בשיחה)
