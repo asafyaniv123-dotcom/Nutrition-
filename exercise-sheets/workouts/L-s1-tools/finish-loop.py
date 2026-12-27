@@ -50,5 +50,6 @@ p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt
 for g in R: p.stdin.write(g.tobytes())
 p.stdin.close(); p.wait()
 s = [np.abs(R[k + 1].astype(np.float32) - R[k]).mean() for k in range(len(R) - 1)]
+s = [v for v in s if v > .15] or s   # a frame held for a few ticks (--frames=5,5,5,6,6,6 at --fps=60: the pace of one part changed) is not a step
 j = float(np.abs(R[-1].astype(np.float32) - R[0]).mean())
 print(json.dumps({'cut': [a, n], 'frames': o.get('frames'), 'fps': fps, 'join_vs_neighbours': round(j / float(max(s[0], s[1], s[-1], s[-2])), 2), 'biggest_step': round(float(max(s)) / float(np.median(s)), 2), 'seconds': round(len(seq) / fps, 2), 'seam': round(float(np.abs(R[-1].astype(np.float32) - R[0]).mean() / np.median(s)), 2), 'crop': [cw, cx0], 'head_follow': round(float(cc), 3) if chin else None}))
