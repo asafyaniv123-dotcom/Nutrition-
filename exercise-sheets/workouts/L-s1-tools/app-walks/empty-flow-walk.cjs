@@ -1,0 +1,58 @@
+// node empty-flow-walk.cjs <dev url> <out dir> <lang,lang,…> [width=390] [height=797] - "empty workout" by tapping (27 Dec): the sheet, a
+//   muscle, an exercise, straight into the workout, a set, a second and a third exercise, an exercise that was done before, a stretch.
+//   On every screen: each button of the dock is whole and on top without scrolling, nothing past the edge, no Hebrew outside Hebrew.
+//   Insets of an iPhone are added by hand (47 / 34), because Chrome answers 0 to env(safe-area-inset-*).
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+const [url, out, langs, width, height] = process.argv.slice(2), W = +width || 390, H = +height || 797; fs.mkdirSync(out, { recursive: true });
+(async () => {
+  const b = await chromium.launch(); let bad = 0, n = 0;
+  await Promise.all(langs.split(',').map(async (lang) => {
+    const c = await b.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    await c.addInitScript((l) => { for (const p of ['', 'dev:']) { localStorage.setItem(p + 'app_onboarded', '1'); localStorage.setItem(p + 'app_lang', l); } }, lang);
+    const p = await c.newPage(), fail = (w, x) => { bad++; console.log(lang, W, w, JSON.stringify(x)); };
+    p.on('pageerror', (e) => fail('ERROR', e.message));
+    await p.route('**/dev/', async (r) => { const q = await r.fetch(); let t = await q.text(); t = t.replace(/env\(safe-area-inset-top(,0px)?\)/g, '47px').replace(/env\(safe-area-inset-bottom(,0px)?\)/g, '34px'); await r.fulfill({ response: q, body: t }); });
+    await p.goto(url); await p.waitForTimeout(2500);
+    const un = () => p.evaluate(() => { for (const i of ['door', 'dev-badge']) { const d = document.getElementById(i); if (d) d.remove(); } try { asetClose(); } catch (e) {} });
+    await un(); await p.evaluate(() => { enterModule('fitness'); if (typeof beemPR === 'function') window.beemPR = () => {}; }); await p.waitForTimeout(400); await un();
+    const shot = (k) => p.screenshot({ path: path.join(out, lang + '-' + W + 'x' + H + '-' + k + '.png') });
+    const chk = async (w, root, need) => { n++; const x = await p.evaluate(([he, root, need]) => {
+      const o = [], R = document.querySelector(root); if (!R) return ['no ' + root];
+      if (/NaN|undefined|\bnull\b|\{\w+\}/.test(R.innerText)) o.push('hole');
+      if (!he && /[\u05d0-\u05ea]/.test(R.innerText)) o.push('hebrew ' + R.innerText.match(/.{0,10}[\u05d0-\u05ea]+.{0,10}/)[0]);
+      if (document.documentElement.scrollWidth > innerWidth) o.push('page scrolls sideways');
+      R.querySelectorAll('button').forEach((e) => { if (e.scrollWidth > e.clientWidth + 2 && !e.matches('.fx-tab')) o.push('clipped ' + e.innerText.slice(0, 30)); });
+      for (const s of need) { const L = [...R.querySelectorAll(s)]; if (!L.length) o.push('missing ' + s);
+        L.forEach((e) => { const q = e.getBoundingClientRect(); for (const y of [q.top + 3, q.bottom - 3]) { const a = document.elementFromPoint(q.left + q.width / 2, y); if (!a || !(e.contains(a) || a === e)) o.push('covered ' + s + ' ' + e.innerText.slice(0, 20)); } if (q.bottom > innerHeight - 34 || q.left < 0 || q.right > innerWidth) o.push('off screen ' + s + ' ' + Math.round(q.bottom)); }); }
+      return [...new Set(o)]; }, [lang === 'he', root, need]); if (x.length) fail(w, x); };
+    const PICK = ['.xd-back', '.ex-x', '.xd-two>button', '.xd-pick'], DOCK = ['.fw2-x', '.fw2-dock button', '.fw2-more'];
+    const pick = async (mu, i, k) => { await p.locator('.gp[data-k="' + mu + '"]').tap(); await p.locator('.ex-go').tap(); await p.waitForTimeout(300); await p.locator('.ex-tile').nth(i).tap(); await p.waitForTimeout(700); await chk('page ' + k, '.ex-sheet', PICK.map((s) => (s === '.ex-x' ? '.xd-hd .ex-x' : s))); await shot('1page' + k); await p.locator('.xd-pick').tap(); await p.waitForTimeout(700); };
+    const st = () => p.evaluate(() => ({ n: _fitWorkout.exercises.length, c: _fitWorkout.currentEx, s: _fitWorkout.exercises.map((e) => e.sets.length + '/' + e.targetSets), sheet: !!document.getElementById('ex-ov') }));
+    // through the sheet, by tapping its own row
+    await p.evaluate(() => fitStartSheet()); await p.waitForTimeout(250); await p.locator('#fss-ov button[onclick*="startEmptyWorkout"]').tap(); await p.waitForTimeout(700);
+    await shot('0picker'); await p.locator('#ex-ov .ex-hd .ex-x').tap(); await p.waitForTimeout(200); await chk('empty', '#content', ['button']); await shot('0empty'); await p.locator('#content button').first().tap(); await p.waitForTimeout(400);
+    await pick('חזה', 3, 'A'); let s = await st(); if (s.n !== 1 || s.sheet) fail('not added', s);
+    await chk('set 1', '#content', DOCK); await shot('2set'); console.log(lang, W, H, 'below the fold:', await p.evaluate(() => document.documentElement.scrollHeight - innerHeight));
+    await p.locator('.fw2-of2').tap(); await p.waitForTimeout(400); if (!await p.$('.fw2-pane')) fail('set pill', 'no pane'); await p.evaluate(() => fw2Pane('')); await p.evaluate(() => scrollTo(0, 0));
+    await p.fill('#fit-w', '40'); await p.fill('#fit-r', '9'); await p.locator('.fw2-log').tap(); await p.waitForTimeout(500); s = await st(); if (s.s[0] !== '1/3') fail('set not logged', s); await p.evaluate(() => restStop()); await p.waitForTimeout(200); await chk('after a set', '#content', DOCK); await shot('3logged');
+    await p.locator('.fw2-dock .fw2-nx').first().tap(); await p.waitForTimeout(400); await pick('רחב גבי', 1, 'B'); s = await st(); if (s.n !== 2 || s.c !== 1) fail('second', s);
+    if (await p.inputValue('#fit-w') !== '') fail('typed carried over', await p.inputValue('#fit-w'));
+    await chk('two', '#content', DOCK.concat('.fw2-plus')); await shot('4two');
+    await p.locator('.fw2-plus').tap(); await p.waitForTimeout(400); await pick('ארבע ראשי', 0, 'C'); await chk('three', '#content', DOCK.concat('.fw2-plus', '.fx-tab.on')); await shot('5three');
+    await p.locator('.fw2-ex .fx-tab').first().tap(); await p.waitForTimeout(300); s = await st(); if (s.c !== 0) fail('strip', s); await chk('back on the first', '#content', DOCK.concat('.fw2-plus', '.fx-tab.on')); await shot('6first');
+    // finish, then the same exercise again: last time is there, and the page has its history
+    await p.evaluate(() => { restStop(); finishWorkout(); }); await p.waitForTimeout(500); await p.evaluate(() => { const y = document.querySelector('.cf-yes'); if (y) y.click(); }); await p.waitForTimeout(700);
+    const lg = await p.evaluate(() => loadWorkoutLog().length); if (lg !== 1) fail('log', lg);
+    await p.evaluate(() => { fitwClear(); _fitView = 'home'; renderFitness(); startEmptyWorkout(); }); await p.waitForTimeout(500); await pick('חזה', 3, 'D'); await chk('again', '#content', DOCK); await shot('7again'); if (await p.inputValue('#fit-w') === '') fail('last time not offered', '');
+    // a stretch in the library, not picking
+    await p.evaluate(() => { workoutAddExercise(); exSetKind('st'); }); await p.waitForTimeout(300); await p.locator('.ex-go').tap(); await p.waitForTimeout(300); if (await p.$('.ex-tile')) { await p.locator('.ex-tile').first().tap(); await p.waitForTimeout(500); await chk('stretch', '.ex-sheet', PICK.slice(2)); await shot('8stretch'); }
+    // a swap says "pick", not "add"; a run has no "log set"; a superset and the menu still open
+    await p.evaluate(() => { exClose(); wxSwap(0); }); await p.waitForTimeout(300); await p.locator('.gp').first().tap(); await p.locator('.ex-go').tap(); await p.waitForTimeout(300); await p.locator('.ex-tile').first().tap(); await p.waitForTimeout(400);
+    if (await p.innerText('.xd-pick') !== await p.evaluate(() => _t('בחר את התרגיל הזה'))) fail('swap label', await p.innerText('.xd-pick')); await p.locator('.xd-pick').tap(); await p.waitForTimeout(400); s = await st(); if (s.n !== 1) fail('swap added', s);
+    const run = await p.evaluate(() => { const e = exAll().find((x) => isCardioEx(x.n)); if (!e) return ''; workoutAddExercise(); exClose(); _exPick(e.n); return e.n; }); await p.waitForTimeout(500); if (run) { await chk('cardio', '#content', DOCK); await shot('9cardio'); if (await p.$('.fw2-log')) fail('cardio', 'log set'); }
+    await p.locator('.fw2-more').tap(); await p.waitForTimeout(250); await chk('menu', '#fss-ov', []); await p.evaluate(() => { fitSheetClose(); ssPickOpen(0); }); await p.waitForTimeout(250); await chk('superset', '#content', ['.fw2-dock button']);
+    await p.reload(); await p.waitForTimeout(1500); await un(); await p.evaluate(() => enterModule('fitness')); await p.waitForTimeout(600); if (!await p.$('.fw2-dock')) fail('reload', 'the workout did not come back');
+    await c.close();
+  }));
+  console.log(n + ' screens, ' + bad + ' bad'); await b.close();
+})();
