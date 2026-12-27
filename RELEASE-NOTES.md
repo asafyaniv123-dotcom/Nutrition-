@@ -3,6 +3,28 @@
 The text for TestFlight's "What to Test" / the store's "What's New". Newest first. Each entry covers everything since the
 previous iPhone build, not only the last web release.
 
+## 27 Dec 2026 - stable a1353e6
+
+On top of the 20 Dec entry below. The shell also carries the microphone crash fix (870bab4), which has not been tried on a phone yet.
+
+### עברית
+
+- הכתבה בסיום יום: כל משפט נוסף לטקסט, עם רווחים, והמיקרופון לא מכסה את מה שנכתב.
+- תיקון: האפליקציה לא אמורה להיסגר יותר כשמאשרים את המיקרופון.
+- סיכום שנכתב על היום הלא נכון: "העבר ליום אחר". ואם אתמול עוד לא סוכם, האפליקציה שואלת על איזה יום.
+- "לזכור" בעיצוב חדש: פתקים שאפשר לערוך, להזיז בלחיצה ארוכה, ולהוסיף להם תמונות.
+- הסיכום החודשי נפתח בכדורי זיכרון עם תמונות הימים.
+- האנשים שלי: בלי ספירת הזמן מאז השיחה האחרונה.
+
+### English
+
+- Dictation in the daily reflection: every sentence is added to the text, with spaces, and the microphone no longer covers what you wrote.
+- Fix: the app should no longer close when you allow the microphone.
+- Wrote a summary on the wrong day? Move it to another day. And if yesterday is still open, the app asks which day you mean.
+- "To remember" has a new look: notes you can edit, move with a long press, and add photos to.
+- The monthly recap opens with memory orbs holding the photos of your days.
+- My people: no more counting the time since you last spoke.
+
 ## 20 Dec 2026 - stable e984447 (web releases of 16 Dec 8d51e19, 18 Dec a162c1e and 20 Dec e984447)
 
 The previous iPhone build is from around 26 Nov (build 12/13): no ready workouts, 343 exercises, 265 demos. Checked before
