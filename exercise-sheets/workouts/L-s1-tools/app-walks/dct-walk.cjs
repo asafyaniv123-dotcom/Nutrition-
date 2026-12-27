@@ -36,7 +36,7 @@ const [url, out, mode = 'native'] = process.argv.slice(2); fs.mkdirSync(out, { r
   const unDoor = () => p.evaluate(() => { const d = document.getElementById('door'); if (d) d.remove(); try { asetClose(); } catch (e) {} });
   await p.goto(url); await p.waitForTimeout(2500); await unDoor();
   await p.evaluate(() => { enterModule('endofday'); }); await p.waitForTimeout(600); await unDoor();
-  await p.evaluate(() => rfmSheetOpen()); await p.waitForTimeout(500);
+  await p.evaluate(() => document.getElementById('rfm').scrollIntoView({ block: 'center' })); await p.waitForTimeout(500);
   const bad = [], log = [];
   const val = () => p.$eval('#rfm-in', (t) => t.value);
   const live = () => p.evaluate(() => { const l = document.querySelector('.dct-live'); return l ? l.textContent : null; });
