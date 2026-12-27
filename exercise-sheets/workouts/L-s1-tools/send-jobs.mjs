@@ -7,7 +7,7 @@ const EQ = rd('tools/sheets/equipment.json'), miss = [], jobs = [];
 fs.mkdirSync(out, { recursive: true });
 for (const id of ids) {
   const [run, x] = id.split(':'), n = +x, w = `${W}/${run}/w/`, notes = rd(w + 'notes.json');
-  const pick = (f) => rd(w + f).items.find((i) => i.n === n), it = pick('04-match.json'), cl = pick('08-clips.json'), b = pick('05-ranges.json').best || (notes.range || {})[n] || {};
+  const pick = (f) => rd(w + f).items.find((i) => i.n === n), it = pick('04-match.json'), cl = pick('08-clips.json'), b = (notes.range || {})[n] || pick('05-ranges.json').best || {};
   const prompt = promptFor(it, cl, notes, EQ, miss);
   const ref = (notes.ref || {})[n] || (b.posture === 'standing' ? (b.facing === 'side' ? 'figure-standing-side.png' : 'figure-standing.png') : 'figure-floor.png');
   const src = path.join(os.tmpdir(), `yt-${run}`, 'w', 'c' + n, 'sent.mp4'), file = `${run}-${n}.mp4`, buf = fs.readFileSync(src);
