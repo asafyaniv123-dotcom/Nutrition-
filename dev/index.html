@@ -2626,9 +2626,6 @@ body.pt-moving .mo-cell[data-date],body.pt-moving .wk-cell[data-date]{transition
   box-shadow:0 2px 6px var(--nu-shade);color:var(--nu-muted);font-size:16px;line-height:34px;padding:0}
 .olp-sun{display:block;width:132px;height:132px;margin:0 auto;border-radius:50%;
   -webkit-mask-image:radial-gradient(circle,#000 52%,transparent 71%);mask-image:radial-gradient(circle,#000 52%,transparent 71%)}
-.olp-seg{display:inline-flex;background:#ebe7e0;border-radius:999px;padding:4px;margin:2px 0 10px;box-shadow:inset 0 2px 5px var(--nu-shade)}
-.olp-seg button{border:none;background:none;border-radius:999px;padding:7px 15px;font:inherit;font-size:13.5px;font-weight:800;color:var(--nu-muted)}
-.olp-seg button.on{background:var(--nu-lit);color:var(--nu-ink);box-shadow:0 2px 6px var(--nu-shade),0 0 10px rgba(232,193,98,.45)}
 .olp-t{font-size:24px;font-weight:800;margin:0}
 .olp-s{color:var(--nu-muted);font-size:14.5px;margin:2px 6px 12px}
 .olp-f{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:7px;text-align:start}
@@ -19482,10 +19479,11 @@ var CORR_KEY='corrections_local',CORR_Q='corrections_queue',INSTALL_KEY='install
 /* the address suffix for a route that may call a model: the server's meter
    counts what each install spent. Anonymous - the same random id as /ping. */
 function meterQ(){return '?u='+installId()+(window.__DEV__?'&d=1':'')+'&p='+encodeURIComponent(appPlatform());}
-/* ── OLIMEI, THE SUBSCRIPTION ── Asaf, 26 Nov 2026: a week free inside the
-   app, no card; then Olimei - סיום יום, the days already written, the week's
-   summary, everything that calls no model - or Olimei Pro, which adds the
-   AI. One subscription group in the App Store, two levels.
+/* ── OLIMEI, THE SUBSCRIPTION ── Asaf, 27 Dec 2026 (instead of the two
+   levels of 26 Nov): סיום יום and every day already written are free for
+   good; one subscription, Olimei, opens all the rest, the AI included. It
+   starts with the App Store's own free week, so the server knows the trial
+   as a subscription and the AI works in it. The products are olimei.pro.*.
 
    Who is asked: only the iPhone app, and only once the server says the
    paywall is on (GET /pro answers on:true) AND the store is wired
@@ -19493,44 +19491,33 @@ function meterQ(){return '?u='+installId()+(window.__DEV__?'&d=1':'')+'&p='+enco
    can ship before the products exist. The web app is never asked: it has no
    way to pay, and Apple does not allow pointing an iPhone reader at one.
 
-   What is locked after the week, without a subscription: opening an area,
-   and starting a new evening. סיום יום itself still opens, so every day
-   already written can be read - and exported from settings - for good. The
-   AI is the server's to refuse (402), and a 402 opens this screen on Pro.
+   What is locked without it: opening an area other than סיום יום. The AI is
+   the server's to refuse (402), and a 402 opens this screen. It also opens
+   by itself twice: after the first evening closed, and after a week's
+   summary. Never on opening the app.
 
    The store's answer comes from RevenueCat on the phone; the server asks
    RevenueCat itself before any paid call, so the phone's answer only
    decides what is SHOWN. */
 var OLP_RC_KEY='appl_KZyiKUBmbEzpptIWJlZtoWhrKpE';   /* RevenueCat's public iOS key, appl_… - not a secret */
-var OLP_TRIAL_DAYS=7;
 var OLP_TERMS='https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 var OLP_PRIVACY='https://asafyaniv123-dotcom.github.io/Nutrition-/site/privacy/';
-var _olp={on:false,rc:'none',srv:false,until:0,offer:null,tab:'base',per:'year',busy:false,msg:''};
+var _olp={on:false,rc:'none',srv:false,until:0,offer:null,free:{},per:'year',busy:false,msg:''};
 function olpNative(){
   var C=window.Capacitor;
   return !!(C&&C.isNativePlatform&&C.isNativePlatform()&&C.getPlatform&&C.getPlatform()==='ios');
 }
 function olpStore(){var C=window.Capacitor;return (olpNative()&&OLP_RC_KEY&&C.Plugins&&C.Plugins.Purchases)||null;}
-/* the first day the app was opened on this phone: the week counts from it */
-function olpFirst(){
-  var f='';try{f=localStorage.getItem('olp_first')||'';}catch(e){}
-  if(!/^\d{4}-\d\d-\d\d$/.test(f)){f=todayStr();try{localStorage.setItem('olp_first',f);}catch(e){}}
-  return f;
-}
-function olpTrialEnd(){return dayShift(OLP_TRIAL_DAYS,new Date(olpFirst()+'T12:00:00'));}
-function olpTrialOver(){return todayStr()>=olpTrialEnd();}
 function olpLevel(){return _olp.srv?'pro':_olp.rc;}
-function olpLocked(){return _olp.on&&!!olpStore()&&olpTrialOver()&&olpLevel()==='none';}
-/* a Pro feature (meal prep, 14 Dec): asked only where the paywall is asked at all */
-function olpNeedsPro(){return _olp.on&&!!olpStore()&&olpLevel()!=='pro';}
-/* the two places that write: an area, and a new evening. Reading is never locked. */
+function olpLocked(){return _olp.on&&!!olpStore()&&olpLevel()==='none';}
+/* an area; the evening is free */
 function olpBlocks(what){
   if(what==='endofday'||!olpLocked())return false;
-  olpOpen('base');return true;
+  olpOpen();return true;
 }
 function olpTake(ci){
   var a=(ci&&ci.entitlements&&ci.entitlements.active)||{},e=a.pro||a.base;
-  _olp.rc=a.pro?'pro':a.base?'base':'none';
+  _olp.rc=e?'pro':'none';
   _olp.until=e&&e.expirationDate?Date.parse(e.expirationDate)||0:0;
   try{localStorage.setItem('olp_lvl',_olp.rc);}catch(x){}
   if(document.getElementById('settings-view'))try{renderSettings();}catch(x){}
@@ -19544,7 +19531,6 @@ function olpAsk(fresh){
 }
 function olpInit(){
   if(!olpNative())return;
-  olpFirst();
   try{_olp.on=localStorage.getItem('olp_on')==='1';_olp.rc=localStorage.getItem('olp_lvl')||'none';}catch(e){}
   var P=olpStore();
   var who=P?P.configure({apiKey:OLP_RC_KEY,appUserID:installId()}).then(function(){return P.getCustomerInfo();})
@@ -19552,30 +19538,87 @@ function olpInit(){
   Promise.all([olpAsk(false),who]).then(function(){
     /* the two answers arrive in either order, and the settings row needs both */
     if(document.getElementById('settings-view'))try{renderSettings();}catch(e){}
-    /* once a day, when the week is over and nothing was bought */
-    var d='';try{d=localStorage.getItem('olp_shown')||'';}catch(e){}
-    if(olpLocked()&&d!==todayStr()){try{localStorage.setItem('olp_shown',todayStr());}catch(e){}olpOpen('base');}
   });
 }
 window.addEventListener('load',function(){setTimeout(function(){try{olpInit();}catch(e){}},2000);});
-/* a paid call refused by the server opens the screen on Pro */
+/* a paid call refused by the server opens the screen */
 (function(){
   var f=window.fetch;if(!f)return;
   window.fetch=function(u){
     var p=f.apply(this,arguments);
     try{
       var s=String((u&&u.url)||u);
-      if(SYNC_SERVER&&s.indexOf(SYNC_SERVER)===0)p.then(function(r){if(r&&r.status===402)olpOpen('pro');},function(){});
+      if(SYNC_SERVER&&s.indexOf(SYNC_SERVER)===0)p.then(function(r){if(r&&r.status===402)olpOpen();},function(){});
     }catch(e){}
     return p;
   };
 })();
-/* day 8: the first week's summary has just been shown - the moment to ask */
-function olpAfterWeek(){if(olpLocked())olpOpen('base');}
-function olpPkg(lv,per){var o=_olp.offer||{};return o['olimei.'+lv+'.'+(per==='year'?'yearly':'monthly')]||null;}
-function olpOpen(tab){
+/* ── WHAT GOES TO AN AI, AND THE YES BEFORE IT ── (27 Dec)
+   The first call to a route that reads the person's words waits here for an answer, whichever screen made it. Yes is kept
+   until it is switched off in settings. After a no, something the person asks for by hand asks again; the calls the app
+   makes by itself (AIC_QUIET) stay silent. A refused call answers 451, so every screen's own "could not answer" runs. */
+var AIC_KEY='ai_ok',AIC_ROUTES=['coach','see','vision','plan','week','beem','act','transcribe','say','recipe','analyze','ask','estimate','parts','route','schedule','fitcmd','parse','match','cross'],
+    AIC_QUIET=['week','say','match','cross'],_aicWait=null,_aicSay=null;
+function aicOk(){try{return localStorage.getItem(AIC_KEY)==='1';}catch(e){return false;}}
+function aicSet(v){try{localStorage.setItem(AIC_KEY,v?'1':'0');}catch(e){}if(document.getElementById('settings-view'))try{renderSettings();}catch(x){}}
+function aicRoute(s){
+  if(!SYNC_SERVER||s.indexOf(SYNC_SERVER+'/')!==0)return '';
+  var r=s.slice(SYNC_SERVER.length+1).split(/[?#\/]/)[0];
+  return AIC_ROUTES.indexOf(r)>=0?r:'';
+}
+function aicAsk(){
+  if(_aicWait)return _aicWait;
+  _aicWait=new Promise(function(done){
+    _aicSay=function(yes){
+      var e=document.getElementById('aic');if(e)e.remove();
+      _aicWait=null;_aicSay=null;aicSet(yes);
+      if(!yes)showToast(_t('ה־AI נשאר כבוי. אפשר להדליק אותו בהגדרות.'));
+      done(yes);
+    };
+    document.body.insertAdjacentHTML('beforeend','<div class="olp" id="aic"><div class="olp-box" role="dialog" aria-modal="true" aria-labelledby="aic-t">'+
+      '<p class="olp-t" id="aic-t">'+_t('לפני שה־AI עונה')+'</p>'+
+      '<p class="olp-s">'+_t('כדי לענות, נשלח ל־AI מה שכתבת, אמרת או צילמת, יחד עם הפרטים מהיומן שהתשובה צריכה.')+'</p>'+
+      '<p class="olp-s">'+_t('מי שמעבד את זה: {a} ו־{b}. רק כדי לענות לך, והשרת שלנו לא שומר את התוכן.',{a:'Anthropic (Claude)',b:'Google (Gemini)'})+'</p>'+
+      '<button class="olp-cta" onclick="_aicSay(true)">'+_t('זה בסדר, להמשיך')+'</button>'+
+      '<button class="rf-ghost" onclick="_aicSay(false)">'+_t('לא עכשיו')+'</button>'+
+      '<div class="olp-l"><button onclick="pplOpenExt(OLP_PRIVACY)">'+_t('פרטיות')+'</button></div></div></div>');
+  });
+  return _aicWait;
+}
+(function(){
+  var f=window.fetch;if(!f)return;
+  window.fetch=function(u,o){
+    var me=this,args=arguments,r='';
+    try{r=aicRoute(String((u&&u.url)||u));}catch(e){}
+    if(!r||aicOk())return f.apply(me,args);
+    var no=function(){return new Response('{"error":"consent"}',{status:451,headers:{'Content-Type':'application/json'}});},was=null;
+    try{was=localStorage.getItem(AIC_KEY);}catch(e){}
+    if(was==='0'&&AIC_QUIET.indexOf(r)>=0)return Promise.resolve(no());
+    return aicAsk().then(function(yes){return yes?f.apply(me,args):no();});
+  };
+})();
+function aicSetRow(){
+  return '<button class="set-hl" onclick="aicSet(!aicOk())" aria-pressed="'+aicOk()+'"><span><b>'+_t('שליחת מידע ל־AI')+'</b><i>'+
+    _t('מה שכתבת, אמרת או צילמת נשלח כדי לענות לך')+'</i></span><em>'+(aicOk()?_t('פעיל'):_t('כבוי'))+'</em></button>';
+}
+/* the two moments it is offered: the first evening closed, once, and a week's summary just read */
+function olpAfterWeek(){if(olpLocked())olpOpen();}
+function olpAfterDay(){
+  var d='';try{d=localStorage.getItem('olp_day1')||'';}catch(e){}
+  if(d||!olpLocked())return;
+  try{localStorage.setItem('olp_day1',todayStr());}catch(e){}
+  olpOpen();
+}
+/* the free days the store gives THIS person on that product, 0 when none. Said only when the store says so. */
+function olpFree(pk){
+  var i=pk&&pk.product&&pk.product.introPrice,u;
+  if(!i||i.price!==0||!_olp.free[pk.product.identifier])return 0;
+  u={DAY:1,WEEK:7,MONTH:30}[i.periodUnit]||0;return u*(i.periodNumberOfUnits||1)*(i.cycles||1);
+}
+function olpPkg(per){var o=_olp.offer||{};return o['olimei.pro.'+(per==='year'?'yearly':'monthly')]||null;}
+function olpOpen(){
   if(!olpNative())return;
-  _olp.tab=tab==='pro'?'pro':'base';_olp.per='year';_olp.msg='';
+  _olp.per='year';_olp.msg='';
   var o=document.getElementById('olp');
   if(!o){o=document.createElement('div');o.id='olp';o.className='olp';document.body.appendChild(o);}
   document.body.classList.add('sheet-open');
@@ -19586,28 +19629,28 @@ function olpOpen(tab){
     _olp.offer={};
     for(i=0;i<k.length;i++)if(k[i]&&k[i].product)_olp.offer[k[i].product.identifier]=k[i];
     olpPaint();
+    /* 2 is ELIGIBLE: someone who had a free week already is not promised another */
+    return P.checkTrialOrIntroductoryPriceEligibility({productIdentifiers:Object.keys(_olp.offer)}).then(function(m){
+      for(var id in m)_olp.free[id]=!!(m[id]&&m[id].status===2);olpPaint();
+    }).catch(function(){});
   }).catch(function(){_olp.offer={};olpPaint();});
 }
 function olpClose(){
   var o=document.getElementById('olp');if(o)o.remove();
   document.body.classList.remove('sheet-open');
 }
-function olpTab(t){_olp.tab=t;_olp.msg='';olpPaint();}
 function olpPer(p){_olp.per=p;olpPaint();}
 function olpPaint(){
   var o=document.getElementById('olp');if(!o)return;
-  var pro=_olp.tab==='pro',name=pro?'Olimei Pro':'Olimei';
-  var y=olpPkg(_olp.tab,'year'),m=olpPkg(_olp.tab,'month'),pk=olpPkg(_olp.tab,_olp.per);
-  var f=pro?[_t('המאמן – לשאול, לתכנן, לקבל תשובה על היום'),_t('צילום של ארוחה, והערכים שלה'),_t('תכנון שבוע ומתכונים'),_t('לדבר במקום להקליד, ו־Mip שעונה')]
-           :[_t('סיום יום, וכל הימים שכבר נכתבו'),_t('הסיכום השבועי'),_t('הרגלים, אימונים והארון'),_t('יומן האוכל')];
+  var name='Olimei',y=olpPkg('year'),m=olpPkg('month'),pk=olpPkg(_olp.per),fr=olpFree(pk);
+  var f=[_t('המאמן – לשאול, לתכנן, לקבל תשובה על היום'),_t('צילום של ארוחה, והערכים שלה'),_t('תכנון שבוע ומתכונים'),
+    _t('הסיכום השבועי'),_t('הרגלים, אימונים והארון'),_t('לדבר במקום להקליד, ו־Mip שעונה')];
   var save=(y&&m&&m.product.price>0)?Math.round((1-y.product.price/(m.product.price*12))*100):0;
   var h='<div class="olp-box" role="dialog" aria-modal="true">'+
     '<button class="olp-x" onclick="olpClose()" aria-label="'+_t('סגור')+'">&#10005;</button>'+
     '<img class="olp-sun" alt="" src="'+liveBase()+'assets/pro/sun.jpg">'+
-    '<div class="olp-seg"><button class="'+(pro?'':'on')+'" onclick="olpTab(\'base\')">Olimei</button>'+
-    '<button class="'+(pro?'on':'')+'" onclick="olpTab(\'pro\')">Olimei Pro</button></div>'+
     '<p class="olp-t">'+name+'</p>'+
-    '<p class="olp-s">'+(pro?_t('כל מה שיש ב־{name}, ועוד ה־AI, בלי הגבלה',{name:'Olimei'}):_t('להמשיך לסגור כל יום, ולשמור כל זיכרון'))+'</p>'+
+    '<p class="olp-s">'+_t('כל האזורים, וה־AI שמכיר את היום שלך')+'</p>'+
     '<ul class="olp-f"><li>'+f.join('</li><li>')+'</li></ul>';
   if(_olp.offer===null)h+='<p class="olp-fine">&#8230;</p>';
   else if(!y&&!m)h+='<p class="olp-m">'+_t('החנות לא זמינה כרגע. אפשר לנסות שוב מאוחר יותר.')+'</p>';
@@ -19618,12 +19661,13 @@ function olpPaint(){
     if(m)h+='<button class="olp-plan'+(_olp.per==='month'?' on':'')+'" onclick="olpPer(\'month\')"><span><b>'+_t('חודשי')+'</b>'+
       '<small>'+_t('אפשר לבטל בכל רגע')+'</small></span><em>'+esc(m.product.priceString)+'</em></button>';
   }
-  h+='<button class="olp-cta" onclick="olpBuy()"'+(pk&&!_olp.busy?'':' disabled')+'>'+(_olp.busy?'&#8230;':_t('להמשיך עם {name}',{name:name}))+'</button>'+
+  h+='<button class="olp-cta" onclick="olpBuy()"'+(pk&&!_olp.busy?'':' disabled')+'>'+(_olp.busy?'&#8230;':fr?_t('להתחיל {n} ימים חינם',{n:fr}):_t('להמשיך עם {name}',{name:name}))+'</button>'+
     '<p class="olp-m">'+esc(_olp.msg)+'</p>';
-  if(pk)h+='<p class="olp-fine">'+(_olp.per==='year'
+  if(pk)h+='<p class="olp-fine">'+(fr?_t('{n} הימים הראשונים חינם, והחיוב מתחיל רק אחריהם.',{n:fr})+' ':'')+(_olp.per==='year'
       ?_t('{p} לשנה, מתחדש לבד, אלא אם מבטלים עד {h} שעות לפני החידוש, בהגדרות של ה־App Store.',{p:pk.product.priceString,h:24})
       :_t('{p} לחודש, מתחדש לבד, אלא אם מבטלים עד {h} שעות לפני החידוש, בהגדרות של ה־App Store.',{p:pk.product.priceString,h:24}))+' '+
-    (pro?_t('אפשר לעבור בין הרמות בכל רגע.'):_t('הימים שכבר נכתבו נשארים זמינים גם בלי מנוי: לקרוא ולייצא, תמיד.'))+'</p>';
+    _t('סיום יום, וכל הימים שכבר נכתבו, נשארים חינם גם בלי מנוי.')+'</p>';
+  else h+='<p class="olp-fine">'+_t('סיום יום, וכל הימים שכבר נכתבו, נשארים חינם גם בלי מנוי.')+'</p>';
   h+='<div class="olp-l"><button onclick="olpRestore()">'+_t('שחזור רכישה')+'</button>'+
     '<button onclick="pplOpenExt(OLP_TERMS)">'+_t('תנאי שימוש')+'</button>'+
     '<button onclick="pplOpenExt(OLP_PRIVACY)">'+_t('פרטיות')+'</button></div></div>';
@@ -19631,7 +19675,7 @@ function olpPaint(){
 }
 function olpCancelled(e){return !!(e&&(e.userCancelled||e.code==='1'||e.code===1||/cancel/i.test(String(e.message||''))));}
 function olpBuy(){
-  var P=olpStore(),pk=olpPkg(_olp.tab,_olp.per);
+  var P=olpStore(),pk=olpPkg(_olp.per);
   if(!P||!pk||_olp.busy)return;
   _olp.busy=true;_olp.msg='';olpPaint();
   P.purchasePackage({aPackage:pk}).then(function(r){
@@ -19658,11 +19702,11 @@ function olpSetRow(){
   if(!(_olp.on&&olpStore()))return '';
   var lv=olpLevel(),sub,go;
   if(lv!=='none'){
-    sub=(lv==='pro'?'Olimei Pro':'Olimei')+(_olp.until?' · '+_t('פעיל עד {d}',{d:dfmt(new Date(_olp.until))}):'');
-    go=lv==='pro'?'olpManage()':'olpOpen(\'pro\')';
+    sub='Olimei'+(_olp.until?' · '+_t('פעיל עד {d}',{d:dfmt(new Date(_olp.until))}):'');
+    go='olpManage()';
   }else{
-    sub=olpTrialOver()?_t('אין מנוי פעיל'):_t('שבוע הניסיון נגמר ב־{d}',{d:dfmt(new Date(olpTrialEnd()+'T12:00:00'))});
-    go='olpOpen(\'base\')';
+    sub=_t('אין מנוי פעיל');
+    go='olpOpen()';
   }
   return '<button class="set-hl" onclick="'+go+'"><span><b>'+_t('המנוי')+'</b><i>'+sub+'</i></span><em>&#8249;</em></button>';
 }
@@ -24476,15 +24520,15 @@ function mpwShare(){
   if(navigator.share){navigator.share({text:text}).catch(function(){});return;}
   try{navigator.clipboard.writeText(text).then(function(){showToast(_t('הרשימה הועתקה'));},function(){});}catch(e2){}
 }
-/* meal prep is Olimei Pro: where the paywall is asked, the door leads to it */
+/* meal prep reached without the subscription, from inside an area already open */
 function mpwProRender(){
   document.getElementById('content').innerHTML='<div class="mpw"><div class="mpw-h1">'+_t('האוכל של השבוע')+'</div>'+
-    '<div class="mpw-h2">'+_t('התכנון של השבוע ורשימת הקניות הם חלק מ־{name}.',{name:'Olimei Pro'})+'</div>'+
-    '<button class="mpw-done" onclick="olpOpen(\'pro\')">'+_t('להמשיך עם {name}',{name:'Olimei Pro'})+'</button>'+
+    '<div class="mpw-h2">'+_t('התכנון של השבוע ורשימת הקניות הם חלק מ־{name}.',{name:'Olimei'})+'</div>'+
+    '<button class="mpw-done" onclick="olpOpen()">'+_t('להמשיך עם {name}',{name:'Olimei'})+'</button>'+
     '<button class="mpw-link" onclick="mpwExit()">'+_t('חזרה')+'</button></div>';
 }
 function renderWeekPlan(){
-  if(olpNeedsPro())return mpwProRender();
+  if(olpLocked())return mpwProRender();
   mpqTgtEnsure();
   if(_mpwView==='values'&&mpwTracks())return mpwValuesRender();
   if(_mpwView==='shop')return mpwShopRender();
@@ -52477,7 +52521,7 @@ function rfNightlyClose(){
    of what was nailed down. The default stays today, so every existing caller
    means what it meant. */
 function rfIsToday(){return (_rfDate||todayStr())===todayStr();}
-function rfStart(d,asked){if(olpBlocks('write'))return;if(!asked&&(!d||d===todayStr())&&rfAskDay())return;rfmKeep();_rfDate=d||todayStr();_rfStage=1;_rfStep=0;_rfView='intro';renderReflect();}
+function rfStart(d,asked){if(!asked&&(!d||d===todayStr())&&rfAskDay())return;rfmKeep();_rfDate=d||todayStr();_rfStage=1;_rfStep=0;_rfView='intro';renderReflect();}
 function rfResume(d){
   rfmKeep();
   _rfDate=d||todayStr();
@@ -53495,6 +53539,7 @@ function rfFileDay(){
    lands in its square. */
 function rfFileLand(ds,ov){
   _rffBusy=false;
+  setTimeout(olpAfterDay,2600);   // once the page has landed in the calendar
   _rfView='home';
   document.body.classList.remove('rf-night');
   if(_rfDate===ds&&currentModule==='endofday'){try{renderReflect();}catch(e){}}
@@ -54359,7 +54404,7 @@ function wkDeckOpen(from){
   _wkCarryTxt=(c&&c['for']===nx)?c.text:'';
   try{localStorage.setItem('wk_seen',from);}catch(e){}
   var got=null;try{got=JSON.parse(localStorage.getItem(WK_SUM_KEY+from)||'null');}catch(e){}
-  if(got&&got.text)_wkRevText=got.text; else wkFetch(from);
+  if(got&&got.text)_wkRevText=got.text; else if(!olpLocked())wkFetch(from);   // its words are the AI's; the pages are not
   var el=document.getElementById('wk-deck');
   if(!el){el=document.createElement('div');el.id='wk-deck';el.className='wkd';
           document.body.appendChild(el);}
@@ -57904,7 +57949,7 @@ function renderSettings(){
      '<input class="set-name" type="text" maxlength="24" autocomplete="given-name" placeholder="'+_t('השם שלך')+'" value="'+esc(greetName())+'" onchange="profName(this.value)">';
   h+='<button class="set-hl" onclick="hlOpen()"><span><b>'+_t('הבריאות שלך')+'</b><i>'+_t('מצב רפואי שהאפליקציה תתחשב בו')+'</i></span>'+
      '<em>'+(hlOn().length?_t('{n} פעילים',{n:hlOn().length}):_t('לא הוגדר'))+' &#8249;</em></button>';
-  h+=olpSetRow();
+  h+=olpSetRow()+aicSetRow();
   h+='<div class="set-sec"><div class="set-t">'+_t('שפה')+'</div>'+
      '<div class="set-s">'+_t('שפת הממשק, וכיוון הכתיבה איתה')+'</div></div>';
   h+='<div class="set-langs">';
