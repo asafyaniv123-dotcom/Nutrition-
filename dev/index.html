@@ -1720,6 +1720,9 @@ html[dir=ltr] .gt-pip{transform-origin:top left}
 .trd-wb .trd-rt{flex:1;min-width:0}
 .trd-wb em{flex:none;font-style:normal;font-size:24px;font-weight:800;direction:ltr;min-width:52px;text-align:center;border-radius:16px;padding:8px 6px;
   box-shadow:inset 2px 3px 6px var(--nu-shade),inset -2px -2px 5px var(--nu-lit)}
+.trd-fr{display:flex;align-items:center;gap:12px;padding:10px 16px 10px 14px;margin-bottom:18px}
+.trd-fr>b:not(.trd-fg){flex:1;min-width:0;font-size:18px;font-weight:800;line-height:1.25}
+.trd-fr>i{flex:none;font-style:normal;font-size:15px;font-weight:700;color:var(--nu-muted);white-space:nowrap}
 .trd-who{display:block;font-size:15px;font-weight:600;color:var(--nu-muted);line-height:1.35}
 .trd-un{display:block;text-align:center;font-size:14px;font-weight:700;color:var(--nu-muted);margin:10px 0 2px}
 .trd-slab .trd-un{margin-top:0}
@@ -1765,6 +1768,8 @@ html[dir=ltr] .trd-fg img{transform:scaleX(-1)}
   background:var(--nu-ground,#e9e7e3);box-shadow:-3px -3px 7px var(--nu-lit),4px 4px 9px var(--nu-shade)}
 .trd-ch[aria-expanded=true]{box-shadow:inset 2px 3px 6px var(--nu-shade),inset -2px -2px 5px var(--nu-lit)}
 .trd-rep{margin-top:16px;border-radius:999px;padding:13px 14px;text-align:center;font-size:18px;font-weight:800;line-height:1.2;box-shadow:inset 2px 3px 6px var(--nu-shade),inset -2px -2px 5px var(--nu-lit)}
+.trd-ti{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px}
+.trd-ti b{font-size:24px;font-weight:800;line-height:1.1}
 .trd-nx.lt{background:linear-gradient(#fbd9a0,#fff4dc 34%,#fffaf0 55%,#fde6bd 82%,#f9cd86);
   box-shadow:inset 2px 3px 6px rgba(196,140,62,.5),inset -1px -2px 4px rgba(255,255,255,.9),0 0 16px 1px rgba(246,188,98,.5)}
 /* a plan */
@@ -1801,7 +1806,7 @@ html[dir=ltr] .trd-fg img{transform:scaleX(-1)}
 .trd-nx{margin:14px 0 4px;border-radius:16px;padding:11px 14px;text-align:center;font-size:17px;font-weight:800;line-height:1.3;box-shadow:inset 2px 3px 6px var(--nu-shade),inset -2px -2px 5px var(--nu-lit)}
 .trd-nx.lt{color:#3a2c12}
 .trd-gl{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;color:var(--nu-muted);margin:6px 2px 3px}
-.trp .gt-c3{margin-top:auto;display:flex;padding-top:10px}
+.trp .gt-c3{margin-top:auto;display:flex;justify-content:center;padding-top:10px}
 .trp .gt-rb{width:74px;height:74px}
 .trp .gt-rb.big{width:94px;height:94px}
 @media(max-height:700px){.trp .gt-rb{width:62px;height:62px;font-size:12px}.trp .gt-rb.big{width:78px;height:78px}.trd-nm{margin:6px 0}.trd-nx{margin-top:8px;padding:8px 12px;font-size:15px}.trd-dl b{margin-bottom:4px}}
@@ -32389,6 +32394,8 @@ var TRD_ONE=[
   {id:'r3',lv:'hard',c:trdRep('run',[240,1.5,1],[180,-.5,0],4,{drop:1,warm:600})},
   {id:'r4',lv:'hard',c:trdRep('run',[60,1,1],[60,-.5,0],8,{drop:1,warm:600,up:1})}
 ];
+/* by time (Asaf, 27 Dec: "אם מישהו רוצה ללכת 15 דקות"): one part, as long as was asked and not a minute more */
+function trdFree(){var S=trdS();return {k:'one',m:S.fk,h:[S.fm*60,0,0],free:1};}
 function trdX3(a){return [a,a,a];}
 /* ms: the number that grows, at three weeks of the plan - minutes, incline, or km/h over the personal run pace */
 var TRD_PLANS=[
@@ -32405,6 +32412,7 @@ var TRD_PLANS=[
 ];
 /* ── its words ── */
 function trdName(id){
+  if(id==='free')return trdS().fk==='run'?_t('ריצה'):_t('הליכה');
   return id==='w1'?_t('מהר ולאט'):id==='g1'?_t('גבעות קטנות'):id==='s1'?_t('עלייה ארוכה, מתונה'):id==='r1'?_t('הריצה הראשונה'):
     id==='w2'?_t('הליכה יפנית'):id==='g2'?_t('הר|הליכון'):id==='s2'?_t('עלייה ארוכה'):id==='r2'?_t('ריצה והליכה|הליכון'):id==='d2'?_t('סולם יורד'):
     id==='g4'?_t('פסגות|הליכון'):id==='s3'?_t('העלייה התלולה'):id==='g3'?_t('הר גבוה'):id==='r3'?_t('4 על 4|הליכון'):id==='r4'?_t('דקה מהר, דקה לאט'):
@@ -32430,7 +32438,7 @@ function trdS(){
   if(_trdS)return _trdS;
   var j=null;try{j=JSON.parse(localStorage.getItem(TRD_KEY)||'null');}catch(e){}
   j=j&&typeof j==='object'?j:{};
-  return _trdS={W:+j.W>=2?+j.W:5,R:+j.R>=4?+j.R:8,inc:[0,10,15].indexOf(j.inc)>=0?j.inc:15,tab:j.tab==='plan'?'plan':'one',lv:['easy','mid','hard'].indexOf(j.lv)>=0?j.lv:'easy',done:j.done||{}};
+  return _trdS={W:+j.W>=2?+j.W:5,R:+j.R>=4?+j.R:8,inc:[0,10,15].indexOf(j.inc)>=0?j.inc:15,fm:+j.fm>=5&&+j.fm<=120?+j.fm:15,fk:j.fk==='run'?'run':'walk',tab:j.tab==='plan'?'plan':'one',lv:['easy','mid','hard'].indexOf(j.lv)>=0?j.lv:'easy',done:j.done||{}};
 }
 function trdKeep(){try{localStorage.setItem(TRD_KEY,JSON.stringify(trdS()));}catch(e){}}
 function trdPlan(id){var i;for(i=0;i<TRD_PLANS.length;i++)if(TRD_PLANS[i].id===id)return TRD_PLANS[i];return TRD_PLANS[0];}
@@ -32449,6 +32457,7 @@ function trdBuild(c,A){
   function add(k,s,v,g,r){q.push({k:k,s:s,v:trdSnap(v),g:trdCl(Math.round(g),0,S.inc),r:r||0});}
   function H(s,v,g,r){add('h',Math.max(60,s+A.h.s),base+v+A.h.v,g+A.h.g,r);}
   function E(s,v,g,r){add('e',Math.max(60,s+A.e.s),S.W+v+A.e.v,g+A.e.g,r);}
+  if(c.free){H(c.h[0],0,0,1);q.n=1;q.c=c;return q;}
   add('w',120,S.W-1,0);add('w',warm-120,S.W,0);
   if(c.k==='rep'){
     n=trdCl(c.n+A.n,1,20);
@@ -32509,6 +32518,7 @@ function trdScene(q){
       ew=c.m==='walk'?_t('לאט|הליכון'):c.m==='run'?_t('הליכה'):_t('במישור');
   seg(.3,0,0);
   if(c.k==='rep'){seg(1.6,up,1,hot,word,trdShort(h.s));if(e)seg(1.6,trdHi(e.g),0,'walk0',ew,trdShort(e.s));}
+  else if(c.free)seg(3,up,1,hot,'','');
   else if(c.k==='one')seg(3,up,1,hot,c.m==='hill'?word:c.m==='run'?_t('ריצה רצופה'):_t('הליכה רצופה'),trdShort(h.s));
   else if(c.k==='steps'){
     var pk=gg.indexOf(g1);
@@ -32605,7 +32615,7 @@ function trdDraw(){
     /* the words first: a longer language takes a second line, and the road makes room above it */
     up=Math.max(0,trdWords(el,lb,W)-(big?33:15));
     if(up){H+=up;el.style.height=H+'px';}
-    k=trdGround(z.p,W,H,fs+(st?24:12),(big?50:28)+up,.03);k.L=z.L;trdCarve(cs[0],k,W,H,gw,'on');
+    k=trdGround(z.p,W,H,fs+(st?24:12),(big?q.c.free?16:50:28)+up,.03);k.L=z.L;trdCarve(cs[0],k,W,H,gw,'on');
     z.F.forEach(function(f){
       var x=k.X(f.t),y=k.Y(f.t);
       if(f.f)h+='<i style="left:'+x+'px;top:'+(y-gw/2+2)+'px'+(f.g?';--r:'+(k.rtl?-7:7)+'deg':'')+'">'+trdFig(f.f,fs)+'</i>';
@@ -32641,6 +32651,7 @@ function trdStep(k,d){
   var S=trdS(),dv=fromDisplaySpeed(.5),z,f,x,c;
   if(k==='W'){S.W=trdSnap(trdCl(S.W+d*dv,3,6.5));trdKeep();}
   else if(k==='R'){S.R=trdSnap(trdCl(S.R+d*dv,7,15));trdKeep();}
+  else if(k==='t'||k==='fk'){if(k==='t')S.fm=trdCl(S.fm+d*5,5,120);else S.fk=d;trdKeep();_trd.c=trdFree();if(k==='fk')_trd.adj=trdBlank();}
   else if(k==='n'){c=_trd.c.n+_trd.adj.n+d;if(c>=1&&c<=20)_trd.adj.n+=d;}
   else if(k==='dist'){trdDist(d);return;}
   else{
@@ -32650,7 +32661,7 @@ function trdStep(k,d){
   }
   renderFitness();
 }
-function trdPick(id){for(var i=0;i<TRD_ONE.length;i++)if(TRD_ONE[i].id===id){_trd.c=TRD_ONE[i].c;_trd.id=id;}_trd.adj=trdBlank();_trd.back='setup';trdShow('prev');}
+function trdPick(id){if(id==='free'){_trd.c=trdFree();_trd.id=id;}for(var i=0;i<TRD_ONE.length;i++)if(TRD_ONE[i].id===id){_trd.c=TRD_ONE[i].c;_trd.id=id;}_trd.adj=trdBlank();_trd.back='setup';trdShow('prev');}
 function trdPickPlan(id){_trd.pl=id;trdShow('plan');}
 function trdPickWeek(w,s){var p=trdPlan(_trd.pl);_trd.wk=w;_trd.se=s;_trd.c=p.w[w][s];_trd.id=p.id;_trd.adj=trdBlank();_trd.back='plan';trdShow('prev');}
 /* the plan is done and she wants it again: every workout is marked not done, nothing leaves the diary */
@@ -32659,6 +32670,7 @@ function trdEdit(k,tog){_trd.open=tog&&_trd.open?'':k;renderFitness();}
 function trdSetupHTML(){
   var S=trdS(),h='<div class="trd"><div class="trd-seg two">'+trdSegB(S.tab==='one',"trdSet('tab','one')",_t('אימון בודד'))+trdSegB(S.tab==='plan',"trdSet('tab','plan')",_t('תוכנית אימונים'))+'</div>';
   if(S.tab==='one'){
+    h+='<button class="trd-wk trd-fr" onclick="trdPick(\'free\')">'+trdFig(S.fk==='run'?'run':'walk',52)+'<b>'+esc(_t('הליכה או ריצה לפי זמן'))+'</b><i>'+esc(trdShort(S.fm*60))+'</i></button>';
     h+='<div class="trd-seg">'+['easy','mid','hard'].map(function(k){return trdSegB(S.lv===k,"trdSet('lv','"+k+"')",tmzLvLabel(k));}).join('')+'</div>';
     TRD_ONE.forEach(function(w){
       if(w.lv!==S.lv||(!S.inc&&w.c.m==='hill'))return;
@@ -32702,13 +32714,16 @@ function trdPrevHTML(){
     var a=q.filter(function(x){return x.k===k;}),gs=a.map(function(x){return x.g;}),vs=a.map(function(x){return x.v;}),
         g0=Math.min.apply(0,gs),g1=Math.max.apply(0,gs),v0=Math.min.apply(0,vs),v1=Math.max.apply(0,vs);
     return '<div class="trd-ed">'+(e?'<div class="trd-seg two">'+['h','e'].map(function(x){return trdSegB(k===x,"trdEdit('"+x+"')",trdPart(x,c.m));}).join('')+'</div>':'')+
-      (c.k==='seq'?'':trdStepHTML(_t('זמן'),wtFace(a[0].s),k+'.s'))+trdStepHTML(_t('מהירות'),(v0===v1?trdV(v0):trdV(v0)+'–'+trdV(v1))+' '+speedUnit(),k+'.v')+
+      (c.k==='seq'||c.free?'':trdStepHTML(_t('זמן'),wtFace(a[0].s),k+'.s'))+trdStepHTML(_t('מהירות'),(v0===v1?trdV(v0):trdV(v0)+'–'+trdV(v1))+' '+speedUnit(),k+'.v')+
       (S.inc?trdStepHTML(_t('שיפוע|הליכון'),g0===g1?pfmt(g0):_t('{a} עד {b}',{a:nfmt(g0),b:pfmt(g1)}),k+'.g'):'')+
       (c.k==='rep'?trdStepHTML(_t('סבבים'),nfmt(q.n),'n'):'')+'</div>';
   }
-  o='<div class="trd"><div class="tmz-card trd-slab"><div class="trd-hd"><b>'+esc(_trd.back==='plan'?_t('שבוע {w}, אימון {s}, {n} דקות',{w:_trd.wk+1,s:_trd.se+1,n:n}):_t('{n} דקות',{n:n}))+'</b>'+
+  /* by time: the minutes are the workout, so they are the one thing to set here */
+  o='<div class="trd">'+(c.free?'<div class="trd-seg two">'+['walk','run'].map(function(x){return trdSegB(c.m===x,"trdStep('fk','"+x+"')",x==='run'?_t('ריצה'):_t('הליכה'));}).join('')+'</div>':'')+
+    '<div class="tmz-card trd-slab"><div class="trd-hd"><b>'+esc(c.free?'':_trd.back==='plan'?_t('שבוע {w}, אימון {s}, {n} דקות',{w:_trd.wk+1,s:_trd.se+1,n:n}):_t('{n} דקות',{n:n}))+'</b>'+
     '<button class="trd-ch" aria-expanded="'+!!k+'" onclick="trdEdit(\''+(k||'h')+'\',1)">'+esc(k?_t('לסגור'):_t('לשנות'))+'</button></div>'+
-    (k?ed():trdRoute(q,{h:c.m==='hill'?252:176,big:1})+(c.k==='rep'?'<div class="trd-rep">'+esc(_t('חוזרים {n} פעמים',{n:q.n}))+'</div>':''))+'</div>';
+    (k?ed():trdRoute(q,{h:c.free?142+(q[0].g>3?40:0):c.m==='hill'?252:176,big:1})+(c.free?'<div class="trd-rep trd-ti"><button class="trd-rb" aria-label="'+esc(_t('{what}: פחות',{what:_t('זמן')}))+'" onclick="trdStep(\'t\',-1)">&minus;</button><b>'+esc(_t('{n} דקות',{n:n}))+'</b><button class="trd-rb" aria-label="'+esc(_t('{what}: יותר',{what:_t('זמן')}))+'" onclick="trdStep(\'t\',1)">+</button></div>':
+      c.k==='rep'?'<div class="trd-rep">'+esc(_t('חוזרים {n} פעמים',{n:q.n}))+'</div>':''))+'</div>';
   return o+'<button class="tmz-go" onclick="trdGo()">'+esc(_t('להתחיל'))+'</button></div>';
 }
 function trdDoneHTML(){
@@ -32813,15 +32828,18 @@ function trdPaint(){
     '<button class="gt-rb big" onclick="trdPause()">'+(r?'<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>':'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>')+'<span>'+esc(r?_t('עצור'):_t('המשך'))+'</span></button>'+
     '<button class="gt-rb gt-sk" onclick="trdJump(1)"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5l-10 7 10 7z"/></svg><span>'+esc(_t('הבא'))+'</span></button></div>'+
     '<button class="gt-end" onclick="trdFinish()">'+esc(_t('סיום האימון'))+'</button>';
-  el.innerHTML=h;trdRoad();trdTick();
+  el.innerHTML=h;
+  /* one part: there is nothing to go back to, and 'next' would end it */
+  if(p.q.c.free)el.querySelectorAll('.gt-sk').forEach(function(b){b.remove();});
+  trdRoad();trdTick();
 }
 /* what changes, five times a second */
 function trdWrite(t,T,at){
   var p=_trp,x=at.x,nx=at.nx,pre=t<0,soon=!pre&&nx&&at.left<=10,el=document.getElementById('trp'),k=_trdRS,f=trdCl(t,0,T),w,s;
   if(!el)return;
   gtTx('trd-fc',pre?nfmt(Math.ceil(-t)):wtFace(at.left));
-  gtTx('trd-nm',pre?_t('מתחילים בחימום'):trdPart(x.k,p.m));
-  gtTx('trd-rd',x.r&&p.q.n>1?_t('סבב {n} מתוך {m}',{n:x.r,m:p.q.n}):p.title);
+  gtTx('trd-nm',p.q.c.free?p.title:pre?_t('מתחילים בחימום'):trdPart(x.k,p.m));
+  gtTx('trd-rd',x.r&&p.q.n>1?_t('סבב {n} מתוך {m}',{n:x.r,m:p.q.n}):p.q.c.free&&p.full?'':p.title);
   if(!p.full)return;
   el.classList.toggle('soon',!!(soon||pre));
   w=document.getElementById('trd-tr');if(w)w.style.width=(pre?0:(1-(t-at.a)/x.s)*100).toFixed(1)+'%';
@@ -32830,8 +32848,8 @@ function trdWrite(t,T,at){
     s={n:at.left,name:trdPart(nx.k,p.m),v:trdSp(nx.v),p:pfmt(nx.g)};
     s=!trdS().inc?(soon?_t('בעוד {n}: {name}, {v}',s):_t('בהמשך: {name}, {v}',s)):(soon?_t('בעוד {n}: {name}, {v}, שיפוע {p}',s):_t('בהמשך: {name}, {v}, שיפוע {p}',s));
   }
-  gtTx('trd-nx',pre?_t('לחבר את מפתח הבטיחות לבגד'):nx?s:_t('זה המקטע האחרון'));
-  w=document.getElementById('trd-nx');if(w)w.classList.toggle('lt',!!(soon||pre));
+  gtTx('trd-nx',pre?_t('לחבר את מפתח הבטיחות לבגד'):nx?s:p.q.c.free?'':_t('זה המקטע האחרון'));
+  w=document.getElementById('trd-nx');if(w)w.style.visibility=w.textContent?'':'hidden';if(w)w.classList.toggle('lt',!!(soon||pre));
   gtTx('trd-el',_t('עברו {t}',{t:wtFace(Math.floor(f))}));gtTx('trd-lf',_t('נשארו {t}',{t:wtFace(Math.ceil(T-f))}));
   w=document.getElementById('trd-me');
   if(w&&k){
