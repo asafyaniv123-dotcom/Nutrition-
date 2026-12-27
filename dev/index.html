@@ -2325,7 +2325,10 @@ body:has(.wtr) #dev-badge{display:none!important}
 .fw2-nmx{min-width:0}
 .fw2-sub{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px}
 .fw2-more{flex:none;width:40px;height:40px;border:none;border-radius:13px;background:var(--card);box-shadow:-3px -3px 7px var(--nu-lit),4px 5px 10px var(--nu-shade-soft);font-size:20px;font-weight:800;color:var(--ink);cursor:pointer;font-family:inherit;padding:0}
-.fw2-note{font-size:12px;color:var(--muted);margin:0 2px 8px;white-space:pre-wrap}
+/* the note on this exercise: always in sight, a tap writes it */
+.fw2-note{display:block;width:100%;border:none;background:none;margin:-4px 0 8px;padding:4px 2px;font:inherit;font-size:14px;font-weight:700;line-height:1.35;color:var(--muted);text-align:start;unicode-bidi:plaintext;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}
+.fw2-note.has{color:var(--ink)}
+.fw2-pane .fx-note{height:92px}
 .fw2-adv{display:block;font-size:11px;font-weight:700;color:var(--ink-soft);margin-top:4px;text-align:center}
 .fw2-pane{margin-bottom:12px}
 .fw2-ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:13.5px;color:var(--ink)}
@@ -4697,8 +4700,13 @@ html body.mod-fitness.fit-sumv{--nu-ground:#e4dcd5;--nu-lit:rgba(255,255,255,.85
 .ws-z{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:8px 0 7px}
 .ws-z span{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 7px;border-radius:12px;padding:5px 3px;font-size:15px;font-weight:700;text-align:center;box-shadow:inset 2px 2px 5px var(--nu-shade),inset -2px -2px 5px var(--nu-lit)}
 .ws-z u,.ws-lg u{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
+.ws-z bdi{min-width:0;max-width:100%;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}
+.ws-z .w{grid-column:1/-1;justify-content:flex-start;padding-inline:14px}
 .ws-z small{font-size:11px;color:#a03a2a;font-weight:700}
 .ws-dl{font-size:14px;color:var(--nu-muted)}
+.ws-xn{display:block;width:100%;border:0;background:none;margin:2px 0 -4px;padding:6px 0;font:inherit;font-size:14.5px;font-weight:700;line-height:1.4;color:var(--nu-muted);text-align:start;unicode-bidi:plaintext;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}
+.ws-xn.has{color:var(--nu-ink)}
+.wsm textarea.ws-xt{display:block;width:100%;height:78px;border:0;resize:none;outline:none;margin:8px 0 2px;padding:10px 13px;border-radius:14px;font:inherit;font-size:16px;line-height:1.4;color:var(--nu-ink);background:var(--nu-ground);unicode-bidi:plaintext;text-align:start;box-shadow:inset 2px 3px 6px var(--nu-shade),inset -2px -2px 5px var(--nu-lit)}
 .ws-dl.up{color:#7a4e14;font-weight:700}
 .ws-dl svg{width:11px;height:11px;margin-inline-end:5px;vertical-align:-1px;fill:none;stroke:#d9922a;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .ws-lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--nu-muted)}
@@ -39694,8 +39702,9 @@ function renderFitWorkout(){
   if(lbl||curPR>0)h+='<div class="fw2-sub">'+(lbl?esc(_t('סופרסט'))+' '+lbl:'')+(lbl&&curPR>0?' &middot; ':'')+(curPR>0?'PR: '+fmtWeight(curPR):'')+'</div>';
   h+='</div><div class="fw2-row">'+_pill+'<button class="fw2-more" onclick="fw2Menu()" aria-label="'+esc(_t('עוד|תפריט'))+'">&#8943;</button></div></div>';
   h+=_fig+'</div>';
-  /* the note is read between sets, so it is shown; it is written from ⋯ */
-  var _nt=exNoteGet(ex.name);if(_nt)h+='<div class="fw2-note">'+esc(_nt)+'</div>';
+  /* the note is read between sets, so it is shown, and it is written where it is read */
+  var _nt=exNoteGet(ex.name);
+  if(!(_fw2P==='note'&&_fw2Pi===ci))h+='<button class="fw2-note'+(_nt?' has':'')+'" onclick="fw2NoteOpen()">'+(_nt?esc(_nt):'+ '+esc(_t('הערה על התרגיל')))+'</button>';
   /* choosing a superset partner: the same chips as before, under the name */
   if(_ssPick===ci){
     var exs=w.exercises,cand=ssCandidates(ci),cj;
@@ -39819,6 +39828,15 @@ function fw2Pane(k){
   renderFitness();
   var el=document.querySelector('.fw2-pane');if(el)el.scrollIntoView({block:'center',behavior:'smooth'});
 }
+function fw2NoteOpen(){
+  fw2Pane('note');
+  var t=document.querySelector('.fw2-pane .fx-note');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length);}
+}
+/* it waits on the exercise for next time, and goes into this workout's own record */
+function fw2NoteIn(v){
+  var ex=_fitWorkout&&_fitWorkout.exercises[_fitWorkout.currentEx];if(!ex)return;
+  exNoteSet(ex.name,v);ex.note=v.trim().slice(0,200);
+}
 function fw2PaneHTML(ex){
   var w=_fitWorkout,k=_fw2P,h,t;
   if(!w||!k||_fw2Pi!==w.currentEx)return '';
@@ -39833,7 +39851,7 @@ function fw2PaneHTML(ex){
   else if(k==='gear')h+=exGearBoxHTML(ex);
   else if(k==='rest')h+=restWheelVHTML()+'<button class="fw-rb go fx-go" onclick="restGo()">'+_t('התחל')+'</button>';
   else if(k==='note')h+='<textarea class="fx-note" maxlength="200" placeholder="'+_t('מושב 4, רגליים על הקו השלישי…')+'" '+
-     'oninput="exNoteSet(_fitWorkout.exercises[_fitWorkout.currentEx].name,this.value)">'+esc(exNoteGet(ex.name))+'</textarea>';
+     'oninput="fw2NoteIn(this.value)">'+esc(exNoteGet(ex.name))+'</textarea>';
   else if(k==='photo')h+=fitPhotoBlockHTML(w.photo,'fitLivePhoto','fitLiveClearPhoto');
   return h+'</div>';
 }
@@ -40097,6 +40115,8 @@ function finishWorkout(){
     exercises:w.exercises.map(function(ex){
       /* Kept, but in their own field - every reader of .sets stays correct. */
       return{name:ex.name,targetSets:ex.targetSets,targetReps:ex.targetReps,
+             /* as it read on that day: the exercise's own note goes on changing */
+             note:(ex.note!==undefined?ex.note:exNoteGet(ex.name))||undefined,
              sets:ex.sets.slice(),warm:(ex.warm||[]).slice()};
     })
   };
@@ -40411,6 +40431,7 @@ function fitReopenWorkout(i){
     startTime:Date.now()-(e.duration||0)*60000,
     exercises:(e.exercises||[]).map(function(ex){
       return {name:ex.name,targetSets:ex.targetSets,targetReps:ex.targetReps,
+              note:ex.note||'',
               plan:[],sets:(ex.sets||[]).slice(),warm:(ex.warm||[]).slice(),ss:null};
     }),
     currentEx:0,
@@ -40535,7 +40556,7 @@ function renderFitSummary(){
   /* the card: five slices of the render, the headline and the panel free to grow */
   var stat=function(ic,v,l){return '<div>'+fsIcon(ic)+'<b>'+v+'</b><small>'+l+'</small></div>';};
   h+='<div class="ws-pl"><div class="ws-a"'+bg('a')+'></div><div class="ws-b"'+bg('b')+'><div><small>'+
-     dfmt(new Date(entry.date),{weekday:'long',day:'numeric',month:'long'})+'</small><b>'+(fitHi(entry)||'')+'</b></div></div><div class="ws-c"'+bg('c')+'></div><div class="ws-d"'+bg('d')+'>'+
+     dfmt(new Date(entry.date),{weekday:'long',day:'numeric',month:'long'})+'</small>'+(function(t){return t?'<b>'+t+'</b>':'';})(fitHi(entry))+'</div></div><div class="ws-c"'+bg('c')+'></div><div class="ws-d"'+bg('d')+'>'+
      stat('clock',nfmt(entry.duration||0),_t('דקות|סיכום אימון',{n:entry.duration||0}))+
      stat('dumbbell',nfmt(_ne),_t('תרגילים|סיכום אימון',{n:_ne}))+
      stat('sets',nfmt(_ns),_t('סטים',{n:_ns}))+
@@ -40562,14 +40583,14 @@ function renderFitSummary(){
     var v=fsVol({exercises:[ex]}),hold=fitHold(ex.name),d=D[i];
     h+='<div class="ws-r"><div class="ws-rn"><b>'+esc(exLabel(ex.name))+'</b>'+(d&&d.pr?'<span class="ws-pr">'+_t('שיא')+'</span>':'')+(v>0?'<em>'+fsVolTxt(v)+'</em>':'')+'</div><div class="ws-z">';
     (ex.sets||[]).forEach(function(s){
-      if(s.mins>0||s.dist>0){h+='<span>'+esc(cardioRowHTML(s))+'</span>';return;}
+      if(s.mins>0||s.dist>0){h+='<span class="w">'+esc(cardioRowHTML(s))+'</span>';return;}
       if(s.rpe!=null)rated=true;
       h+='<span><bdi'+(s.weight>0?' dir="ltr"':'')+'>'+(s.weight>0?nfmt(toDisplayWeight(s.weight),{maximumFractionDigits:APP_UNITS==='imperial'?1:2})+' × '+nfmt(s.reps||0)
          :hold?_t('{n} שניות',{n:s.reps||0}):_t('{n} חזרות',{n:s.reps||0}))+'</bdi><u style="background:'+effortColor(s.rpe!=null?s.rpe:null)+'"></u>'+
          (s.weight>0&&s.reps<(ex.targetReps||10)?'<small>'+_t('(כשל)')+'</small>':'')+'</span>';
     });
     (ex.timed||[]).forEach(function(t){h+='<span>'+_t('{n} שניות',{n:+t||0})+'</span>';});
-    h+='</div>'+(d?'<div class="ws-dl'+(d.up?' up':'')+'">'+(d.up?'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11V1.5M2 5.5l4-4 4 4"/></svg>':'')+esc(d.t)+'</div>':'')+'</div>';
+    h+='</div>'+(d?'<div class="ws-dl'+(d.up?' up':'')+'">'+(d.up?'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11V1.5M2 5.5l4-4 4 4"/></svg>':'')+esc(d.t)+'</div>':'')+fsNoteHTML(ex,i)+'</div>';
   });
   if(rated){
     h+='<div class="ws-lg">';
@@ -40650,6 +40671,30 @@ function fsPut(k,v){
   if(v)e[k]=v;else delete e[k];
   saveWorkoutLog(l);
 }
+/* a note on one exercise of this workout */
+function fsNoteHTML(ex,i){
+  return '<button class="ws-xn'+(ex.note?' has':'')+'" onclick="fsNoteOpen(this,'+i+')">'+(ex.note?esc(ex.note):'+ '+esc(_t('הערה על התרגיל')))+'</button>';
+}
+function fsNoteOpen(b,i){
+  var e=_fitSummaryEntry,ex=e&&e.exercises[i];if(!ex)return;
+  var t=document.createElement('textarea');t.className='ws-xt';t.maxLength=200;t.value=ex.note||'';
+  t.setAttribute('aria-label',_t('הערה על התרגיל'));t.placeholder=_t('מושב 4, רגליים על הקו השלישי…');
+  t.oninput=function(){fsNoteIn(i,t.value);};
+  t.onblur=function(){t.outerHTML=fsNoteHTML(ex,i);};
+  b.replaceWith(t);t.focus();
+}
+function fsNoteIn(i,v){
+  var e=_fitSummaryEntry,ex=e&&e.exercises[i],l=loadWorkoutLog(),k,j,later=false;if(!ex)return;
+  v=v.trim().slice(0,200);
+  if(v)ex.note=v;else delete ex.note;
+  for(k=l.length-1;k>=0;k--){
+    if(l[k].date===e.date&&l[k].name===e.name){if(v)l[k].exercises[i].note=v;else delete l[k].exercises[i].note;}
+    else if(l[k].date>e.date)for(j=0;j<(l[k].exercises||[]).length;j++)if(l[k].exercises[j].name===ex.name)later=true;
+  }
+  saveWorkoutLog(l);
+  /* the last time this exercise was done: the note is what waits for her next time, too */
+  if(!later)exNoteSet(ex.name,v);
+}
 function fsNote(el){fsPut('note',el.value.trim().slice(0,600));}
 function fsFeel(v){
   var b=document.querySelectorAll('.ws-f'),i;
@@ -40686,6 +40731,7 @@ function fsgHTML(entry){
   (entry.exercises||[]).forEach(function(ex,i){
     var last=exLastTime(ex.name),g,on,k,st,v;
     if(!(ex.sets||[]).length||!last||last.date!==entry.date)return;   // done again since: no longer the next one
+    if(ex.sets.every(function(s){return !(s.reps>0);}))return;        // minutes and distance: no weight or reps to aim at
     g=fsgGoal(ex,entry);on=_fsgOn===i;
     rows+='<button class="ws-go'+(on?' on':'')+'" aria-expanded="'+on+'" onclick="fsgOpen('+i+')"><b>'+esc(exLabel(ex.name))+'</b><span><bdi class="ws-gt">'+esc(fsgTxt(ex,g))+'</bdi>'+fsIcon('pen')+'</span></button>';
     if(!on)return;
