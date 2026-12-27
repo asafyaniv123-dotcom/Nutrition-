@@ -59,6 +59,7 @@ async function walk(lang, locale) {
   await p.locator('.rf .rf-next').click();
   const q = await p.locator('.rf-q').innerText();
   ok(lang + ' the question names the day', /Pasta/.test(q), q); console.log('     ', q);
+  if (shots) await p.waitForTimeout(1200);
   if (shots) await p.screenshot({ path: shots + '/ask-' + lang + '.png' });
   await p.locator('#rf-in').fill('Mum’s kitchen, with Dana');
   await p.evaluate(() => { saveSteps(todayStr(), 90000, 'manual'); });

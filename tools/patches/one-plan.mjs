@@ -80,3 +80,4 @@ function run(F,L){let s=fs.readFileSync(F,'utf8');
  return s;}
 const a=run('dev/index.html',P),b=run('push-server/src/worker.js',W);
 fs.writeFileSync('dev/index.html',a);fs.writeFileSync('push-server/src/worker.js',b);console.log('applied');
+// 27 Dec, by hand after it: the six lines of the list moved from a variable into the markup, for find-translated-data.
