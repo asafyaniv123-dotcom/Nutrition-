@@ -47,7 +47,7 @@ export function loadDemos(R = '.') {
   const src = fs.readFileSync(path.join(R, 'dev/index.html'), 'utf8'), own = obj(src, 'EX_DEMO'), of = obj(src, 'EX_DEMO_OF'), lib = J(path.join(R, 'data/exercises.json')).exercises;
   const list = lib.filter((e) => own[e.id] || of[e.id]).map((e) => ({ id: e.id, plays: own[e.id] ? e.id : of[e.id], he: e.n, en: e.en, aka: e.aka || [], q: e.q || [], m: e.m || [], m2: e.m2 || [], pt: e.pt, f: e.f,
     kit: kitOf(e.en, e.q), cores: [e.en, ...(e.aka || []).filter((a) => /^[\x20-\x7e]+$/.test(a))].map(coreOf).filter((c) => c.length) }));
-  const stamp = crypto.createHash('sha1').update(list.map((e) => e.id + e.en).join()).digest('hex').slice(0, 12);
+  const stamp = crypto.createHash('sha1').update(list.map((e) => e.id + e.en + e.q).join()).digest('hex').slice(0, 12);
   return { lib, list, stamp };
 }
 
