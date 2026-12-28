@@ -8,7 +8,7 @@ await c.addInitScript(()=>{for(const k of ['','dev:'])localStorage.setItem(k+'ap
  Object.defineProperty(navigator,'standalone',{value:true});
  window.webkitSpeechRecognition=window.SpeechRecognition=function(){window.__sr=(window.__sr||0)+1;this.start=()=>{};this.stop=()=>{};};
  window.__rec=[];
- const md={getUserMedia:async()=>({getTracks:()=>[{stop(){window.__off=(window.__off||0)+1;}}]})};Object.defineProperty(navigator,'mediaDevices',{value:md});
+ const md={getUserMedia:async()=>({getAudioTracks:()=>[],getTracks:()=>[{stop(){window.__off=(window.__off||0)+1;}}]})};Object.defineProperty(navigator,'mediaDevices',{value:md});
  window.MediaRecorder=class{constructor(s,o){this.o=o;this.mimeType='audio/mp4';this.state='inactive';window.__rec.push(this);}static isTypeSupported(t){return t==='audio/mp4';}
   start(){this.state='recording';}stop(){this.state='inactive';setTimeout(()=>{this.ondataavailable({data:new Blob(['abcdef'],{type:'audio/mp4'})});this.onstop();},30);}};});
 const says=[],bodies=[];let mode='ok',delay=500;
