@@ -204,7 +204,7 @@ export async function after(c) {
     }
     const G = productsHtml({ ID, prod, posts, match, notes, EQ, esc, put, reviewKit, at, dl, CSS, WK, verdict, init, ff });   // products-page.mjs
     const html = G.html, ex = prod.items.filter((i) => G.recNo.includes(i.n));
-    const page = path.join(pageDir, 'products.html'); fs.writeFileSync(page, html); files.push(page);
+    const { posters, PLAY_ON_TOUCH } = await import('./review-kit.mjs'), page = path.join(pageDir, 'products.html'); fs.writeFileSync(page, posters(html, pageDir) + PLAY_ON_TOUCH); files.push(page);
     const url = await publish('products.html', files);
     log('  products page:', url || page);
     return { page, url, verdict, exceptions: ex.map((i) => i.n), candidates: G.candidates, not_closed: G.notClosed, local: G.local, rerun: G.rerun, at };

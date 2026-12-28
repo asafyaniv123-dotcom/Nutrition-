@@ -6,6 +6,24 @@
 //   bottom counts both and copies one line: "<video> אושרו: הכול חוץ מ-14 (כיוון), f3 (לולאה: קופצת)". Choices live in
 //   localStorage (inside try/catch: a private tab or a full quota must not break the page). Phone first: nothing wider than the
 //   screen, so the page only scrolls up and down.
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+// posters(html, dir) - every <video> gets its first frame as a poster, embedded in the page (28 Dec: an iPhone in Low Power Mode
+//   refuses play() before a touch, and the first card stayed black). dir = the folder that holds the page's videos. A video that
+//   is not there stays without a poster and is named in the console. Running it twice changes nothing.
+export function posters(html, dir) {
+  const made = {};
+  const one = (nm) => { if (nm in made) return made[nm]; const f = path.join(dir, decodeURIComponent(nm)); if (!fs.existsSync(f)) { console.warn('no poster, missing: ' + nm); return made[nm] = ''; }
+    const j = execFileSync('ffmpeg', ['-nostdin', '-v', 'error', '-i', f, '-frames:v', '1', '-vf', 'scale=480:-2', '-q:v', '5', '-f', 'image2pipe', '-c:v', 'mjpeg', '-'], { maxBuffer: 1 << 24 });
+    if (!j.length) { console.warn('no poster, no frame: ' + nm); return made[nm] = ''; }
+    return made[nm] = 'data:image/jpeg;base64,' + j.toString('base64'); };
+  return html.replace(/<video\b(?![^>]*\sposter=)([^>]*?\s(?:data-)?src="([^"?#]+)[^"]*"[^>]*)>/g, (m, at, src) => { if (/^(https?:|data:|blob:)/.test(src)) return m; const p = one(src); return p ? `<video poster="${p}"${at}>` : m; });
+}
+// PLAY_ON_TOUCH - the other half, for pages without cards: any touch or click plays every paused autoplay video in view.
+export const PLAY_ON_TOUCH = `<script>(function(){function go(){[].forEach.call(document.querySelectorAll('video[autoplay]'),function(v){if(!v.paused||!v.currentSrc)return;
+var r=v.getBoundingClientRect();if(!r.width||r.bottom<0||r.top>innerHeight)return;var p=v.play();if(p&&p['catch'])p['catch'](function(){});});}
+['touchstart','touchend','click'].forEach(function(t){addEventListener(t,go,{capture:true,passive:true});});})();</script>`;
 export const TAGS = ['רגליים', 'ידיים', 'כיוון', 'ציוד', 'לולאה', 'פנים', 'קצב', 'אחר'];
 //   Optional third argument (15 Dec, the fast workout tool): {post, init}. post = a same-origin path on the review server
 //   (/review/d/<video>/<page>): every change is saved there a moment later, and a 'send' button sends the whole set - so a page he
@@ -158,12 +176,13 @@ html,body{margin:0;overflow:hidden;height:100%;max-width:100%;background:#111;co
 ${c.media || ''}<h3><span dir="auto">${esc(c.name)}</span></h3>
 <p>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener">ביוטיוב</a> · ` : ''}${c.kit ? 'ציוד: ' + esc(c.kit) : ''}${c.cost ? ` · בהפקה: כ-${esc(c.cost)} קרדיטים` : ''}</p>
 ${c.checked ? `<p>${esc(c.checked)}</p>` : ''}${c.his ? `<p class="sw-his">ההערה שלך: ${esc(c.his)}</p>` : ''}${c.fixed ? `<p class="sw-fixed">מה תוקן: ${esc(c.fixed)}</p>` : ''}${c.extra || ''}</div>`;
-  const html = `<div class="sw-top"><span id="sw-pos">כרטיס 1 מתוך ${cards.length}</span><span class="sw-st" id="sw-st"></span></div>
+  let html = `<div class="sw-top"><span id="sw-pos">כרטיס 1 מתוך ${cards.length}</span><span class="sw-st" id="sw-st"></span></div>
 <div class="sw-deck" id="sw-deck">${cards.map(card).join('\n')}</div>
 <div class="sw-bar" id="sw-bar">${FIX ? '<button class="sw-b-fix" type="button" id="sw-b-fix">התנועה מאושרת, לתקן בלי קרדיטים</button>' : ''}<button class="sw-b-yes" type="button" id="sw-b-yes">${esc(opts.yes || 'מאושר')}</button><button class="sw-b-no" type="button" id="sw-b-no">לא</button><button class="sw-b-back" type="button" id="sw-b-back">חזרה</button><button class="sw-cp" type="button" id="sw-cp">העתק החלטה</button></div>
 <div class="sw-sheet" id="sw-sheet"><h4 id="sw-sh-t">למה לא?</h4><div class="sw-tags">${SWIPE_REASONS.map((r) => `<button class="sw-tag" type="button" data-t="${esc(r)}">${esc(r)}</button>`).join('')}</div>
 <input class="sw-note" id="sw-note" type="text" maxlength="500" placeholder="מילים שלך (לא חובה)"><button class="sw-next" type="button" id="sw-next">הבא</button><button class="sw-cancel" type="button" id="sw-cancel">ביטול</button></div>
 <div class="sw-end" id="sw-end"></div>`;
+  if (opts.dir) html = posters(html, opts.dir);   // the folder of the page's videos: each opens on its own first frame, never on black
   const js = (opts.void ? voidBlock(opts.void) : '') + `<script>(function(){
 var KEY='swipe:${esc(pageKey)}${opts.version ? '@' + esc(opts.version) : ''}',VID=${JSON.stringify(videoId)},POST=${JSON.stringify(opts.post || '')},FIX=${FIX ? 1 : 0};
 var NAME=${JSON.stringify(opts.name || '')}||(VID+'/'+(location.pathname.split('/').pop()||'').replace(/\.html$/,''));
@@ -177,7 +196,11 @@ var q=0;function send(){keep();if(!POST||window.RK_VOID)return;var my=++q;st('ש
   fetch(POST,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({line:line(),decisions:Object.assign({},S,{_by:BY,_swipe:{stack:STACK}})})})
   .then(function(r){if(my===q)st(r.ok?'נשמר ✓':'לא נשמר ('+r.status+')',!r.ok);})['catch'](function(){if(my===q)st('לא נשמר: אין חיבור',true);});}
 function firstOpen(){for(var i=0;i<N;i++)if(!S[cards[i].dataset.id])return i;return N;}
-function play(i){cards.forEach(function(c,j){[].forEach.call(c.querySelectorAll('video'),function(v){if(j===i){if(!v.src&&v.dataset.src)v.src=v.dataset.src;try{v.play();}catch(e){}}else{try{v.pause();}catch(e){}}
+function start1(v){try{var p=v.play();if(p&&p['catch'])p['catch'](function(){});}catch(e){}}
+/* a phone in Low Power Mode refuses play() before a touch: the first touch or click anywhere plays the card on screen */
+function kick(){if(cur<N)[].forEach.call(cards[cur].querySelectorAll('video'),function(v){if(v.paused){if(!v.src&&v.dataset.src)v.src=v.dataset.src;start1(v);}});}
+['touchstart','touchend','click'].forEach(function(t){addEventListener(t,kick,{capture:true,passive:true});});
+function play(i){cards.forEach(function(c,j){[].forEach.call(c.querySelectorAll('video'),function(v){if(j===i){if(!v.src&&v.dataset.src)v.src=v.dataset.src;start1(v);}else{try{v.pause();}catch(e){}}
   if(j===i+1&&!v.src&&v.dataset.src){v.preload='auto';v.src=v.dataset.src;}});});}
 function show(i){cur=i;cards.forEach(function(c,j){c.classList.toggle('cur',j===i);c.style.transform='';c.style.opacity='';[].forEach.call(c.querySelectorAll('.sw-stamp'),function(s){s.style.opacity=0;});});
   var end=document.getElementById('sw-end'),bar=document.getElementById('sw-bar');
