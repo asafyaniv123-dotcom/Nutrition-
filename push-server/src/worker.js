@@ -3054,13 +3054,16 @@ async function routeRequest(req, env, ctx, M) {
          phone records at. A longer clip is a different feature. */
       if (!data || data.length > 4000000) return json({ error: 'audio too long' }, 413);
 
-      const cap = Number(env.TRANSCRIBE_DAILY_CAP || 60);
+      /* the day is counted by how much was said, not by how many times (28 Dec): dictation sends a sentence or two at each pause,
+         and sixty calls could end mid-evening. In characters of base64: 24 million is about 75 minutes at the 32 kbit/s the
+         app asks for. A call weighs at least 60,000, so tiny ones stay at 400 a day. */
+      const cap = Number(env.TRANSCRIBE_DAILY_CHARS || 24000000);
       const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
       const day = new Date().toISOString().slice(0, 10);
-      const ipKey = 'tr:' + day + ':' + ip;
+      const ipKey = 'trc:' + day + ':' + ip;
       const used = Number((await env.SUBS.get(ipKey)) || 0);
       if (used >= cap) return json({ error: 'too many for today' }, 429);
-      await env.SUBS.put(ipKey, String(used + 1), { expirationTtl: 172800 });
+      await env.SUBS.put(ipKey, String(used + Math.max(60000, data.length)), { expirationTtl: 172800 });
 
       /* Transcribe, do not interpret. The next step is /parse, and a model
          that "helpfully" turns speech into a tidy food list here would be

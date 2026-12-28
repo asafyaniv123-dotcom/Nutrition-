@@ -65,5 +65,9 @@ await Promise.all([
   run('the server fails', [[0.5, 0], [2, 1], [30, 0]], { status: 502, fails: 2 }, async (u) => {
     await u.p.waitForTimeout(8500); ok('it says so and stops', /לא הצלחתי/.test(await u.strip()) && !await u.on(), await u.strip()); ok('dev has the answer', /server 502/.test(await u.dbg()), await u.dbg()); await u.shot('failed');
     await u.p.locator('.dct-live.bad').tap(); await u.p.waitForTimeout(1500); ok('a press writes the same words', await u.val() === 'בוקר טוב', await u.val()); }),
+  run('a long talk', Array.from({ length: 12 }, () => [[2, 1], [3, 0]]).flat(), {}, async (u) => {
+    await u.p.waitForTimeout(60000); ok('twelve sentences in a minute are a few requests', u.got.length >= 3 && u.got.length <= 5, u.got.length); }),
+  run("the day's limit", [[0.5, 0], [2, 1], [30, 0]], { status: 429 }, async (u) => {
+    await u.p.waitForTimeout(6000); ok('it says it is the limit, not a failure', await u.strip() === 'הגעת למגבלה של היום.' && !await u.on(), await u.strip()); await u.shot('limit'); }),
 ]);
 console.log(failed ? failed + ' FAILED' : 'all passed'); process.exit(failed ? 1 : 0);

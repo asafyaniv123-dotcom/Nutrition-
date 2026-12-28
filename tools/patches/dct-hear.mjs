@@ -30,6 +30,7 @@ const P = [
     else dctTapeEnd(s,true);
     return;
   }`],
+  [`s.bad?'<b>'+esc(_t('לא הצלחתי לתמלל. לחיצה כאן, וננסה שוב.'))`, `s.bad?'<b>'+esc(s.bad===2?aiLim(_t('הגעת למגבלה של היום.')):_t('לא הצלחתי לתמלל. לחיצה כאן, וננסה שוב.'))`],
   [`    :'<b>'+esc(s.wait?_t('כותב את מה שאמרת'):_t('מקשיב'))+'<i></i><i></i><i></i></b>';`,
    `    :'<b>'+esc(dctWriting(s)?_t('כותב את מה שאמרת'):_t('מקשיב'))+(s.tape&&!dctWriting(s)?'<em class="dct-bars"><u></u><u></u><u></u><u></u><u></u><u></u><u></u></em>':'<i></i><i></i><i></i>')+'</b>';`],
   [`    sndMicHear(R);R.start();
