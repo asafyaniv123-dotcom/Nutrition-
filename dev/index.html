@@ -15812,6 +15812,35 @@ function dctCan(){var P=dctNative();return P===null?!!dctWeb()||dctRecOk():!!P;}
    no word ever comes, with no error to go by. There the same button records, and the words are written when it is
    pressed again (/transcribe, as the journal does). Any other browser gets there when its recogniser fails.
    The iPhone app itself never does: it has Apple's recogniser on the phone, and the voice stays there. */
+/* ── THE MICROPHONE DID NOT OPEN ── (28 Dec) one sheet for every microphone. e: the browser's error, or 'denied' from
+   the iPhone app. again: the same press once more, called from the tap, since a phone asks only then */
+function micNoSay(e){
+  var n=(e&&e.name)||'',u=navigator.userAgent||'',ios=/iP(hone|ad|od)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1),v=/Version\/(\d+)/.exec(u),
+      set=_t('לא הופיעה שאלה? בהגדרות של האייפון: אפליקציות, ספארי, מיקרופון, ולבחור "לשאול".');
+  if(n==='NotFoundError')return {p:[_t('לא נמצא מיקרופון במכשיר.')]};
+  if(e!=='denied'&&n!=='NotAllowedError'&&n!=='SecurityError')return {p:[_t('אולי הוא תפוס בשיחה או באפליקציה אחרת. סוגרים אותה ומנסים שוב.')]};
+  if(dctNative()!==null)return {p:[_t('בהגדרות של האייפון: אפליקציות, {app}, ולהדליק את המיקרופון ואת זיהוי הדיבור.',{app:'Olimei'})]};
+  if(!ios)return {p:[_t('לוחצים על הסמל שליד הכתובת של האתר, ומאשרים את המיקרופון.')]};
+  if(navigator.standalone===true)return {p:[_t('סוגרים את האפליקציה לגמרי, פותחים שוב ולוחצים על המיקרופון. כשהאייפון שואל, מאשרים.'),set]};
+  return {p:[_t('אם הגעת לכאן מאפליקציה אחרת, צריך לפתוח את הדף בספארי. שם האייפון ישאל, ומאשרים.'),set],safari:v&&+v[1]>=17};
+}
+function micNo(e,again){
+  var o=document.getElementById('micno'),s=micNoSay(e);if(o)o.remove();
+  o=document.createElement('div');o.id='micno';o.className='olp';
+  o.innerHTML='<div class="olp-box" role="dialog" aria-modal="true" aria-labelledby="micno-t"><p class="olp-t" id="micno-t">'+_t('המיקרופון לא נפתח')+'</p>'+
+    s.p.map(function(x){return '<p class="olp-s">'+esc(x)+'</p>';}).join('')+
+    (window.__DEV__?'<p class="olp-fine" dir="ltr">'+esc(typeof e==='string'?e:((e&&e.name)||'?')+': '+((e&&e.message)||''))+'</p>':'')+
+    (s.safari?'<a class="olp-cta" style="box-sizing:border-box;text-align:center;text-decoration:none" href="'+esc('x-safari-'+location.href)+'">'+_t('לפתוח בספארי')+'</a>':'')+
+    (again?'<button class="'+(s.safari?'rf-ghost':'olp-cta')+'" data-a="1">'+_t('לנסות שוב')+'</button>':'')+
+    '<button class="rf-ghost" data-x="1">'+_t('סגור')+'</button></div>';
+  o.onclick=function(ev){
+    var b=ev.target.closest('button,a');
+    if(!b&&ev.target!==o)return;
+    o.remove();
+    if(b&&b.getAttribute('data-a')&&again)again();
+  };
+  document.body.appendChild(o);
+}
 function dctRecOk(){return !!(SYNC_SERVER&&micCan());}
 function dctDeaf(){
   var u=navigator.userAgent||'',v=/Version\/(\d+)/.exec(u);
@@ -15843,7 +15872,7 @@ function dctTape(b){
       r.start();s.mr=r;
     }catch(e){off();dctTapeEnd(s,false);showToast(_t('זיהוי הדיבור לא זמין כרגע.'));return;}
     s.t=setTimeout(function(){if(_dct===s)dctStop();},DCT_TAPE_MAX);
-  },function(){dctTapeEnd(s,false);showToast(_t('אין גישה למיקרופון. אפשר לאשר אותה בהגדרות.'));});
+  },function(e){if(s.done)return;dctTapeEnd(s,false);micNo(e,function(){dctToggle(s.btn);});});
 }
 function dctTapeSend(s){
   if(s.done)return;
@@ -16017,7 +16046,7 @@ function dctDone(s){
 function dctFail(s,denied){
   dctDone(s);
   if(s.rec&&!s.said&&dctRecOk()&&s.btn.isConnected){_dctRec=true;dctTape(s.btn);return;}
-  if(denied)showToast(_t('אין גישה למיקרופון. אפשר לאשר אותה בהגדרות.'));
+  if(denied)micNo('denied',function(){dctToggle(s.btn);});
   else showToast(_t('זיהוי הדיבור לא זמין כרגע.'));
 }
 /* an end she did not ask for: settle what was heard and listen again. Five ends in ten seconds with nothing
@@ -21655,12 +21684,10 @@ function micToggle(box,btn,after,mode){
     _micRec.onerror=micFail;
     _micState='listening';micPaint();
     try{_micRec.start();}catch(e){micFail();}
-  },function(){
-    /* refused the microphone, or there is none. On the phone the refusal is
-       remembered and no prompt comes again, so the app has to say where to
-       give it back. */
-    _micErr=''+_t('אין גישה למיקרופון. אפשר לאשר אותה בהגדרות של הטלפון.')+'';
+  },function(e){
+    /* refused the microphone, busy, or there is none: micNo says which, and what to do here */
     micReset();
+    micNo(e,function(){micToggle(box,btn,after,mode);});
   });
 }
 function oneGrow(el){
