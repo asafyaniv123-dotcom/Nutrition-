@@ -13342,6 +13342,30 @@ html body .toast{inset-inline-end:auto;left:50%;transform:translateX(-50%);botto
 (function(){
   if(!/(^|\/)dev(\/|$)/.test(location.pathname))return;
   window.__DEV__=true;
+  /* THE NEWEST BUILD, NOT THE ONE THE PHONE KEPT. The site lets a browser hold a page for ten minutes, and a tab left open
+     holds it for good, so a link to "the new one" could show the old one (Asaf, 28 Dec). On opening, and on coming back to
+     the tab, the site is asked for its date; a newer build is fetched and opened at the same address. Once per build, never
+     over a clip being filmed or a box being written in. */
+  (function(){
+    var at=location.href,busy=false;
+    function look(){
+      if(busy||!window.fetch||document.visibilityState==='hidden')return;
+      busy=true;
+      fetch(location.pathname,{method:'HEAD',cache:'no-store'}).then(function(r){
+        var s=r.ok&&r.headers.get('Last-Modified'),n=s?Date.parse(s):0,seen='';
+        try{seen=sessionStorage.getItem('dev_build')||'';}catch(e){seen=s;}
+        if(!n||seen===s||n<=Date.parse(document.lastModified)+1500)return;
+        return fetch(at,{cache:'reload'}).then(function(q){return q.ok&&q.text();}).then(function(ok){
+          var f=document.activeElement;
+          if(!ok||document.querySelector('.vl-shot.rec')||(f&&/^(INPUT|TEXTAREA)$/.test(f.tagName)))return;
+          sessionStorage.setItem('dev_build',s);
+          if(location.href===at)location.reload();else location.replace(at);
+        });
+      }).catch(function(){}).then(function(){busy=false;});
+    }
+    look();
+    document.addEventListener('visibilitychange',look);
+  })();
   var raw;try{raw=window.localStorage;}catch(e){return;}
   /* ?demo=progress: a throwaway sandbox of its own, emptied on every load */
   var DM=/[?&]demo=(progress|history)(&|$)/.exec(location.search),DEMO=!!DM;
