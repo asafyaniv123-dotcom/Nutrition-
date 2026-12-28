@@ -921,6 +921,16 @@ function labelClean(l) {
   };
   const o = { per100: col(l.per_100g), perPkg: col(l.per_package), package_g: n(l.package_weight_g, 10000) || 0,
     fraction: n(l.portion_fraction, 20) || 0, portion_g: n(l.portion_g, 10000) || 0, unit_g: n(l.unit_weight_g, 5000) || 0 };
+  /* A LABEL PER SERVING, the only column on an American one (28 Dec). With the serving's weight it becomes
+     per 100 g; without it, a serving is the package and the servings eaten are its fraction. */
+  const srv = col(l.per_serving), sg = n(l.serving_g, 5000) || 0, eaten = n(l.servings_eaten, 50) || 0;
+  if (srv && !o.per100 && !o.perPkg) {
+    if (sg) {
+      const m = 100 / sg, r2 = (x) => Math.round(x * m * 100) / 100;
+      o.per100 = { kcal: r2(srv.kcal), p: r2(srv.p), c: r2(srv.c), f: r2(srv.f) };
+      if (!o.portion_g && (eaten || !(o.fraction && o.package_g))) { o.portion_g = Math.round(sg * (eaten || o.fraction || 1) * 10) / 10; o.fraction = 0; }
+    } else if (eaten || !o.package_g) { o.perPkg = srv; o.package_g = 0; o.fraction = eaten || o.fraction || 1; o.portion_g = 0; }
+  }
   return o.per100 || o.perPkg ? o : null;
 }
 function labelCompute(L) {
@@ -929,7 +939,8 @@ function labelCompute(L) {
   let mismatch = null;
   if (L.per100 && L.perPkg && L.package_g) {
     const expected = Math.round(L.per100.kcal * L.package_g / 100);
-    if (L.perPkg.kcal && Math.abs(expected - L.perPkg.kcal) / L.perPkg.kcal > 0.05) mismatch = { expected, printed: L.perPkg.kcal };
+    /* five kcal of rounding is not a disagreement: 2 per 100 ml and 6 for the can */
+    if (L.perPkg.kcal && Math.abs(expected - L.perPkg.kcal) > Math.max(5, 0.05 * L.perPkg.kcal)) mismatch = { expected, printed: L.perPkg.kcal };
   }
   let r = null;
   if (L.fraction > 0) {
@@ -941,16 +952,21 @@ function labelCompute(L) {
   }
   return Object.assign(r || { kcal: null, p: null, c: null, f: null, column: '', how: '' }, { mismatch });
 }
+/* a label as the app keeps it. A disputed item used to get labelClean's own names (per100), which nothing reads back:
+   the corrected label was lost to the saved products and to the next dispute. */
+function labelKeep(L) {
+  return { per_100g: L.per100 && { kcal: L.per100.kcal, protein: L.per100.p, carbs: L.per100.c, fat: L.per100.f },
+    per_package: L.perPkg && { kcal: L.perPkg.kcal, protein: L.perPkg.p, carbs: L.perPkg.c, fat: L.perPkg.f },
+    package_weight_g: L.package_g || 0, portion_fraction: L.fraction || 0, portion_g: L.portion_g || 0,
+    unit_weight_g: L.unit_g || 0 };
+}
 /* what a logged item becomes when it came from a label: the code's figures,
    and the label data kept with it for the next question */
 function labelItem(it) {
   const L = labelClean(it && it.label);
   if (!L) return {};
   const r = labelCompute(L);
-  const keep = { per_100g: L.per100 && { kcal: L.per100.kcal, protein: L.per100.p, carbs: L.per100.c, fat: L.per100.f },
-    per_package: L.perPkg && { kcal: L.perPkg.kcal, protein: L.perPkg.p, carbs: L.perPkg.c, fat: L.perPkg.f },
-    package_weight_g: L.package_g || 0, portion_fraction: L.fraction || 0, portion_g: L.portion_g || 0,
-    unit_weight_g: L.unit_g || 0 };
+  const keep = labelKeep(L);
   if (r.mismatch) return { label: keep, label_mismatch: true };
   if (r.kcal === null) return { label: keep };
   return { calories: r.kcal, protein: r.p, carbs: r.c, fat: r.f, portions: 1, units: 0, label: keep };
@@ -990,7 +1006,8 @@ function coachNoFigures(items) {
   for (const it of Array.isArray(items) ? items : []) {
     if (!it || typeof it !== 'object') continue;
     const L = labelClean(it.label);
-    if (L && labelCompute(L).mismatch) continue;
+    /* a label that says 0 (a diet drink) is a figure too */
+    if (L && (labelCompute(L).mismatch || labelCompute(L).kcal === 0)) continue;
     const k = Object.assign({}, coachTotals(it), labelItem(it)).calories;
     if (k > 0) continue;
     const said0 = it.calories === 0 || (it.per_100g && Number(it.per_100g.kcal) === 0) || it.kcal_per_unit === 0;
@@ -1082,6 +1099,13 @@ function coachUseGrams(items, products, photo) {
         portion_fraction: Number(it.label && it.label.portion_fraction) || undefined,
         portion_g: Number(it.label && it.label.portion_g) || undefined };
       if (!it.brand) it.brand = pr.brand;
+      /* approx_g of a saved product is what was EATEN: half of a 125 g cup sent as 62 g and 0.5 is not a quarter.
+         And with no grams at all, the share is of its own cup or package. */
+      const l0 = it.label, f0 = coachFraction(it), g0 = Number(it.approx_g) || 0, u0 = pr.unit_g || pr.package_g;
+      if (!l0.portion_fraction && !l0.portion_g && u0) {
+        if (g0 > 0 && f0 !== 1 && [pr.unit_g, pr.package_g].some((w) => w && Math.abs(g0 - w * f0) <= Math.max(2, 0.05 * w * f0))) l0.portion_g = g0;
+        else if (!g0 && !(Number(it.grams_whole) > 0)) l0.portion_g = Math.round(u0 * f0 * 10) / 10;
+      }
     } else if (it.product_id) it.product_id = '';
     const l = it.label;
     if (l && typeof l === 'object' && l.per_100g && !(Number(l.portion_fraction) > 0) && !(Number(l.portion_g) > 0)) {
@@ -1097,7 +1121,7 @@ async function labelRecheck(env, dsp, was, fetch = globalThis.fetch) {
   const content = [];
   if (dsp.image) content.push({ type: 'image', source: { type: 'base64', media_type: String(dsp.image.mime || 'image/jpeg'), data: String(dsp.image.data) } });
   content.push({ type: 'text', text:
-    'Read this nutrition label from scratch, column by column, and fill read_label. Copy each column exactly as printed; never mix columns.\n' +
+    'Read this nutrition label from scratch, column by column, and fill read_label. Copy each column exactly as printed; never mix columns. Energy is the kcal figure, never the kJ one.\n' +
     'What they wrote when they logged it: "' + (dsp.said || '') + '"  - from that, the portion eaten: a fraction of the package, or grams.\n' +
     'The item as it was logged (it is disputed - it may be wrong): ' + JSON.stringify(was ? { name: was.name, quantity: was.quantity } : {}) + '\n' +
     (dsp.label ? 'Label data stored from the first reading (check it; it may hold the mistake): ' + JSON.stringify(dsp.label) + '\n' : '') +
@@ -1110,7 +1134,7 @@ async function labelRecheck(env, dsp, was, fetch = globalThis.fetch) {
       body: JSON.stringify({ model: 'claude-sonnet-5', max_tokens: 700,
         system: 'You read nutrition labels for an app. You never answer the person; you only fill the tool.',
         tools: [{ name: 'read_label', description: 'The label, as printed, and the portion eaten.', input_schema: { type: 'object',
-          properties: { per_100g: LABEL_COL, per_package: LABEL_COL, package_weight_g: { type: 'number' },
+          properties: { per_100g: LABEL_COL, per_package: LABEL_COL, per_serving: LABEL_COL, serving_g: { type: 'number' }, servings_eaten: { type: 'number' }, package_weight_g: { type: 'number' },
             portion_fraction: { type: 'number' }, portion_g: { type: 'number' } } } }],
         tool_choice: { type: 'tool', name: 'read_label' },
         messages: [{ role: 'user', content }] }),
@@ -1372,6 +1396,22 @@ function corrClean(c) {
    119 kcal and 6.3 g of fat is 48%. Below 60 kcal it is not worth asking:
    a black coffee is honestly almost nothing. Returns the names, for the
    message that sends the reply back. */
+/* A LABEL IS CHECKED AS WELL (28 Dec): its figures are worked out in labelItem, and the check above it saw only what the
+   model wrote beside them, which is usually nothing. Three misreadings that any packet allows: kilojoules taken for
+   calories, a figure from the neighbouring column, more grams of nutrients than there is food. Returns name + why. */
+function coachLabelOdd(items) {
+  const out = [];
+  for (const it of Array.isArray(items) ? items : []) {
+    const L = labelClean(it && it.label);
+    if (!L || (it && it.product_id)) continue;
+    const c = L.per100 || L.perPkg, m = 4 * c.p + 4 * c.c + 9 * c.f, name = String(it.name || '').slice(0, 60) || 'an item';
+    if (L.per100 && (L.per100.kcal > 905 || L.per100.p + L.per100.c + L.per100.f > 105)) out.push('"' + name + '": more than 100 g of food can hold per 100 g');
+    else if (c.kcal >= 60 && m > 20 && Math.abs(c.kcal / m - 4.184) < 0.6) out.push('"' + name + '": the calories look like the kJ figure');
+    else if (c.kcal >= 60 && m < 0.6 * c.kcal) out.push('"' + name + '": the calories are not explained by the protein, carbs and fat');
+    else if (m > 1.6 * c.kcal && m - c.kcal > 40) out.push('"' + name + '": the protein, carbs and fat come to more calories than the label says');
+  }
+  return out;
+}
 function coachMacrosShort(items) {
   const out = [];
   for (const it of Array.isArray(items) ? items : []) {
@@ -5447,9 +5487,9 @@ These are the ones that come up most, and a guess that drifts from them is a gue
 - Egg, size L: 70 kcal, 6.3 g protein
 - Olive oil, one tablespoon: 120 kcal
 - Yoghurt PRO 20: 130 kcal (and 20 g protein per unit - the number in the name is grams, not a percentage)
-- GO: 110 kcal
+- GO, when neither the flavour nor the packet is known: about 110 kcal. The flavours and cups differ, so a saved product or a packet always comes before this line
 - Müller PROTEIN 25: 160 kcal (25 g protein per unit)
-Scale them by the amount actually eaten. If a label in a photo disagrees with this list, the label wins - it is the packet in front of them.
+Scale them by the amount actually eaten. If a label in a photo, or one of THEIR PRODUCTS, disagrees with this list, the label wins - it is the packet in front of them.
 
 ## Quantity rules
 - Before logging, re-read the user's text for quantity words: "twice", "פעמיים", "2 מנות", "חצי", "עוד אחד", "כל הצלחת". These override what the photo shows.
@@ -5519,6 +5559,10 @@ Scale them by the amount actually eaten. If a label in a photo disagrees with th
 - Israeli labels often have two columns: per 100g and per package. Read each value from ONE column only.
 - Prefer the per-package column when the user ate a whole or a fraction of a package. Use per-100g only when the user gives grams.
 - Never mix values from different columns in the same item.
+- Energy is often printed twice, in kJ and in kcal ("523 kJ / 125 kcal"). Always take the kcal figure; if only kJ is printed, divide by 4.184.
+- A label with neither a per-100g nor a per-package column (most American ones): copy the column into per_serving, serving_g from the serving size, package_weight_g if printed, and servings_eaten. The whole package is all its servings, not one.
+- Rice, pasta, couscous, oats, lentils, soup mixes: the label is usually for the DRY product. When what they ate was weighed cooked, portion_g is the dry weight it was made from (cooked pasta is about 2.2 times its dry weight, rice about 2.8), and assumption says so.
+- A tin or jar: what was eaten is the drained weight, when it is printed.
 - When a label lists ingredients, name the product by what the label says (e.g. pork ham, not turkey; Schweinefleisch is pork). Never guess the meat type or the product from how it looks.
 - If you can't read the ingredients, use a neutral name in the user's language (e.g. "נקניק פרוס", "sliced cold cut") rather than guessing.
 - Logged items carry the label data they were logged from (label). Use it to recalculate when asked; it is the source.
@@ -5598,6 +5642,9 @@ Scale them by the amount actually eaten. If a label in a photo disagrees with th
                     description: 'ONLY for an item whose figures are read from a packet in a photo - the table on the back or the big figures on the front',
                     properties: {
                       per_100g: LABEL_COL, per_package: LABEL_COL,
+                      per_serving: Object.assign({ description: 'ONLY when the label has no per-100g and no per-package column' }, LABEL_COL),
+                      serving_g: { type: 'number', description: 'the weight of one serving, when printed' },
+                      servings_eaten: { type: 'number', description: 'how many servings they ate, with per_serving' },
                       package_weight_g: { type: 'number' },
                       portion_fraction: { type: 'number', description: 'part of the package eaten: 0.5 for half, 1 for all' },
                       portion_g: { type: 'number', description: 'grams eaten, when they said grams' },
@@ -5852,6 +5899,19 @@ Scale them by the amount actually eaten. If a label in a photo disagrees with th
           if (!again.err) { got = again; retried = true; }
         }
       }
+      /* a label whose own figures cannot be right is read once more - see coachLabelOdd. Only with the packet in front of it. */
+      if (images.length && (got.use.input.action === 'add' || got.use.input.action === 'update')) {
+        const odd = coachLabelOdd(got.use.input.items);
+        if (odd.length) {
+          const again = await ask(msgs.concat([
+            { role: 'assistant', content: got.d.content },
+            { role: 'user', content: [{ type: 'tool_result', tool_use_id: got.use.id, is_error: true,
+              content: 'Not logged yet. ' + odd.join('; ') + '. Look at the packet again and send the whole reply again: kcal, never kJ, every figure ' +
+                'from one column. If it really is printed so (alcohol, sweeteners, a lot of fibre), send it as it is.' }] },
+          ]));
+          if (!again.err) { got = again; retried = true; }
+        }
+      }
       /* an item with nothing to work its figures out from - see coachNoFigures */
       if (got.use.input.action === 'add' || got.use.input.action === 'update') {
         const none = coachNoFigures(got.use.input.items);
@@ -6064,7 +6124,7 @@ Scale them by the amount actually eaten. If a label in a photo disagrees with th
           action = 'update';
           items = [{ id: disp.id, name: String(w.name || '').slice(0, 120), quantity: String(w.quantity || '').slice(0, 80),
             calories: disp.now.kcal, protein: disp.now.p, carbs: disp.now.c, fat: disp.now.f, portions: 1, units: 0,
-            assumption: '', meal: '', sodium_level: '', restaurant: false, label: disp.label }];
+            assumption: '', meal: '', sodium_level: '', restaurant: false, label: labelKeep(disp.label) }];
         } else if (action === 'update' && items.some((it) => it.id === disp.id)) { action = 'none'; items = []; }
       }
       /* hidden: the number she typed is not said back to her, whatever the
