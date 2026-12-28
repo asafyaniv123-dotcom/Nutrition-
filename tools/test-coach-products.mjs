@@ -111,6 +111,27 @@ ok(/פרוסת לחם, להוסיף\?/.test(j.message), 'a question written only
 j = await coach({ message: 'אכלתי סלמי', images: PIC }, [SAL], { message: 'רשמתי. גם לחם?', question: 'רואה בתמונה גם פרוסת לחם, להוסיף?' });
 ok(j.message === 'רשמתי. גם לחם?', 'a message that already asks is not asked twice');
 
+/* 6c. the packet in the photo against a saved product (28 Dec): the GO cup prints 20 g and 125 kcal, the saved flavour said 10 g and 64 */
+const GO = { id: 'g1', name: 'GO by Yoplait (תות ובננה)', brand: 'Yoplait', per_100g: { kcal: 51, protein: 8, carbs: 4, fat: 0.5 }, package_g: 125, unit_g: 0 };
+const CUP = { id: 'y', name: 'GO by Yoplait (תותים בשמנת)', quantity: 'גביע', approx_g: 125, product_id: 'g1',
+  label: { per_package: { kcal: 125, protein: 20, carbs: 6.5, fat: 2 }, portion_fraction: 1 } };
+j = await coach({ message: '', images: PIC, products: [GO] }, () => [structuredClone(CUP)]);
+it = j.items && j.items[0];
+ok(it && it.calories === 125 && it.protein === 20 && !it.product_id, 'the figures on the cup win over the saved product: 125 kcal, 20 g - got ' + (it && it.calories + ', ' + it.protein));
+j = await coach({ message: '', images: PIC, products: [Object.assign({}, GO, { package_g: 0 })] }, () => [Object.assign(structuredClone(CUP), { approx_g: 0 })]);
+it = j.items && j.items[0];
+ok(it && it.calories === 125 && it.protein === 20, 'also when nobody knows the weight');
+j = await coach({ message: '', images: PIC, products: [GO] }, () => [{ id: 'y', name: 'GO', quantity: 'גביע', approx_g: 125, product_id: 'g1' }]);
+it = j.items && j.items[0];
+ok(it && it.calories === 64 && it.product_id === 'g1', 'nothing readable on the packet: the saved product stands');
+j = await coach({ message: '', images: PIC, products: [MILRAM] }, () => [{ id: 'm', name: 'Milram', quantity: '40 גרם', approx_g: 40, product_id: 'p1',
+  label: { per_100g: { kcal: 96, protein: 12, carbs: 2, fat: 5 }, portion_g: 40 } }]);
+it = j.items && j.items[0];
+ok(it && it.product_id === 'p1' && it.calories === 38, 'a packet that agrees with the saved product is that product');
+j = await coach({ message: 'גביע GO', products: [GO] }, () => [structuredClone(CUP)]);
+it = j.items && j.items[0];
+ok(it && it.product_id === 'g1' && it.calories === 64, 'no photo in this message: a label retyped by the model does not beat the saved one');
+
 /* 7. the app: what is kept from a reply */
 const src = fs.readFileSync(appPath, 'utf8');
 const a = src.indexOf('var MYPROD_KEY'), z = src.indexOf('function coachApply(j,onDate)');
