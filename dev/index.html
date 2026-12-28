@@ -16090,8 +16090,8 @@ function dctStart(b){
       dctHear(s,t.filter(Boolean).join(DCT_NOSP.test(APP_LOCALE)?'':' '),fin);
     };
     R.onerror=function(e){var x=e&&e.error;if(x==='not-allowed'||x==='service-not-allowed')dctFail(s,true);else if(x!=='no-speech'&&x!=='aborted')dctFail(s,false);};
-    R.onend=function(){if(_dct===s)dctAgain(s,function(){R.start();});else dctDone(s);};
-    R.start();
+    R.onend=function(){if(_dct===s)dctAgain(s,function(){sndMicHear(R);R.start();});else dctDone(s);};
+    sndMicHear(R);R.start();
   }catch(e){dctFail(s,false);}
 }
 /* Stopping is not the end: the recogniser hands over its last, punctuated words a moment after it is
@@ -27267,7 +27267,37 @@ function sndEl(name){
    with whatever is playing and goes quiet on silent. A video the person
    plays with sound is media again (sndMediaPlay below), so it still sounds
    on silent the way every video on the phone does. */
+/* AND A MICROPHONE NEEDS IT BACK. In 'ambient' Safari refuses every request for a microphone at once - InvalidStateError,
+   and no question on the screen (WebKit, MediaDevices::getUserMedia) - and the first chime of a session comes before the first
+   tap. So from 16 to 28 Dec an iPhone that had chimed could not dictate, and the vlog filmed in silence. It is put right here,
+   for every microphone in the app: the session goes back to 'auto' in the same tick as the request, and no chime takes it
+   away while someone is listening. */
+var _sndMics=[];   // who is listening now: a request still waiting, live tracks, a speech recogniser
+function sndMicOn(){
+  _sndMics=(_sndMics||[]).filter(function(m){return !m.done&&m.readyState!=='ended';});
+  return _sndMics.length>0;
+}
+function sndMicTake(m){
+  sndMicOn();_sndMics.push(m);
+  try{if(navigator.audioSession&&navigator.audioSession.type!=='auto')navigator.audioSession.type='auto';}catch(e){}
+  return m;
+}
+/* before SpeechRecognition.start() */
+function sndMicHear(rec){
+  var m=sndMicTake({}),off=function(){m.done=true;};
+  try{rec.addEventListener('end',off);rec.addEventListener('error',off);}catch(e){off();}
+}
+(function(){
+  var M=navigator.mediaDevices,G=M&&M.getUserMedia;
+  if(!G)return;
+  M.getUserMedia=function(q){
+    if(!q||!q.audio)return G.call(M,q);
+    var w=sndMicTake({});
+    return G.call(M,q).then(function(s){s.getAudioTracks().forEach(sndMicTake);w.done=true;return s;},function(e){w.done=true;throw e;});
+  };
+})();
 function sndAmbient(){
+  if(sndMicOn())return;
   try{if(navigator.audioSession&&navigator.audioSession.type!=='ambient')navigator.audioSession.type='ambient';}catch(e){}
 }
 function sndMediaPlay(ev){
@@ -60568,7 +60598,7 @@ function hcmdVoice(){
        Say so, and let the next press record and transcribe instead. */
     if(v&&Date.now()-v.at>1500){_hvNoWords=true;showToast(_t('לא נקלטו מילים. בלחיצה הבאה המיקרופון יקליט ויתמלל בסוף.'));}
   };
-  try{rec.start();hvPaint('listening');}
+  try{sndMicHear(rec);rec.start();hvPaint('listening');}
   catch(e){_hv=null;micToggle('hcmd-in','hcmd-mic',hcmdGo);}
 }
 function hcmdHint(q){
