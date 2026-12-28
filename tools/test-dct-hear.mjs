@@ -20,6 +20,15 @@ async function run(name, plan, o, fn) {
   const f = wav(plan, o.room || 0.002);
   const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + f + '%noloop', '--disable-features=WebRtcAecDump'] });
   const c = await b.newContext({ ...devices['iPhone 13'], locale: 'he-IL', permissions: ['microphone'], ...(shots ? {} : { deviceScaleFactor: 1 }) });
+  /* the browser's own recogniser: none, or one that starts and hears nothing, or one that writes as it hears */
+  await c.addInitScript((sr) => {
+    delete window.SpeechRecognition; delete window.webkitSpeechRecognition; if (!sr) return;
+    window.__sr = []; window.webkitSpeechRecognition = class extends EventTarget {
+      start() { window.__sr.push(this); this.res = []; } abort() { setTimeout(() => this.bye(), 50); }
+      stop() { setTimeout(() => { this.res.forEach((r) => { r.isFinal = true; }); if (this.res.length) this.onresult({ results: this.res }); this.bye(); }, 100); }
+      bye() { this.dispatchEvent(new Event('end')); if (this.onend) this.onend(); }
+      say(t, f) { const r = [{ transcript: t }]; r.isFinal = !!f; const l = this.res[this.res.length - 1]; if (l && !l.isFinal) this.res.pop(); this.res.push(r); this.onresult({ results: this.res }); } };
+  }, o.sr || 0);
   if (o.init) await c.addInitScript(o.init);
   const got = [], says = ['בוקר טוב', 'היום הלכתי לים', 'ואז חזרתי'];
   await c.route(/workers\.dev/, async (r) => {
@@ -69,5 +78,20 @@ await Promise.all([
     await u.p.waitForTimeout(60000); ok('twelve sentences in a minute are a few requests', u.got.length >= 3 && u.got.length <= 5, u.got.length); }),
   run("the day's limit", [[0.5, 0], [2, 1], [30, 0]], { status: 429 }, async (u) => {
     await u.p.waitForTimeout(6000); ok('it says it is the limit, not a failure', await u.strip() === 'הגעת למגבלה של היום.' && !await u.on(), await u.strip()); await u.shot('limit'); }),
+  run('live, as it is said', [[1, 0]], { sr: 1 }, async (u) => {
+    const say = (t, f) => u.p.evaluate(([t, f]) => __sr[__sr.length - 1].say(t, f), [t, f]);
+    await u.p.locator('#rfm-in').tap(); await u.p.keyboard.type('שלום');
+    await say('היום'); ok('the first word is in the box at once', await u.val() === 'שלום היום', await u.val());
+    await say('היום הלכתי'); await say('היום הלכנו לים'); ok('and changes in place as it is heard better', await u.val() === 'שלום היום הלכנו לים', await u.val()); await u.shot('live');
+    await u.p.keyboard.type(' יפה'); await say('היום הלכנו לים ואז'); ok('typing in the middle of it is kept', await u.val() === 'שלום היום הלכנו לים יפה ואז', await u.val());
+    await say('היום הלכנו לים ואז חזרנו.', true); await u.p.waitForTimeout(6000); ok('no recording, no request', !u.got.length && await u.on());
+    await u.p.locator('#rfm-mic').tap(); await u.p.waitForTimeout(500); ok('final, once', await u.val() === 'שלום היום הלכנו לים יפה ואז חזרנו.', await u.val());
+  }),
+  run('the recogniser hears nothing', [[30, 1]], { sr: 1 }, async (u) => {
+    await u.p.waitForTimeout(4500); ok('still the recogniser', await u.on() && await u.p.evaluate(() => !_dct.tape));
+    await u.p.waitForTimeout(2500); ok('the same press goes on as a recording', await u.on() && await u.p.evaluate(() => !!_dct.tape)); ok('dev keeps what the recogniser did', /recogniser/.test(await u.dbg()), await u.dbg()); ok('the miss is counted', await u.p.evaluate(() => dctDeafN()) === 1);
+    await u.p.locator('#rfm-mic').tap(); await u.p.waitForTimeout(1500); ok('and its words are written', await u.val() === 'בוקר טוב', await u.val());
+    await u.p.evaluate(() => dctDeafSet(2)); await u.p.locator('#rfm-mic').tap(); await u.p.waitForTimeout(600); ok('after two misses it records at once', await u.p.evaluate(() => !!(_dct && _dct.tape && __sr.length === 1)));
+  }),
 ]);
 console.log(failed ? failed + ' FAILED' : 'all passed'); process.exit(failed ? 1 : 0);
