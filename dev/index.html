@@ -28436,7 +28436,21 @@ function loadCycle(){
   loadKindSet(ex.name,LOAD_ORDER[(i+1)%LOAD_ORDER.length]);
   plateHint();
 }
-function loadLabel(k){
+/* WHAT IS IN THE HANDS, AND HOW MANY (28 Dec). A woodchop said "6 kg in each hand, equipment: dumbbell" over one ball held in
+   both. Dumbbells come in pairs except here; a ball, a plate or a kettlebell is one except there. Decided exercise by exercise
+   from the demo and the instructions. Only the words read it: the logged number is what she typed, and no sum doubles it. */
+var LOAD_ONE={x24:1,x44:1,x102:1,x114:1,x119:1,x130:1,x164:1,x177:1,x205:1,x209:1,x238:1,x239:1,x240:1,x246:1,x304:1,x315:1,x322:1,x326:1,x338:1,x346:1,x347:1,x360:1,x361:1,x362:1,x364:1,x365:1,x367:1,x380:1,x381:1,x385:1,x387:1,x394:1,x400:1,x489:1};
+var LOAD_TWO={x332:1};
+var LOAD_PIC=[['משקולות יד','bell'],['קטלבל','kettle'],['פלטה','disc'],['כדור כוח','ball']];   // i18n-exempt: library equipment tags, compared; shown through _t
+function loadObj(name){
+  var e=exByName(name),q=(e&&e.q)||[],i;
+  for(i=0;i<LOAD_PIC.length;i++)if(q.indexOf(LOAD_PIC[i][0])>=0)
+    return {q:i?LOAD_PIC[i][0]:'',pic:LOAD_PIC[i][1],one:i?!LOAD_TWO[e.id]:!!LOAD_ONE[e.id]};
+  return {q:'',pic:'bell',one:false};
+}
+function loadLabel(k,name){
+  var o=k==='fixed'&&name?loadObj(name):null;
+  if(o&&o.q)return _t(o.q);
   return k==='bar'?_t('מוט')
        :k==='plate'?_t('מכונת פלטות')
        :k==='stack'?_t('מכונת פינים')
@@ -28687,7 +28701,7 @@ function plateVisualHTML(){
   var unit=weightUnit();
   /* The kind is the switch. It sits on the drawing it changes, the way the
      bar weight already sat on the number it changes. */
-  var sw='<button class="pl-k" onclick="loadCycle()">'+esc(_t('סוג הציוד: {v}',{v:loadLabel(kind)}))+' &#8646;</button>';
+  var sw='<button class="pl-k" onclick="loadCycle()">'+esc(_t('סוג הציוד: {v}',{v:loadLabel(kind,ex&&ex.name)}))+' &#8646;</button>';
 
   if(kind==='stack')
     /* the render, not stackSvg's nine flat rectangles. Nothing is being
@@ -28695,10 +28709,13 @@ function plateVisualHTML(){
        machine and should look like one. */
     return '<div class="pl">'+pbObj('stack','pl-gr')+'<div class="pl-x"><div class="pl-m">'+
       _t('פין בערימה - אין פלטות להרכיב')+'</div>'+sw+'</div></div>';
-  if(kind==='fixed')
-    return '<div class="pl">'+pbObj('bell','pl-gr')+'<div class="pl-x"><div class="pl-m">'+
-      (isFinite(total)&&total>0?_t('{w} לכל יד',{w:fmtWeight(total)}):_t('המשקל הוא המשקולת עצמה'))+
+  if(kind==='fixed'){
+    var ob=loadObj(ex.name),fw=fmtWeight(total);
+    return '<div class="pl">'+pbObj(ob.pic,'pl-gr')+'<div class="pl-x"><div class="pl-m">'+
+      (isFinite(total)&&total>0?(ob.one?_t('משקל אחד של {w}',{w:fw}):_t('{w} לכל יד',{w:fw}))
+        :ob.q?_t('המשקל שכתוב על הציוד'):_t('המשקל הוא המשקולת עצמה'))+
       '</div>'+sw+'</div></div>';
+  }
   if(kind==='body')
     return '<div class="pl"><div class="pl-x"><div class="pl-m">'+
       (isFinite(total)&&total>0?_t('משקל גוף + {w}',{w:fmtWeight(total)}):_t('משקל גוף בלבד'))+
@@ -37210,7 +37227,7 @@ function exGearBoxHTML(ex){
      is a different question and keeps its own drawing: that one is
      FUNCTIONAL, it says which discs to put on, and a photograph cannot. */
   if(kind==='stack')art=pbObj('stack');
-  else if(kind==='fixed')art=pbObj('bell');
+  else if(kind==='fixed')art=pbObj(loadObj(ex.name).pic);
   else if(kind==='bar'||kind==='plate'){
     /* the weight the boxes open on, so the square shows the bar as it will
        be loaded rather than as an empty one */
@@ -37219,7 +37236,7 @@ function exGearBoxHTML(ex){
     art=plateArtHTML(r.plates);
   }
   return '<button class="fx-box fx-gear" onclick="exGearOpen()">'+
-    '<span class="fx-h">'+esc(loadLabel(kind))+'</span>'+
+    '<span class="fx-h">'+esc(loadLabel(kind,ex.name))+'</span>'+
     (art?'<span class="fx-art">'+art+'</span>':'')+'</button>';
 }
 /* The panel is plateVisualHTML() unchanged - the drawing, the split, and the
