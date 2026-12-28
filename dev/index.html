@@ -4539,7 +4539,7 @@ html[dir=ltr] .swipe-trash:not(.on){transform:translate(140%,-50%) scale(.8)}
 .rfmv-a small{font-size:11.5px;font-weight:600;opacity:.85}
 .rfmv-run{animation-duration:6s}
 /* dev's corner badge sat over the undo bar's button (both at the bottom inline-end) - the bar wins while it is up */
-body:has(#undo-bar) #dev-badge,body:has(#vl-ov) #dev-badge,body:has(.toast) #dev-badge{display:none!important}
+body:has(#undo-bar) #dev-badge,body:has(#vl-ov) #dev-badge,body:has(#micno) #dev-badge,body:has(.toast) #dev-badge{display:none!important}
 .rf-secs-n{font-size:11px;color:var(--muted);line-height:1.65;margin-bottom:14px}
 .rf-secs-all{width:100%;border:1.5px solid #e0d8ce;background:none;border-radius:13px;padding:11px;margin-bottom:9px;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--muted);cursor:pointer}
 .rf-secs-all.on{border-color:var(--violet-700);background:linear-gradient(135deg,var(--violet-50),var(--violet-100));color:var(--violet-700)}
@@ -5298,7 +5298,7 @@ body.mod-home.hch-chat .bhelp,body.mod-home.hch-chat .bhalo{display:none!importa
 .vl-canvas.mirror{transform:scaleX(-1)}
 .vl-video{width:100%;height:100%;object-fit:contain;display:block}
 .vl-left,.vl-orient,.vl-zoom{position:absolute;border:none;border-radius:99px;background:rgba(251,248,243,.9);color:#4a453f;font-family:inherit;font-weight:800}
-.vl-left{top:10px;inset-inline-start:10px;padding:4px 11px;font-size:13px;font-variant-numeric:tabular-nums}
+.vl-left{top:10px;inset-inline-start:10px;padding:4px 10px;font-size:12.5px;font-variant-numeric:tabular-nums}
 .vl-left:empty{display:none}
 .vl-mute{position:absolute;bottom:10px;inset-inline-start:10px;width:36px;height:36px;border-radius:50%;background:#b2452f;color:#fff;display:none;place-items:center}
 .vl-mute.on{display:grid}.vl-mute svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -5312,7 +5312,7 @@ body.mod-home.hch-chat .bhelp,body.mod-home.hch-chat .bhalo{display:none!importa
 .vl-msg:empty{display:none}
 .vl-actions{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:12px}
 .vl-bar{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 4px}
-.vl-tool{width:92px;display:flex;flex-direction:column;align-items:center;gap:7px}
+.vl-tool{width:92px;align-self:flex-start;margin-top:12px;display:flex;flex-direction:column;align-items:center;gap:7px}
 .vl-tool small{font-size:12px;font-weight:700;line-height:1.25;color:var(--nu-muted);text-align:center}
 .vl-bar.go .vl-tool{visibility:hidden}
 #vl-flip{visibility:hidden}#vl-flip.on{visibility:visible}.vl-bar.go #vl-flip.on{visibility:visible}
@@ -15818,6 +15818,35 @@ function dctCan(){var P=dctNative();return P===null?!!dctWeb()||dctRecOk():!!P;}
    no word ever comes, with no error to go by. There the same button records, and the words are written when it is
    pressed again (/transcribe, as the journal does). Any other browser gets there when its recogniser fails.
    The iPhone app itself never does: it has Apple's recogniser on the phone, and the voice stays there. */
+/* ── THE MICROPHONE DID NOT OPEN ── (28 Dec) one sheet for every microphone. e: the browser's error, or 'denied' from
+   the iPhone app. again: the same press once more, called from the tap, since a phone asks only then */
+function micNoSay(e){
+  var n=(e&&e.name)||'',u=navigator.userAgent||'',ios=/iP(hone|ad|od)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1),v=/Version\/(\d+)/.exec(u),
+      set=_t('לא הופיעה שאלה? בהגדרות של האייפון: אפליקציות, ספארי, מיקרופון, ולבחור "לשאול".');
+  if(n==='NotFoundError')return {p:[_t('לא נמצא מיקרופון במכשיר.')]};
+  if(e!=='denied'&&n!=='NotAllowedError'&&n!=='SecurityError')return {p:[_t('אולי הוא תפוס בשיחה או באפליקציה אחרת. סוגרים אותה ומנסים שוב.')]};
+  if(dctNative()!==null)return {p:[_t('בהגדרות של האייפון: אפליקציות, {app}, ולהדליק את המיקרופון ואת זיהוי הדיבור.',{app:'Olimei'})]};
+  if(!ios)return {p:[_t('לוחצים על הסמל שליד הכתובת של האתר, ומאשרים את המיקרופון.')]};
+  if(navigator.standalone===true)return {p:[_t('סוגרים את האפליקציה לגמרי, פותחים שוב ולוחצים על המיקרופון. כשהאייפון שואל, מאשרים.'),set]};
+  return {p:[_t('אם הגעת לכאן מאפליקציה אחרת, צריך לפתוח את הדף בספארי. שם האייפון ישאל, ומאשרים.'),set],safari:v&&+v[1]>=17};
+}
+function micNo(e,again){
+  var o=document.getElementById('micno'),s=micNoSay(e);if(o)o.remove();
+  o=document.createElement('div');o.id='micno';o.className='olp';
+  o.innerHTML='<div class="olp-box" role="dialog" aria-modal="true" aria-labelledby="micno-t"><p class="olp-t" id="micno-t">'+_t('המיקרופון לא נפתח')+'</p>'+
+    s.p.map(function(x){return '<p class="olp-s">'+esc(x)+'</p>';}).join('')+
+    (window.__DEV__?'<p class="olp-fine" dir="ltr">'+esc(typeof e==='string'?e:((e&&e.name)||'?')+': '+((e&&e.message)||''))+'</p>':'')+
+    (s.safari?'<a class="olp-cta" style="box-sizing:border-box;text-align:center;text-decoration:none" href="'+esc('x-safari-'+location.href)+'">'+_t('לפתוח בספארי')+'</a>':'')+
+    (again?'<button class="'+(s.safari?'rf-ghost':'olp-cta')+'" data-a="1">'+_t('לנסות שוב')+'</button>':'')+
+    '<button class="rf-ghost" data-x="1">'+_t('סגור')+'</button></div>';
+  o.onclick=function(ev){
+    var b=ev.target.closest('button,a');
+    if(!b&&ev.target!==o)return;
+    o.remove();
+    if(b&&b.getAttribute('data-a')&&again)again();
+  };
+  document.body.appendChild(o);
+}
 function dctRecOk(){return !!(SYNC_SERVER&&micCan());}
 function dctDeaf(){
   var u=navigator.userAgent||'',v=/Version\/(\d+)/.exec(u);
@@ -15849,7 +15878,7 @@ function dctTape(b){
       r.start();s.mr=r;
     }catch(e){off();dctTapeEnd(s,false);showToast(_t('זיהוי הדיבור לא זמין כרגע.'));return;}
     s.t=setTimeout(function(){if(_dct===s)dctStop();},DCT_TAPE_MAX);
-  },function(){dctTapeEnd(s,false);showToast(_t('אין גישה למיקרופון. אפשר לאשר אותה בהגדרות.'));});
+  },function(e){if(s.done)return;dctTapeEnd(s,false);micNo(e,function(){dctToggle(s.btn);});});
 }
 function dctTapeSend(s){
   if(s.done)return;
@@ -16023,7 +16052,7 @@ function dctDone(s){
 function dctFail(s,denied){
   dctDone(s);
   if(s.rec&&!s.said&&dctRecOk()&&s.btn.isConnected){_dctRec=true;dctTape(s.btn);return;}
-  if(denied)showToast(_t('אין גישה למיקרופון. אפשר לאשר אותה בהגדרות.'));
+  if(denied)micNo('denied',function(){dctToggle(s.btn);});
   else showToast(_t('זיהוי הדיבור לא זמין כרגע.'));
 }
 /* an end she did not ask for: settle what was heard and listen again. Five ends in ten seconds with nothing
@@ -16946,7 +16975,7 @@ function vlogBar(rec){
 /* ── NO SOUND ── said before filming and not after it. The lens wears a crossed-out microphone for as long as there is none.
    The shutter then asks for the microphone once more - the tap itself is what a phone may have been waiting for - and when
    the answer is still no, filming silent is a choice the person makes. It is asked once for each time the camera opens. */
-var _vlSilent=false,_vlMicWhy='';
+var _vlSilent=false,_vlMicErr=null;
 function vlogHears(){return !!(_vlAudio&&_vlAudio.readyState==='live'&&!_vlAudio.muted);}
 function vlogHush(){
   var on=vlogHears(),e=document.getElementById('vl-mute');
@@ -16954,7 +16983,7 @@ function vlogHush(){
   if(_vlAudio)_vlAudio.onmute=_vlAudio.onunmute=_vlAudio.onended=function(){if(_vlCamV&&document.querySelector('.vl-shot:not(.rec)'))vlogHush();};
   if(e)e.classList.toggle('on',!on);
   vlogMsg(on?'':_t('המיקרופון לא זמין כרגע, אז הסרטון יוקלט בלי קול.')+
-    (_vlMicWhy&&document.getElementById('dev-badge')?'<br><small dir="ltr">'+esc(_vlMicWhy)+'</small>':''));
+    (_vlMicErr&&window.__DEV__?'<br><small dir="ltr">'+esc((_vlMicErr.name||'?')+': '+(_vlMicErr.message||''))+'</small>':''));
   return on;
 }
 function vlogMic(){
@@ -16962,9 +16991,9 @@ function vlogMic(){
   return navigator.mediaDevices.getUserMedia({audio:VL_MIC}).then(function(s){
     var a=s.getAudioTracks()[0]||null;
     if(!_vlCamV||!document.getElementById('vl-ov')){if(a)a.stop();return;}
-    _vlAudio=a;_vlMute=!a;_vlMicWhy='';
+    _vlAudio=a;_vlMute=!a;_vlMicErr=null;
     return vlogWaitFor(vlogHears,600);
-  },function(e){_vlMicWhy=(e&&e.name||'?')+(e&&e.message?': '+e.message:'');});
+  },function(e){_vlMicErr=e||{};});
 }
 function vlogShoot(){
   if(!_vlCamV||_vlMicAsk)return;
@@ -16977,16 +17006,20 @@ function vlogShoot(){
     if(vlogHush())return vlogRecord();
     vlogActions('<button class="vl-btn" onclick="vlogMicAgain()">'+_t('נסה שוב')+'</button>'+
       '<button class="vl-flat" onclick="_vlSilent=true;vlogRecord()">'+_t('לצלם בלי קול')+'</button>');
+    micNo(_vlMicErr,vlogMicAgain);   // what to do about it, over the choice
   });
 }
 var _vlMicAsk=false;
 function vlogMicAgain(){
   if(_vlMicAsk)return;
   _vlMicAsk=true;
-  vlogMic().then(function(){_vlMicAsk=false;if(_vlCamV&&document.getElementById('vl-ov')&&vlogHush())vlogBar(false);});
+  vlogMic().then(function(){_vlMicAsk=false;
+    if(!_vlCamV||!document.getElementById('vl-ov'))return;
+    if(vlogHush())vlogBar(false);else micNo(_vlMicErr,vlogMicAgain);
+  });
 }
 function vlogOpenCam(){
-  _vlWhy='';_vlMute=false;_vlMicWhy='';_vlMicAsk=false;
+  _vlWhy='';_vlMute=false;_vlMicErr=null;_vlMicAsk=false;
   var held=false,wait=function(ms){return new Promise(function(r){setTimeout(r,ms);});};
   if(_dct){dctStop();held=true;}
   if(_micState==='listening'){micStop();held=true;}
@@ -16994,7 +17027,7 @@ function vlogOpenCam(){
   function go(){
     return vlogGetCam(asks[i]).then(function(){_vlMute=!_vlAudio;},function(e){
       var n=e&&e.name;
-      if(i<3)_vlMicWhy=(n||'?')+(e&&e.message?': '+e.message:'');
+      if(i<3)_vlMicErr=e;
       /* a no to both may be a no to the microphone alone - or a phone that lost its microphone and calls that a no
          (WebKit 319706) - so the picture is asked for by itself, once */
       if(n==='NotAllowedError'&&i<3&&document.getElementById('vl-ov')){i=3;return go();}
@@ -17797,6 +17830,7 @@ function vlogDrop(){
   var o=document.getElementById('vl-ov');if(o)o.remove();
 }
 function vlogClose(){
+  var mn=document.getElementById('micno');if(mn)mn.remove();
   vlogDrop();
   vlPlStopAll();
   document.body.style.overflow='';
@@ -21717,7 +21751,7 @@ function micToggle(box,btn,after,mode){
     var mt=micMime();
     try{_micRec=mt?new MediaRecorder(stream,{mimeType:mt}):new MediaRecorder(stream);}
     catch(e){micFail();return;}
-    _micRec.ondataavailable=function(ev){if(ev.data&&ev.data.size)_micChunks.push(ev.data);};
+    _micRec.ondataavailable=function(ev){if(_micChunks&&ev.data&&ev.data.size)_micChunks.push(ev.data);};
     _micRec.onstop=function(){
       var blob=new Blob(_micChunks,{type:(_micRec&&_micRec.mimeType)||mt||'audio/webm'});
       if(_micStream){try{_micStream.getTracks().forEach(function(t){t.stop();});}catch(e){}_micStream=null;}
@@ -21727,12 +21761,10 @@ function micToggle(box,btn,after,mode){
     _micRec.onerror=micFail;
     _micState='listening';micPaint();
     try{_micRec.start();}catch(e){micFail();}
-  },function(){
-    /* refused the microphone, or there is none. On the phone the refusal is
-       remembered and no prompt comes again, so the app has to say where to
-       give it back. */
-    _micErr=''+_t('אין גישה למיקרופון. אפשר לאשר אותה בהגדרות של הטלפון.')+'';
+  },function(e){
+    /* refused the microphone, busy, or there is none: micNo says which, and what to do here */
     micReset();
+    micNo(e,function(){micToggle(box,btn,after,mode);});
   });
 }
 function oneGrow(el){

@@ -146,6 +146,8 @@ const ALLOW = new Set([
   'קורא את הספרות…','קורא את התמונה…','קורא מה כתבת…',           /* the app reading */
   'מסתכל על התמונה…',                                           /* the app looking */
   'כותב את מה שאמרת',                                          /* the app writing */
+  'לא נמצא מיקרופון במכשיר.',                                 /* the microphone */
+  'אם הגעת לכאן מאפליקציה אחרת, צריך לפתוח את הדף בספארי. שם האייפון ישאל, ומאשרים.',   /* impersonal; הגעת is hers too */
   'כותב לך על השבוע',                                           /* the app writing */
   'פירוק בטוח',                                                 /* adjective on פירוק */
   /* The approved rewording of 29 Oct (audit items 10-60). Each word below
