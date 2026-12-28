@@ -17030,7 +17030,7 @@ function vlogShoot(){
     if(vlogHush())return vlogRecord();
     vlogActions('<button class="vl-btn" onclick="vlogMicAgain()">'+_t('נסה שוב')+'</button>'+
       '<button class="vl-flat" onclick="_vlSilent=true;vlogRecord()">'+_t('לצלם בלי קול')+'</button>');
-    micNo(_vlMicErr,vlogMicAgain);   // what to do about it, over the choice
+    if(_vlMicErr&&_vlMicErr.name==='NotAllowedError')micNo(_vlMicErr,vlogMicAgain);   // a real no: where to allow it
   });
 }
 var _vlMicAsk=false;
@@ -17039,7 +17039,7 @@ function vlogMicAgain(){
   _vlMicAsk=true;
   vlogMic().then(function(){_vlMicAsk=false;
     if(!_vlCamV||!document.getElementById('vl-ov'))return;
-    if(vlogHush())vlogBar(false);else micNo(_vlMicErr,vlogMicAgain);
+    if(vlogHush())vlogBar(false);
   });
 }
 function vlogOpenCam(){
@@ -27371,16 +27371,25 @@ function sndEl(name){
 /* AND A MICROPHONE NEEDS IT BACK. In 'ambient' Safari refuses every request for a microphone at once - InvalidStateError,
    and no question on the screen (WebKit, MediaDevices::getUserMedia) - and the first chime of a session comes before the first
    tap. So from 16 to 28 Dec an iPhone that had chimed could not dictate, and the vlog filmed in silence. It is put right here,
-   for every microphone in the app: the session goes back to 'auto' in the same tick as the request, and no chime takes it
-   away while someone is listening. */
-var _sndMics=[];   // who is listening now: a request still waiting, live tracks, a speech recogniser
+   for every microphone in the app, in the same tick as the request, and no chime takes it away while someone is listening. */
+/* Three things a real iPhone does that a pretend one did not (28 Dec, read in WebKit's source after the first repair failed there):
+   - the object behind navigator.mediaDevices is thrown away and made anew whenever nothing holds it, and a function put on it goes
+     with it. So the wrapper sits on MediaDevices.prototype.
+   - after a refresh the page's type reads 'auto' while the phone still holds the 'ambient' of the page before (the type belongs to
+     the page, the category to the process). So the type is always SET, never skipped because it looks right.
+   - only two states let a microphone in, and 'play-and-record' says so out loud. It is given back when the last one lets go. */
+var _sndMics=[],_sndMicT=0;   // who is listening now: a request still waiting, live tracks, a speech recogniser
 function sndMicOn(){
   _sndMics=(_sndMics||[]).filter(function(m){return !m.done&&m.readyState!=='ended';});
   return _sndMics.length>0;
 }
+function sndSession(v){try{if(navigator.audioSession)navigator.audioSession.type=v;}catch(e){}}
+function sndSessionNow(){try{return navigator.audioSession?navigator.audioSession.type:'none';}catch(e){return '?';}}
 function sndMicTake(m){
   sndMicOn();_sndMics.push(m);
-  try{if(navigator.audioSession&&navigator.audioSession.type!=='auto')navigator.audioSession.type='auto';}catch(e){}
+  sndSession('play-and-record');
+  clearInterval(_sndMicT);
+  _sndMicT=setInterval(function(){if(!sndMicOn()){clearInterval(_sndMicT);if(sndSessionNow()==='play-and-record')sndSession('auto');}},400);
   return m;
 }
 /* before SpeechRecognition.start() */
@@ -27389,12 +27398,26 @@ function sndMicHear(rec){
   try{rec.addEventListener('end',off);rec.addEventListener('error',off);}catch(e){off();}
 }
 (function(){
-  var M=navigator.mediaDevices,G=M&&M.getUserMedia;
+  var P=window.MediaDevices&&MediaDevices.prototype,G=P&&P.getUserMedia;
   if(!G)return;
-  M.getUserMedia=function(q){
-    if(!q||!q.audio)return G.call(M,q);
-    var w=sndMicTake({});
-    return G.call(M,q).then(function(s){s.getAudioTracks().forEach(sndMicTake);w.done=true;return s;},function(e){w.done=true;throw e;});
+  P.getUserMedia=function(q){
+    var me=this,w,was,again=false;
+    if(!q||!q.audio)return G.call(me,q);
+    was=sndSessionNow();w=sndMicTake({});
+    function ask(){
+      var at=sndSessionNow();
+      return G.call(me,q).then(function(s){s.getAudioTracks().forEach(sndMicTake);w.done=true;return s;},function(e){
+        if(!again&&e&&e.name==='InvalidStateError'){
+          again=true;sndSession('auto');sndSession('play-and-record');
+          return new Promise(function(r){setTimeout(r,350);}).then(ask);
+        }
+        w.done=true;
+        /* on dev the refusal carries what the session was, so one screenshot tells which of these it is */
+        if(window.__DEV__&&e&&e.name)try{e=new DOMException((e.message||'')+' ['+was+' > '+at+(again?', twice':'')+']',e.name);}catch(x){}
+        throw e;
+      });
+    }
+    return ask();
   };
 })();
 function sndAmbient(){
@@ -27405,7 +27428,7 @@ function sndMediaPlay(ev){
   var m=ev.target;
   if(!m||m.muted||!m.tagName)return;
   for(var k in _sndEls)if(_sndEls[k]===m)return;
-  try{if(navigator.audioSession&&navigator.audioSession.type!=='auto')navigator.audioSession.type='auto';}catch(e){}
+  if(!sndMicOn())sndSession('auto');
 }
 document.addEventListener('play',sndMediaPlay,true);
 function sndPlay(name,vol){
