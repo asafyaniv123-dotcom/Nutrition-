@@ -13339,7 +13339,19 @@ html body .toast{inset-inline-end:auto;left:50%;transform:translateX(-50%);botto
   var raw;try{raw=window.localStorage;}catch(e){return;}
   /* ?demo=progress: a throwaway sandbox of its own, emptied on every load */
   var DM=/[?&]demo=(progress|history)(&|$)/.exec(location.search),DEMO=!!DM;
-  var P=DEMO?'demo:':'dev:',SEEDED=P+'__seeded';
+  /* ?try=<screen>: straight to a screen, for a link in a chat (tools/patches/try-links.mjs). A profile already here is
+     used as it is; with none, a sample one lives under its own prefix. "Has a profile" is doorDone()'s own list. */
+  var TM=DEMO?null:/[?&]try=([a-z]+)/i.exec(location.search),TRY=false;
+  if(TM){
+    TRY=true;
+    for(var ti=0;ti<raw.length;ti++){var tk=raw.key(ti)||'';
+      if(/^(dev:)?(app_onboarded|greet_name|home_areas|sum_reminder|profile_v1|targets_v1|day_|dplan_|sum_\d)/.test(tk)){TRY=false;break;}}
+    window.__TRY__={go:TM[1].toLowerCase(),sample:TRY};
+    document.addEventListener('DOMContentLoaded',function(){var s=document.getElementById('splash');if(s)s.remove();});
+  }
+  var P=DEMO?'demo:':TRY?'try:':'dev:',SEEDED=P+'__seeded';
+  if(TRY&&raw.getItem(SEEDED)!=='1'){
+    raw.setItem(P+'app_onboarded','1');raw.setItem(P+'app_lang','he');raw.setItem(P+'prg_intro','1');raw.setItem(SEEDED,'1');}
   if(DEMO){window.__DEMO__=DM[1];
     for(var di=raw.length-1;di>=0;di--){var dk=raw.key(di);if(dk&&dk.indexOf(P)===0)raw.removeItem(dk);}
     raw.setItem(SEEDED,'1');raw.setItem(P+'app_onboarded','1');}
@@ -13355,7 +13367,7 @@ html body .toast{inset-inline-end:auto;left:50%;transform:translateX(-50%);botto
   }
   function seed(){
     var pairs=[],i,k;
-    for(i=0;i<raw.length;i++){k=raw.key(i);if(k&&k.indexOf(P)!==0)pairs.push([k,raw.getItem(k)]);}
+    for(i=0;i<raw.length;i++){k=raw.key(i);if(k&&k.indexOf(P)!==0&&!/^(try|demo):/.test(k))pairs.push([k,raw.getItem(k)]);}
     for(i=0;i<pairs.length;i++){try{raw.setItem(P+pairs[i][0],pairs[i][1]);}catch(e){}}
     try{raw.setItem(SEEDED,'1');}catch(e){}
   }
@@ -13402,6 +13414,12 @@ html body .toast{inset-inline-end:auto;left:50%;transform:translateX(-50%);botto
     }
     return 'data:image/svg+xml;utf8,'+encodeURIComponent(s+'</svg>');
   }
+  /* the sample's own days: last week, and an evening yesterday so nothing asks about it. Once. */
+  window.__tryFill=function(){
+    if(!TRY||raw.getItem(P+'try_ready'))return;
+    raw.setItem(P+'try_ready','1');
+    try{window.__devDemoWeek();var y=dayShift(-1),r=loadSummary(y)||{};r.done=true;r.dayRating=r.dayRating||7;saveSummary(y,r);}catch(e){}
+  };
   window.__devDemoWeek=function(){
     var sun=weekStartOf(dayShift(-7)),days=[],i;
     for(i=0;i<7;i++)days.push(dayShift(i,new Date(sun+'T12:00:00')));
@@ -13530,7 +13548,7 @@ html body .toast{inset-inline-end:auto;left:50%;transform:translateX(-50%);botto
       return ' ' + p(d.getDate()) + '/' + p(d.getMonth()+1) + ' ' +
              p(d.getHours()) + ':' + p(d.getMinutes());
     })();
-    var LABEL=(isolated?'DEV':'DEV ⚠ shared')+STAMP;
+    var LABEL=(isolated?'DEV':'DEV ⚠ shared')+STAMP+(TRY?' · דוגמה':'');   // i18n-exempt: the dev badge
     b.textContent=LABEL;
     /* THE SAFE AREA, or it is invisible exactly where it is needed. The
        installed app is standalone with viewport-fit=cover, so top:4px puts
@@ -13979,6 +13997,7 @@ function asetSteps(a,upd){
 /* other training stored before "same days every week?" was asked - asked once, never again */
 function fitNeedsMode(o){o=o||fitMe();return !o.oMode&&!o.modeAsked&&(o.other||[]).filter(function(x){return x!=='none';}).length>0;}   // i18n-exempt: a stored key
 function asetMaybe(a){
+  if(window.__TRY__)return;
   if(asetSeen(a)){
     if(a==='nutrition'&&nqNeedsUpdate())asetOpen(a,true);
     /* opened first, then marked: the steps are read from the answers as they stand */
@@ -16399,7 +16418,7 @@ function idbOpen(){
   if(_idbDead||!window.indexedDB)return Promise.resolve(null);
   return new Promise(function(res){
     var rq;
-    try{rq=indexedDB.open('bm-photos',1);}catch(e){_idbDead=true;return res(null);}
+    try{rq=indexedDB.open(window.__TRY__&&window.__TRY__.sample?'try-photos':'bm-photos',1);}catch(e){_idbDead=true;return res(null);}
     rq.onupgradeneeded=function(){try{rq.result.createObjectStore('p');}catch(e){}};
     rq.onsuccess=function(){_idb=rq.result;res(_idb);};
     rq.onerror=function(){_idbDead=true;res(null);};
@@ -27475,7 +27494,16 @@ var GO_ROUTES={
   together: function(){enterModule('fitness');setTimeout(function(){if(_goTg)tgJoin(_goTg);},420);},
   profile:  function(){enterModule('nutrition');setTimeout(function(){switchTab('profile');},420);}
 };
+/* the screens only a ?try= link reaches (dev) */
+var TRY_ROUTES={
+  closet:   function(){enterModule('closet');},
+  summary:  function(){goHome();wkDeckOpen(wkBestWeek());},
+  recipes:  function(){enterModule('nutrition');setTimeout(function(){switchTab('recipes');},420);},
+  treadmill:function(){enterModule('fitness');setTimeout(trdOpen,420);},
+  remember: function(){enterModule('endofday');setTimeout(function(){var e=document.getElementById('rfm');if(e)e.scrollIntoView({block:'center'});},420);}
+};
 function goParam(){
+  if(window.__TRY__)return window.__TRY__.go;
   var m=/[?&]go=([a-z]+)/i.exec(location.search)||/#go=([a-z]+)/i.exec(location.hash);
   return m?m[1].toLowerCase():'';
 }
@@ -27486,13 +27514,14 @@ function goParam(){
    address is spent */
 var _goTg='';
 function goRoute(){
-  var k=goParam();
-  if(!k||!GO_ROUTES[k])return;
+  var k=goParam(),T=window.__TRY__,go=GO_ROUTES[k]||(T&&TRY_ROUTES[k]);
+  if(T&&T.sample){window.__tryFill();try{renderHomeGrid();renderHomeToday();}catch(e){}}
+  if(!k||!go)return;
   var tgm=/[?&#]tg=([A-Za-z0-9]{6})/.exec(location.search+location.hash);
   _goTg=tgm?tgm[1].toUpperCase():'';
-  try{history.replaceState(null,'',location.pathname);}catch(e){}
+  if(!T||!T.sample)try{history.replaceState(null,'',location.pathname);}catch(e){}   // a sample link keeps its address: a refresh comes back here
   setTimeout(function(){
-    try{GO_ROUTES[k]();window.scrollTo(0,0);}catch(e){}
+    try{go();window.scrollTo(0,0);}catch(e){}
   },60);
 }
 function enterModule(mod){
@@ -57648,6 +57677,7 @@ function areaTourDemo(k){
 function areaTourSeen(a){try{return !!(JSON.parse(localStorage.getItem(AREA_TOUR_KEY)||'{}')||{})[a];}catch(e){return true;}}
 function areaTourMark(a){var o={};try{o=JSON.parse(localStorage.getItem(AREA_TOUR_KEY)||'{}')||{};}catch(e){}o[a]=1;try{localStorage.setItem(AREA_TOUR_KEY,JSON.stringify(o));}catch(e){}}
 function areaTourMaybe(a,tries){
+  if(window.__TRY__)return;
   try{if(!localStorage.getItem(FIRST_RUN_KEY))return;}catch(e){return;}
   if(areaTourSeen(a)||!areaTourStep(a,'n'))return;
   if(typeof currentModule!=='undefined'&&currentModule!==a)return;
@@ -62036,7 +62066,8 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)setT
       if(_bkR)bkaResume(_bkR);
       else if(window.__DEV__&&/[?&]door=1(&|$)/.test(location.search)){
         doorOpen();
-      }else if(!doorDone()){ doorOpen(); }
+      }else if(window.__TRY__){ /* a ?try= link: straight to the screen */ }
+      else if(!doorDone()){ doorOpen(); }
       /* everyone already here without an account: the same step, once, and it is the way in (30 Nov) */
       else if(bkaLive()&&!bkaSess())bkaGate();
     }catch(e){}
