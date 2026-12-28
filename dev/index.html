@@ -15513,9 +15513,7 @@ function langRepaint(){
      address you exists only where the app can honour the answer. */
   try{
     if(document.getElementById('door')){
-      /* the step she is on is found by name: signing in or choosing a form of address shortens the list */
-      var _ds=_doorSteps[_doorStep];_doorSteps=doorSteps();
-      if(_doorSteps.indexOf(_ds)>=0)_doorStep=_doorSteps.indexOf(_ds);
+      _doorSteps=doorSteps();
       if(_doorStep>=_doorSteps.length)_doorStep=_doorSteps.length-1;
       doorPaint();
       return;
@@ -15850,9 +15848,11 @@ function dctCan(){var P=dctNative();return P===null?!!dctWeb()||dctRecOk():!!P;}
 /* ── WHERE THE BROWSER LISTENS AND HEARS NOTHING (27 Dec, Asaf's iPhone) ──
    In a browser on an iPhone the recogniser may start, the phone shows its microphone, and no word ever comes, with no
    error to go by (webkit.org/b/321436: iOS 27, sometimes 26, also in browsers inside other apps). The recogniser is still
-   first, because it writes while the person speaks. After five seconds without a word (twelve where it has worked) the
-   same press goes on as a recording, each stretch written at the pause after it (/transcribe). Where a voice was there to be heard twice, the
-   next three days record from the start. Any other browser gets there when its recogniser fails.
+   first, because it writes while the person speaks. After a session ends the next ones are deaf until about a minute and
+   a half of rest, so a press within two minutes of the last one records, each stretch written at the pause after it
+   (/transcribe). So does the same press after ten seconds without a word, or when the phone ends the recogniser by
+   itself. Where a voice was there to be heard twice, the next day records from the start. Any other browser gets there
+   when its recogniser fails.
    The iPhone app itself never does: it has Apple's recogniser on the phone, and the voice stays there. */
 /* ── A MICROPHONE THAT WAS REFUSED ── (28 Dec) one short line, only when the person or the phone said no, with where to allow it.
    Any other failure says nothing (Asaf, 28 Dec: no app tells you the microphone is busy elsewhere); dev prints the browser's reason.
@@ -15881,18 +15881,20 @@ function dctDeaf(){
   var u=navigator.userAgent||'';
   return /iP(hone|ad|od)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
 }
-function dctRecNow(){return dctNative()===null&&dctRecOk()&&(_dctRec||!dctWeb()||(dctDeaf()&&dctDeafN()>1));}
-/* how many times in a row the recogniser missed a voice on this phone, kept three days; -1: it was heard. */
-function dctDeafN(){try{var a=(localStorage.getItem('dct_deaf')||'').split('|');return Date.now()-(+a[1]||0)<2592e5?+a[0]||0:0;}catch(e){return 0;}}
-function dctDeafSet(n){try{localStorage.setItem('dct_deaf',n+'|'+Date.now());}catch(e){}}
+function dctRecNow(){return dctNative()===null&&dctRecOk()&&(_dctRec||!dctWeb()||(dctDeaf()&&(dctTired()||dctDeafN()>1)));}
+/* how many times in a row the recogniser missed a voice on this phone, kept a day */
+function dctDeafN(){try{var a=(localStorage.getItem('dct_miss')||'').split('|');return Date.now()-(+a[1]||0)<864e5?+a[0]||0:0;}catch(e){return 0;}}
+function dctDeafSet(n){try{localStorage.setItem('dct_miss',n+'|'+Date.now());}catch(e){}}
+/* the last recogniser session ended moments ago. Kept across a reload, because the phone's deafness is */
+function dctTired(){try{var d=Date.now()-(+localStorage.getItem('dct_end')||0);return d>=0&&d<120000;}catch(e){return false;}}
+function dctEnded(){try{localStorage.setItem('dct_end',Date.now());}catch(e){}}
 /* the recogniser lets go of the microphone first, then the recording takes it. The button and the strip stay as they are */
 function dctSwap(s){
   if(_dct!==s||s.done||s.said)return;
   var k=0,go=function(){
     if(k++||s.done)return;
-    var on=_dct===s&&!s.said;
-    if(!on){dctDone(s);return;}
-    s.drop=true;dctDone(s);if(s.btn.isConnected)dctTapeAsk(s.btn,'recogniser '+(s.ev||[]).join(' '));
+    if(_dct!==s){dctDone(s);return;}
+    dctCommit(s);s.drop=true;dctDone(s);if(s.btn.isConnected)dctTapeAsk(s.btn,'recogniser '+(s.ev||[]).join(' '));
   };
   s.swap=go;
   try{s.rec.abort();}catch(e){}
@@ -15960,7 +15962,7 @@ function dctTick(s){
     s.peak=Math.max(s.peak,x);s.top=Math.max(s.top,x);
     if(x>Math.max(.012,Math.min(.08,m.f*3))){s.run++;if(s.run>2)s.voiced=1;
       /* already speaking when the recording took over: the recogniser had missed a voice */
-      if(s.voiced&&s.after){if(now-s.t0<2000)dctDeafSet(Math.max(0,dctDeafN())+1);s.after=0;}if(s.voiced)s.last=now;}else s.run=0;
+      if(s.voiced&&s.after){if(now-s.t0<2000)dctDeafSet(dctDeafN()+1);s.after=0;}if(s.voiced)s.last=now;}else s.run=0;
     m.v.shift();m.v.push(Math.min(1,Math.sqrt(x/.25)));
     s.btn.style.setProperty('--lv',m.v[6].toFixed(2));
   }
@@ -16150,12 +16152,24 @@ function dctCommit(s){
   s.cm=s.cur||'';s.iv='';
   dctShow(s,'');
 }
+/* is b the same transcript as a, heard better or heard further: about as many words or more, and at least `part` of a's words in it.
+   Marks do not count, and neither do spaces: a glued hearing of the same letters is the same */
+function dctSame(a,b,part){
+  var no=/[\s.,!?;:"'\u05be\u060c\u061f\u3002\u3001\uff01\uff1f-]+/g,la=a.replace(no,''),lb=b.replace(no,''),A,B,n=0;
+  if(la&&lb.indexOf(la)===0)return true;
+  A=DCT_NOSP.test(APP_LOCALE)?la.split(''):dctWords(a.replace(no,' '));B=DCT_NOSP.test(APP_LOCALE)?lb.split(''):dctWords(b.replace(no,' '));
+  if(!A.length||B.length<A.length*.8)return false;
+  A.forEach(function(w){var i=B.indexOf(w);if(i>=0){n++;B.splice(i,1);}});
+  return n>=A.length*part;
+}
 function dctHear(s,txt,fin){
   if(s.done)return;
   txt=String(txt||'');
-  /* a transcript that no longer begins the way the last one did, and is shorter, is a new one: the last one goes in first */
-  var p=s.cur||'',k=Math.min(6,p.length);
-  if(k&&txt.slice(0,k)!==p.slice(0,k)&&txt.length<p.length){dctCommit(s);s.cm='';}
+  /* after a pause Apple begins its text again from nothing. Once what was said has settled, anything that is not that text heard further
+     is a new one; while she is still speaking, only a shorter text that begins differently is. The last one goes in first */
+  var p=s.cur||'',k=Math.min(6,p.length),all=s.all?s.all+' '+p:'';
+  if(all&&txt.length>p.length&&dctWords(txt)[0]===dctWords(all)[0]&&dctSame(all,txt,.8)){dctCommit(s);s.cm=all;s.all='';}   // the whole of it, handed over at the end
+  else if(k&&(s.cur===s.cm?!dctSame(p,txt,.5):txt.slice(0,k)!==p.slice(0,k)&&txt.length<p.length)){dctCommit(s);s.cm='';s.all=all||p;}
   s.cur=txt;s.said=1;
   clearTimeout(s.q);
   if(fin){dctCommit(s);return;}
@@ -16198,7 +16212,7 @@ function dctFail(s,denied){
 /* an end she did not ask for: settle what was heard and listen again. Five ends in ten seconds with nothing
    said is a recogniser that cannot listen, not a pause - then it stops */
 function dctAgain(s,go){
-  dctCommit(s);s.cm='';s.cur='';
+  dctCommit(s);s.cm='';s.cur='';s.all='';
   var now=Date.now();
   s.ends=(s.ends||[]).filter(function(x){return now-x<10000;});s.ends.push(now);
   if(s.ends.length>=5&&!s.said){if(s.rec)dctFail(s,false);else dctDone(s);return;}
@@ -16233,15 +16247,18 @@ function dctStart(b){
     R.onresult=function(e){
       var t=[],fin=true,i;
       for(i=0;i<e.results.length;i++){t.push(e.results[i][0].transcript.trim());if(!e.results[i].isFinal)fin=false;}
-      if(!s.said&&t.join(''))dctDeafSet(-1);
+      if(!s.said&&t.join(''))dctDeafSet(0);
       dctHear(s,t.filter(Boolean).join(DCT_NOSP.test(APP_LOCALE)?'':' '),fin);
     };
     R.onerror=function(e){var x=e&&e.error;if(s.swap)return;if(x==='not-allowed'||x==='service-not-allowed')dctFail(s,true);else if(x!=='no-speech'&&x!=='aborted')dctFail(s,false);};
-    R.onend=function(){if(s.swap)s.swap();else if(_dct===s)dctAgain(s,function(){sndMicHear(R);R.start();});else dctDone(s);};
+    R.onend=function(){dctEnded();if(s.swap)s.swap();
+      else if(_dct===s&&dctDeaf()&&dctRecOk()){dctCommit(s);s.drop=true;dctDone(s);if(s.btn.isConnected)dctTapeAsk(s.btn,'recogniser '+(s.ev||[]).join(' '));if(_dct&&s.said)_dct.after=0;}
+      else if(_dct===s)dctAgain(s,function(){sndMicHear(R);R.start();});else dctDone(s);};
     if(window.__DEV__){s.ev=[];['start','audiostart','soundstart','speechstart','result','error','end'].forEach(function(n){
       R.addEventListener&&R.addEventListener(n,function(e){s.ev.push(n+(e&&e.error?':'+e.error:''));dctDbg(s,'recogniser '+s.ev.slice(-7).join(' '));});});}
     sndMicHear(R);R.start();
-    if(dctDeaf()&&dctRecOk())s.t=setTimeout(function(){dctSwap(s);},dctDeafN()<0?12000:5000);
+    dctEnded();   // if the page dies while it listens, the next page still knows
+    if(dctDeaf()&&dctRecOk())s.t=setTimeout(function(){dctSwap(s);},10000);
   }catch(e){dctFail(s,false);}
 }
 /* Stopping is not the end: the recogniser hands over its last, punctuated words a moment after it is
@@ -16866,11 +16883,37 @@ function vlogCam(){
   vlogFitStage(9,16);
   vlogStartCam();
 }
-/* ── WHAT TO SAY ── the evening's own questions about this day (rfDayAskFind: a call, a plan, a workout, a meal), made on
-   the phone, and after them a few that fit any day. Nothing is stored: it is a way to begin, not a question to answer. */
+/* ── WHAT TO SAY ── questions about this day (vlogDayFind: a call, a workout, a meal), made on the phone, never
+   from the day's plan or schedule (Asaf, 28 Dec), and after them a few that fit any day. Nothing is stored: it is a way to begin, not a question to answer. */
+function vlogDayFind(d){
+  var out=[],i,P=loadPeople(),m,cut=function(s){s=String(s||'').replace(/\s+/g,' ').trim();return s.length>60?s.slice(0,59).trim()+'…':s;};
+  if(d===todayStr())for(i=0;i<P.length;i++)if(P[i].name&&pplBdayToday(P[i])){out.push({k:'bday',name:P[i].name});break;}
+  m=rfmLoad(d).filter(function(x){return x&&String(x.w||'').trim();});
+  if(m.length)out.push({k:'note',what:cut(m[m.length-1].w)});
+  for(i=0;i<P.length;i++)if(P[i].name&&P[i].lastVia&&P[i].lastVia.k==='tel'&&P[i].lastVia.day===d){out.push({k:'call',name:P[i].name});break;}
+  var w=workoutsOn(d);if(w.length&&w[w.length-1].name)out.push({k:'fit',what:cut(w[w.length-1].name)});
+  /* steps count only against the person's own days, and only when there are enough of them to know */
+  var st=stepsOf(d),sum=0,n=0,v;
+  for(i=1;i<=14;i++){v=stepsOf(dayShift(-i,new Date(d+'T12:00:00')));if(v>0){sum+=v;n++;}}
+  if(n>=4&&st>=5000&&st>=sum/n*1.4)out.push({k:'steps',n:st});
+  var ms=(loadDay(d).meals||[]).filter(function(x){return x&&x.name&&x.kind!=='snack'&&x.kind!=='drink';});
+  if(ms.length)out.push({k:'meal',what:cut(String(ms[ms.length-1].name).replace(/\s*\([^)]*\)\s*$/,''))});
+  return out.filter(function(x){return x.what||x.name||x.n;});
+}
+function vlogDayText(q){
+  if(!q)return '';
+  var v={name:esc(q.name||''),what:esc(q.what||''),n:q.n||0};
+  if(q.k==='bday')return _t('היום יום ההולדת של {name}. איזה זיכרון משותף עולה?',v);
+  if(q.k==='note')return _t('כתבת היום: "{what}". מה עוד היה ברגע הזה?',v);
+  if(q.k==='call')return _t('דיברת היום עם {name}. מה נשאר איתך מהשיחה?',v);
+  if(q.k==='fit')return _t('התאמנת היום: {what}. איך הגוף והראש הרגישו אחרי?',v);
+  if(q.k==='steps')return _t('הלכת היום {n} צעדים, יותר מהרגיל. לאן הם לקחו אותך?',v);
+  if(q.k==='meal')return _t('אכלת היום {what}. איפה זה היה, ועם מי?',v);
+  return '';
+}
 function vlogAsks(){
   var a=[];
-  try{a=rfDayAskFind(_vlDate).map(rfDayAskText).filter(Boolean);}catch(e){}
+  try{a=vlogDayFind(_vlDate).map(vlogDayText).filter(Boolean);}catch(e){}
   return a.concat([_t('מה היה הרגע הכי טוב שלך היום?'),_t('איך הרגשת היום?'),_t('מה נתן לך הכי הרבה אנרגיה היום?'),
     _t('מי היה האדם שהכי השפיע על היום שלך?'),_t('איזו מחשבה חזרה אליך היום יותר מפעם אחת?')]);
 }
@@ -24625,7 +24668,7 @@ function render(){
   var de=document.getElementById('hdr-date');var te=document.getElementById('hdr-title');
   var onProfile=curTab==='profile',onWeek=curTab==='week';
   if(de)de.textContent=onWeek?'':(!onProfile&&curDate===todayStr())?''+_t('היום')+'':'';
-  if(te)te.textContent=onProfile?''+_t('פרטים אישיים')+'':onWeek?_t('האוכל של השבוע'):fmtDate(curDate);
+  if(te)te.textContent=onProfile?''+_t('פרטים אישיים')+'':onWeek?_t('תכנון ארוחות לשבוע'):fmtDate(curDate);
   var pv=document.getElementById('btnPrev'),nx=document.getElementById('btnNext');
   if(pv)pv.style.visibility=(onProfile||onWeek)?'hidden':'';
   if(nx)nx.style.visibility=(onProfile||onWeek)?'hidden':'';
@@ -25507,7 +25550,7 @@ function mpwShare(){
 }
 /* meal prep reached without the subscription, from inside an area already open */
 function mpwProRender(){
-  document.getElementById('content').innerHTML='<div class="mpw"><div class="mpw-h1">'+_t('האוכל של השבוע')+'</div>'+
+  document.getElementById('content').innerHTML='<div class="mpw"><div class="mpw-h1">'+_t('תכנון ארוחות לשבוע')+'</div>'+
     '<div class="mpw-h2">'+_t('התכנון של השבוע ורשימת הקניות הם חלק מ־{name}.',{name:'Olimei'})+'</div>'+
     '<button class="mpw-done" onclick="olpOpen()">'+_t('להמשיך עם {name}',{name:'Olimei'})+'</button>'+
     '<button class="mpw-link" onclick="mpwExit()">'+_t('חזרה')+'</button></div>';
@@ -25758,7 +25801,7 @@ function mpwSpread(){
 function mpwStartRender(){
   var h='<div class="mpw mpw-st0">'+(_mpwFrom==='home'?'<button class="mpw-back" onclick="mpwExit()">&lsaquo; '+_t('חזרה')+'</button>':'')+
     '<span class="mpw-bowl" style="--bowl:url('+liveBase()+'assets/mp/bowl.webp)" aria-hidden="true"></span>'+
-    '<div class="mpw-h1">'+_t('האוכל של השבוע')+'</div><div class="mpw-h2">'+_t('כמה דקות עכשיו, ואחר כך כל השבוע יודעים מה אוכלים ומה קונים.')+'</div>'+
+    '<div class="mpw-h1">'+_t('תכנון ארוחות לשבוע')+'</div><div class="mpw-h2">'+_t('כמה דקות עכשיו, ואחר כך כל השבוע יודעים מה אוכלים ומה קונים.')+'</div>'+
     '<button class="mpw-done" onclick="mpwWizStart()">'+_t('להתחיל')+'</button></div>';
   document.getElementById('content').innerHTML=h;
 }
@@ -25905,7 +25948,7 @@ function mpwHomePaint(){
   for(i=0;i<days.length;i++)n+=mpwFilled(o,days[i]);
   if(appNow().getDay()!==pd||o.skip===t||n>=7||(typeof areaShown==='function'&&!areaShown('nutrition'))){el.innerHTML='';return;}
   el.innerHTML='<div class="hwo mpw-hc"><small>'+esc(_t('{day}, יום התכנון שלך',{day:dfmt(mpwDate(t),{weekday:'long'})}))+'</small>'+
-    '<div class="hwo-q">'+_t('האוכל של השבוע')+'</div><p>'+_t('לתכנן מה אוכלים, ולקבל רשימת קניות.')+'</p>'+
+    '<div class="hwo-q">'+_t('תכנון ארוחות לשבוע')+'</div><p>'+_t('לתכנן מה אוכלים, ולקבל רשימת קניות.')+'</p>'+
     '<div class="hwo-b"><button onclick="mpwFromHome()">'+_t('להתחיל')+'</button><button onclick="mpwHomeSkip()">'+_t('לא השבוע')+'</button></div></div>';
 }
 function mpwFromHome(){enterModule('nutrition');_mpwFrom='home';switchTab('week');}
@@ -26021,7 +26064,7 @@ function mpwTodayHTML(){
       (done[k]?'<span class="mpw-ok">'+_t('נוסף')+'</span>'
               :'<button class="mpw-plus" onclick="mpwLog(\''+k+'\')" aria-label="'+esc(_t('להוסיף ליומן: {x}',{x:it.t}))+'">+</button>')+'</div>';}
   if(!x||!rows){if(mpwNudgeHTML())return '';
-    return '<div class="mpw-today quiet"><button class="mpw-tt go" onclick="_mpwFrom=\'today\';switchTab(\'week\')"><span class="mpw-th">'+_t('האוכל של השבוע')+'</span>'+
+    return '<div class="mpw-today quiet"><button class="mpw-tt go" onclick="_mpwFrom=\'today\';switchTab(\'week\')"><span class="mpw-th">'+_t('תכנון ארוחות לשבוע')+'</span>'+
       '<small>'+(o.last?_t('לערוך'):_t('להתחיל'))+'</small><i aria-hidden="true">&rsaquo;</i></button></div>';}
   var open=false,n=(rows.match(/class="mpw-tr/g)||[]).length;try{open=localStorage.getItem('mpw_today_open')==='1';}catch(e){}   // i18n-exempt: a stored key
   return '<div class="mpw-today"><button class="mpw-tt" aria-expanded="'+open+'" onclick="mpwTodayTog()"><span class="mpw-th">'+_t('מהתפריט שלך, להיום')+'</span>'+
@@ -26067,7 +26110,7 @@ function mpwNudgeHTML(){
   for(i=0;i<days.length;i++)n+=mpwFilled(o,days[i]);
   if(n>=7)return '';
   return '<div class="mpw-nudge"><small>'+_t('{day}, יום התכנון שלך',{day:dfmt(mpwDate(curDate),{weekday:'long'})})+'</small>'+
-    '<b>'+_t('נתכנן את האוכל של השבוע?')+'</b>'+
+    '<b>'+_t('נתכנן את הארוחות לשבוע?')+'</b>'+
     '<p>'+(mpwTracks()?_t('ממלאים את השבוע, ומקבלים את הערכים מראש ורשימת קניות.'):_t('ממלאים את השבוע, ומקבלים רשימת קניות.'))+'</p>'+
     '<div><button class="mpw-go" onclick="_mpwFrom=\'today\';switchTab(\'week\')">'+_t('בוא נתחיל')+'</button>'+
     '<button class="mpw-later" onclick="mpwSkip()">'+_t('לא השבוע')+'</button></div></div>';
@@ -26994,7 +27037,7 @@ var SUM_HEAD_MAX=6;
 /* Tier 3. The key is a SUM_SECS section, so the grouping and the gate are the
    same list the sections sheet already edits. */
 var SUM_PROSE=[
-  {k:'moment',  ids:['dayAsk','impactfulMoment','proudOf']},
+  {k:'moment',  ids:['impactfulMoment','proudOf']},
   {k:'think',   ids:['more','quote','recurringThought','differently','plannedDifferently','takeawayForTomorrow']},
   {k:'energy',  ids:['energyGiversNote','energyDrainersNote','selfCareNote']},
   {k:'grateful',ids:['grateful','gratefulOverlooked']}
@@ -27002,7 +27045,7 @@ var SUM_PROSE=[
 /* A label for any answer, taken from the card that asks it. A note belongs to
    its own card, and the two RF_STAGE1 questions that reach the prose carry
    their own existing keys. */
-function sumLabelFor(id,sum){
+function sumLabelFor(id){
   var own={energyGiversNote:'energyGivers',energyDrainersNote:'energyDrainers',selfCareNote:'selfCare'};
   var qid=own[id]||id,i;
   for(i=0;i<RF_STAGE2.length;i++)if(RF_STAGE2[i].id===qid)return RF_STAGE2[i].t;
@@ -27014,7 +27057,6 @@ function sumLabelFor(id,sum){
   if(id==='quote')return ''+_t('משפט שתפס')+'';
   if(id==='more')return ''+_t('עוד על היום')+'';
   if(id==='moment')return ''+_t('הרגע הכי טוב')+'';
-  if(id==='dayAsk')return (sum&&rfDayAskText(sum.dayAskQ))||_t('שאלה מהיום שלך');
   if(id==='photo')return ''+_t('תמונת היום')+'';
   /* no longer asked (24 Nov), but the days that answered it still show it */
   if(id==='workoutDone')return ''+_t('אימון')+'';
@@ -27084,7 +27126,7 @@ function sumFactRowsIds(sum,dateStr){
 /* A question's own mark: the icon its card wears on the board, drawn thin and
    grey on the day's page. The four that are not cards borrow the nearest. */
 function sumIconSVG(id,cls){
-  var own={song:'note',quote:'quote',moment:'spark',dayAsk:'bubble',photo:'face',food:'bowl',
+  var own={song:'note',quote:'quote',moment:'spark',photo:'face',food:'bowl',
     energyGiversNote:'sun',energyDrainersNote:'cloud',selfCareNote:'heart'},ic=own[id],i;
   if(!ic)for(i=0;i<RF_STAGE2.length;i++)if(RF_STAGE2[i].id===id){ic=RF_STAGE2[i].ic;break;}
   if(!ic||!RF_ICONS[ic])return '';
@@ -27150,7 +27192,7 @@ function sumProseHTML(sum,skip){
       /* A label that repeats the heading directly above it reads as a mistake
          even when it is not - הכרת תודה sitting under הכרת תודה. The heading
          has already said it. */
-      lab=sumLabelFor(id,sum);
+      lab=sumLabelFor(id);
       items+='<div class="sm2-pz">'+(lab?'<div class="sm2-pz-l">'+sumIconSVG(id)+'<span>'+lab+'</span></div>':'')+
              '<div class="sm2-pz-b">'+sumProseBody(sum,id)+'</div></div>';
     }
@@ -27221,7 +27263,7 @@ function sumMemHTML(sum,skip){
       id=g.ids[j];
       if(skip&&skip[id])continue;
       if(typeof sum[id]!=='string'||!sum[id])continue;
-      h+='<div class="sm4-mem"><div class="sm4-mh">'+sumIconSVG(id)+'<span>'+sumLabelFor(id,sum)+'</span></div><p>'+sumProseBody(sum,id)+'</p></div>';
+      h+='<div class="sm4-mem"><div class="sm4-mh">'+sumIconSVG(id)+'<span>'+sumLabelFor(id)+'</span></div><p>'+sumProseBody(sum,id)+'</p></div>';
     }
   }
   return h?'<div class="sm4-mems">'+h+'</div>':'';
@@ -27516,9 +27558,11 @@ function sndMicTake(m){
   _sndMicT=setInterval(function(){if(!sndMicOn()){clearInterval(_sndMicT);if(sndSessionNow()==='play-and-record')sndSession('auto');}},400);
   return m;
 }
-/* before SpeechRecognition.start() */
+/* before SpeechRecognition.start(). The recogniser wants the session as the phone gives it: under 'play-and-record' it starts and hears
+   nothing (webkit.org/b/321436, comment 3). Listed all the same, so that no chime takes the session while it listens */
 function sndMicHear(rec){
-  var m=sndMicTake({}),off=function(){m.done=true;};
+  var m={},off=function(){m.done=true;};
+  sndMicOn();_sndMics.push(m);sndSession('auto');
   try{rec.addEventListener('end',off);rec.addEventListener('error',off);}catch(e){off();}
 }
 (function(){
@@ -52630,65 +52674,7 @@ var RF_PARTS;langOn(function(){RF_PARTS=[''+_t('בוקר')+'',''+_t('צהריי�
    Nothing was deleted. Every question that left this list is still there,
    still answerable, still shown in the summary, and every answer already
    recorded still reads back. What changed is who has to ask for it. */
-/* ── THE DAY'S OWN QUESTION ──
-   One question a night that could only be asked about this day: a call, a plan, a workout, a note, a meal. It is made on
-   the phone from what is already there. The kind and the facts are stored in the day (dayAskQ), never the sentence, so an
-   old day reads in the language of whoever opens it - and once shown, the question stays the one that was asked.
-   A plan with people in it is left out: "איך היה עם" on the evening's home already asks that. */
-function rfDayAskFind(d){
-  var out=[],i,P=loadPeople(),t,m,cut=function(s){s=String(s||'').replace(/\s+/g,' ').trim();return s.length>60?s.slice(0,59).trim()+'…':s;};
-  if(d===todayStr())for(i=0;i<P.length;i++)if(P[i].name&&pplBdayToday(P[i])){out.push({k:'bday',name:P[i].name});break;}
-  m=rfmLoad(d).filter(function(x){return x&&String(x.w||'').trim();});
-  if(m.length)out.push({k:'note',what:cut(m[m.length-1].w)});
-  for(i=0;i<P.length;i++)if(P[i].name&&P[i].lastVia&&P[i].lastVia.k==='tel'&&P[i].lastVia.day===d){out.push({k:'call',name:P[i].name});break;}
-  /* the latest thing that had an hour and whose hour has passed; one put on this very day before a weekly one */
-  var now=new Date(),nm=now.getHours()*60+now.getMinutes(),best=null,bs=-1,s;
-  if(now.getHours()<DAY_ENDS_AT)nm+=24*60;
-  dpAll(d).forEach(function(x){
-    if(x.hour===null||!String(x.w||'').trim()||x.pid||ppnOkOf(x).length)return;
-    t=x.hour*60+(x.min||0);if(x.hour<DAY_ENDS_AT)t+=24*60;
-    if(d===todayStr()&&t>nm)return;
-    s=t+(x.src==='week'?0:1e4);if(s>bs){bs=s;best=x;}
-  });
-  if(best)out.push({k:'plan',what:cut(best.w)});
-  var w=workoutsOn(d);if(w.length&&w[w.length-1].name)out.push({k:'fit',what:cut(w[w.length-1].name)});
-  /* steps count only against the person's own days, and only when there are enough of them to know */
-  var st=stepsOf(d),sum=0,n=0,v;
-  for(i=1;i<=14;i++){v=stepsOf(dayShift(-i,new Date(d+'T12:00:00')));if(v>0){sum+=v;n++;}}
-  if(n>=4&&st>=5000&&st>=sum/n*1.4)out.push({k:'steps',n:st});
-  var ms=(loadDay(d).meals||[]).filter(function(x){return x&&x.name&&x.kind!=='snack'&&x.kind!=='drink';});
-  if(ms.length)out.push({k:'meal',what:cut(String(ms[ms.length-1].name).replace(/\s*\([^)]*\)\s*$/,''))});
-  return out.filter(function(x){return x.what||x.name||x.n;});
-}
-function rfDayAskPick(d){
-  var r=loadSummary(d);
-  if(r&&r.dayAskQ)return r.dayAskQ;
-  /* an evening already under way keeps the questions it started with */
-  if(r&&(r.done||r.lastStep>0||r.lastStage===2))return null;
-  var a=rfDayAskFind(d),y=loadSummary(dayShift(-1,new Date(d+'T12:00:00'))),k=y&&y.dayAskQ&&y.dayAskQ.k,i;
-  for(i=0;i<a.length;i++)if(a[i].k!==k||a[i].k==='bday')return a[i];
-  return a[0]||null;
-}
-function rfDayAskText(q){
-  if(!q)return '';
-  var v={name:esc(q.name||''),what:esc(q.what||''),n:q.n||0};
-  if(q.k==='bday')return _t('היום יום ההולדת של {name}. איזה זיכרון משותף עולה?',v);
-  if(q.k==='note')return _t('כתבת היום: "{what}". מה עוד היה ברגע הזה?',v);
-  if(q.k==='call')return _t('דיברת היום עם {name}. מה נשאר איתך מהשיחה?',v);
-  if(q.k==='plan')return _t('בתוכנית של היום היה "{what}". איך זה היה?',v);
-  if(q.k==='fit')return _t('התאמנת היום: {what}. איך הגוף והראש הרגישו אחרי?',v);
-  if(q.k==='steps')return _t('הלכת היום {n} צעדים, יותר מהרגיל. לאן הם לקחו אותך?',v);
-  if(q.k==='meal')return _t('אכלת היום {what}. איפה זה היה, ועם מי?',v);
-  return '';
-}
-/* the question as a step of day d, or null on a day that gives nothing to ask about */
-function rfDayAskQ(d){
-  var p=rfDayAskPick(d),x=rfDayAskText(p);
-  return x?{id:'dayAsk',kind:'text',q:x,ph:_t('אפילו משפט אחד.'),pick:p}:null;
-}
 var RF_STAGE1;langOn(function(){RF_STAGE1=[
-  /* the day's own question: its words are made per day, in rfDayAskQ */
-  {id:'dayAsk',kind:'text',t:''+_t('שאלה מהיום שלך')+'',q:''+_t('שאלה מהיום שלך')+''},
   {id:'moment',kind:'text',q:''+_t('מה היה הרגע הכי טוב שלך היום?')+'',ph:''+_t('אפילו רגע קטן.')+''},
   {id:'photo',kind:'photo',q:''+_t('איזו תמונה הכי מסכמת את היום שלך?')+'',sub:''+_t('זה יכול להיות רגע, מקום, אדם, משהו שעשית — או פשוט תמונה שמזכירה לך את היום שעבר עליך.')+''},
   {id:'song',kind:'song',q:''+_t('מה השיר של היום שלך?')+'',sub:''+_t('איזה שיר הכי מתאים למה שעבר עליך היום?')+''},
@@ -52890,7 +52876,7 @@ function rfGrow(el){
 var SUM_SECS_KEY='sum_sections';
 var SUM_SECS;langOn(function(){SUM_SECS=[
   {k:'moment', t:''+_t('הרגעים הטובים')+'', d:''+_t('הרגע הכי טוב, מה שהשפיע, במה אתה גאה')+'',
-   ids:['dayAsk','moment','impactfulMoment','proudOf']},
+   ids:['moment','impactfulMoment','proudOf']},
   {k:'photo',  t:''+_t('תמונת היום')+'',    d:''+_t('התמונה שמסכמת את היום')+'', ids:['photo']},
   {k:'food',   t:''+_t('סיכום תזונה')+'',   d:''+_t('קלוריות, מאקרו ומים של אותו יום')+'', auto:true},
   {k:'fit',    t:''+_t('כושר וצעדים')+'',   d:''+_t('פעילות גופנית וספירת צעדים')+'', ids:['steps','workoutDone'], auto:true},
@@ -52966,20 +52952,19 @@ function rfFilter(all){
    default contents of a list the person owns, which is what makes "edit the
    fixed ones" a thing the sheet can do rather than a thing it cannot. */
 var RF_NIGHTLY_KEY='rf_nightly';
-var RF_NIGHTLY_DEF=['dayAsk','moment','photo','song','more'];
+var RF_NIGHTLY_DEF=['moment','photo','song','more'];
 function rfNightly(){
   var raw=null;try{raw=localStorage.getItem(RF_NIGHTLY_KEY);}catch(e){}
   if(raw===null)return {on:RF_NIGHTLY_DEF.slice(),asked:[]};
   try{
     var o=JSON.parse(raw);
     var on=Array.isArray(o.on)?o.on:RF_NIGHTLY_DEF.slice(),asked=Array.isArray(o.asked)?o.asked:[];
+    /* 28 Dec: 'dayAsk' was a question for one day in dev; a list saved then still names it, and would count five */
+    on=on.filter(function(id){return id!=='dayAsk';});
     /* 30 Nov: the quote left the four for the open question - once, so choosing it back stays chosen */
     if(asked.indexOf('more')<0){var _qa=on.indexOf('quote');
       if(_qa>=0&&on.indexOf('more')<0)on.splice(_qa,1,'more');
       asked.push('more');if(asked.indexOf('quote')<0)asked.push('quote');
-      try{localStorage.setItem(RF_NIGHTLY_KEY,JSON.stringify({on:on,asked:asked}));}catch(e){}}
-    /* 27 Dec: the day's own question joins a list that was saved before it existed - once, so switching it off stays off */
-    if(asked.indexOf('dayAsk')<0){if(on.indexOf('dayAsk')<0)on.unshift('dayAsk');asked.push('dayAsk');
       try{localStorage.setItem(RF_NIGHTLY_KEY,JSON.stringify({on:on,asked:asked}));}catch(e){}}
     return {on:on,asked:asked};
   }catch(e){return {on:RF_NIGHTLY_DEF.slice(),asked:[]};}
@@ -53018,8 +53003,8 @@ function rfNightlyReset(){
 function rfSteps(){
   if(_rfStage===2)return rfFilter(RF_STAGE2);
   var ids=rfNightly().on,out=[],i,q;
-  for(i=0;i<ids.length;i++){q=ids[i]==='dayAsk'?rfDayAskQ(_rfDate||todayStr()):rfQById(ids[i]);if(q)out.push(q);}
-  return rfFilter(out.length?out:RF_STAGE1.slice(1));
+  for(i=0;i<ids.length;i++){q=rfQById(ids[i]);if(q)out.push(q);}
+  return rfFilter(out.length?out:RF_STAGE1);
 }
 function rfBank(){return rfFilter(RF_STAGE2);}
 
@@ -54249,7 +54234,7 @@ function rfNightlyOpen(){
     '<div class="rf-secs-hd"><span>'+_t('שאלות הערב')+'</span>'+
     '<button class="rf-secs-x" onclick="rfNightlyClose()">&times;</button></div>'+
     '<div class="rf-secs-n">'+_t('מה שמסומן כאן תישאל עליו כל ערב. השאר מחכה בצד, ואפשר לפתוח אותו מתי שבא לך. שום דבר לא נמחק.')+'</div>';
-  if(custom)h+='<button class="rf-secs-all" onclick="rfNightlyReset()">'+_t('חזרה לשאלות המקוריות')+'</button>';
+  if(custom)h+='<button class="rf-secs-all" onclick="rfNightlyReset()">'+_t('חזרה לארבע המקוריות')+'</button>';
   for(i=0;i<all.length;i++){
     q=all[i];on=o.on.indexOf(q.id)>=0;isDef=RF_NIGHTLY_DEF.indexOf(q.id)>=0;
     /* RF_STAGE1 carries no short title - it is a question, not a card - and
@@ -54339,7 +54324,7 @@ function rfDidHTML(){
     else if(q.kind==='photo'&&r.dayColor&&dayColorOf(r.dayColor))v='<span class="rf-did-c" style="--dc:'+dayColorOf(r.dayColor)+'"></span>';
     /* not answered yet: it stays here, so a skipped question can still be reached */
     else{v='<span class="rf-did-add">'+_t('להוסיף')+'</span>';wl='';}
-    rows+='<button class="rf-did-r" onclick="rfEditAns(1,'+i+')"><span class="rf-did-l">'+(q.id==='dayAsk'?q.q:sumLabelFor(q.id)||q.t||q.q)+'</span><span class="rf-did-v'+wl+'">'+v+'</span></button>';n++;
+    rows+='<button class="rf-did-r" onclick="rfEditAns(1,'+i+')"><span class="rf-did-l">'+(sumLabelFor(q.id)||q.t||q.q)+'</span><span class="rf-did-v'+wl+'">'+v+'</span></button>';n++;
   }
   var bank=rfBank();
   for(i=0;i<bank.length;i++){
@@ -54404,7 +54389,6 @@ function renderReflectStep(){
   var q=rfSteps()[_rfStep];
   if(!q){rfStageEnd();return;}
   usageRf(_rfStage===1?{rs:_rfStep+1}:{});
-  if(q.pick&&!rfVal('dayAskQ'))rfSave({dayAskQ:q.pick});   // asked once, it stays the question of this day
   var cur=rfVal(q.id),i,c,o;
 
   var h='<div class="rf"><div class="rf-top">';
@@ -54473,7 +54457,7 @@ function renderReflectStep(){
     else{
       if(q.id==='differently')h+=rfqTagsHTML('differentlyKind',false,_t('מה היה משתנה?'));
       if(q.id==='gratefulOverlooked')h+=rfqTagsHTML('overlookedKind',false,_t('מה זה היה?'));
-      h+='<textarea class="rf-in'+(q.id==='takeawayForTomorrow'||q.id==='differently'||q.id==='gratefulOverlooked'||q.id==='moment'||q.id==='dayAsk'||q.id==='quote'||q.id==='more'?' rfq-lined':'')+(q.id==='moment'?' rfl-on':'')+'" id="rf-in" oninput="rfGrow(this)" placeholder="'+(q.ph||'')+'">'+(cur?esc(cur):'')+'</textarea>';
+      h+='<textarea class="rf-in'+(q.id==='takeawayForTomorrow'||q.id==='differently'||q.id==='gratefulOverlooked'||q.id==='moment'||q.id==='quote'||q.id==='more'?' rfq-lined':'')+(q.id==='moment'?' rfl-on':'')+'" id="rf-in" oninput="rfGrow(this)" placeholder="'+(q.ph||'')+'">'+(cur?esc(cur):'')+'</textarea>';
     }
     if(q.id==='takeawayForTomorrow')h+=rfqKindHTML();
     if(q.id==='impactfulMoment')h+=rfqTagsHTML('impactOn',true,_t('מה הוא שינה?'));
@@ -55625,7 +55609,7 @@ function wkSecOf(id){
     if(SUM_SECS[i].ids&&SUM_SECS[i].ids.indexOf(id)>=0)return SUM_SECS[i].k;
   return '';
 }
-var WK_SAID_IDS=['moment','dayAsk','impactfulMoment','proudOf','quote','more','recurringThought',
+var WK_SAID_IDS=['moment','impactfulMoment','proudOf','quote','more','recurringThought',
                  'differently','takeawayForTomorrow','grateful'];
 
 /* everything one week holds, read once */
@@ -55658,7 +55642,7 @@ function wkData(from){
       if(typeof v!=='string'||!v.trim())continue;
       sec=wkSecOf(id);
       if(sec&&!sumSecOn(sec))continue;
-      o.said.push({q:v.trim(),w:sumLabelFor(id,s),d:r.d});
+      o.said.push({q:v.trim(),w:sumLabelFor(id),d:r.d});
     }
     /* 24 SLOTS, NOT 25. The clock array is 25 long because it marks the
        hours from 0:00 to 24:00, and 24:00 is the next day's 0:00 - counting
@@ -57469,23 +57453,24 @@ var _doorStep=0,_doorPick=[],_doorSteps=[];
 /* THE DOOR, rebuilt 21 Oct 2026 from the review pages first-1c .. first-6,
    every step approved before it was built. In order:
      hi      ברוכים הבאים ל־Olimei, the language list in the corner
+     name    Beem asks her name
      gender  how to address her - wherever addrForms says the language marks it
-     mood    the first reflection, at once - the well starts to fill
-     moment  the best moment - the well is full
-     name    what to call her, so the page can say it
-     day1    day one is saved
      areas   what matters, a cloud of chips, each a rendered object
+     why     what the app is for, and how: a short questionnaire each evening
      time    at what hour to remind her - a wheel, and morning is a fine answer
-     remind  the reminder, with one yes, then the phone's own prompt
-   The day comes first since 27 Dec: what the app gives, before what it asks.
-   birth, why and bridge are not walked any more.
+     timeok  said back, and an invitation to the first summary
+     mood    the first reflection, now - the well starts to fill
+     moment  the best moment - the well is full
+     day1    day one is saved
+     remind  ONLY NOW the reminder, with one yes, then the phone's own prompt
    then home, a sand landing that eases to the hour, and Beem's tour.
    No account and no sign-in, on purpose - nothing leaves the phone. */
 var _dr={beem:null,name:'',time:[21,30],picked:[]};
 function doorSteps(){
-  var a=['hi','lang'].concat(bkaLive()&&!bkaSess()?['acct']:[]);
+  var a=['hi','lang'].concat(bkaLive()&&!bkaSess()?['acct']:[],['name']);
   if(addrForms(appLang()))a.push('gender');
-  return a.concat(['mood','moment','name','day1','areas','time','remind']);
+  a.push('birth');
+  return a.concat(['areas','why','time','remind','bridge','mood','moment','day1']);
 }
 function doorOpen(){
   if(document.getElementById('door'))return;
@@ -57525,18 +57510,14 @@ var DOOR_BEEM={
    day in a round well, and the best moment under it. The sample on "why" and her
    own first page are the same folio, so the promise and the result match. */
 function doorFolio(dot,moment){
-  var day=new Date(doorDate()+'T12:00:00');
+  var day=new Date(appNow());
   return '<div class="dr-fol"><span class="rfb-plate"><small>'+esc(dfmt(day,{weekday:'long'}))+'</small><b>'+esc(dfmt(day,{day:'numeric',month:'long'}))+'</b></span>'+
     '<span class="rfb-dot">'+dot+'</span><span class="rfb-spine"></span></div>'+
     (moment?'<div class="dr-fol-m"><small>'+_t('הרגע הכי טוב')+'</small><b>'+moment+'</b></div>':'');
 }
 /* her first page, as saved: the same folio "why" promised */
-/* before noon there is no day to look back on yet, so the first page is yesterday's */
-function doorYest(){var h=appNow().getHours();return h<12;}
-function doorDate(){return _dr.day||(_dr.day=doorYest()?dayShift(-1):todayStr());}
-function doorIsYest(){return doorDate()!==todayStr();}
 function doorDay1Page(){
-  var r=rfRec(doorDate())||{},i,mi=-1;
+  var r=rfRec(todayStr())||{},i,mi=-1;
   for(i=0;i<RF_MOODS.length;i++)if(RF_MOODS[i].v===r.mood)mi=i;
   return doorFolio(mi>=0?rfqFace(mi):'',r.moment?esc(r.moment):'');
 }
@@ -57599,7 +57580,7 @@ function doorHTML(){
   }
   if(step==='acct')return bkaAcctHTML();
   if(step==='name'){
-    return '<div class="dr-body"><div class="dr-q2">'+_t('איך קוראים לך?')+'</div>'+
+    return '<div class="dr-body"><div class="dr-q2">'+_t('היי, אני מיפ.')+'<br>'+_t('איך קוראים לך?')+'</div>'+
       '<div class="dr-w2">'+_t('רק כדי שאדע איך לקרוא לך. אפשר גם בלי.')+'</div>'+
       '<input id="dr-nm" class="dr-field" maxlength="24" autocomplete="given-name" value="'+esc(_dr.name)+'" placeholder="'+_t('השם שלך')+'" '+
       'oninput="doorTyping()" onkeydown="if(event.key===&#39;Enter&#39;)doorNamed()">'+
@@ -57653,13 +57634,12 @@ function doorHTML(){
       '<button class="dr-btn" onclick="doorNext()">'+_t('נתחיל')+'</button>';
   }
   if(step==='mood'){
-    h='<div class="dr-body"><div class="dr-q2">'+_t('היי, אני מיפ.')+'<br>'+(doorIsYest()?_t('איך הרגשת אתמול?'):_t('איך הרגשת היום?'))+'</div>'+
-      '<div class="dr-w2">'+_t('שתי שאלות קטנות, וככה מתחיל היומן שלך.')+'</div><div class="dr-faces">';
+    h='<div class="dr-body"><div class="dr-q2">'+_t('איך הרגשת היום?')+'</div><div class="dr-faces">';
     for(i=0;i<RF_MOODS.length;i++)h+='<button class="dr-face" onclick="doorMood('+i+',this)"><span class="dr-dish">'+rfqFace(i)+'</span>'+esc(RF_MOODS[i].l)+'</button>';
     return h+'</div></div>';
   }
   if(step==='moment'){
-    return '<div class="dr-body"><div class="dr-hero" style="background-image:url('+liveBase()+'assets/rf-q13.webp)"></div><div class="dr-q2">'+(doorIsYest()?_t('מה היה הרגע הכי טוב שלך אתמול?'):_t('מה היה הרגע הכי טוב שלך היום?'))+'</div><div class="dr-w2">'+_t('אפילו רגע קטן.')+'</div>'+
+    return '<div class="dr-body"><div class="dr-hero" style="background-image:url('+liveBase()+'assets/rf-q13.webp)"></div><div class="dr-q2">'+_t('מה היה הרגע הכי טוב שלך היום?')+'</div><div class="dr-w2">'+_t('אפילו רגע קטן.')+'</div>'+
       '<textarea id="dr-mo" class="dr-field dr-area dr-lined" rows="3" placeholder="'+_t('כתוב כאן…')+'"></textarea></div>'+
       '<button class="dr-btn" onclick="doorMoment()">'+_t('שמרתי')+'</button>'+
       '<button class="dr-later" onclick="doorMoment(1)">'+_t('אין לי משהו היום')+'</button>';
@@ -57667,7 +57647,7 @@ function doorHTML(){
   if(step==='day1'){
     return '<div class="dr-end"><div class="dr-streak"><b>'+nfmt(1)+'</b><span>'+_t('ימים ברצף',{n:1})+'</span></div>'+
       '<div class="dr-q2">'+(_dr.name?_t('היום הראשון שלך נשמר, {name}.',{name:esc(_dr.name)}):_t('היום הראשון שלך נשמר.'))+'</div>'+
-      '<div class="dr-sub2">'+_t('שתי דקות בסוף כל יום, וכל יום נשמר כדף כזה.')+'</div>'+doorDay1Page()+'</div>'+
+      doorDay1Page()+'</div>'+
       '<button class="dr-btn" onclick="doorDay1Go(this)">'+_t('המשך')+'</button>';
   }
   /* remind */
@@ -57830,12 +57810,12 @@ function appHaptic(){
 }
 function doorMood(i,el){
   if(el)el.classList.add('on');
-  try{_rfDate=doorDate();rfSave({mood:RF_MOODS[i].v});}catch(e){}
+  try{_rfDate=todayStr();rfSave({mood:RF_MOODS[i].v});}catch(e){}
   doorFill(.5);doorBeem(i<2?'calm':'nod');setTimeout(doorNext,900);
 }
 function doorMoment(skip){
   var e=document.getElementById('dr-mo'),v=e?String(e.value||'').trim():'';
-  try{_rfDate=doorDate();if(v&&!skip)rfSave({moment:v});}catch(er){}
+  try{_rfDate=todayStr();if(v&&!skip)rfSave({moment:v});}catch(er){}
   doorFill(.6);doorBeem('glad');setTimeout(doorNext,900);
 }
 function doorRemind2(yes){
@@ -60312,8 +60292,8 @@ function hubFill(){
   if(rfDone(r))return 1;
   var ids=rfNightly().on,qs=[],i,q,n=0;
   /* written long, not pushed - see the note in renderHomeGrid */
-  for(i=0;i<ids.length;i++){q=ids[i]==='dayAsk'?rfDayAskQ(todayStr()):rfQById(ids[i]);if(q)qs[qs.length]=q;}
-  qs=rfFilter(qs.length?qs:RF_STAGE1.slice(1));
+  for(i=0;i<ids.length;i++){q=rfQById(ids[i]);if(q)qs[qs.length]=q;}
+  qs=rfFilter(qs.length?qs:RF_STAGE1);
   if(!qs.length)return 0;
   for(i=0;i<qs.length;i++)if(rfAnsweredIn(r,qs[i]))n++;
   return n/qs.length;
@@ -61460,7 +61440,7 @@ function hchFind(list,name){
   for(i=0;i<list.length;i++)if(String(list[i]).toLowerCase()===n)return list[i];
   return null;
 }
-var HCH_EVE_TEXT=['dayAsk','moment','quote','more','takeawayForTomorrow','grateful','impactfulMoment','proudOf','recurringThought'];
+var HCH_EVE_TEXT=['moment','quote','more','takeawayForTomorrow','grateful','impactfulMoment','proudOf','recurringThought'];
 var HCH_READ={
   get_plan:function(a){
     var d=hchToday(a.date),dp=loadDPlan(d);
@@ -61503,7 +61483,7 @@ var HCH_READ={
       return {id:c.id,title:c.title,questions:c.questions,answers_written:n};})};
   },
   get_evening:function(){
-    var t=todayStr(),r=loadSummary(t)||{},da=rfDayAskQ(t),on=rfNightly().on.filter(function(id){return id!=='dayAsk'||da;}),all=(da?[da]:[]).concat(RF_STAGE1,RF_STAGE2);
+    var t=todayStr(),r=loadSummary(t)||{},on=rfNightly().on,all=RF_STAGE1.concat(RF_STAGE2);
     return {questions:on.map(function(id){var q=null,i;for(i=0;i<all.length;i++)if(all[i].id===id)q=all[i];
       return {id:id,question:q?(q.q||((q.t||'')+(q.s?' - '+q.s:''))):id,kind:q?q.kind:'',answered:r[id]!=null&&r[id]!==''};}),
       finished:sumDone(t)};
@@ -61581,7 +61561,7 @@ function hchActWrite(a){
     var id=String(x.question||''),tx=String(x.text||'').trim(),r=loadSummary(t)||{date:t,createdAt:new Date().toISOString()};
     if(!tx)return null;
     if(id==='song'){r.song=tx;r.songArtist=String(x.artist||'').trim();}
-    else if(HCH_EVE_TEXT.indexOf(id)>=0){if(id==='dayAsk'&&!r.dayAskQ){var dq=rfDayAskPick(t);if(!dq)return null;r.dayAskQ=dq;}r[id]=tx;}
+    else if(HCH_EVE_TEXT.indexOf(id)>=0)r[id]=tx;
     else return null;
     r.date=t;r.updatedAt=new Date().toISOString();saveSummary(t,r);
     return {area:'endofday'};

@@ -67,6 +67,10 @@ const look=async(lang,w,h)=>{const p=await open(lang,w,h),n=`${lang}-${w}x${h}`;
   await p.evaluate(()=>vlogFilm(mrcYm(todayStr()),'day'));await p.waitForTimeout(700);await fits(p,n+' film',lang);await shot(p,n+'-film');
   await p.locator('#vl-x').tap();await p.locator('#vl-x').tap();await p.waitForTimeout(200);await p.evaluate(()=>document.getElementById('rf-vlog').scrollIntoView({block:'center'}));await shot(p,n+'-home');
   ok(n+' home fits',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),0);await p.context().close();};
-const jobs=[day,old,...'he,en,de,es,fr,it,pt,ja,zh-Hans,zh-Hant,ar'.split(',').map((l)=>()=>look(l,390,844)),()=>look('de',360,640),()=>look('he',375,667),()=>look('ar',360,640)];
+/* the camera's questions come from what happened, never from the day's plan (Asaf, 28 Dec) */
+const asks=async()=>{const p=await open('he',390,844);const q=await p.evaluate(()=>{const d=todayStr(),P=window.dpAll;window.dpAll=(x)=>[{w:'פגישה עם רואה חשבון',hour:DAY_ENDS_AT,min:0,src:'day'}];
+    saveDay(d,{meals:[{kind:'dinner',name:'פסטה',kcal:600,p:20,c:80,f:15}],water:2});_vlDate=d;const a=vlogAsks();window.dpAll=P;return a;});
+  ok('no question from the plan, the others stay',q.length===6&&/פסטה/.test(q[0])&&!q.some((x)=>/רואה חשבון|תוכנית/.test(x)),q);await p.context().close();};
+const jobs=[asks,day,old,...'he,en,de,es,fr,it,pt,ja,zh-Hans,zh-Hant,ar'.split(',').map((l)=>()=>look(l,390,844)),()=>look('de',360,640),()=>look('he',375,667),()=>look('ar',360,640)];
 await Promise.all([0,1,2].map(async()=>{while(jobs.length)await jobs.shift()().catch((e)=>ok('a walk broke',false,String(e.message).slice(0,300)));}));
 await b.close();console.log(bad?bad+' failed':'all passed');process.exit(bad?1:0);

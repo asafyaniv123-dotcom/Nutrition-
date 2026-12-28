@@ -4,7 +4,7 @@
 const {chromium,devices}=require('playwright');const [url,out,lang='he-IL']=process.argv.slice(2);require('fs').mkdirSync(out,{recursive:true});
 (async()=>{const b=await chromium.launch();let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
 const c=await b.newContext({...devices['iPhone 13'],locale:lang,timezoneId:'Asia/Jerusalem',serviceWorkers:'block',hasTouch:true});
-await c.addInitScript(()=>{for(const k of ['','dev:']){localStorage.setItem(k+'app_onboarded','1');localStorage.setItem(k+'dct_deaf','2|'+Date.now());}
+await c.addInitScript(()=>{for(const k of ['','dev:']){localStorage.setItem(k+'app_onboarded','1');localStorage.setItem(k+'dct_miss','2|'+Date.now());}
  Object.defineProperty(navigator,'standalone',{value:true});
  window.webkitSpeechRecognition=window.SpeechRecognition=function(){window.__sr=(window.__sr||0)+1;this.start=()=>{};this.stop=()=>{};};
  window.__rec=[];

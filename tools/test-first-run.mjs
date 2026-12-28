@@ -91,19 +91,28 @@ try {
   await tap('#door .dr-btn'); await sleep(1500); await shot('language');
   ok(await ev(`document.querySelectorAll('.dr-langs .dr-lr').length===11&&document.querySelector('.dr-langs .dr-lr.on').getAttribute('lang')===appLang()`), 'then the language screen: eleven languages, this one chosen');
   await tap('#door .dr-btn'); await sleep(1500);
-  /* on the web the sign-in stands between the language and the day; the iPhone has none (bkaLive) */
-await ev(`(window.bkaLive=function(){return false;},_doorSteps=doorSteps(),doorPaint(),1)`); await sleep(1200);
-  if (LANG === 'he') { await shot('gender'); await tap('.dr-r2', FORM === 'x' ? 2 : FORM === 'm' ? 1 : 0); await waitFor(`/at-mood/.test(document.getElementById('dr2').className)`, 6000); }
-  await sleep(1500); await shot('mood');
-  ok(await ev(`/at-mood/.test(document.getElementById('dr2').className)`), 'the first thing asked is about the day');
-  const YEST = HOUR >= 4 && HOUR < 12;
-  if (LANG !== 'ar') ok(new RegExp(LANG === 'he' ? (YEST ? 'אתמול' : 'היום') : (YEST ? 'yesterday' : 'today|day')).test(await ev(`document.querySelector('.dr-q2').textContent`)), YEST ? 'in the morning it asks about yesterday' : 'it asks about today');
-  await tap('.dr-face', 3); await sleep(1700); await shot('moment');
-  await tap('#dr-mo'); await type(LANG === 'he' ? 'ארוחת ערב עם נועם' : 'Dinner with Noam'); await sleep(300);
-  await tap('#door .dr-btn'); await sleep(2200); await shot('name');
+  /* on the web the sign-in stands between the language and the name; the iPhone has none (bkaLive) */
+  await ev(`(window.bkaLive=function(){return false;},_doorSteps=doorSteps(),doorPaint(),1)`); await sleep(1200); await shot('name');
   await tap('#dr-nm'); await type(LANG === 'he' || LANG === 'ar' ? 'נועה' : 'Noa'); await sleep(500); await shot('name-typed');
   ok(await ev(`(function(){var b=document.getElementById('dr-beem').getBoundingClientRect(),f=document.getElementById('dr-said').getBoundingClientRect();return b.top>=f.bottom;})()`), 'on the name screen Beem sits under the field, above the keyboard');
-  await tap('#dr-g2'); await waitFor(`/at-day1/.test(document.getElementById('dr2').className)`, 5000);
+  await tap('#dr-g2'); await sleep(2000);
+  if (LANG === 'he') { await shot('gender'); await tap('.dr-r2', FORM === 'x' ? 2 : FORM === 'm' ? 1 : 0); await waitFor(`/at-birth/.test(document.getElementById('dr2').className)`, 6000); }
+  await sleep(1500); await shot('birth'); await tap('#door .dr-btn'); await waitFor(`/at-areas/.test(document.getElementById('dr2').className)`, 6000);
+  await sleep(1600); await shot('areas');
+  const _w2 = await ev(`document.querySelector('.dr-w2').textContent`);
+  ok(FORM === 'x' ? /בחרו/.test(_w2) : FORM === 'm' ? /בחר /.test(_w2) : /בחרי|Pick|اختر/.test(_w2), 'the areas line speaks in the form chosen (' + _w2.slice(0, 24) + ')');
+  ok(await ev(`['.dr-q2','.dr-w2'].every(function(q){var e=document.querySelector(q);return e&&getComputedStyle(e).textAlign==='center';})`), 'the question and its line are centred');
+  await tap('.dr-chip', 0); await sleep(300); await tap('.dr-chip', 4); await sleep(600); await shot('areas-picked');
+  await tap('#dr-g4'); await sleep(1500); await shot('why');
+  await tap('#door .dr-btn'); await sleep(1700); await shot('time');
+  await tap('.dr-qk', 0); await sleep(900); await tap('#door .dr-btn'); await sleep(1500); await shot('remind');
+  ok(await ev(`/at-remind/.test(document.getElementById('dr2').className)`), 'right after the hour, it asks whether to remind - where the promise is made');
+  await tap('.dr-later'); await sleep(1500); await shot('bridge');
+  ok(await ev(`/at-bridge/.test(document.getElementById('dr2').className)`), 'a bridge screen before the first summary');
+  await tap('#door .dr-btn'); await sleep(1500); await shot('mood');
+  await tap('.dr-face', 3); await sleep(1700); await shot('moment');
+  await tap('#dr-mo'); await type(LANG === 'he' ? 'ארוחת ערב עם נועם' : 'Dinner with Noam'); await sleep(300);
+  await tap('#door .dr-btn'); await sleep(1200);
   const f1 = await ev(`+getComputedStyle(document.querySelector('.dr-well')).getPropertyValue('--drf')`);
   await shot('day1-rising'); await sleep(2000);
   const f2 = await ev(`+getComputedStyle(document.querySelector('.dr-well')).getPropertyValue('--drf')`);
@@ -112,19 +121,8 @@ await ev(`(window.bkaLive=function(){return false;},_doorSteps=doorSteps(),doorP
   ok(await waitFor(`/surprised|happy/.test(_dr.beem&&_dr.beem.faceName)`, 800), 'and Beem is glad of it');
   await sleep(900); await shot('day1-bloom');
   await shot('day1-beads'); await sleep(1800); await shot('day1');
-  ok(/נועה|Noa/.test(await ev(`document.querySelector('.dr-q2').textContent`)), 'the saved page says her name');
-  ok(await ev(`(function(){var b=document.querySelector('#door .dr-btn').getBoundingClientRect(),m=document.querySelector('.dr-fol-m').getBoundingClientRect();return m.bottom<=b.top&&b.bottom<=innerHeight;})()`), 'the page and the button do not touch');
   await tap('#door .dr-btn');
   ok(await ev(`!!document.querySelector('#door .dr-btn[disabled]')&&!!document.querySelector('.at-day1')`), 'day one stays a moment for Beem to smile');
-  await sleep(3000); await shot('areas');
-  const _w2 = await ev(`document.querySelector('.dr-w2').textContent`);
-  ok(FORM === 'x' ? /בחרו/.test(_w2) : FORM === 'm' ? /בחר /.test(_w2) : /בחרי|Pick|اختر/.test(_w2), 'the areas line speaks in the form chosen (' + _w2.slice(0, 24) + ')');
-  ok(await ev(`['.dr-q2','.dr-w2'].every(function(q){var e=document.querySelector(q);return e&&getComputedStyle(e).textAlign==='center';})`), 'the question and its line are centred');
-  await tap('.dr-chip', 0); await sleep(300); await tap('.dr-chip', 4); await sleep(600); await shot('areas-picked');
-  await tap('#dr-g4'); await sleep(1700); await shot('time');
-  await tap('.dr-qk', 0); await sleep(900); await tap('#door .dr-btn'); await sleep(1500); await shot('remind');
-  ok(await ev(`/at-remind/.test(document.getElementById('dr2').className)`), 'right after the hour, it asks whether to remind - where the promise is made');
-  await tap('.dr-later');
   await sleep(2600);
   ok(await ev(`!document.getElementById('door')`), 'the door closes');
   ok(await waitFor(`!!document.getElementById('tour')`, 4000), 'Beem\'s tour of home starts');
@@ -157,7 +155,7 @@ await ev(`(window.bkaLive=function(){return false;},_doorSteps=doorSteps(),doorP
   await tap('.aint-go'); await sleep(700);
   /* what was SAVED */
   const S = await ev(`(function(){var g=function(k){try{return localStorage.getItem(k);}catch(e){return null;}};
-    var sum=null;try{sum=JSON.parse(g('sum_'+${HOUR >= 4 && HOUR < 12 ? 'dayShift(-1)' : 'todayStr()'})||'null');}catch(e){}
+    var sum=null;try{sum=JSON.parse(g('sum_'+todayStr())||'null');}catch(e){}
     return {name:g('greet_name'),gender:g('app_gender'),areas:g('home_areas'),rem:g('sum_reminder'),door:g('app_onboarded'),
       v2:g('first_run_v2'),tour:g('home_tour_done'),intro:g('area_intro_seen'),mood:sum&&sum.mood,moment:sum&&sum.moment};})()`);
   ok(S.name === (LANG === 'he' || LANG === 'ar' ? 'נועה' : 'Noa'), 'her name is saved (' + S.name + ')');

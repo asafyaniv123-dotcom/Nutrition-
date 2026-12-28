@@ -84,14 +84,17 @@ await Promise.all([
     await say('היום'); ok('the first word is in the box at once', await u.val() === 'שלום היום', await u.val());
     await say('היום הלכתי'); await say('היום הלכנו לים'); ok('and changes in place as it is heard better', await u.val() === 'שלום היום הלכנו לים', await u.val()); await u.shot('live');
     await u.p.keyboard.type(' יפה'); await say('היום הלכנו לים ואז'); ok('typing in the middle of it is kept', await u.val() === 'שלום היום הלכנו לים יפה ואז', await u.val());
-    await say('היום הלכנו לים ואז חזרנו.', true); await u.p.waitForTimeout(6000); ok('no recording, no request', !u.got.length && await u.on());
+    await say('היום הלכנו לים ואז חזרנו.', true); await u.p.waitForTimeout(12000); ok('no recording, no request, never cut', !u.got.length && await u.on() && await u.p.evaluate(() => __sr.length === 1 && !_dct.tape));
     await u.p.locator('#rfm-mic').tap(); await u.p.waitForTimeout(500); ok('final, once', await u.val() === 'שלום היום הלכנו לים יפה ואז חזרנו.', await u.val());
+    await u.p.locator('#rfm-mic').tap(); await u.p.waitForTimeout(600); ok('pressed again at once, when the phone would be deaf: it records', await u.p.evaluate(() => !!(_dct && _dct.tape))); await u.p.locator('#rfm-mic').tap(); await u.p.waitForTimeout(1500);
+    await u.p.evaluate(() => { localStorage.setItem('dct_end', Date.now() - 130000); document.getElementById('rfm-in').value = ''; }); await u.p.locator('#rfm-mic').tap(); await u.p.waitForTimeout(300); ok('two minutes later it is live again', await u.p.evaluate(() => !!(_dct && _dct.rec)));
+    await say('ואז'); await u.p.evaluate(() => __sr[__sr.length - 1].bye()); await u.p.waitForTimeout(600); ok('ended by the phone: the word stays and the same press records on', await u.val() === 'ואז' && await u.p.evaluate(() => !!(_dct && _dct.tape && !dctDeafN())), await u.val());
   }),
   run('the recogniser hears nothing', [[30, 1]], { sr: 1 }, async (u) => {
-    await u.p.waitForTimeout(4500); ok('still the recogniser', await u.on() && await u.p.evaluate(() => !_dct.tape));
-    await u.p.waitForTimeout(2500); ok('the same press goes on as a recording', await u.on() && await u.p.evaluate(() => !!_dct.tape)); ok('dev keeps what the recogniser did', /recogniser/.test(await u.dbg()), await u.dbg()); ok('the miss is counted', await u.p.evaluate(() => dctDeafN()) === 1);
+    await u.p.waitForTimeout(8500); ok('still the recogniser', await u.on() && await u.p.evaluate(() => !_dct.tape));
+    await u.p.waitForTimeout(3000); ok('the same press goes on as a recording', await u.on() && await u.p.evaluate(() => !!_dct.tape)); ok('dev keeps what the recogniser did', /recogniser/.test(await u.dbg()), await u.dbg()); ok('the miss is counted', await u.p.evaluate(() => dctDeafN()) === 1);
     await u.p.locator('#rfm-mic').tap(); await u.p.waitForTimeout(1500); ok('and its words are written', await u.val() === 'בוקר טוב', await u.val());
-    await u.p.evaluate(() => dctDeafSet(2)); await u.p.locator('#rfm-mic').tap(); await u.p.waitForTimeout(600); ok('after two misses it records at once', await u.p.evaluate(() => !!(_dct && _dct.tape && __sr.length === 1)));
+    await u.p.evaluate(() => { dctDeafSet(2); localStorage.removeItem('dct_end'); }); await u.p.locator('#rfm-mic').tap(); await u.p.waitForTimeout(600); ok('after two misses it records at once', await u.p.evaluate(() => !!(_dct && _dct.tape && __sr.length === 1)));
   }),
 ]);
 console.log(failed ? failed + ' FAILED' : 'all passed'); process.exit(failed ? 1 : 0);
