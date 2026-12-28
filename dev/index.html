@@ -5303,7 +5303,6 @@ body.mod-home.hch-chat .bhelp,body.mod-home.hch-chat .bhalo{display:none!importa
 .vl-stage{position:relative;width:200px;height:355px;border-radius:24px;overflow:hidden;background:#ddd8d0;touch-action:none}
 /* contain, not cover: the recording is the whole frame, and a cropped preview would frame something the file does not hold */
 .vl-canvas{width:100%;height:100%;display:block}
-.vl-canvas.mirror{transform:scaleX(-1)}
 .vl-video{width:100%;height:100%;object-fit:contain;display:block}
 .vl-left,.vl-orient,.vl-zoom{position:absolute;border:none;border-radius:99px;background:rgba(251,248,243,.9);color:#4a453f;font-family:inherit;font-weight:800}
 .vl-left{top:10px;inset-inline-start:10px;padding:4px 10px;font-size:12.5px;font-variant-numeric:tabular-nums}
@@ -8856,6 +8855,9 @@ html body.mod-nutrition .mpw-tt i{flex:none;font-style:normal;font-size:20px;lin
 html body.mod-nutrition .mpw-tt[aria-expanded="true"] i{transform:rotate(-90deg)}
 html body.mod-nutrition .mpw-tt.go i{transform:none}
 html body.mod-nutrition .mpw-tt.go small{color:#7d5a14;font-weight:800}
+/* the week's food, last on the page and flat: between the bars and the water it looked unrelated and crowded the screen (Asaf, 28 Dec) */
+html body.mod-nutrition .mpw-today.quiet{background:none;box-shadow:none;border-radius:0;margin:6px 0 0;padding:0 18px}
+html body.mod-nutrition .mpw-today.quiet .mpw-th{font-size:15px;font-weight:600;color:var(--nu-muted)}
 html body.mod-nutrition .mpw-tt+.mpw-tr{border-top:1px solid var(--nu-shade-soft)}
 html body.mod-nutrition .mpw-today .mpw-wk{display:block;width:100%;border:none;background:none;padding:10px 0 8px;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:800;color:#7d5a14;text-align:end}
 /* the meal discs of "ארוחות היום", in planning too - lit once there is something (14 Dec) */
@@ -16799,7 +16801,7 @@ function vlogCanCanvas(){
    It also makes the preview honest, because the preview IS the canvas. What
    you are looking at is the file. */
 var _vlDate='',_vlRec=null,_vlChunks=[],_vlTimer=null,_vlEnd=0,
-    _vlBlob=null,_vlURL='',_vlSec=0,_vlStarted=0,_vlFacing='user',_vlCams=0,
+    _vlBlob=null,_vlURL='',_vlSec=0,_vlStarted=0,_vlFacing='user',_vlMir=false,_vlCams=0,
     _vlSrcV=null,_vlCamV=null,_vlAudio=null,_vlRAF=0,_vlFlipping=false,
     _vlOrient='portrait',_vlOut=null,_vlCap=VLOG_MAX,_vlTh=null,_vlQ=0,_vlSel=0,_vlP=null,_vlYm='',_vlFrom='';
 /* What to ask the camera for. It is only a preference - the shape that
@@ -17019,7 +17021,9 @@ function vlogPaint(){
   try{x.imageSmoothingQuality='high';}catch(e){}
   var k=Math.max(c.width/sw,c.height/sh)*_vlZoom,dw=sw*k,dh=sh*k;
   x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
+  if(_vlMir)x.setTransform(-1,0,0,1,c.width,0);
   try{x.drawImage(v,(c.width-dw)/2,(c.height-dh)/2,dw,dh);}catch(e){}
+  x.setTransform(1,0,0,1,0,0);
 }
 /* ── ZOOM ──
    Pinch the picture, at any time, recording or not. It is done here rather
@@ -17215,20 +17219,20 @@ function vlogGetCam(snd){
     var ms=new MediaStream();
     if(_vlCamV)ms.addTrack(_vlCamV);
     v.srcObject=ms;
+    var fm='';try{fm=_vlCamV.getSettings().facingMode;}catch(e){}
+    _vlMir=(fm||_vlFacing)==='user';
     return v.play().catch(function(){}).then(vlogUpright);
   });
 }
 // The live view is the canvas, and the canvas is already the finished
 // picture - correction included - so nothing is laid over it.
-/* The front camera is shown mirrored and saved unmirrored, which is what an
-   iPhone does and what people are used to: you frame yourself in a mirror,
-   and the clip comes out the way others see you. That is the whole of it now
-   - the four-way correction control is gone, because it was four answers to
-   a question that has one. */
+/* The front camera is a mirror, and the clip is that same mirror (Asaf, 28 Dec: it turned over at the end, "and it feels
+   strange"). It is painted onto the canvas turned (vlogPaint), so what is seen, recorded, saved out and shown in the film are
+   one picture. The back camera is never turned. _vlMir belongs to the camera that is painting, not to the one asked for. */
 function vlogLive(){
   var c=document.getElementById('vl-canvas'),v=document.getElementById('vl-video'),sg=document.querySelector('.vl-lens');
   if(sg)sg.style.display='';
-  if(c){c.style.display='block';c.classList.toggle('mirror',_vlFacing==='user');}
+  if(c){c.style.display='block';}
   if(v)v.style.display='none';
   vlogSetOrient(_vlOrient);
   vlogAdoptShape();
@@ -17252,8 +17256,6 @@ function vlogFlip(){
   var was=_vlFacing;
   _vlFacing=(_vlFacing==='user')?'environment':'user';
   vlogGetCam().then(function(){
-    var c=document.getElementById('vl-canvas');
-    if(c)c.classList.toggle('mirror',_vlFacing==='user');
     setTimeout(vlogAdoptShape,120);
     _vlFlipping=false;
   },function(){
@@ -26019,7 +26021,7 @@ function mpwTodayHTML(){
       (done[k]?'<span class="mpw-ok">'+_t('נוסף')+'</span>'
               :'<button class="mpw-plus" onclick="mpwLog(\''+k+'\')" aria-label="'+esc(_t('להוסיף ליומן: {x}',{x:it.t}))+'">+</button>')+'</div>';}
   if(!x||!rows){if(mpwNudgeHTML())return '';
-    return '<div class="mpw-today"><button class="mpw-tt go" onclick="_mpwFrom=\'today\';switchTab(\'week\')"><span class="mpw-th">'+_t('האוכל של השבוע')+'</span>'+
+    return '<div class="mpw-today quiet"><button class="mpw-tt go" onclick="_mpwFrom=\'today\';switchTab(\'week\')"><span class="mpw-th">'+_t('האוכל של השבוע')+'</span>'+
       '<small>'+(o.last?_t('לערוך'):_t('להתחיל'))+'</small><i aria-hidden="true">&rsaquo;</i></button></div>';}
   var open=false,n=(rows.match(/class="mpw-tr/g)||[]).length;try{open=localStorage.getItem('mpw_today_open')==='1';}catch(e){}   // i18n-exempt: a stored key
   return '<div class="mpw-today"><button class="mpw-tt" aria-expanded="'+open+'" onclick="mpwTodayTog()"><span class="mpw-th">'+_t('מהתפריט שלך, להיום')+'</span>'+
@@ -26311,7 +26313,7 @@ function renderToday(){
      app afterwards. */
   /* the bars first, because they are what the chat changes, then the chat,
      then what the day already holds */
-  _c.innerHTML=mpwNudgeHTML()+fqCardHTML()+nqAdjCardHTML()+macroHTML+pillsHTML+mpwTodayHTML()+(trackGet().water?waterHTML:'')+coachHTML()+logHTML;
+  _c.innerHTML=mpwNudgeHTML()+fqCardHTML()+nqAdjCardHTML()+macroHTML+pillsHTML+(trackGet().water?waterHTML:'')+coachHTML()+logHTML+mpwTodayHTML();
   /* the chat's pictures live in IndexedDB; innerHTML alone leaves empty imgs */
   (function(){var _co=document.getElementById('co-wrap');
     if(_co){hydratePhotos(_co);var _l=document.getElementById('co-list');
