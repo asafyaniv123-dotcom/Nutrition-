@@ -61,7 +61,7 @@ const old=async()=>{const p=await open('he',390,844);
   ok('a clip that is not on this phone says so',/לא נמצא/.test(await p.innerText('#vl-msg')),0);await p.context().close();};
 const look=async(lang,w,h)=>{const p=await open(lang,w,h),n=`${lang}-${w}x${h}`;
   await p.evaluate(()=>saveDay(todayStr(),{meals:[{kind:'dinner',name:'Wholewheat pasta with roasted vegetables and feta',kcal:600,p:20,c:80,f:15}],water:2}));
-  await p.locator('#rf-vlog').tap();await p.waitForSelector('.vl-shot');await p.waitForTimeout(300);await fits(p,n+' camera',lang);await shot(p,n+'-cam');
+  await p.evaluate(()=>{_vlCams=2;});await p.locator('#rf-vlog').tap();await p.waitForSelector('.vl-shot');await p.waitForTimeout(300);await fits(p,n+' camera',lang);await shot(p,n+'-cam');
   await film(p,1200);await p.evaluate(()=>{const c=vlogClips(todayStr())[0],y=todayStr().slice(0,8);c.sec=5;vlogPutClips(todayStr(),[c,c,c,c,c]);vlogPutClips(y+'01',[c]);vlogPutClips(y+'02',[c]);vlogPutClips(mrcShift(mrcYm(todayStr()),-1)+'-05',[c]);vlogPutClips(mrcShift(mrcYm(todayStr()),-1)+'-06',[c]);vlogDay(0);});await p.waitForTimeout(500);
   await fits(p,n+' day',lang);await shot(p,n+'-day');await p.locator('#vl-links button').nth(2).tap();await fits(p,n+' delete',lang);
   await p.evaluate(()=>vlogFilm(mrcYm(todayStr()),'day'));await p.waitForTimeout(700);await fits(p,n+' film',lang);await shot(p,n+'-film');
