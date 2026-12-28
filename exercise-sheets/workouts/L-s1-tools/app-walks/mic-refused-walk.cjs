@@ -16,6 +16,7 @@ const UA = (v) => `Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleW
     }, { home: o.home, err: o.err, msg: o.msg });
     const p = await c.newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e)));
     await p.goto(url + '?try=' + (o.at || 'remember')); await p.waitForTimeout(1800);
+    await p.evaluate(() => aicSet(true));
     if (o.nut) await p.evaluate(() => micToggle('fdb-q')); else await p.locator('#rfm-mic').tap();
     await p.waitForTimeout(400);
     const t = await p.evaluate((nut) => [].map.call(document.querySelectorAll(nut ? '#mic-err,.toast' : '.mic-no'), (x) => x.innerText).join(''), !!o.nut);
