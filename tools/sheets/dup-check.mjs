@@ -106,6 +106,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const line = (k, v) => console.log(`${v.verdict.padEnd(7)} ${k} ${v.en} [${v.movement} / ${v.kit}] -> ${v.closest.id} ${v.closest.en}${v.why ? ' | ' + v.why : ''}`);
   if (opt.test) {   // batch 10 as Asaf decided it, 28 Dec: what he said we already have must be blocked, a new movement must not
     const T = [['L-s1-gym4b:2', 'BLOCKED', ['x132']], ['L-s1-gym1c:1', 'BLOCKED', ['x156']], ['L-l100-w2:37', 'BLOCKED', ['x363', 'x487']], ['L-s1-fix1:4', 'BLOCKED', ['x183']], ['L-l100-w2:6', 'open'], ['L-l100-w2:11', 'open'], ['L-s1-fix3:2', 'open'], ['L-l100-w1:22', 'open'], ['L-s1-gym3:3', 'open']];
+    D.list = D.list.filter((d) => +d.id.slice(1) < 523);   // the demos of that morning: x523-x526 are batch 10 itself
     let bad = 0; for (const [k, want, ids] of T) { const v = check({ ...candidate(k, D), notdup: undefined }, D), ok = want === 'BLOCKED' ? v.verdict === want && ids.includes(v.closest.id) : v.verdict !== 'BLOCKED'; if (!ok) bad++; process.stdout.write(ok ? 'ok   ' : 'FAIL '); line(k, v); }
     console.log(bad ? bad + ' failed' : 'all as he decided'); process.exit(bad ? 1 : 0);
   }

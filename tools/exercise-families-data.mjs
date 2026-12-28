@@ -33,7 +33,7 @@ export const FAMILIES = [
     'Lat Pulldown', 'Latziehen', 'Jalón al pecho', 'Tirage vertical', 'Lat machine', 'Puxada', 'ラットプルダウン', '高位下拉', '高位下拉', 'السحب العلوي'],
   ['משיכת כתפיים', 'טרפז עליון', ['אמה'], '60 61 62 63 233',
     'Shrug', 'Shrugs', 'Encogimientos', 'Haussements d’épaules', 'Scrollate', 'Encolhimento', 'シュラッグ', '耸肩', '聳肩', 'هز الكتفين'],
-  ['הרמת Y', 'טרפז עליון', ['כתף אחורית', 'טרפז תחתון'], '64',
+  ['הרמת Y', 'טרפז עליון', ['כתף אחורית', 'טרפז תחתון'], '64 523',
     'Y Raise', 'Y-Heben', 'Elevación en Y', 'Élévation en Y', 'Alzate a Y', 'Elevação em Y', 'Yレイズ', 'Y字上举', 'Y字上舉', 'رفع Y'],
   ['לחיצת כתפיים', 'כתפיים', ['יד אחורית', 'טרפז עליון'], '25 71 72 73 74 75 76 77 93 243 365 387 390 480',
     'Shoulder Press', 'Schulterdrücken', 'Press de hombros', 'Développé épaules', 'Lento avanti', 'Desenvolvimento', 'ショルダープレス', '肩推', '肩推', 'ضغط الكتفين'],
@@ -81,7 +81,7 @@ export const FAMILIES = [
     'Leg Press', 'Beinpresse', 'Prensa de piernas', 'Presse à cuisses', 'Pressa per gambe', 'Leg press', 'レッグプレス', '腿举', '腿推', 'ضغط الأرجل'],
   ['פשיטת ברך', 'ארבע ראשי', [], '140',
     'Leg Extension', 'Beinstrecken', 'Extensión de piernas', 'Leg extension', 'Leg extension', 'Cadeira extensora', 'レッグエクステンション', '腿屈伸', '腿伸展', 'تمديد الساق'],
-  ['לאנג׳', 'ארבע ראשי', ['ישבן', 'ירך אחורית', 'מקרבים'], '141 142 143 144 229 230 231 350 375 381 408 453 476 477 502 520',
+  ['לאנג׳', 'ארבע ראשי', ['ישבן', 'ירך אחורית', 'מקרבים'], '141 142 143 144 229 230 231 350 375 381 408 453 476 477 502 520 524 525',
     'Lunge', 'Ausfallschritt', 'Zancada', 'Fente', 'Affondo', 'Afundo', 'ランジ', '弓步', '弓步', 'الطعن'],
   ['עליות מדרגה', 'ארבע ראשי', ['ישבן'], '145 146 346',
     'Step-Up', 'Step-up', 'Subida al cajón', 'Step-up', 'Step-up', 'Subida no banco', 'ステップアップ', '登阶', '登階', 'الصعود على الدرجة'],
@@ -93,7 +93,7 @@ export const FAMILIES = [
     'Deadlift', 'Kreuzheben', 'Peso muerto', 'Soulevé de terre', 'Stacco', 'Levantamento terra', 'デッドリフト', '硬拉', '硬舉', 'الرفعة الميتة'],
   ['דדליפט רומני', 'ירך אחורית', ['ישבן', 'זוקפי גב'], '149 150 151 152 339 318 347 359 478 517',
     'Romanian Deadlift', 'Rumänisches Kreuzheben', 'Peso muerto rumano', 'Soulevé de terre roumain', 'Stacco rumeno', 'Stiff romeno', 'ルーマニアンデッドリフト', '罗马尼亚硬拉', '羅馬尼亞硬舉', 'الرفعة الرومانية'],
-  ['כפיפת ברך', 'ירך אחורית', ['שוקיים'], '153 154 155 246 156 157 263 423 491 515',
+  ['כפיפת ברך', 'ירך אחורית', ['שוקיים'], '153 154 155 246 156 157 263 423 491 515 526',
     'Leg Curl', 'Beinbeugen', 'Curl femoral', 'Leg curl', 'Leg curl', 'Mesa flexora', 'レッグカール', '腿弯举', '腿彎舉', 'ثني الساق'],
   ['היפ ת׳ראסט וגשר ישבן', 'ישבן', ['ירך אחורית'], '159 160 161 162 239 240 251 344 361 368 412 413 414 418 449 469 470 471 484 490',
     'Hip Thrust & Glute Bridge', 'Hip Thrust und Glute Bridge', 'Hip thrust y puente de glúteos', 'Hip thrust et pont fessier', 'Hip thrust e ponte glutei', 'Elevação pélvica e ponte', 'ヒップスラスト・グルートブリッジ', '臀推与臀桥', '臀推與臀橋', 'دفع الورك وجسر الأرداف'],
@@ -203,7 +203,7 @@ export const EQT = ['משקל גוף', 'משקולות יד', 'מוט', 'מכו�
    Nordic curl share the tag - so those are named one by one. */
 export const LV = ['מתחיל', 'בינוני', 'מתקדם'];
 const nums = s => s.split(' ').map(n => 'x' + n);
-const EASY = nums('176 177 353 354 355 18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224 373 374 375 376 377 378 401 406 412 413 418 419 420 423 424 425 430 432 433 434 437 440 446 447 449 450 451 456 457 461 468 469 472 474 475 477 478 479 480 481 482 492 493 498 501 505 507 508 509 511 518 521');
+const EASY = nums('176 177 353 354 355 18 19 22 241 242 131 148 162 69 70 181 182 185 186 190 192 196 197 200 202 203 204 210 199 234 229 255 253 254 247 65 211 212 213 214 215 216 217 218 224 373 374 375 376 377 378 401 406 412 413 418 419 420 423 424 425 430 432 433 434 437 440 446 447 449 450 451 456 457 461 468 469 472 474 475 477 478 479 480 481 482 492 493 498 501 505 507 508 509 511 518 521 526');
 const MID = nums('64 221 222 311 317');
 const HARD = nums('225 226 227 228 93 156 157 191 188 201 147 172 302 316 323 324 325 327 329 31 23 57 129 194 248 198 264 366 386 388 427 438 443 444 445 485 486 494 499 520');
 export function levelOf(id, eqt) {

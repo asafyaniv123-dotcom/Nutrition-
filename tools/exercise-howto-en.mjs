@@ -4113,5 +4113,33 @@ export const EN = {
       'Pause for a moment at the top and squeeze your stomach.',
       'Lower slowly to a straight hang, then raise to the other side.'],
   m: ['Swinging your body instead of lifting with your stomach.',
-      'Letting your legs drop between sides.'] }
+      'Letting your legs drop between sides.'] },
+  'הרמת ידיים לצורת Y ב-TRX': {
+  s: ['Stand facing the anchor with a handle in each hand, arms straight in front of you, and lean back with your body in a straight line.',
+      'Raise your straight arms up and out into a Y as your body comes up to standing.',
+      'Pause for a moment at the top and squeeze your shoulder blades together.',
+      'Lean back again slowly, keeping your arms straight.'],
+  m: ['Bending your elbows, which turns it into a row.',
+      'Letting your hips sag or your back arch.'] },
+  'לאנג׳ עם רגל אחורית ב-TRX': {
+  s: ['Stand facing away from the anchor, one foot on the floor and the other in the strap behind you, hands on your hips.',
+      'Bend your front knee and lower straight down as your back leg moves back with the strap.',
+      'Stop when your back knee is close to the floor.',
+      'Push through your front foot and stand back up. Finish one side, then switch.'],
+  m: ['Pushing off the foot in the strap instead of the front one.',
+      'Letting your front knee cave inward.'] },
+  'לאנג׳ לאחור עם מוט': {
+  s: ['Rest the bar on your upper traps and stand tall, feet hip-width apart.',
+      'Step back with one leg and lower straight down until your back knee is close to the floor.',
+      'Push through your front foot and return to standing.',
+      'Repeat with the other leg and keep alternating.'],
+  m: ['Leaning forward, which loads the lower back.',
+      'Stepping back too short, which pushes your front knee far forward.'] },
+  'כפיפת ברך בשכיבה על הבטן עם גומייה': {
+  s: ['Fix a band to a low, stable point, lie face down with your head away from it, and loop the band around one ankle.',
+      'Bend your knee and bring your heel toward your glutes, against the band.',
+      'Squeeze your hamstring for a moment.',
+      'Lower your leg slowly, keeping tension on the band. Finish one side, then switch.'],
+  m: ['Lifting your hips off the floor to bring the heel further.',
+      'Coming back fast and letting the band pull your leg.'] }
 };
