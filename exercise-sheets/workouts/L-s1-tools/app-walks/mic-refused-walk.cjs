@@ -18,25 +18,25 @@ const UA = (v) => `Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleW
     await p.goto(url + '?try=' + (o.at || 'remember')); await p.waitForTimeout(1800);
     if (o.nut) await p.evaluate(() => micToggle('fdb-q')); else await p.locator('#rfm-mic').tap();
     await p.waitForTimeout(400);
-    const t = await p.evaluate(() => { const e = document.getElementById('micno'); return e ? e.innerText : ''; });
-    ok(o.want.every((w) => t.includes(w)) && !(o.not || []).some((w) => t.includes(w)), `${tag}: ${t.replace(/\n+/g, ' | ')}`);
+    const t = await p.evaluate((nut) => [].map.call(document.querySelectorAll(nut ? '#mic-err,.toast' : '.mic-no'), (x) => x.innerText).join(''), !!o.nut);
+    ok(o.want.every((w) => t.includes(w)) && !(o.not || []).some((w) => t.includes(w)) && !(await p.locator('.olp').count()), `${tag}: ${t.replace(/\n+/g, ' | ')}`);
     await p.screenshot({ path: `${out}/${tag}.png` });
-    if (o.want.includes('לפתוח בספארי')) ok((await p.locator('#micno a').getAttribute('href')) === 'x-safari-' + p.url() && /try=remember/.test(p.url()), `${tag}: Safari opens the same screen`);
-    await p.locator('#micno [data-a]').tap(); await p.waitForTimeout(400);
-    ok(await p.evaluate(() => window.__n === 2 && window.__act && !!document.getElementById('micno')), `${tag}: again asks again, from the tap`);
-    await p.locator('#micno [data-x]').tap(); ok(!(await p.locator('#micno').count()) && !(await p.locator('.dct.on,.dct-live').count()) && !errs.length, `${tag}: closes clean ${errs}`);
+    if (!o.nut) { await p.locator('.mic-no').tap(); await p.waitForTimeout(400);
+      ok(await p.evaluate(() => window.__n === 2 && window.__act && document.querySelectorAll('.mic-no').length === 1), `${tag}: a press on the line asks again, from the tap`);
+      await p.locator('#rfm-mic').tap(); await p.waitForTimeout(400);
+      ok(await p.evaluate(() => window.__n === 3 && document.querySelectorAll('.mic-no').length === 1) && !(await p.locator('.dct.on').count()), `${tag}: so does the microphone, and the line is not doubled`); }
+    ok(!errs.length, `${tag}: no errors ${errs}`);
     await c.close();
   };
-  const S = 'לא הופיעה שאלה?';
+  const S = 'אין אישור למיקרופון';
   await Promise.all([
-    run('browser', { err: 'NotAllowedError', want: ['לפתוח בספארי', S, 'NotAllowedError: no'] }),
-    run('home-icon', { err: 'NotAllowedError', home: 1, want: ['סוגרים את האפליקציה לגמרי', S], not: ['לפתוח בספארי'] }),
-    run('session', { err: 'InvalidStateError', msg: 'AudioSession category is not compatible with audio capture.', want: ['אולי הוא תפוס', 'InvalidStateError: AudioSession'], not: [S] }),
+    run('browser', { err: 'NotAllowedError', want: [S, 'תחת Safari', 'NotAllowedError: no'] }),
+    run('session', { err: 'InvalidStateError', msg: 'AudioSession category is not compatible with audio capture.', want: ['InvalidStateError: AudioSession'], not: [S, 'המיקרופון'] }),
+    run('android', { err: 'NotAllowedError', ua: 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36', want: [S, 'ליד הכתובת'] }),
   ]);
   await Promise.all([
-    run('android', { err: 'NotAllowedError', ua: 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36', want: ['הסמל שליד הכתובת'], not: ['ספארי'] }),
-    run('missing', { err: 'NotFoundError', want: ['לא נמצא מיקרופון'], not: [S] }),
-    run('nutrition', { err: 'NotAllowedError', nut: 1, at: 'nutrition', want: ['לפתוח בספארי'.slice(0, 5), S] }),
+    run('missing', { err: 'NotFoundError', want: ['NotFoundError'], not: ['מיקרופון'] }),
+    run('nutrition', { err: 'NotAllowedError', nut: 1, at: 'nutrition', want: [S, 'תחת Safari'] }),
   ]);
   await b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
 })();
