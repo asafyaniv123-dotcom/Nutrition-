@@ -34,7 +34,7 @@
 //   node tools/sheets/workout.mjs --promote <kind> <id>   equipment from 'pilot' to 'catalog' after Asaf approved its pilot
 //   Pages go to the server when REVIEW_BASE and REVIEW_KEY are set (push-server /review); otherwise they stay local.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync, spawn } from 'node:child_process';
-import { reviewKit } from './review-kit.mjs';
+import { reviewKit, posters, PLAY_ON_TOUCH } from './review-kit.mjs';
 import { dupCheck, proposeTags, PATTERNS } from './workout-dups.mjs'; import { buildGate } from './gate-page.mjs'; import { recordDups } from './dup-check.mjs'; import crypto from 'node:crypto';
 
 // ── THE FAILURE TABLE ── a failure that is new is written here, between videos, with the check that now catches it; never a new
@@ -528,7 +528,7 @@ const gate = await stage('gate', async () => {
   const pilotCost = Object.values(pilot).flat().filter((p) => !p.exists).reduce((s, p) => s + ((clips.items.find((c) => c.n === p.n) || {}).est || 0), 0);
   const G = buildGate({ ID, match, structure, clips, ranges, overlay, dl, LIST, esc, put, reviewKit, at, TAGS, PATTERNS, DUP, pilot, PILOT_KINDS, PACE_RANGE, ALT, WK, R, DM, ff, SRC, CSS, CAP_MOVE, EQ, notes, OUT });
   const verdict = G.verdict, html = G.html, ex = G.notNow.map((n) => ({ n })), cost = G.canProduce.reduce((s, n) => s + ((clips.items.find((c) => c.n === n) || {}).est || 0), 0);
-  const page = path.join(pageDir, 'gate.html'); fs.writeFileSync(page, html); files.push(page);
+  const page = path.join(pageDir, 'gate.html'); fs.writeFileSync(page, posters(html, pageDir) + PLAY_ON_TOUCH); files.push(page);
   const url = await publish('gate.html', files);
   log('  gate page:', url || page, `- ${ex.length} exceptions, ~${cost} credits`);
   return { page, url, verdict, cost, pilot, pilot_cost: pilotCost, exceptions: ex.map((i) => i.n), at, dups: { main: DUP.main, items: DUP.items }, tags: Object.fromEntries(Object.entries(TAGS).map(([n, t]) => [n, t.tags])) };

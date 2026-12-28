@@ -30,7 +30,7 @@ const cards = NS.split(',').map((tok) => {
     media: `<div style="display:flex;gap:6px">${vid(ours, ck.loop ? 'הלולאה החדשה (בלי קרדיטים)' : 'ההדגמה שלנו (הלולאה)')}${was ? vid(was, 'הלולאה שפסלת') : ''}${vid(hers, 'הקטע שלה')}</div>`, checked: ck.checked || '', extra: ck.extra || '' };
 });
 const at = new Date().toISOString();
-const sk = swipeKit(PAGE + '-' + RUN, RUN, { post: `/review/d/${RUN}/${PAGE}`, cards, fix: true, yes: 'להכניס ל-dev', title: opt.top, version: at });
+const sk = swipeKit(PAGE + '-' + RUN, RUN, { post: `/review/d/${RUN}/${PAGE}`, cards, dir, fix: true, yes: 'להכניס ל-dev', title: opt.top, version: at });
 const html = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(PAGE)} - תוצאות</title><style>${sk.css}</style><body>${sk.html}${sk.js}</body></html>`;
 const pf = path.join(dir, PAGE + '.html'); fs.writeFileSync(pf, html); files.push(pf);
 fs.writeFileSync(path.join(OUT, PAGE + '.json'), JSON.stringify({ at, page: PAGE, top: opt.top, cards: cards.map(({ media, ...c }) => c) }, null, 1));

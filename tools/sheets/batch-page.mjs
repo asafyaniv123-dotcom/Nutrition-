@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { voidBlock } from './review-kit.mjs'; import { requireDups } from './dup-check.mjs';
+import { voidBlock, posters, PLAY_ON_TOUCH } from './review-kit.mjs'; import { requireDups } from './dup-check.mjs';
 const [RUN, PAGE, NS] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const opt = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.join('=') || true]; }));
 if (!RUN || !PAGE || !NS) { console.error(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n')[0]); process.exit(1); }
@@ -85,7 +85,7 @@ fetch(POST,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'app
 document.getElementById('cp').addEventListener('click',function(){var c=this,L=noted(LINE);function done(){c.textContent='הועתק ✓';setTimeout(function(){c.textContent='העתק החלטה';},1600);}
   function fall(){var a=document.createElement('textarea');a.value=L;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done();}catch(x){prompt('העתק:',L);}document.body.removeChild(a);}
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(L).then(done,fall);else fall();});})();</script>${opt.void ? voidBlock({ to: opt.void, why: opt.voidwhy }) : ''}</html>`;
-const pf = path.join(dir, PAGE + '.html'); fs.writeFileSync(pf, html); files.push(pf);
+const pf = path.join(dir, PAGE + '.html'); fs.writeFileSync(pf, posters(html, dir).replace('</html>', () => PLAY_ON_TOUCH + '</html>')); files.push(pf);
 const B = process.env.REVIEW_BASE, K = process.env.REVIEW_KEY;
 if (!B || !K) { console.log('written (not published - no REVIEW_BASE/KEY): ' + pf); process.exit(0); }
 for (const f of files) { const r = await fetch(`${B}/review/p/${RUN}/${path.basename(f)}`, { method: 'PUT', headers: { Authorization: 'Bearer ' + K }, body: fs.readFileSync(f) }); if (!r.ok) throw new Error('upload ' + path.basename(f) + ': ' + r.status); }
