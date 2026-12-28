@@ -16154,12 +16154,24 @@ function dctCommit(s){
   s.cm=s.cur||'';s.iv='';
   dctShow(s,'');
 }
+/* is b the same transcript as a, heard better or heard further: about as many words or more, and at least `part` of a's words in it.
+   Marks do not count, and neither do spaces: a glued hearing of the same letters is the same */
+function dctSame(a,b,part){
+  var no=/[\s.,!?;:"'\u05be\u060c\u061f\u3002\u3001\uff01\uff1f-]+/g,la=a.replace(no,''),lb=b.replace(no,''),A,B,n=0;
+  if(la&&lb.indexOf(la)===0)return true;
+  A=DCT_NOSP.test(APP_LOCALE)?la.split(''):dctWords(a.replace(no,' '));B=DCT_NOSP.test(APP_LOCALE)?lb.split(''):dctWords(b.replace(no,' '));
+  if(!A.length||B.length<A.length*.8)return false;
+  A.forEach(function(w){var i=B.indexOf(w);if(i>=0){n++;B.splice(i,1);}});
+  return n>=A.length*part;
+}
 function dctHear(s,txt,fin){
   if(s.done)return;
   txt=String(txt||'');
-  /* a transcript that no longer begins the way the last one did, and is shorter, is a new one: the last one goes in first */
-  var p=s.cur||'',k=Math.min(6,p.length);
-  if(k&&txt.slice(0,k)!==p.slice(0,k)&&txt.length<p.length){dctCommit(s);s.cm='';}
+  /* after a pause Apple begins its text again from nothing. Once what was said has settled, anything that is not that text heard further
+     is a new one; while she is still speaking, only a shorter text that begins differently is. The last one goes in first */
+  var p=s.cur||'',k=Math.min(6,p.length),all=s.all?s.all+' '+p:'';
+  if(all&&txt.length>p.length&&dctWords(txt)[0]===dctWords(all)[0]&&dctSame(all,txt,.8)){dctCommit(s);s.cm=all;s.all='';}   // the whole of it, handed over at the end
+  else if(k&&(s.cur===s.cm?!dctSame(p,txt,.5):txt.slice(0,k)!==p.slice(0,k)&&txt.length<p.length)){dctCommit(s);s.cm='';s.all=all||p;}
   s.cur=txt;s.said=1;
   clearTimeout(s.q);
   if(fin){dctCommit(s);return;}
@@ -16202,7 +16214,7 @@ function dctFail(s,denied){
 /* an end she did not ask for: settle what was heard and listen again. Five ends in ten seconds with nothing
    said is a recogniser that cannot listen, not a pause - then it stops */
 function dctAgain(s,go){
-  dctCommit(s);s.cm='';s.cur='';
+  dctCommit(s);s.cm='';s.cur='';s.all='';
   var now=Date.now();
   s.ends=(s.ends||[]).filter(function(x){return now-x<10000;});s.ends.push(now);
   if(s.ends.length>=5&&!s.said){if(s.rec)dctFail(s,false);else dctDone(s);return;}
