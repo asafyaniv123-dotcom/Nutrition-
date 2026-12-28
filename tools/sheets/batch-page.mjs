@@ -3,11 +3,12 @@
 //   (exercise-sheets/l100-pool.json), each batch on his click. At the top: which exercises by name, the sum, the balance and what is left.
 //   One button. Nothing is produced by this tool or by opening the page: his click is saved on the server (/review/d/<run>/<page>) with
 //   _by.click, and notes.decide_from points the run's decide stage at it, so `workout.mjs --from=decide` reads only that click.
+//   Refuses a batch whose moves did not pass the duplicate gate (dup-check.mjs <run:n> ... first); every card shows the closest demo we have.
 //   Refuses a move that is not in the pool, was produced already, has no clip, or carries writing in the clip without notes.cover.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { voidBlock } from './review-kit.mjs';
+import { voidBlock } from './review-kit.mjs'; import { requireDups } from './dup-check.mjs';
 const [RUN, PAGE, NS] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const opt = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.join('=') || true]; }));
 if (!RUN || !PAGE || !NS) { console.error(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n')[0]); process.exit(1); }
@@ -51,18 +52,20 @@ for (const tok of ns) {
   for (const i of items) { const f = FAM[i.run + ':' + i.n], p = PI.find((x) => x.run === i.run && x.n === i.n) || {};
     for (const k of [f && f.fam && 'fam:' + f.fam.split('/').filter((_, j) => j !== 1).join('/'), p.lib_id && 'id:' + p.lib_id].filter(Boolean)) {
       if (seen[k]) bad.push(`STOP AND ASK ASAF: ${seen[k]} and ${i.run}:${i.n} are the same exercise on the same kit (${k})`); else seen[k] = i.run + ':' + i.n; } } }
+let DG = {}; if (!bad.length) try { DG = requireDups(items.map((i) => i.run + ':' + i.n)); } catch (e) { bad.push(e.message); }
 if (bad.length) { console.error('batch refused:\n  ' + bad.join('\n  ')); process.exit(1); }
 if (items.length > 10) { console.error('a batch is 5-10 moves (a pilot may be fewer) - ' + items.length + ' asked'); process.exit(1); }
 const sum = items.reduce((s, i) => s + i.est, 0), bal = +notes.balance;
 if (bal - sum < 20) { console.error(`after this batch the balance would be ${(bal - sum).toFixed(2)}, under 20 - stop and report (Asaf, 17 Dec)`); process.exit(1); }
 const at = new Date().toISOString(), dir = path.join(process.env.TEMP || '/tmp', 'batch-' + RUN + '-' + PAGE); fs.mkdirSync(dir, { recursive: true });
 const files = [];
-for (const i of items) { const f = path.join(dir, `b${i.key}.mp4`); fs.copyFileSync(i.small, f); files.push(f); }
+for (const i of items) { const f = path.join(dir, `b${i.key}.mp4`); fs.copyFileSync(i.small, f); files.push(f); i.closest = DG[i.run + ':' + i.n].closest;
+  const d = path.join(dir, 'd' + i.closest.plays + '.mp4'); fs.copyFileSync(path.join(R, i.closest.video), d); if (!files.includes(d)) files.push(d); }
 const html = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(opt.title || 'להפיק את המנה')}</title>
 <style>*{box-sizing:border-box}body{font:15px/1.45 system-ui;background:#111;color:#eee;margin:0;padding:12px 12px 180px;max-width:640px;margin:auto}
 .top{background:#1d1d1d;border:1px solid #444;border-radius:14px;padding:12px 14px}.top h1{font-size:19px;margin:0 0 6px}.top ol{margin:6px 0;padding-inline-start:22px}
 .sum{font-size:17px;font-weight:700;margin-top:8px}.sum b{color:#f0c14b}.n{color:#aaa;font-size:13px}
-.card{border-top:1px solid #333;padding:12px 0}.card h3{margin:0 0 6px;font-size:16px}video{width:100%;border-radius:10px;background:#000;display:block}
+.card{border-top:1px solid #333;padding:12px 0}.card h3{margin:0 0 6px;font-size:16px}.two{display:flex;gap:6px}.two figure{margin:0;flex:1;min-width:0}.two figcaption{font-size:13px;color:#bbb;text-align:center;margin-top:4px}video{width:100%;border-radius:10px;background:#000;display:block}
 a{color:#9cf}.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0d0d;border-top:1px solid #333;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
 .cp{width:100%;min-height:50px;margin-bottom:8px;border:0;border-radius:14px;background:#f0c14b;color:#111;font:800 18px system-ui}
 .go{width:100%;min-height:56px;border:0;border-radius:14px;background:#2e7d4f;color:#fff;font:800 18px system-ui}.go[disabled]{background:#444}
@@ -71,7 +74,7 @@ a{color:#9cf}.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0d0d;bord
 <ol>${items.map((i) => `<li><b>${esc(i.he || i.en)}</b> <span class="n">(${i.his ? 'מספר ' + i.his + ' ברשימה · ' : ''}${esc(i.kinds.map((k) => EQ_HE[k] || k).join(', '))} · כ-${i.est} קרדיטים)</span></li>`).join('')}</ol>
 <div class="sum">סכום המנה: <b>כ-${sum} קרדיטים</b> · היתרה: ${bal} · אחרי המנה: כ-${(bal - sum).toFixed(2)}</div>
 <p class="n">ההפקה מתחילה רק אחרי הלחיצה למטה. שתיים במקביל, בדיקת מחיר לפני כל אחת; ציוד שנכשל פעמיים ברצף יוצא מהמנות הבאות.</p></div>
-${items.map((i) => `<div class="card"><h3>${esc(i.he || i.en)}</h3><p class="n">${esc(i.en)} · <a href="${esc(i.link)}">ביוטיוב</a> · הקטע שאישרת:</p><video src="b${i.key}.mp4" autoplay loop muted playsinline preload="auto"></video></div>`).join('\n')}
+${items.map((i) => `<div class="card"><h3>${esc(i.he || i.en)}</h3><p class="n">${esc(i.en)} · <a href="${esc(i.link)}">ביוטיוב</a> </p><div class="two"><figure><video src="b${i.key}.mp4" autoplay loop muted playsinline preload="auto"></video><figcaption>הקטע של המאמן</figcaption></figure><figure><video src="d${i.closest.plays}.mp4" autoplay loop muted playsinline preload="auto"></video><figcaption>הכי קרוב שכבר יש: ${esc(i.closest.he)}</figcaption></figure></div></div>`).join('\n')}
 <div class="card"><h3>הערה (לא חובה)</h3><textarea class="nt" id="nt" dir="auto" placeholder="הערה על המנה או על אחד הקטעים"></textarea><p class="n">נשלחת יחד עם הלחיצה, ונכנסת גם לשורה של 'העתק החלטה'.</p></div>
 <div class="bar"><button class="cp" id="cp" type="button">העתק החלטה</button><button class="go" id="go" type="button">להפיק את המנה (כ-${sum} קרדיטים)</button><div class="st" id="st"></div></div>
 <script>(function(){var LINE=${JSON.stringify(`${RUN}/${PAGE}: להפיק את המנה, ${items.length} קטעים, כ-${sum} קרדיטים`)};var POST=${JSON.stringify('/review/d/' + RUN + '/' + PAGE)},NS=${JSON.stringify(items.map((i) => i.key))},b=document.getElementById('go'),st=document.getElementById('st'),nt=document.getElementById('nt'),NK='nt:'+POST;

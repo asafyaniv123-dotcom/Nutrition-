@@ -682,6 +682,14 @@ balance at the end of each stage.
 | label-split | M0nREQKiAdo | KICK BACK as three segments; RDL read DL | same text within 15 s joins; these gaps are longer |
 | names-dont-match | AnYl6Nk9GOA | library names describe the motion, her labels do not | a produced video maps by position; a new video's names stay a proposal, the gate shows her beside our demo |
 
+## The duplicate gate (28 Dec)
+
+- `tools/sheets/dup-check.mjs` compares a candidate with every exercise that has a demo (names, aliases, equipment, muscles, movement family).
+  Required before any clip search (`--list=`) and any page (`<run:n>` / `--pools`); the skill, step 2. `--test` = the nine batch 10 cases as Asaf decided them.
+- `batch-page.mjs`, `card-page.mjs`, `gate-page.mjs` and `workout.mjs` read `exercise-sheets/lists/dup-check.json` and refuse a blocked, missing or out of date item.
+  Each card shows the closest existing demo beside the trainer clip. A block is lifted only by `notdup: {why}` on the pool item, in Asaf's words.
+- Batch 10: four loops in `exercise-sheets/workouts/L-l100-w2/res-b10/`, waiting for Asaf; nothing in dev.
+
 ## How to continue from here
 
 ```bash

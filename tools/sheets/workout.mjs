@@ -35,7 +35,7 @@
 //   Pages go to the server when REVIEW_BASE and REVIEW_KEY are set (push-server /review); otherwise they stay local.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync, spawn } from 'node:child_process';
 import { reviewKit } from './review-kit.mjs';
-import { dupCheck, proposeTags, PATTERNS } from './workout-dups.mjs'; import { buildGate } from './gate-page.mjs'; import crypto from 'node:crypto';
+import { dupCheck, proposeTags, PATTERNS } from './workout-dups.mjs'; import { buildGate } from './gate-page.mjs'; import { recordDups } from './dup-check.mjs'; import crypto from 'node:crypto';
 
 // ── THE FAILURE TABLE ── a failure that is new is written here, between videos, with the check that now catches it; never a new
 //   script. `check` names the place in this tool (or the tool it calls) that stops it.
@@ -517,6 +517,9 @@ const gate = await stage('gate', async () => {
   const DUP = await dupCheck({ R, OUT, T, S, pyAsync, log, cacheDir: DM, items: match.items.filter((i) => i.status !== 'exists'),
     herMotion: (n) => { const f = path.join(WK, `motion-${n}.json`); return fs.existsSync(f) ? f : null; } });
   for (const it of match.items) { const h = DUP.items[it.n]; if (h) Object.assign(it, { status: h.status, ref: h.ref, dup: h }); }
+  // the duplicate gate: a movement the app already demonstrates gets no card, and every other card shows the closest demo
+  { const G = recordDups(match.items.map((i) => ID + ':' + i.n)); for (const it of match.items) { const g = G[ID + ':' + it.n]; it.closest = g.closest; it.dup_blocked = g.verdict === 'BLOCKED' ? g.why : null;
+    if (it.dup_blocked && it.status !== 'dup') Object.assign(it, { status: 'exists', ref: g.closest.id, dup: { ...(it.dup || {}), en: g.closest.en, partial: false } }); if (it.dup_blocked) log('  blocked, already shown in the app:', it.n, it.label, '->', g.closest.id, g.closest.en); } }
   const TAGS = Object.fromEntries(match.items.filter((i) => i.status !== 'dup').map((i) => [i.n, proposeTags(i, DUP.L, notes)]));
   const nExist = match.items.filter((i) => i.status === 'exists').length, nDup = match.items.filter((i) => i.status === 'dup').length;
   const files = [], put = (f, name) => { const d = path.join(pageDir, name); fs.copyFileSync(f, d); files.push(d); return name; };

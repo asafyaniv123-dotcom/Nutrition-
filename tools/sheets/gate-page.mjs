@@ -118,7 +118,7 @@ ${probs}${cl && v.rec !== 'none' ? kit.choice(String(it.n), { yes: `להפיק (
       const tg = it.status === 'target' ? `<p><b>התרגיל הזה כבר קיים בספרייה, בלי הדגמה: ${esc(it.ref)}</b> (<span dir="ltr">${esc((it.dup && it.dup.en) || '')}</span>). אם תסמן להפיק, ההדגמה תיכנס אליו, לא לתרגיל חדש.</p>` : '';
       const nd = it.status === 'near' ? ourDemo(it.ref) : null;
       const nr = it.status === 'near' ? `<p class="n">דומה בספרייה: ${esc(it.ref)} (<span dir="ltr">${esc((it.dup && it.dup.en) || '')}</span>)${nd ? `, <a href="${put(nd, it.ref + '.mp4')}">ההדגמה שלו</a>` : ''}, אבל לא על כדור. לפי הכלל שלך, תרגיל על כדור הוא תרגיל אחר, ולכן הוא מוצג כחדש.${(it.dup.also || []).length ? ` עוד דומים: ${it.dup.also.map((x) => esc(x.ref) + ' <span dir="ltr">' + esc(x.en) + '</span>').join(', ')}.` : ''}</p>` : '';
-      card = tg + nr + (cl ? `<div class="row"><figure><video src="${put(cl.small, `c${it.n}.mp4`)}" autoplay loop muted playsinline></video><figcaption>הקטע שלה, כפי שיישלח</figcaption></figure></div>${probs}` +
+      card = tg + nr + (cl ? `<div class="row"><figure><video src="${put(cl.small, `c${it.n}.mp4`)}" autoplay loop muted playsinline></video><figcaption>הקטע שלה, כפי שיישלח</figcaption></figure>${it.closest && ourDemo(it.closest.plays) ? `<figure><video src="${put(ourDemo(it.closest.plays), it.closest.plays + '.mp4')}" autoplay loop muted playsinline></video><figcaption>הכי קרוב שכבר יש: ${esc(it.closest.he)}</figcaption></figure>` : ''}</div>${probs}` +
         (v.rec !== 'none' ? kit.choice(String(it.n), { yes: `להפיק (כ-${c8} קרדיטים)`, fix: 'התרגיל נכון, לחפש סרטון אחר (בלי קרדיטים)', no: 'לא להפיק', cost: c8 }) : '')
         : `${probs || `<div class="pr"><p>• ${esc(REC.none)}</p></div>`}`);
     }
@@ -134,18 +134,18 @@ ${probs}${cl && v.rec !== 'none' ? kit.choice(String(it.n), { yes: `להפיק (
   if (NOTES.swipe) {
     const vid = (f, nm) => (!f || !fs.existsSync(f) || fs.statSync(f).size < 20000) ? `<p class="sw-miss"><b>הסרטון לא נוצר (${nm})</b> - תקלה שלי, לא בתרגיל</p>` : `<video data-src="${put(f, nm)}" loop muted playsinline autoplay></video>`;
     const HELD = NOTES.held || {}, heldN = Object.keys(HELD).filter((n) => !HELD[n].show).length;   // the self-check (self-check.mjs)
-    const swCards = match.items.filter((it) => it.status !== 'dup' && !(HELD[it.n] && !HELD[it.n].show)).map((it) => {
+    const swCards = match.items.filter((it) => it.status !== 'dup' && !it.dup_blocked && !(HELD[it.n] && !HELD[it.n].show)).map((it) => {
       const m = structure.moves.find((x) => x.n === it.n), cl = clips.items.find((x) => x.n === it.n), v = verdict[it.n], cn = (NOTES.cleaned || {})[it.n];
       const sc = cl && cl.scan, cap = cn ? 'כיתוב: ' + cn.t : sc ? (sc.pass ? 'נבדק: אין כיתוב בקטע שיישלח' : 'נמצא כיתוב בקטע: ' + sc.boxes.map((b) => '"' + b.text + '"').join(', ')) : 'בלי קטע חתוך';
-      const demo = (it.status === 'exists' || it.status === 'similar') && !(it.dup && it.dup.where === 'branch-run') ? ourDemo(it.ref) : null;
+      const demo = (it.status === 'exists' || it.status === 'similar') && !(it.dup && it.dup.where === 'branch-run') ? ourDemo(it.ref) : null, near = !demo && it.closest ? ourDemo(it.closest.plays) : null;
       const her = vid(cl ? cl.small : herClip(it), (cl ? 'c' : 'her-') + it.n + '.mp4');
       const what = it.status === 'exists' ? (it.dup && it.dup.kit_same === false ? `דומה ל-${it.ref} (${it.dup.en || ''}), אבל עם ציוד אחר: לפי הכלל שלך זה תרגיל נפרד עם הדגמה משלו. ההדגמה הקיימת לידו, להשוואה` : `יש כבר הדגמה: ${it.ref}`) : it.status === 'similar' ? `דומה להדגמה ${it.ref}, לא אותו תרגיל בדיוק` : it.status === 'target' ? `קיים בספרייה בלי הדגמה (${it.ref}): ההדגמה תיכנס אליו` : '';
       const show = (NOTES.show || {})[it.n];
       return { id: String(it.n), name: `${it.n}. ${it.label}`, link: LIST ? m.src : '', kit: it.kinds.map((k) => EQ_HE[k] || k).join(', '), cost: cl ? cost(it.n) : 0,
-        checked: [cap, v.why[0]].filter(Boolean).join(' · '), media: demo ? `<div class="sw-row">${her}${vid(demo, it.ref + '.mp4')}</div>` : her,
+        checked: [cap, v.why[0]].filter(Boolean).join(' · '), media: demo ? `<div class="sw-row">${her}${vid(demo, it.ref + '.mp4')}</div>` : near ? `<div class="sw-row">${her}${vid(near, it.closest.plays + '.mp4')}</div>` : her,
         his: (NOTES.his_note || {})[it.n] || '', fixed: (NOTES.fixed || {})[it.n] || '',
         // notes.family[n] (Asaf, 18 Dec: a family with 3 exercises or more comes to him with 'כבר יש מהמשפחה הזו:' and their names): first, bold, on amber
-        extra: ((NOTES.family || {})[it.n] ? `<p style="background:#3a2c0c;border:1px solid #c9a227;border-radius:10px;padding:8px 10px;color:#ffe29a;font-size:16px"><b>${esc(NOTES.family[it.n])}</b></p>` : '') + (HELD[it.n] ? `<p><b>לא עבר את הבדיקה העצמית, ולא מצאתי חלופה:</b> ${esc(HELD[it.n].why.join(' · '))}</p>` : '') + (what ? `<p><b>${esc(what)}</b></p>` : '') + (show ? `<p>${esc(show)}</p>` : '') + tagLine(it.n) };
+        extra: ((NOTES.family || {})[it.n] ? `<p style="background:#3a2c0c;border:1px solid #c9a227;border-radius:10px;padding:8px 10px;color:#ffe29a;font-size:16px"><b>${esc(NOTES.family[it.n])}</b></p>` : '') + (HELD[it.n] ? `<p><b>לא עבר את הבדיקה העצמית, ולא מצאתי חלופה:</b> ${esc(HELD[it.n].why.join(' · '))}</p>` : '') + (what ? `<p><b>${esc(what)}</b></p>` : '') + (near ? `<p>הכי קרוב שכבר יש, משמאל: ${esc(it.closest.he)} (${esc(it.closest.id)})</p>` : '') + (show ? `<p>${esc(show)}</p>` : '') + tagLine(it.n) };
     });
     const sk = swipeKit('gate-' + ID, ID, { post: `/review/d/${ID}/gate`, cards: swCards, title: dl.title + (NOTES.balance ? ` · אישור קטעים, בלי הפקה · סכום הגל בהפקה: כ-${canProduce.reduce((a, i) => a + cost(i.n), 0)} קרדיטים · היתרה: ${NOTES.balance}` : '') + (heldN ? ` · ${heldN} נעצרו בבדיקה העצמית ולא מוצגים: מחפשים להם חלופה` : ''), version: at });
     const swHtml = `<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(dl.title)} - החלקה</title><style>${sk.css}</style><body>${sk.html}${sk.js}</body></html>`;
