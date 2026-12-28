@@ -4539,7 +4539,7 @@ html[dir=ltr] .swipe-trash:not(.on){transform:translate(140%,-50%) scale(.8)}
 .rfmv-a small{font-size:11.5px;font-weight:600;opacity:.85}
 .rfmv-run{animation-duration:6s}
 /* dev's corner badge sat over the undo bar's button (both at the bottom inline-end) - the bar wins while it is up */
-body:has(#undo-bar) #dev-badge,body:has(#vl-ov) #dev-badge,body:has(#micno) #dev-badge,body:has(.toast) #dev-badge{display:none!important}
+body:has(#undo-bar) #dev-badge,body:has(#vl-ov) #dev-badge,body:has(.toast) #dev-badge{display:none!important}
 .rf-secs-n{font-size:11px;color:var(--muted);line-height:1.65;margin-bottom:14px}
 .rf-secs-all{width:100%;border:1.5px solid #e0d8ce;background:none;border-radius:13px;padding:11px;margin-bottom:9px;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--muted);cursor:pointer}
 .rf-secs-all.on{border-color:var(--violet-700);background:linear-gradient(135deg,var(--violet-50),var(--violet-100));color:var(--violet-700)}
@@ -15842,35 +15842,28 @@ function dctCan(){var P=dctNative();return P===null?!!dctWeb()||dctRecOk():!!P;}
    no word ever comes, with no error to go by. There the same button records, and the words are written when it is
    pressed again (/transcribe, as the journal does). Any other browser gets there when its recogniser fails.
    The iPhone app itself never does: it has Apple's recogniser on the phone, and the voice stays there. */
-/* ── THE MICROPHONE DID NOT OPEN ── (28 Dec) one sheet for every microphone. e: the browser's error, or 'denied' from
-   the iPhone app. again: the same press once more, called from the tap, since a phone asks only then */
+/* ── A MICROPHONE THAT WAS REFUSED ── (28 Dec) one short line, only when the person or the phone said no, with where to allow it.
+   Any other failure says nothing (Asaf, 28 Dec: no app tells you the microphone is busy elsewhere); dev prints the browser's reason.
+   e: the browser's error, or 'denied' from the iPhone app */
 function micNoSay(e){
-  var n=(e&&e.name)||'',u=navigator.userAgent||'',ios=/iP(hone|ad|od)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1),v=/Version\/(\d+)/.exec(u),
-      set=_t('לא הופיעה שאלה? בהגדרות של האייפון: אפליקציות, ספארי, מיקרופון, ולבחור "לשאול".');
-  if(n==='NotFoundError')return {p:[_t('לא נמצא מיקרופון במכשיר.')]};
-  if(e!=='denied'&&n!=='NotAllowedError'&&n!=='SecurityError')return {p:[_t('אולי הוא תפוס בשיחה או באפליקציה אחרת. סוגרים אותה ומנסים שוב.')]};
-  if(dctNative()!==null)return {p:[_t('בהגדרות של האייפון: אפליקציות, {app}, ולהדליק את המיקרופון ואת זיהוי הדיבור.',{app:'Olimei'})]};
-  if(!ios)return {p:[_t('לוחצים על הסמל שליד הכתובת של האתר, ומאשרים את המיקרופון.')]};
-  if(navigator.standalone===true)return {p:[_t('סוגרים את האפליקציה לגמרי, פותחים שוב ולוחצים על המיקרופון. כשהאייפון שואל, מאשרים.'),set]};
-  return {p:[_t('אם הגעת לכאן מאפליקציה אחרת, צריך לפתוח את הדף בספארי. שם האייפון ישאל, ומאשרים.'),set],safari:v&&+v[1]>=17};
+  var n=(e&&e.name)||'',u=navigator.userAgent||'';
+  if(e!=='denied'&&n!=='NotAllowedError'&&n!=='SecurityError')return '';
+  if(dctNative()!==null)return _t('אין אישור למיקרופון. אפשר לאשר אותו בהגדרות של האייפון, תחת {app}.',{app:'Olimei'});
+  if(/iP(hone|ad|od)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return _t('אין אישור למיקרופון. אפשר לאשר אותו בהגדרות של האייפון, תחת {app}.',{app:'Safari'});
+  return _t('אין אישור למיקרופון. אפשר לאשר אותו ליד הכתובת של האתר.');
 }
-function micNo(e,again){
-  var o=document.getElementById('micno'),s=micNoSay(e);if(o)o.remove();
-  o=document.createElement('div');o.id='micno';o.className='olp';
-  o.innerHTML='<div class="olp-box" role="dialog" aria-modal="true" aria-labelledby="micno-t"><p class="olp-t" id="micno-t">'+_t('המיקרופון לא נפתח')+'</p>'+
-    s.p.map(function(x){return '<p class="olp-s">'+esc(x)+'</p>';}).join('')+
-    (window.__DEV__?'<p class="olp-fine" dir="ltr">'+esc(typeof e==='string'?e:((e&&e.name)||'?')+': '+((e&&e.message)||''))+'</p>':'')+
-    (s.safari?'<a class="olp-cta" style="box-sizing:border-box;text-align:center;text-decoration:none" href="'+esc('x-safari-'+location.href)+'">'+_t('לפתוח בספארי')+'</a>':'')+
-    (again?'<button class="'+(s.safari?'rf-ghost':'olp-cta')+'" data-a="1">'+_t('לנסות שוב')+'</button>':'')+
-    '<button class="rf-ghost" data-x="1">'+_t('סגור')+'</button></div>';
-  o.onclick=function(ev){
-    var b=ev.target.closest('button,a');
-    if(!b&&ev.target!==o)return;
-    o.remove();
-    if(b&&b.getAttribute('data-a')&&again)again();
-  };
-  document.body.appendChild(o);
+function micNoWhy(e){return window.__DEV__&&e?typeof e==='string'?e:((e.name||'?')+': '+(e.message||'')):'';}
+function micNo(e,again,s){
+  var t=micNoSay(e),w=micNoWhy(e),h=[t&&esc(t),w&&'<small dir="ltr">'+esc(w)+'</small>'].filter(Boolean).join('<br>'),L,ta=s&&s.ta;
+  if(!h)return;
+  if(document.getElementById('vl-ov')){vlogMsg(h);return;}
+  if(!ta||!ta.isConnected){showToast(t||w);return;}
+  L=document.createElement('div');L.className='dct-live bad mic-no';L.setAttribute('role','status');L.innerHTML='<b>'+h+'</b>';
+  (s.btn.isConnected&&!ta.closest('.rfm-add')?s.btn:ta).insertAdjacentElement('afterend',L);
+  L.style.top=(ta.offsetTop+ta.offsetHeight+6)+'px';L.style.left=ta.offsetLeft+'px';L.style.width=ta.offsetWidth+'px';
+  L.onclick=function(){L.remove();if(again)again();};
 }
+function micNoOff(){[].forEach.call(document.querySelectorAll('.mic-no'),function(x){x.remove();});}
 function dctRecOk(){return !!(SYNC_SERVER&&micCan());}
 function dctDeaf(){
   var u=navigator.userAgent||'',v=/Version\/(\d+)/.exec(u);
@@ -15902,7 +15895,7 @@ function dctTape(b){
       r.start();s.mr=r;
     }catch(e){off();dctTapeEnd(s,false);showToast(_t('זיהוי הדיבור לא זמין כרגע.'));return;}
     s.t=setTimeout(function(){if(_dct===s)dctStop();},DCT_TAPE_MAX);
-  },function(e){if(s.done)return;dctTapeEnd(s,false);micNo(e,function(){dctToggle(s.btn);});});
+  },function(e){if(s.done)return;dctTapeEnd(s,false);micNo(e,function(){dctToggle(s.btn);},s);});
 }
 function dctTapeSend(s){
   if(s.done)return;
@@ -15995,6 +15988,7 @@ function dctPaint(){
 /* a browser whose recogniser refused once: the next press records straight away */
 var _dctRec=false;
 function dctToggle(b){
+  micNoOff();
   if(_dctTape&&!_dctTape.bad)return;   // the last recording's words are a moment away
   var same=_dct&&_dct.btn===b;
   if(_dct)dctStop();
@@ -16076,7 +16070,7 @@ function dctDone(s){
 function dctFail(s,denied){
   dctDone(s);
   if(s.rec&&!s.said&&dctRecOk()&&s.btn.isConnected){_dctRec=true;dctTape(s.btn);return;}
-  if(denied)micNo('denied',function(){dctToggle(s.btn);});
+  if(denied)micNo('denied',function(){dctToggle(s.btn);},s);
   else showToast(_t('זיהוי הדיבור לא זמין כרגע.'));
 }
 /* an end she did not ask for: settle what was heard and listen again. Five ends in ten seconds with nothing
@@ -17854,7 +17848,6 @@ function vlogDrop(){
   var o=document.getElementById('vl-ov');if(o)o.remove();
 }
 function vlogClose(){
-  var mn=document.getElementById('micno');if(mn)mn.remove();
   vlogDrop();
   vlPlStopAll();
   document.body.style.overflow='';
@@ -21786,9 +21779,9 @@ function micToggle(box,btn,after,mode){
     _micState='listening';micPaint();
     try{_micRec.start();}catch(e){micFail();}
   },function(e){
-    /* refused the microphone, busy, or there is none: micNo says which, and what to do here */
+    /* refused: micNoSay says where to allow it. Anything else is only told in dev */
+    _micErr=(micNoSay(e)+' '+micNoWhy(e)).trim();
     micReset();
-    micNo(e,function(){micToggle(box,btn,after,mode);});
   });
 }
 function oneGrow(el){
