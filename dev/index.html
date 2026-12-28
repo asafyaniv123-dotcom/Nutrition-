@@ -15850,9 +15850,11 @@ function dctCan(){var P=dctNative();return P===null?!!dctWeb()||dctRecOk():!!P;}
 /* ── WHERE THE BROWSER LISTENS AND HEARS NOTHING (27 Dec, Asaf's iPhone) ──
    In a browser on an iPhone the recogniser may start, the phone shows its microphone, and no word ever comes, with no
    error to go by (webkit.org/b/321436: iOS 27, sometimes 26, also in browsers inside other apps). The recogniser is still
-   first, because it writes while the person speaks. After five seconds without a word (twelve where it has worked) the
-   same press goes on as a recording, each stretch written at the pause after it (/transcribe). Where a voice was there to be heard twice, the
-   next three days record from the start. Any other browser gets there when its recogniser fails.
+   first, because it writes while the person speaks. After a session ends the next ones are deaf until about a minute and
+   a half of rest, so a press within two minutes of the last one records, each stretch written at the pause after it
+   (/transcribe). So does the same press after ten seconds without a word, or when the phone ends the recogniser by
+   itself. Where a voice was there to be heard twice, the next day records from the start. Any other browser gets there
+   when its recogniser fails.
    The iPhone app itself never does: it has Apple's recogniser on the phone, and the voice stays there. */
 /* ── A MICROPHONE THAT WAS REFUSED ── (28 Dec) one short line, only when the person or the phone said no, with where to allow it.
    Any other failure says nothing (Asaf, 28 Dec: no app tells you the microphone is busy elsewhere); dev prints the browser's reason.
@@ -15881,18 +15883,20 @@ function dctDeaf(){
   var u=navigator.userAgent||'';
   return /iP(hone|ad|od)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
 }
-function dctRecNow(){return dctNative()===null&&dctRecOk()&&(_dctRec||!dctWeb()||(dctDeaf()&&dctDeafN()>1));}
-/* how many times in a row the recogniser missed a voice on this phone, kept three days; -1: it was heard. */
-function dctDeafN(){try{var a=(localStorage.getItem('dct_deaf')||'').split('|');return Date.now()-(+a[1]||0)<2592e5?+a[0]||0:0;}catch(e){return 0;}}
-function dctDeafSet(n){try{localStorage.setItem('dct_deaf',n+'|'+Date.now());}catch(e){}}
+function dctRecNow(){return dctNative()===null&&dctRecOk()&&(_dctRec||!dctWeb()||(dctDeaf()&&(dctTired()||dctDeafN()>1)));}
+/* how many times in a row the recogniser missed a voice on this phone, kept a day */
+function dctDeafN(){try{var a=(localStorage.getItem('dct_miss')||'').split('|');return Date.now()-(+a[1]||0)<864e5?+a[0]||0:0;}catch(e){return 0;}}
+function dctDeafSet(n){try{localStorage.setItem('dct_miss',n+'|'+Date.now());}catch(e){}}
+/* the last recogniser session ended moments ago. Kept across a reload, because the phone's deafness is */
+function dctTired(){try{var d=Date.now()-(+localStorage.getItem('dct_end')||0);return d>=0&&d<120000;}catch(e){return false;}}
+function dctEnded(){try{localStorage.setItem('dct_end',Date.now());}catch(e){}}
 /* the recogniser lets go of the microphone first, then the recording takes it. The button and the strip stay as they are */
 function dctSwap(s){
   if(_dct!==s||s.done||s.said)return;
   var k=0,go=function(){
     if(k++||s.done)return;
-    var on=_dct===s&&!s.said;
-    if(!on){dctDone(s);return;}
-    s.drop=true;dctDone(s);if(s.btn.isConnected)dctTapeAsk(s.btn,'recogniser '+(s.ev||[]).join(' '));
+    if(_dct!==s){dctDone(s);return;}
+    dctCommit(s);s.drop=true;dctDone(s);if(s.btn.isConnected)dctTapeAsk(s.btn,'recogniser '+(s.ev||[]).join(' '));
   };
   s.swap=go;
   try{s.rec.abort();}catch(e){}
@@ -15960,7 +15964,7 @@ function dctTick(s){
     s.peak=Math.max(s.peak,x);s.top=Math.max(s.top,x);
     if(x>Math.max(.012,Math.min(.08,m.f*3))){s.run++;if(s.run>2)s.voiced=1;
       /* already speaking when the recording took over: the recogniser had missed a voice */
-      if(s.voiced&&s.after){if(now-s.t0<2000)dctDeafSet(Math.max(0,dctDeafN())+1);s.after=0;}if(s.voiced)s.last=now;}else s.run=0;
+      if(s.voiced&&s.after){if(now-s.t0<2000)dctDeafSet(dctDeafN()+1);s.after=0;}if(s.voiced)s.last=now;}else s.run=0;
     m.v.shift();m.v.push(Math.min(1,Math.sqrt(x/.25)));
     s.btn.style.setProperty('--lv',m.v[6].toFixed(2));
   }
@@ -16233,15 +16237,18 @@ function dctStart(b){
     R.onresult=function(e){
       var t=[],fin=true,i;
       for(i=0;i<e.results.length;i++){t.push(e.results[i][0].transcript.trim());if(!e.results[i].isFinal)fin=false;}
-      if(!s.said&&t.join(''))dctDeafSet(-1);
+      if(!s.said&&t.join(''))dctDeafSet(0);
       dctHear(s,t.filter(Boolean).join(DCT_NOSP.test(APP_LOCALE)?'':' '),fin);
     };
     R.onerror=function(e){var x=e&&e.error;if(s.swap)return;if(x==='not-allowed'||x==='service-not-allowed')dctFail(s,true);else if(x!=='no-speech'&&x!=='aborted')dctFail(s,false);};
-    R.onend=function(){if(s.swap)s.swap();else if(_dct===s)dctAgain(s,function(){sndMicHear(R);R.start();});else dctDone(s);};
+    R.onend=function(){dctEnded();if(s.swap)s.swap();
+      else if(_dct===s&&dctDeaf()&&dctRecOk()){dctCommit(s);s.drop=true;dctDone(s);if(s.btn.isConnected)dctTapeAsk(s.btn,'recogniser '+(s.ev||[]).join(' '));if(_dct&&s.said)_dct.after=0;}
+      else if(_dct===s)dctAgain(s,function(){sndMicHear(R);R.start();});else dctDone(s);};
     if(window.__DEV__){s.ev=[];['start','audiostart','soundstart','speechstart','result','error','end'].forEach(function(n){
       R.addEventListener&&R.addEventListener(n,function(e){s.ev.push(n+(e&&e.error?':'+e.error:''));dctDbg(s,'recogniser '+s.ev.slice(-7).join(' '));});});}
     sndMicHear(R);R.start();
-    if(dctDeaf()&&dctRecOk())s.t=setTimeout(function(){dctSwap(s);},dctDeafN()<0?12000:5000);
+    dctEnded();   // if the page dies while it listens, the next page still knows
+    if(dctDeaf()&&dctRecOk())s.t=setTimeout(function(){dctSwap(s);},10000);
   }catch(e){dctFail(s,false);}
 }
 /* Stopping is not the end: the recogniser hands over its last, punctuated words a moment after it is
@@ -27516,9 +27523,11 @@ function sndMicTake(m){
   _sndMicT=setInterval(function(){if(!sndMicOn()){clearInterval(_sndMicT);if(sndSessionNow()==='play-and-record')sndSession('auto');}},400);
   return m;
 }
-/* before SpeechRecognition.start() */
+/* before SpeechRecognition.start(). The recogniser wants the session as the phone gives it: under 'play-and-record' it starts and hears
+   nothing (webkit.org/b/321436, comment 3). Listed all the same, so that no chime takes the session while it listens */
 function sndMicHear(rec){
-  var m=sndMicTake({}),off=function(){m.done=true;};
+  var m={},off=function(){m.done=true;};
+  sndMicOn();_sndMics.push(m);sndSession('auto');
   try{rec.addEventListener('end',off);rec.addEventListener('error',off);}catch(e){off();}
 }
 (function(){

@@ -29,7 +29,7 @@ const mics=async()=>{const p=await open('?try=remember',5000);
   await p.evaluate(()=>{sndAmbient();__L.length=0;micToggle('zz','zz');});await p.waitForTimeout(600);
   ok('the spoken line records',await p.evaluate(()=>_micState==='listening'),await p.evaluate(()=>__L));
   await p.evaluate(()=>{_micRec.onstop=_micRec.ondataavailable=null;micReset();sndAmbient();});
-  ok('a recogniser is given the session too',await p.evaluate(()=>{const r=new EventTarget();sndMicHear(r);sndAmbient();const on=navigator.audioSession.type;r.dispatchEvent(new Event('end'));sndAmbient();return on==='play-and-record'&&navigator.audioSession.type==='ambient';}),0);
+  ok('a recogniser gets the plain session, not play-and-record, which makes it deaf',await p.evaluate(()=>{const r=new EventTarget();sndMicHear(r);sndAmbient();const on=navigator.audioSession.type;r.dispatchEvent(new Event('end'));sndAmbient();return on==='auto'&&navigator.audioSession.type==='ambient';}),0);
   await p.context().close();};
 await Promise.all([vlog(),mics()].map((x)=>x.catch((e)=>ok('a walk broke',false,String(e.message).slice(0,300)))));
 await b.close();console.log(bad?bad+' failed':'all passed');process.exit(bad?1:0);
