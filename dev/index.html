@@ -4539,7 +4539,7 @@ html[dir=ltr] .swipe-trash:not(.on){transform:translate(140%,-50%) scale(.8)}
 .rfmv-a small{font-size:11.5px;font-weight:600;opacity:.85}
 .rfmv-run{animation-duration:6s}
 /* dev's corner badge sat over the undo bar's button (both at the bottom inline-end) - the bar wins while it is up */
-body:has(#undo-bar) #dev-badge{display:none!important}
+body:has(#undo-bar) #dev-badge,body:has(#vl-ov) #dev-badge,body:has(.toast) #dev-badge{display:none!important}
 .rf-secs-n{font-size:11px;color:var(--muted);line-height:1.65;margin-bottom:14px}
 .rf-secs-all{width:100%;border:1.5px solid #e0d8ce;background:none;border-radius:13px;padding:11px;margin-bottom:9px;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--muted);cursor:pointer}
 .rf-secs-all.on{border-color:var(--violet-700);background:linear-gradient(135deg,var(--violet-50),var(--violet-100));color:var(--violet-700)}
@@ -5282,7 +5282,9 @@ body.mod-home.hch-chat .bhelp,body.mod-home.hch-chat .bhalo{display:none!importa
 /* Mip asks: something from the day itself, so there is always something to say */
 .vl-ask{flex:none;display:flex;align-items:center;gap:12px;min-height:66px;margin:6px 0 10px}
 .vl-ask>i{flex:none;width:58px;height:58px;background:var(--mip) center/100% 100%;-webkit-mask:radial-gradient(closest-side,#000 88%,transparent 100%);mask:radial-gradient(closest-side,#000 88%,transparent 100%)}
-.vl-ask p{flex:1;min-width:0;margin:0;font-family:"Frank Ruhl Libre",Georgia,serif;font-size:19px;font-weight:500;line-height:1.28;overflow-wrap:anywhere;unicode-bidi:plaintext;text-align:start}
+.vl-ask>div{flex:1;min-width:0}
+#vl-nq{display:block;border:none;background:none;padding:7px 0 9px;margin:0;color:var(--nu-muted);font-family:inherit;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;cursor:pointer}
+.vl-ask p{margin:0;font-family:"Frank Ruhl Libre",Georgia,serif;font-size:19px;font-weight:500;line-height:1.28;overflow-wrap:anywhere;unicode-bidi:plaintext;text-align:start}
 .vl-ask p.long{font-size:16px}
 /* the lens: whatever room is left, and the picture keeps its own shape inside it */
 .vl-lw{flex:1 1 auto;min-height:150px;display:grid;place-items:center}
@@ -5298,6 +5300,8 @@ body.mod-home.hch-chat .bhelp,body.mod-home.hch-chat .bhalo{display:none!importa
 .vl-left,.vl-orient,.vl-zoom{position:absolute;border:none;border-radius:99px;background:rgba(251,248,243,.9);color:#4a453f;font-family:inherit;font-weight:800}
 .vl-left{top:10px;inset-inline-start:10px;padding:4px 11px;font-size:13px;font-variant-numeric:tabular-nums}
 .vl-left:empty{display:none}
+.vl-mute{position:absolute;bottom:10px;inset-inline-start:10px;width:36px;height:36px;border-radius:50%;background:#b2452f;color:#fff;display:none;place-items:center}
+.vl-mute.on{display:grid}.vl-mute svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .vl-orient{top:10px;inset-inline-end:10px;width:44px;height:36px;padding:0;display:none;place-items:center;cursor:pointer}
 .vl-orient.on{display:grid}.vl-orient.locked{opacity:0;pointer-events:none}
 .vl-orient svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;display:block}
@@ -5307,8 +5311,10 @@ body.mod-home.hch-chat .bhelp,body.mod-home.hch-chat .bhalo{display:none!importa
 .vl-msg{flex:none;font-size:14px;font-weight:600;color:var(--nu-muted);line-height:1.5;text-align:center;margin:8px 6px 0}
 .vl-msg:empty{display:none}
 .vl-actions{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:12px}
-.vl-bar{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 26px}
-.vl-bar.go .vl-rb{visibility:hidden}
+.vl-bar{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 4px}
+.vl-tool{width:92px;display:flex;flex-direction:column;align-items:center;gap:7px}
+.vl-tool small{font-size:12px;font-weight:700;line-height:1.25;color:var(--nu-muted);text-align:center}
+.vl-bar.go .vl-tool{visibility:hidden}
 #vl-flip{visibility:hidden}#vl-flip.on{visibility:visible}.vl-bar.go #vl-flip.on{visibility:visible}
 /* the shutter is the app's dish, with the light in it */
 .vl-shot{position:relative;width:90px;height:86px;border:none;padding:0;cursor:pointer;background:var(--dish) center/100% 100%;-webkit-mask:radial-gradient(closest-side,#000 90%,transparent 100%);mask:radial-gradient(closest-side,#000 90%,transparent 100%)}
@@ -16658,12 +16664,12 @@ function vlogHead(t,back){
 }
 function vlogBack(){if(_vlBack)_vlBack();else vlogClose();}
 function vlogStageHTML(ask){
-  return (ask?'<div class="vl-ask"><i></i><p id="vl-q"></p><button class="vl-rb" id="vl-nq" onclick="vlogAskNext()" aria-label="'+esc(_t('שאלה אחרת'))+'">'+
-      '<svg viewBox="0 0 24 24"><path d="M4 9a8.500 8.500 0 0 1 14.500-2.500L20.500 8.500M20.500 4.200v4.300h-4.300M20 15a8.500 8.500 0 0 1-14.500 2.500L3.500 15.500M3.500 19.800v-4.300h4.300"/></svg></button></div>':'')+
+  return (ask?'<div class="vl-ask"><i></i><div><p id="vl-q"></p><button id="vl-nq" onclick="vlogAskNext()">'+_t('שאלה אחרת')+'</button></div></div>':'')+
     '<div class="vl-lw"><div class="vl-lens"><div class="vl-stage">'+
     '<canvas id="vl-canvas" class="vl-canvas"></canvas>'+
     '<video id="vl-video" class="vl-video" playsinline webkit-playsinline muted style="display:none"></video>'+
     '<span class="vl-left" id="vl-left"></span>'+
+    '<span class="vl-mute" id="vl-mute" role="img" aria-label="'+esc(_t('בלי קול'))+'"><svg viewBox="0 0 24 24"><path d="M9 6a3 3 0 0 1 6 0v5M9 9.500V12a3 3 0 0 0 4.500 2.600M6 11.500a6 6 0 0 0 9.500 4.900M18 11.500a6 6 0 0 1-.5 2.400M12 18v3M4 3.500l16 17"/></svg></span>'+
     '<button class="vl-orient" id="vl-orient" onclick="vlogToggleOrient()" aria-label="'+_t("לאורך או לרוחב")+'"></button>'+
     '<button class="vl-zoom" id="vl-zoom" onclick="vlogZoomReset()" aria-label="'+_t("אפס זום")+'"></button>'+
     '</div><svg aria-hidden="true"><rect id="vl-ring" x="4" y="4" rx="30" pathLength="100" stroke-dasharray="0 200"/></svg></div></div>'+
@@ -16742,12 +16748,39 @@ addEventListener('resize',function(){if(document.getElementById('vl-ov')){vlogFi
    untouched, which is the single biggest thing that makes a canvas pipeline
    look worse than the camera it is reading. */
 var VL_CAP=1920;
+/* ── UPRIGHT MEANS UPRIGHT ── (Asaf's iPhone, 28 Dec: asked for 1080x1920, it answered with a lying-down picture)
+   An iPhone counts a camera's width and height as the lens lies in the phone, so held upright it gives back the other shape
+   than the one asked for. Nothing says so in advance; the picture that arrives does. So: a guess to begin with, a look at
+   what came, and when it lies the wrong way the same camera is asked once more with the two numbers changed places. That
+   answer is remembered. A camera that has only the one shape (a computer's) is cut to the chosen one in vlogAdoptShape. */
+var _vlSwap=/iP(hone|ad|od)/.test(navigator.userAgent||'');
+function vlogAsk(){
+  var z=VL_SIZES[_vlOrient],s=_vlSwap?1:0;
+  return {width:{ideal:z[s]},height:{ideal:z[1-s]}};
+}
+function vlogLies(){   // the picture is not the shape that was chosen
+  var v=_vlSrcV;
+  return !!(v&&v.videoWidth&&v.videoWidth!==v.videoHeight&&(v.videoWidth>v.videoHeight)!==(_vlOrient==='landscape'));
+}
+function vlogWaitFor(f,ms){
+  return new Promise(function(res){var end=Date.now()+ms,go=function(){var y=f();if(y||Date.now()>end)res(!!y);else setTimeout(go,40);};go();});
+}
+function vlogUpright(){
+  var cam=_vlCamV;
+  return vlogWaitFor(function(){return _vlSrcV&&_vlSrcV.videoWidth;},1200).then(function(){
+    if(!vlogLies()||!cam||cam!==_vlCamV||!cam.applyConstraints)return;
+    _vlSwap=!_vlSwap;
+    return cam.applyConstraints(vlogAsk()).then(function(){return vlogWaitFor(function(){return !vlogLies();},700);},function(){return false;})
+      .then(function(good){if(!good)_vlSwap=!_vlSwap;});
+  });
+}
 function vlogAdoptShape(){
   // never mid-clip: the encoder is built around one frame size
   if(_vlRec&&_vlRec.state==='recording')return;
   var c=document.getElementById('vl-canvas'),v=_vlSrcV;
   if(!c||!v||!v.videoWidth)return;
   var sw=v.videoWidth,sh=v.videoHeight;
+  if(vlogLies()){if(sw>sh)sw=sh*9/16;else sh=sw*9/16;}
   var k=Math.min(1,VL_CAP/Math.max(sw,sh));
   var w=Math.max(2,Math.round(sw*k/2)*2),h=Math.max(2,Math.round(sh*k/2)*2);
   if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
@@ -16880,7 +16913,7 @@ function vlogStartCam(){
     /* closed, or opened anew, while the phone was still asking: this camera belongs to nobody */
     if(sheet!==document.getElementById('vl-ov')){if(!document.getElementById('vl-ov'))vlogCamOff();return;}
     vlogLive();
-    vlogMsg(_vlAudio?'':_t('המיקרופון לא זמין כרגע, אז הסרטון יוקלט בלי קול.'));
+    _vlSilent=false;vlogHush();
     vlogBar(false);
   },function(err){
     if(sheet!==document.getElementById('vl-ov'))return;
@@ -16896,22 +16929,64 @@ function vlogStartCam(){
    that is busy takes the camera down with it - and on an iPhone it is busy
    for a moment after dictation ends. So: let go of the microphone, ask, and
    when the phone says anything but "no", ask again and then ask for less.
-   A plain no, or no camera at all, is an answer and is not asked twice. */
+   After a plain no only the picture is asked for; no camera at all is an answer. */
 var _vlWhy='',_vlMute=false;   // _vlMute: this clip opened without a microphone, so switching cameras does not ask for one
 /* under the lens: a clip from the gallery, the shutter, the other camera. While filming only the last two are there. */
 function vlogBar(rec){
-  vlogActions('<div class="vl-bar'+(rec?' go':'')+'"><label class="vl-rb" aria-label="'+esc(_t('סרטון מהגלריה'))+'">'+
+  vlogActions('<div class="vl-bar'+(rec?' go':'')+'"><div class="vl-tool"><label class="vl-rb" aria-label="'+esc(_t('סרטון מהגלריה'))+'">'+
     '<svg viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="14" rx="3"/><path d="M4 16l4.500-4.500 4 4 2.500-2.500 5 4.500"/><circle cx="15.500" cy="9.500" r="1.300"/></svg>'+
-    '<input type="file" accept="video/*" style="display:none" onchange="vlogPicked(this)"></label>'+
+    '<input type="file" accept="video/*" style="display:none" onchange="vlogPicked(this)"></label><small aria-hidden="true">'+_t('גלריה')+'</small></div>'+
     (rec?'<button class="vl-shot rec" onclick="vlogStop()" aria-label="'+_t("עצור")+'"><span></span></button>'
-        :'<button class="vl-shot" onclick="vlogRecord()" aria-label="'+_t("התחל הקלטה")+'"><span></span></button>')+
-    '<button class="vl-rb" id="vl-flip" onclick="vlogFlip()" aria-label="'+_t("החלף מצלמה")+'">'+
-    '<svg viewBox="0 0 24 24"><path d="M4 8.500h3l1.500-2.500h7L17 8.500h3v10H4z"/><path d="M9.300 13.500a2.800 2.800 0 0 1 5-1.500M14.700 13.500a2.800 2.800 0 0 1-5 1.500"/></svg></button></div>');
+        :'<button class="vl-shot" onclick="vlogShoot()" aria-label="'+_t("התחל הקלטה")+'"><span></span></button>')+
+    '<div class="vl-tool" id="vl-flip"><button class="vl-rb" onclick="vlogFlip()" aria-label="'+_t("החלף מצלמה")+'">'+
+    '<svg viewBox="0 0 24 24"><path d="M3.500 12.500a8.500 8.500 0 0 1 15.200-5.200M19.200 3.300v4.200H15M20.500 11.500a8.500 8.500 0 0 1-15.200 5.200M4.800 20.700v-4.200H9"/><circle cx="12" cy="10.300" r="1.900"/><path d="M8.700 15.700a3.400 3.400 0 0 1 6.600 0"/></svg></button><small aria-hidden="true">'+_t("החלף מצלמה")+'</small></div></div>');
   var q=document.getElementById('vl-nq');if(q)q.style.visibility=rec?'hidden':'';
   vlogCountCams();
 }
+/* ── NO SOUND ── said before filming and not after it. The lens wears a crossed-out microphone for as long as there is none.
+   The shutter then asks for the microphone once more - the tap itself is what a phone may have been waiting for - and when
+   the answer is still no, filming silent is a choice the person makes. It is asked once for each time the camera opens. */
+var _vlSilent=false,_vlMicWhy='';
+function vlogHears(){return !!(_vlAudio&&_vlAudio.readyState==='live'&&!_vlAudio.muted);}
+function vlogHush(){
+  var on=vlogHears(),e=document.getElementById('vl-mute');
+  /* a phone may take the microphone away, or hand it over a moment late */
+  if(_vlAudio)_vlAudio.onmute=_vlAudio.onunmute=_vlAudio.onended=function(){if(_vlCamV&&document.querySelector('.vl-shot:not(.rec)'))vlogHush();};
+  if(e)e.classList.toggle('on',!on);
+  vlogMsg(on?'':_t('המיקרופון לא זמין כרגע, אז הסרטון יוקלט בלי קול.')+
+    (_vlMicWhy&&document.getElementById('dev-badge')?'<br><small dir="ltr">'+esc(_vlMicWhy)+'</small>':''));
+  return on;
+}
+function vlogMic(){
+  if(_vlAudio){try{_vlAudio.stop();}catch(e){}_vlAudio=null;}
+  return navigator.mediaDevices.getUserMedia({audio:VL_MIC}).then(function(s){
+    var a=s.getAudioTracks()[0]||null;
+    if(!_vlCamV||!document.getElementById('vl-ov')){if(a)a.stop();return;}
+    _vlAudio=a;_vlMute=!a;_vlMicWhy='';
+    return vlogWaitFor(vlogHears,600);
+  },function(e){_vlMicWhy=(e&&e.name||'?')+(e&&e.message?': '+e.message:'');});
+}
+function vlogShoot(){
+  if(!_vlCamV||_vlMicAsk)return;
+  if(_vlSilent||vlogHears())return vlogRecord();
+  var sheet=document.getElementById('vl-ov');
+  _vlMicAsk=true;
+  vlogMic().then(function(){
+    _vlMicAsk=false;
+    if(sheet!==document.getElementById('vl-ov')||!_vlCamV)return;
+    if(vlogHush())return vlogRecord();
+    vlogActions('<button class="vl-btn" onclick="vlogMicAgain()">'+_t('נסה שוב')+'</button>'+
+      '<button class="vl-flat" onclick="_vlSilent=true;vlogRecord()">'+_t('לצלם בלי קול')+'</button>');
+  });
+}
+var _vlMicAsk=false;
+function vlogMicAgain(){
+  if(_vlMicAsk)return;
+  _vlMicAsk=true;
+  vlogMic().then(function(){_vlMicAsk=false;if(_vlCamV&&document.getElementById('vl-ov')&&vlogHush())vlogBar(false);});
+}
 function vlogOpenCam(){
-  _vlWhy='';_vlMute=false;
+  _vlWhy='';_vlMute=false;_vlMicWhy='';_vlMicAsk=false;
   var held=false,wait=function(ms){return new Promise(function(r){setTimeout(r,ms);});};
   if(_dct){dctStop();held=true;}
   if(_micState==='listening'){micStop();held=true;}
@@ -16919,12 +16994,26 @@ function vlogOpenCam(){
   function go(){
     return vlogGetCam(asks[i]).then(function(){_vlMute=!_vlAudio;},function(e){
       var n=e&&e.name;
+      if(i<3)_vlMicWhy=(n||'?')+(e&&e.message?': '+e.message:'');
+      /* a no to both may be a no to the microphone alone - or a phone that lost its microphone and calls that a no
+         (WebKit 319706) - so the picture is asked for by itself, once */
+      if(n==='NotAllowedError'&&i<3&&document.getElementById('vl-ov')){i=3;return go();}
       if(n==='NotAllowedError'||n==='NotFoundError'||++i>=asks.length||!document.getElementById('vl-ov'))throw e;
       return wait(500).then(go);
     });
   }
   return (held?wait(700):Promise.resolve()).then(go);
 }
+/* Plain audio:true is not neutral. The browser turns on echo
+   cancellation, noise suppression and automatic gain by default, all of
+   them tuned for a video call: gain pumps the level up and down between
+   sentences, suppression eats the room and leaves the voice sounding
+   like it is underwater. Fine for a meeting, wrong for a recording, and
+   the whole of why this sounded odd.
+
+   All three off. Chrome will not release automatic gain unless echo
+   cancellation goes with it, so they have to be turned off together. */
+var VL_MIC={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:1},sampleRate:{ideal:48000}};
 /* Opening one camera. The microphone is asked for once and kept across a
    switch - a cut in the sound is far more noticeable than a cut in the
    picture, and a microphone has no side to be on. */
@@ -16934,25 +17023,8 @@ function vlogGetCam(snd){
   return navigator.mediaDevices.getUserMedia({
     // A preference, not a demand: no aspectRatio, which a phone honours by
     // cropping its own sensor. Whatever shape comes back is the shape used.
-    video:{facingMode:_vlFacing,
-           width:{ideal:VL_SIZES[_vlOrient][0]},
-           height:{ideal:VL_SIZES[_vlOrient][1]}},
-    /* Plain audio:true is not neutral. The browser turns on echo
-       cancellation, noise suppression and automatic gain by default, all of
-       them tuned for a video call: gain pumps the level up and down between
-       sentences, suppression eats the room and leaves the voice sounding
-       like it is underwater. Fine for a meeting, wrong for a recording, and
-       the whole of why this sounded odd.
-
-       All three off. Chrome will not release automatic gain unless echo
-       cancellation goes with it, so they have to be turned off together. */
-    audio:wantAudio?snd==='plain'?true:{
-      echoCancellation:false,
-      noiseSuppression:false,
-      autoGainControl:false,
-      channelCount:{ideal:1},
-      sampleRate:{ideal:48000}
-    }:false
+    video:Object.assign({facingMode:_vlFacing},vlogAsk()),
+    audio:wantAudio?snd==='plain'?true:VL_MIC:false
   }).then(function(s){
     var old=_vlCamV;
     _vlCamV=s.getVideoTracks()[0]||null;
@@ -16963,7 +17035,7 @@ function vlogGetCam(snd){
     var ms=new MediaStream();
     if(_vlCamV)ms.addTrack(_vlCamV);
     v.srcObject=ms;
-    return v.play().catch(function(){});
+    return v.play().catch(function(){}).then(vlogUpright);
   });
 }
 // The live view is the canvas, and the canvas is already the finished

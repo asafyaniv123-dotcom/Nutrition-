@@ -24,7 +24,7 @@ const mics=async()=>{const p=await open('?try=remember',5000);
   await p.evaluate(()=>{const s=_dct;s.drop=1;s.mr.stop();});await p.waitForTimeout(300);
   await p.evaluate(()=>{sndAmbient();__L.length=0;micToggle('zz','zz');});await p.waitForTimeout(600);
   ok('the spoken line records',await p.evaluate(()=>_micState==='listening'),await p.evaluate(()=>__L));
-  await p.evaluate(()=>{_micRec.onstop=null;micReset();sndAmbient();});
+  await p.evaluate(()=>{_micRec.onstop=_micRec.ondataavailable=null;micReset();sndAmbient();});
   ok('a recogniser is given the session too',await p.evaluate(()=>{const r=new EventTarget();sndMicHear(r);sndAmbient();const on=navigator.audioSession.type;r.dispatchEvent(new Event('end'));sndAmbient();return on==='auto'&&navigator.audioSession.type==='ambient';}),0);
   await p.context().close();};
 await Promise.all([vlog(),mics()].map((x)=>x.catch((e)=>ok('a walk broke',false,String(e.message).slice(0,300)))));
