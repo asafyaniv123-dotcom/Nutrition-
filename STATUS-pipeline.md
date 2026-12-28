@@ -99,6 +99,11 @@ pushed. A new session starts HERE, not from memory. `STATUS.md` on main belongs 
 - **In dev on this branch (27 Dec, his lines of 14:14Z, dev only):** x512 barbell suitcase deadlift, x513 cable reverse crunch, x514 Smith upright row, x515 TRX hamstring curl,
   x516 TRX single leg squat, x517 cable Romanian deadlift (the repaired one). All new rows: L-l100-w2/ship-b8/ (make.mjs, then workout-ship.mjs --out). The coordinator brings the branch into main.
   Smith inverted row (gym2:8): rejected twice, final. Smith deadlift: off the list. L-s2-alt3: Bulgarian squat and cable side bend approved as clips; Batch 9: approved by Asaf 27 Dec 18:33Z, ten clips, est. 82 (nine of batch9-send + L-s2-alt4:1 incline press); the COORDINATOR produces it, not this session; line in L-l100-w2/w/decisions-chat-batch9.json. Produced (82 credits, w/runs-batch9.json); ten closed silent loops + trainer clips + cards in L-l100-w2/res-b9/, DECIDED 27 Dec 19:29Z (w/decisions-res-b9.json): eight in dev on this branch only (x337 x191 x146 x133 got their demo; new x518 standing mini band kickback, x519 reverse hyper machine, x520 barbell Bulgarian, x521 cable side bend; ship-b9/); the hanging side knee raise (one side only) and the incline press (pace) rejected: free local repairs in fix-b9/. Merged to main (PR 26). **L-l100-w2/fix-b9/ - all three in dev on his line of 27 Dec 20:03Z (x339, x3, new x522 hanging oblique knee raise; ship-fix-b9/):** sumo RDL (x339), incline press re-timed (x3), hanging side knee raise with BOTH sides (the raw result had them, the first cut dropped one). Tools: L-s1-tools/still-camera.py (cancels a drifting trainer camera), finish-loop.py --frames/--view. Sumo RDL (x339, L-s1-fix4:1) rejected for the moving camera only: L-s2-alt5 (fixed camera) produced by the coordinator on his yes (8 credits, 27 Dec 19:30Z); its loop is in fix-b9/.
+- **batch10: DONE, in dev on this branch (his line of 28 Dec 09:04Z, dev only):** x523 TRX Y fly, x524 TRX suspended lunge, x525 barbell reverse lunge, x526 band prone single-leg
+  hamstring curl. All new rows (x231 Barbell Lunge steps forward and still has no demo; x143 is with dumbbells): L-l100-w2/ship-b10/, w/decisions-res-b10.json. x505 waits for his answer (fix-x505/).
+- How batch10 was prepared (27 Dec): L-l100-w2/batch10-preview/ and batch10-send/.
+  Six clips were cut again to one whole repetition, or one to each side (L-s1-tools/recut.mjs, then rebuild-clips.mjs); w1:22 was filmed by hand and is steadied (L-s1-tools/steady.py - run it again after any rebuild).
+  Left out: fix2:3 (the cable can hardly be seen, seen from behind), gym4b:1 (from behind, stacked plates as a box), w1:16 (hydrants from the side: the opening of the leg is hidden), gym1:18, gym2b:1, gym2c:1, gym4b:3, fix1:3, w1:5, w1:6, w2:2.
 - **$TEMP was emptied (~26 Dec):** every yt-* folder, the rbg venv and pose.task were empty shells. Rebuilt: venv (Recreate section), ffmpeg copied into
   $TEMP/fftool, results downloaded from runs.json. A clip is put back at its own path with L-s1-tools/rebuild-clips.mjs <run>:<n>. ffmpeg 9 has no
   -vsync: ve-loop.py now uses -fps_mode. Approved loops are kept in the repo from now on, not only in $TEMP.
@@ -678,6 +683,14 @@ balance at the end of each stage.
 | label-dropped | M0nREQKiAdo | a 30 s move missing from the scan (label over a camera change) | 1 s pieces joined by ink, OCR only groups of 3 s; still missing -> the gate lists the gap |
 | label-split | M0nREQKiAdo | KICK BACK as three segments; RDL read DL | same text within 15 s joins; these gaps are longer |
 | names-dont-match | AnYl6Nk9GOA | library names describe the motion, her labels do not | a produced video maps by position; a new video's names stay a proposal, the gate shows her beside our demo |
+
+## The duplicate gate (28 Dec)
+
+- `tools/sheets/dup-check.mjs` compares a candidate with every exercise that has a demo (names, aliases, equipment, muscles, movement family).
+  Required before any clip search (`--list=`) and any page (`<run:n>` / `--pools`); the skill, step 2. `--test` = the nine batch 10 cases as Asaf decided them.
+- `batch-page.mjs`, `card-page.mjs`, `gate-page.mjs` and `workout.mjs` read `exercise-sheets/lists/dup-check.json` and refuse a blocked, missing or out of date item.
+  Each card shows the closest existing demo beside the trainer clip. A block is lifted only by `notdup: {why}` on the pool item, in Asaf's words.
+- Batch 10: four loops in `exercise-sheets/workouts/L-l100-w2/res-b10/`, waiting for Asaf; nothing in dev.
 
 ## How to continue from here
 

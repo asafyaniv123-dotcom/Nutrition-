@@ -127,7 +127,7 @@ export const EN = {
       'Letting it snap shut with no braking.'] },
 
 'הרמת עקבים בעמידה': {
-  s: ['Pads on your shoulders, the balls of your feet on the step, heels in the air.',
+  s: ['A dumbbell in each hand, the balls of your feet on the step, heels in the air.',
       'Lower until your calf is fully stretched.',
       'Rise as high as you can onto your toes.',
       'Pause a moment at the top.'],
@@ -266,7 +266,7 @@ export const EN = {
       'A partial range that never reaches the straight line.'] },
 
 'הרמת עקבים בישיבה': {
-  s: ['Knees under the pad, the balls of your feet on the step.',
+  s: ['Sit on a bench with a dumbbell resting on your thighs near the knees, the balls of your feet on the step.',
       'Lower until your calf is fully stretched.',
       'Rise as high as you can.',
       'Pause a moment at the top.'],
@@ -718,11 +718,11 @@ export const EN = {
       'Pulling above chest height.'] },
 
 'קלין אנד פרס': {
-  s: ['Kettlebell between your feet, back flat.',
-      'Pull it to your shoulder in one movement and let it settle on your forearm.',
-      'Press overhead until your arm is straight.',
-      'Lower to the shoulder and then to the floor, under control.'],
-  m: ['The kettlebell landing on your wrist — the sign of an untidy clean.',
+  s: ['Barbell on the floor over your midfoot, hands about shoulder width, back flat.',
+      'Pull it to your shoulders in one movement and catch it on the front of them, elbows forward.',
+      'Press overhead until your arms are straight.',
+      'Lower to your shoulders and then to the floor, under control.'],
+  m: ['The bar landing on your wrists instead of your shoulders — the sign of an untidy clean.',
       'Pressing with the back instead of the shoulder.'] },
 
 'כפיפת ריכוז': {
@@ -1068,13 +1068,13 @@ export const EN = {
       'A partial range that never reaches full extension at the bottom.'] },
 
 'הרמת Y': {
-  s: ['Hinge forward, or lie face down on an inclined bench, with light dumbbells.',
+  s: ['Stand facing a low cable, a handle in each hand, back straight and stomach braced.',
       'Arms hanging straight down, thumbs pointing up.',
       'Raise your arms forward and up on a diagonal until they form a Y above your head.',
       'Lower them slowly along the same path.'],
   m: ['Too much weight — the lower traps are small, and the movement turns into a pull.',
       'Shoulders rising towards your ears at the top.',
-      'Lifting your torso to get the arms higher.'] },
+      'Leaning your torso back to get the arms higher.'] },
 
 'לחיצת כתפיים בישיבה': {
   s: ['Sit on a bench with a back rest, dumbbells at shoulder height, palms facing forward.',
@@ -1140,8 +1140,8 @@ export const EN = {
       'Toes and knees pointing in different directions.'] },
 
 'הרמת עקבים ברגל אחת': {
-  s: ['Stand on one foot on a step with a dumbbell in the hand on that side.',
-      'Hold something steady with your other hand for balance.',
+  s: ['Stand on one foot, the ball of it on the step and the heel in the air.',
+      'Hold something steady with one hand for balance.',
       'Rise up onto the ball of your foot and hold the top for a moment.',
       'Lower slowly until the heel is stretched below the level of the step.'],
   m: ['Fast bouncing, which uses the tendon rather than the muscle.',
@@ -1408,8 +1408,8 @@ export const EN = {
 
 'משיכת גב במכונה': {
   s: ['Set the thigh pad so you are not lifted off the seat.',
-      'Take the handles, sit tall, chest open.',
-      'Pull the handles to your upper chest, elbows travelling down and back.',
+      'Take the bar wider than your shoulders, sit tall, chest open.',
+      'Pull the bar to your upper chest, elbows travelling down and back.',
       'Come back up under control until your shoulder blades open.'],
   m: ['Leaning far back, which turns it into a row.',
       'Pulling with your hands instead of leading with your elbows.',
@@ -1434,8 +1434,8 @@ export const EN = {
       'Rising off the seat to pull more.'] },
 
 'משיכת כתפיים במכונה': {
-  s: ['Set the machine so the handles are within reach with straight arms.',
-      'Stand or sit tall with your shoulders relaxed and low.',
+  s: ['Stand in the Smith machine and hold the bar in front of your thighs, about shoulder width.',
+      'Unhook the bar and stand tall, arms straight and shoulders relaxed and low.',
       'Lift your shoulders straight up towards your ears and hold for a moment.',
       'Lower slowly until they hang completely.'],
   m: ['Rolling the shoulders in a circle — that loads the shoulder joint and adds nothing.',
@@ -1836,7 +1836,7 @@ export const EN = {
       'A partial range — here the full stretch at the bottom is the whole point.'] },
 
 'כפיפת מרפק הפוכה': {
-  s: ['Take an EZ bar overhand, palms facing down.',
+  s: ['Take a straight bar overhand, palms facing down.',
       'Stand tall with your elbows against your ribs.',
       'Curl up to the top without bending your wrist.',
       'Lower slowly until your arms are almost straight.'],
@@ -2336,8 +2336,8 @@ export const EN = {
   m: ["Letting the back heel lift.","Taking too long a stance.","Leaning the torso forward."] },
 
 "מתיחת ירך אחורית עם רגל על ספסל": {
-  s: ["Stand facing a low bench and rest one heel on it.","Keep both knees straight.","Fold your torso forward over the raised leg, back long.","Hold and breathe, then switch legs."],
-  m: ["Rounding your back.","Using a bench that is too high.","Forcing the standing knee locked."] },
+  s: ["Stand facing a low box or bench and rest one heel on it.","Keep both knees straight.","Fold your torso forward over the raised leg, back long.","Hold and breathe, then switch legs."],
+  m: ["Rounding your back.","Using a surface that is too high.","Forcing the standing knee locked."] },
 
 "מתיחת ירך אחורית בשכיבה עם רצועה": {
   s: ["Lie on your back with one leg straight on the floor.","Loop a strap around the other foot.","Raise that leg straight up and gently pull on the strap.","Hold and breathe, then switch legs."],
@@ -4113,5 +4113,33 @@ export const EN = {
       'Pause for a moment at the top and squeeze your stomach.',
       'Lower slowly to a straight hang, then raise to the other side.'],
   m: ['Swinging your body instead of lifting with your stomach.',
-      'Letting your legs drop between sides.'] }
+      'Letting your legs drop between sides.'] },
+  'הרמת ידיים לצורת Y ב-TRX': {
+  s: ['Stand facing the anchor with a handle in each hand, arms straight in front of you, and lean back with your body in a straight line.',
+      'Raise your straight arms up and out into a Y as your body comes up to standing.',
+      'Pause for a moment at the top and squeeze your shoulder blades together.',
+      'Lean back again slowly, keeping your arms straight.'],
+  m: ['Bending your elbows, which turns it into a row.',
+      'Letting your hips sag or your back arch.'] },
+  'לאנג׳ עם רגל אחורית ב-TRX': {
+  s: ['Stand facing away from the anchor, one foot on the floor and the other in the strap behind you, hands on your hips.',
+      'Bend your front knee and lower straight down as your back leg moves back with the strap.',
+      'Stop when your back knee is close to the floor.',
+      'Push through your front foot and stand back up. Finish one side, then switch.'],
+  m: ['Pushing off the foot in the strap instead of the front one.',
+      'Letting your front knee cave inward.'] },
+  'לאנג׳ לאחור עם מוט': {
+  s: ['Rest the bar on your upper traps and stand tall, feet hip-width apart.',
+      'Step back with one leg and lower straight down until your back knee is close to the floor.',
+      'Push through your front foot and return to standing.',
+      'Repeat with the other leg and keep alternating.'],
+  m: ['Leaning forward, which loads the lower back.',
+      'Stepping back too short, which pushes your front knee far forward.'] },
+  'כפיפת ברך בשכיבה על הבטן עם גומייה': {
+  s: ['Fix a band to a low, stable point, lie face down with your head away from it, and loop the band around one ankle.',
+      'Bend your knee and bring your heel toward your glutes, against the band.',
+      'Squeeze your hamstring for a moment.',
+      'Lower your leg slowly, keeping tension on the band. Finish one side, then switch.'],
+  m: ['Lifting your hips off the floor to bring the heel further.',
+      'Coming back fast and letting the band pull your leg.'] }
 };

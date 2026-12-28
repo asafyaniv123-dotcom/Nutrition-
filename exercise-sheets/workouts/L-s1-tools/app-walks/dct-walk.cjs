@@ -3,7 +3,7 @@
 //   native = the shell's Dictation object (JSExport shape: addListener returns { remove }); after a pause iOS begins its
 //   transcript again from nothing, ends the recognition by itself, and may hand Hebrew glued ('ישבנובסארבקס') with its words apart.
 //   web = webkitSpeechRecognition with interim/final results and an onend after a pause.
-//   Types 'היום' first, speaks three sentences with pauses, checks the words being heard stay OUT of the field (in the strip),
+//   Types 'היום' first, speaks three sentences with pauses, checks the words are in the field WHILE they are said (28 Dec), once each,
 //   that nothing is wiped, every piece is spaced, listening restarts by itself, and only the second tap stops it.
 const { chromium, devices } = require('C:/Users/asafy/AppData/Local/Temp/claude/6f550a463564c2b9/33acf6d3-5afe-5f9f-af48-b542f46d5a6f/scratchpad/node_modules/playwright-core');
 const fs = require('fs'), path = require('path');
@@ -50,8 +50,7 @@ const [url, out, mode = 'native'] = process.argv.slice(2); fs.mkdirSync(out, { r
     await p.evaluate(() => __say('ישבנו')); await p.waitForTimeout(300);
     await p.evaluate(() => __say('ישבנו בסארבקס')); await p.waitForTimeout(300);
     const mid = await val(), lv = await live(); log.push('while speaking: field=' + JSON.stringify(mid) + ' strip=' + JSON.stringify(lv));
-    if (mid !== 'היום') bad.push('words being heard entered the field: ' + mid);
-    if (!/בסארבקס/.test(lv || '')) bad.push('the strip does not show the words being heard');
+    if (mid !== 'היום ישבנו בסארבקס') bad.push('the words are not in the field while they are said: ' + mid);
     await p.screenshot({ path: path.join(out, 'hearing.png') });
     await p.waitForTimeout(1500);   // a pause: settles
     log.push('after pause 1: ' + JSON.stringify(await val()));
@@ -65,7 +64,7 @@ const [url, out, mode = 'native'] = process.argv.slice(2); fs.mkdirSync(out, { r
     await p.evaluate(() => __say('ישבנו')); await p.waitForTimeout(200);
     await p.evaluate(() => __say('ישבנו בסארבקס')); await p.waitForTimeout(200);
     const mid = await val(), lv = await live(); log.push('while speaking: field=' + JSON.stringify(mid) + ' strip=' + JSON.stringify(lv));
-    if (mid !== 'היום') bad.push('words being heard entered the field: ' + mid);
+    if (mid !== 'היום ישבנו בסארבקס') bad.push('the words are not in the field while they are said: ' + mid);
     await p.evaluate(() => __say('ישבנו בסארבקס', true)); await p.waitForTimeout(200);
     await p.evaluate(() => __say('ודיברנו שם', true)); await p.waitForTimeout(200);
     await p.evaluate(() => __end()); await p.waitForTimeout(500);   // the browser ends after a pause

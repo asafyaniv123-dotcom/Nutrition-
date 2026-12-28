@@ -84,7 +84,7 @@ export const PART1 = {
 'Dumbbell Shrugs':{de:'Schulterheben mit Kurzhanteln',es:'Encogimientos con mancuernas',fr:'Haussements d’épaules aux haltères',it:'Scrollate con manubri',pt:'Encolhimento com halteres',ja:'ダンベルシュラッグ','zh-Hans':'哑铃耸肩','zh-Hant':'啞鈴聳肩',ar:'رفع الأكتاف بالدمبل'},
 'Barbell Shrugs':{de:'Schulterheben mit Langhantel',es:'Encogimientos con barra',fr:'Haussements d’épaules à la barre',it:'Scrollate con bilanciere',pt:'Encolhimento com barra',ja:'バーベルシュラッグ','zh-Hans':'杠铃耸肩','zh-Hant':'槓鈴聳肩',ar:'رفع الأكتاف بالبار'},
 'Cable Shrugs':{de:'Schulterheben am Kabelzug',es:'Encogimientos en polea',fr:'Haussements d’épaules à la poulie',it:'Scrollate ai cavi',pt:'Encolhimento na polia',ja:'ケーブルシュラッグ','zh-Hans':'绳索耸肩','zh-Hant':'繩索聳肩',ar:'رفع الأكتاف بالكابل'},
-'Machine Shrugs':{de:'Schulterheben an der Maschine',es:'Encogimientos en máquina',fr:'Haussements d’épaules à la machine',it:'Scrollate alla macchina',pt:'Encolhimento na máquina',ja:'マシンシュラッグ','zh-Hans':'器械耸肩','zh-Hant':'器械聳肩',ar:'رفع الأكتاف على الجهاز'},
+'Smith Machine Shrugs':{he:'משיכת כתפיים בסמית׳',de:'Schulterheben an der Smith-Maschine',es:'Encogimientos en máquina Smith',fr:'Haussements d’épaules à la Smith machine',it:'Scrollate al multipower',pt:'Encolhimento na máquina Smith',ja:'スミスマシンシュラッグ','zh-Hans':'史密斯机耸肩','zh-Hant':'史密斯機聳肩',ar:'رفع الأكتاف على جهاز سميث'},
 'Y Raise':{de:'Y-Raise',es:'Elevación en Y',fr:'Élévation en Y',it:'Alzate a Y',pt:'Elevação em Y',ja:'Yレイズ','zh-Hans':'Y字举','zh-Hant':'Y字舉',ar:'رفع على شكل Y'},
 
 /* ── גב תחתון ────────────────────────────────────────────────────────── */

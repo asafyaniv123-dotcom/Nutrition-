@@ -98,6 +98,10 @@ Every row below plays 540x540 in dev (dev-check). Decisions in exercise-sheets/w
 | x339 | demo only · דדליפט רומני בעמידת סומו · Sumo Romanian Deadlift | L-s2-alt5:1 (batch9, loop repaired or re-made) | fix-b9 line, 27 Dec 20:03Z |
 | x3 | demo only · לחיצת חזה בשיפוע חיובי · Incline Bench Press | L-s2-alt4:1 (batch9, loop repaired or re-made) | fix-b9 line, 27 Dec 20:03Z |
 | x522 | הרמת ברכיים לצד בתלייה · Hanging Oblique Knee Raise (new row, מתח, core) | L-s2-alt1:7 (batch9, loop repaired or re-made) | fix-b9 line, 27 Dec 20:03Z |
+| x523 | הרמת ידיים לצורת Y ב-TRX · TRX Y Fly (new row, רצועות TRX, pull) | L-l100-w2:6 (batch10) | res-b10 line, 28 Dec 09:04Z |
+| x524 | לאנג׳ עם רגל אחורית ב-TRX · TRX Suspended Lunge (new row, רצועות TRX, single-leg) | L-l100-w2:11 (batch10) | res-b10 line, 28 Dec 09:04Z |
+| x525 | לאנג׳ לאחור עם מוט · Barbell Reverse Lunge (new row, מוט, single-leg) | L-s1-fix3:2 (batch10) | res-b10 line, 28 Dec 09:04Z |
+| x526 | כפיפת ברך בשכיבה על הבטן עם גומייה · Band Prone Single-Leg Hamstring Curl (new row, גומייה, isolation) | L-l100-w1:22 (batch10) | res-b10 line, 28 Dec 09:04Z |
 
 Not in from batch7 (his 'לא'): L-s1-gym1:12 (erase the top cable - local, after the flight), L-s1-gym2:8 and :22 (movement not full).
 
