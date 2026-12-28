@@ -55,6 +55,8 @@ function dctRecOk(){return !!(SYNC_SERVER&&micCan());}
     micReset();
     micNo(e,function(){micToggle(box,btn,after,mode);});
   });`],
+// a recording dropped half way still hands over its last piece
+[R`if(ev.data&&ev.data.size)_micChunks.push(ev.data);`, R`if(_micChunks&&ev.data&&ev.data.size)_micChunks.push(ev.data);`],
 ];
 let s = fs.readFileSync(F, 'utf8');
 for (const [a, b] of REV ? [...P].reverse().map(([x, y]) => [y, x]) : P) {
