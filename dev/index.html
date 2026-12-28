@@ -5303,7 +5303,6 @@ body.mod-home.hch-chat .bhelp,body.mod-home.hch-chat .bhalo{display:none!importa
 .vl-stage{position:relative;width:200px;height:355px;border-radius:24px;overflow:hidden;background:#ddd8d0;touch-action:none}
 /* contain, not cover: the recording is the whole frame, and a cropped preview would frame something the file does not hold */
 .vl-canvas{width:100%;height:100%;display:block}
-.vl-canvas.mirror{transform:scaleX(-1)}
 .vl-video{width:100%;height:100%;object-fit:contain;display:block}
 .vl-left,.vl-orient,.vl-zoom{position:absolute;border:none;border-radius:99px;background:rgba(251,248,243,.9);color:#4a453f;font-family:inherit;font-weight:800}
 .vl-left{top:10px;inset-inline-start:10px;padding:4px 10px;font-size:12.5px;font-variant-numeric:tabular-nums}
@@ -8856,6 +8855,9 @@ html body.mod-nutrition .mpw-tt i{flex:none;font-style:normal;font-size:20px;lin
 html body.mod-nutrition .mpw-tt[aria-expanded="true"] i{transform:rotate(-90deg)}
 html body.mod-nutrition .mpw-tt.go i{transform:none}
 html body.mod-nutrition .mpw-tt.go small{color:#7d5a14;font-weight:800}
+/* the week's food, last on the page and flat: between the bars and the water it looked unrelated and crowded the screen (Asaf, 28 Dec) */
+html body.mod-nutrition .mpw-today.quiet{background:none;box-shadow:none;border-radius:0;margin:6px 0 0;padding:0 18px}
+html body.mod-nutrition .mpw-today.quiet .mpw-th{font-size:15px;font-weight:600;color:var(--nu-muted)}
 html body.mod-nutrition .mpw-tt+.mpw-tr{border-top:1px solid var(--nu-shade-soft)}
 html body.mod-nutrition .mpw-today .mpw-wk{display:block;width:100%;border:none;background:none;padding:10px 0 8px;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:800;color:#7d5a14;text-align:end}
 /* the meal discs of "ארוחות היום", in planning too - lit once there is something (14 Dec) */
@@ -15847,9 +15849,10 @@ function dctWeb(){return window.SpeechRecognition||window.webkitSpeechRecognitio
 function dctCan(){var P=dctNative();return P===null?!!dctWeb()||dctRecOk():!!P;}
 /* ── WHERE THE BROWSER LISTENS AND HEARS NOTHING (27 Dec, Asaf's iPhone) ──
    In a browser on an iPhone the recogniser may start, the phone shows its microphone, and no word ever comes, with no
-   error to go by (webkit.org/b/321436: iOS 27, sometimes 26, also in browsers inside other apps). There the same button
-   records, and each stretch of speech is written at the pause after it (/transcribe, as the journal does), until the
-   button is pressed again. Any other browser gets there when its recogniser fails.
+   error to go by (webkit.org/b/321436: iOS 27, sometimes 26, also in browsers inside other apps). The recogniser is still
+   first, because it writes while the person speaks. After five seconds without a word (twelve where it has worked) the
+   same press goes on as a recording, each stretch written at the pause after it (/transcribe). Where a voice was there to be heard twice, the
+   next three days record from the start. Any other browser gets there when its recogniser fails.
    The iPhone app itself never does: it has Apple's recogniser on the phone, and the voice stays there. */
 /* ── A MICROPHONE THAT WAS REFUSED ── (28 Dec) one short line, only when the person or the phone said no, with where to allow it.
    Any other failure says nothing (Asaf, 28 Dec: no app tells you the microphone is busy elsewhere); dev prints the browser's reason.
@@ -15878,12 +15881,28 @@ function dctDeaf(){
   var u=navigator.userAgent||'';
   return /iP(hone|ad|od)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
 }
-function dctRecNow(){return dctNative()===null&&dctRecOk()&&(_dctRec||!dctWeb()||dctDeaf());}
+function dctRecNow(){return dctNative()===null&&dctRecOk()&&(_dctRec||!dctWeb()||(dctDeaf()&&dctDeafN()>1));}
+/* how many times in a row the recogniser missed a voice on this phone, kept three days; -1: it was heard. */
+function dctDeafN(){try{var a=(localStorage.getItem('dct_deaf')||'').split('|');return Date.now()-(+a[1]||0)<2592e5?+a[0]||0:0;}catch(e){return 0;}}
+function dctDeafSet(n){try{localStorage.setItem('dct_deaf',n+'|'+Date.now());}catch(e){}}
+/* the recogniser lets go of the microphone first, then the recording takes it. The button and the strip stay as they are */
+function dctSwap(s){
+  if(_dct!==s||s.done||s.said)return;
+  var k=0,go=function(){
+    if(k++||s.done)return;
+    var on=_dct===s&&!s.said;
+    if(!on){dctDone(s);return;}
+    s.drop=true;dctDone(s);if(s.btn.isConnected)dctTapeAsk(s.btn,'recogniser '+(s.ev||[]).join(' '));
+  };
+  s.swap=go;
+  try{s.rec.abort();}catch(e){}
+  setTimeout(go,600);
+}
 var _dctTape=null,DCT_TAPE_MAX=300000;   // the recording whose words are being written; five minutes at most
 function dctKey(ta){return ta.id+(/^rf-/.test(ta.id)?'|'+_rfDate+'|'+_rfStage+'|'+_rfStep:'');}
 /* the yes to the AI is asked before the microphone opens: asked when the first words are sent, it covered a person mid-sentence */
-function dctTapeAsk(b){
-  if(aicOk()){dctTape(b);return;}
+function dctTapeAsk(b,after){
+  if(aicOk()){dctTape(b);if(after&&_dct)_dct.after=_dct.was=after;return;}
   aicAsk().then(function(yes){if(yes&&b.isConnected&&!_dct)dctTape(b);});
 }
 function dctTape(b){
@@ -15939,7 +15958,9 @@ function dctTick(s){
     x=Math.sqrt(x/1024);if(x>0)m.ok=1;
     m.f=x<m.f?Math.max(x,.001):m.f+(x-m.f)*.004;
     s.peak=Math.max(s.peak,x);s.top=Math.max(s.top,x);
-    if(x>Math.max(.012,m.f*3)){s.run++;if(s.run>2)s.voiced=1;if(s.voiced)s.last=now;}else s.run=0;
+    if(x>Math.max(.012,Math.min(.08,m.f*3))){s.run++;if(s.run>2)s.voiced=1;
+      /* already speaking when the recording took over: the recogniser had missed a voice */
+      if(s.voiced&&s.after){if(now-s.t0<2000)dctDeafSet(Math.max(0,dctDeafN())+1);s.after=0;}if(s.voiced)s.last=now;}else s.run=0;
     m.v.shift();m.v.push(Math.min(1,Math.sqrt(x/.25)));
     s.btn.style.setProperty('--lv',m.v[6].toFixed(2));
   }
@@ -16006,7 +16027,7 @@ function dctDbg(s,x){
     (ta.closest('.rfm-add')||s.btn.nextElementSibling||s.btn).insertAdjacentElement('afterend',L);
     L.style.top=(ta.offsetTop+ta.offsetHeight+42)+'px';L.style.left=ta.offsetLeft+'px';L.style.width=ta.offsetWidth+'px';}
   L.textContent=x||['rec '+Math.round((Date.now()-s.t0)/1000)+'s',m?'meter '+m.c.state+' now '+f(m.v[6]*m.v[6]*.25)+' top '+f(s.top)+' room '+f(m.f):'no meter',
-    k?k.readyState+(k.muted?' MUTED':''):'',(s.mr&&s.mr.mimeType||'?').split(';')[0]+(s.bytes!=null?' '+Math.round(s.bytes/1024)+'KB':''),'parts '+s.sent,s.ans?'server '+s.ans:''].filter(Boolean).join(' · ');
+    k?k.readyState+(k.muted?' MUTED':''):'',(s.mr&&s.mr.mimeType||'?').split(';')[0]+(s.bytes!=null?' '+Math.round(s.bytes/1024)+'KB':''),'parts '+s.sent,s.was,s.ans?'server '+s.ans:''].filter(Boolean).join(' · ');
 }
 function dctDbgOff(){var L=document.querySelector('.dct-dbg');if(L)L.remove();}
 /* the words go to the end of the field they were said to. A moment whose box is gone is kept as a moment of that day */
@@ -16056,7 +16077,7 @@ function dctScan(){
     /* a field whose screen drew its microphone itself, beside it (data-dct names the button) */
     if(ta.getAttribute('data-dct')){b=document.getElementById(ta.getAttribute('data-dct'));if(b){b._ta=ta;ta._dct=b;b.setAttribute('aria-label',_t('לדבר במקום לכתוב'));b.onclick=function(e){e.preventDefault();dctToggle(this);};
       /* the screen was drawn again while listening: this is still that field's button */
-      if(_dct&&_dct.ta!==ta&&_dct.ta.id===ta.id&&!_dct.ta.isConnected){_dct.ta=ta;_dct.btn=b;_dct.live=null;dctPaint();dctShow(_dct,dctRest(_dct,_dct.cur||'').trim());}
+      if(_dct&&_dct.ta!==ta&&_dct.ta.id===ta.id&&!_dct.ta.isConnected){_dct.ta=ta;_dct.btn=b;_dct.live=null;dctPaint();dctShow(_dct,'');}
       if(_dctTape&&_dctTape.ta!==ta&&_dctTape.ta.id===ta.id&&!_dctTape.ta.isConnected){_dctTape.ta=ta;_dctTape.btn=b;_dctTape.live=null;dctShow(_dctTape,'');}}continue;}
     if(ta.offsetWidth<200||ta.offsetHeight<64)continue;   // a one-line box (a chat line) has its own buttons
     /* the food box, the home line and the journal had a microphone of their own before this one */
@@ -16085,10 +16106,10 @@ function dctToggle(b){
   if(!same){if(dctRecNow())dctTapeAsk(b);else dctStart(b);}
 }
 /* ── IT ADDS, IT NEVER REPLACES (25 Dec, Asaf) ──
-   Every piece that is settled goes to the END of what the field holds at that moment - typed before, typed
-   while listening, said earlier - with a space between pieces. The words still being heard are shown apart,
-   in a strip under the field, and change as they are revised; only settled words enter the field. Settled
-   means: the recogniser calls them final, she paused for 1.2 s, or a new transcript began.
+   Everything said goes to the END of what the field holds at that moment - typed before, typed while listening,
+   said earlier - with a space between pieces. The words still being heard are written there too, as they are said
+   (28 Dec, Asaf), and only they change as they are revised (dctPut): what stood before them is never touched. They are
+   settled when the recogniser calls them final, she paused for 1.2 s, or a new transcript began.
    It listens until the microphone is pressed again. iOS ends a recognition after a pause (and begins its
    transcript again from nothing - which is what used to wipe the sentence before), so an end that she did
    not ask for starts it again.
@@ -16106,17 +16127,28 @@ function dctRest(s,txt){
   if(txt.indexOf(s.cm)===0||DCT_NOSP.test(APP_LOCALE))return txt.slice(s.cm.length);
   return dctWords(txt).slice(dctWords(s.cm).length).join(' ');
 }
-function dctCommit(s){
-  var rest=dctRest(s,s.cur||'').trim(),ta=s.ta,n;
-  s.cm=s.cur||'';
-  dctShow(s,'');
-  if(!rest||s.drop)return;
+/* writes what is being heard at the end of the field, in place of what the last hearing wrote there. If the field no longer
+   ends with that - she typed after it - those words are hers now, and only what came after them is added */
+function dctPut(s){
+  var ta=s.ta,n,v,g,iv=s.iv||'',w;
+  if(s.drop)return;
   /* the field was drawn again while listening: the same id is the same field */
   if(!ta.isConnected&&ta.id&&(n=document.getElementById(ta.id)))ta=s.ta=n;
   if(!ta.isConnected)return;
-  ta.value=dctGlue(ta.value,rest);
+  v=ta.value;
+  if(iv){if(v.slice(-iv.length)===iv)v=v.slice(0,-iv.length);else s.cm=s.ivt;}
+  w=dctRest(s,s.cur||'').trim();
+  g=w?dctGlue(v,w):v;
+  s.iv=g.slice(v.length);s.ivt=s.cur||'';
+  if(g===ta.value)return;
+  ta.value=g;
   ta.dispatchEvent(new Event('input',{bubbles:true}));
   ta.scrollTop=ta.scrollHeight;
+}
+function dctCommit(s){
+  dctPut(s);
+  s.cm=s.cur||'';s.iv='';
+  dctShow(s,'');
 }
 function dctHear(s,txt,fin){
   if(s.done)return;
@@ -16127,10 +16159,10 @@ function dctHear(s,txt,fin){
   s.cur=txt;s.said=1;
   clearTimeout(s.q);
   if(fin){dctCommit(s);return;}
-  dctShow(s,dctRest(s,txt).trim());
+  dctPut(s);
   s.q=setTimeout(function(){if(!s.done)dctCommit(s);},1200);
 }
-/* the strip under the field: 'listening' while nothing is heard, the words being heard otherwise */
+/* the strip under the field: listening, writing, or what went wrong */
 function dctShow(s,w){
   var L=s.live,ta=s.ta;
   if(!L){
@@ -16201,13 +16233,15 @@ function dctStart(b){
     R.onresult=function(e){
       var t=[],fin=true,i;
       for(i=0;i<e.results.length;i++){t.push(e.results[i][0].transcript.trim());if(!e.results[i].isFinal)fin=false;}
+      if(!s.said&&t.join(''))dctDeafSet(-1);
       dctHear(s,t.filter(Boolean).join(DCT_NOSP.test(APP_LOCALE)?'':' '),fin);
     };
-    R.onerror=function(e){var x=e&&e.error;if(x==='not-allowed'||x==='service-not-allowed')dctFail(s,true);else if(x!=='no-speech'&&x!=='aborted')dctFail(s,false);};
-    R.onend=function(){if(_dct===s)dctAgain(s,function(){sndMicHear(R);R.start();});else dctDone(s);};
+    R.onerror=function(e){var x=e&&e.error;if(s.swap)return;if(x==='not-allowed'||x==='service-not-allowed')dctFail(s,true);else if(x!=='no-speech'&&x!=='aborted')dctFail(s,false);};
+    R.onend=function(){if(s.swap)s.swap();else if(_dct===s)dctAgain(s,function(){sndMicHear(R);R.start();});else dctDone(s);};
     if(window.__DEV__){s.ev=[];['start','audiostart','soundstart','speechstart','result','error','end'].forEach(function(n){
       R.addEventListener&&R.addEventListener(n,function(e){s.ev.push(n+(e&&e.error?':'+e.error:''));dctDbg(s,'recogniser '+s.ev.slice(-7).join(' '));});});}
     sndMicHear(R);R.start();
+    if(dctDeaf()&&dctRecOk())s.t=setTimeout(function(){dctSwap(s);},dctDeafN()<0?12000:5000);
   }catch(e){dctFail(s,false);}
 }
 /* Stopping is not the end: the recogniser hands over its last, punctuated words a moment after it is
@@ -16767,7 +16801,7 @@ function vlogCanCanvas(){
    It also makes the preview honest, because the preview IS the canvas. What
    you are looking at is the file. */
 var _vlDate='',_vlRec=null,_vlChunks=[],_vlTimer=null,_vlEnd=0,
-    _vlBlob=null,_vlURL='',_vlSec=0,_vlStarted=0,_vlFacing='user',_vlCams=0,
+    _vlBlob=null,_vlURL='',_vlSec=0,_vlStarted=0,_vlFacing='user',_vlMir=false,_vlCams=0,
     _vlSrcV=null,_vlCamV=null,_vlAudio=null,_vlRAF=0,_vlFlipping=false,
     _vlOrient='portrait',_vlOut=null,_vlCap=VLOG_MAX,_vlTh=null,_vlQ=0,_vlSel=0,_vlP=null,_vlYm='',_vlFrom='';
 /* What to ask the camera for. It is only a preference - the shape that
@@ -16987,7 +17021,9 @@ function vlogPaint(){
   try{x.imageSmoothingQuality='high';}catch(e){}
   var k=Math.max(c.width/sw,c.height/sh)*_vlZoom,dw=sw*k,dh=sh*k;
   x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
+  if(_vlMir)x.setTransform(-1,0,0,1,c.width,0);
   try{x.drawImage(v,(c.width-dw)/2,(c.height-dh)/2,dw,dh);}catch(e){}
+  x.setTransform(1,0,0,1,0,0);
 }
 /* ── ZOOM ──
    Pinch the picture, at any time, recording or not. It is done here rather
@@ -17183,20 +17219,20 @@ function vlogGetCam(snd){
     var ms=new MediaStream();
     if(_vlCamV)ms.addTrack(_vlCamV);
     v.srcObject=ms;
+    var fm='';try{fm=_vlCamV.getSettings().facingMode;}catch(e){}
+    _vlMir=(fm||_vlFacing)==='user';
     return v.play().catch(function(){}).then(vlogUpright);
   });
 }
 // The live view is the canvas, and the canvas is already the finished
 // picture - correction included - so nothing is laid over it.
-/* The front camera is shown mirrored and saved unmirrored, which is what an
-   iPhone does and what people are used to: you frame yourself in a mirror,
-   and the clip comes out the way others see you. That is the whole of it now
-   - the four-way correction control is gone, because it was four answers to
-   a question that has one. */
+/* The front camera is a mirror, and the clip is that same mirror (Asaf, 28 Dec: it turned over at the end, "and it feels
+   strange"). It is painted onto the canvas turned (vlogPaint), so what is seen, recorded, saved out and shown in the film are
+   one picture. The back camera is never turned. _vlMir belongs to the camera that is painting, not to the one asked for. */
 function vlogLive(){
   var c=document.getElementById('vl-canvas'),v=document.getElementById('vl-video'),sg=document.querySelector('.vl-lens');
   if(sg)sg.style.display='';
-  if(c){c.style.display='block';c.classList.toggle('mirror',_vlFacing==='user');}
+  if(c){c.style.display='block';}
   if(v)v.style.display='none';
   vlogSetOrient(_vlOrient);
   vlogAdoptShape();
@@ -17220,8 +17256,6 @@ function vlogFlip(){
   var was=_vlFacing;
   _vlFacing=(_vlFacing==='user')?'environment':'user';
   vlogGetCam().then(function(){
-    var c=document.getElementById('vl-canvas');
-    if(c)c.classList.toggle('mirror',_vlFacing==='user');
     setTimeout(vlogAdoptShape,120);
     _vlFlipping=false;
   },function(){
@@ -25987,7 +26021,7 @@ function mpwTodayHTML(){
       (done[k]?'<span class="mpw-ok">'+_t('נוסף')+'</span>'
               :'<button class="mpw-plus" onclick="mpwLog(\''+k+'\')" aria-label="'+esc(_t('להוסיף ליומן: {x}',{x:it.t}))+'">+</button>')+'</div>';}
   if(!x||!rows){if(mpwNudgeHTML())return '';
-    return '<div class="mpw-today"><button class="mpw-tt go" onclick="_mpwFrom=\'today\';switchTab(\'week\')"><span class="mpw-th">'+_t('האוכל של השבוע')+'</span>'+
+    return '<div class="mpw-today quiet"><button class="mpw-tt go" onclick="_mpwFrom=\'today\';switchTab(\'week\')"><span class="mpw-th">'+_t('האוכל של השבוע')+'</span>'+
       '<small>'+(o.last?_t('לערוך'):_t('להתחיל'))+'</small><i aria-hidden="true">&rsaquo;</i></button></div>';}
   var open=false,n=(rows.match(/class="mpw-tr/g)||[]).length;try{open=localStorage.getItem('mpw_today_open')==='1';}catch(e){}   // i18n-exempt: a stored key
   return '<div class="mpw-today"><button class="mpw-tt" aria-expanded="'+open+'" onclick="mpwTodayTog()"><span class="mpw-th">'+_t('מהתפריט שלך, להיום')+'</span>'+
@@ -26279,7 +26313,7 @@ function renderToday(){
      app afterwards. */
   /* the bars first, because they are what the chat changes, then the chat,
      then what the day already holds */
-  _c.innerHTML=mpwNudgeHTML()+fqCardHTML()+nqAdjCardHTML()+macroHTML+pillsHTML+mpwTodayHTML()+(trackGet().water?waterHTML:'')+coachHTML()+logHTML;
+  _c.innerHTML=mpwNudgeHTML()+fqCardHTML()+nqAdjCardHTML()+macroHTML+pillsHTML+(trackGet().water?waterHTML:'')+coachHTML()+logHTML+mpwTodayHTML();
   /* the chat's pictures live in IndexedDB; innerHTML alone leaves empty imgs */
   (function(){var _co=document.getElementById('co-wrap');
     if(_co){hydratePhotos(_co);var _l=document.getElementById('co-list');
