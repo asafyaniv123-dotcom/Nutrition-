@@ -80,6 +80,7 @@ const Q={
   smith:'סמית׳', ez:'מוט EZ', trap:'מוט טרפז', plate:'פלטה',
   trx:'רצועות TRX', box:'מדרגה', sled:'מזחלת', rope:'חבל קרב', medball:'כדור כוח',
   bosu:'BOSU',   /* 15 Dec: the half ball of the vJCex3OdKtE class */
+  raised:'משטח מוגבה',   /* 28 Dec: a box or a bench to lean on; the library already had it */
   miniband:'מיני-בנד'   /* 17 Dec: L-l100-w1 21; the app already draws and translates it */
 };
 
@@ -128,7 +129,7 @@ const RAW=[
 ['פולי עליון אחיזה תחתונה',M.lats,[Q.cable],'Reverse Grip Pulldown',['פולדאון סופינציה']],
 ['פולי עליון ביד אחת',M.lats,[Q.cable],'Single Arm Lat Pulldown',[]],
 ['משיכת פולי בזרוע ישרה',M.lats,[Q.cable],'Straight Arm Pulldown',['סטרייט ארם']],
-['משיכת גב במכונה',M.lats,[Q.machine],'Lat Pulldown Machine',[]],
+['משיכת גב במכונה',M.lats,[Q.cable],'Lat Pulldown Machine',[]],
 // ── גב ──
 ['חתירה במוט',M.back,[Q.bar],'Barbell Row',['בנט אובר','חתירת מוט']],
 ['חתירה במוט אחיזה תחתונה',M.back,[Q.bar],'Reverse Grip Barbell Row',[]],
@@ -153,8 +154,8 @@ const RAW=[
 ['משיכת כתפיים במשקולות',M.traps,[Q.db],'Dumbbell Shrugs',['שראגס','שראג','משיכת כתפיים','שרוגים']],
 ['משיכת כתפיים במוט',M.traps,[Q.bar],'Barbell Shrugs',[]],
 ['משיכת כתפיים בפולי',M.traps,[Q.cable],'Cable Shrugs',[]],
-['משיכת כתפיים במכונה',M.traps,[Q.machine],'Machine Shrugs',[]],
-['הרמת Y',M.traps,[Q.db],'Y Raise',['ווי רייז']],
+['משיכת כתפיים במכונה',M.traps,[Q.smith],'Smith Machine Shrugs',[]],
+['הרמת Y',M.traps,[Q.cable],'Y Raise',['ווי רייז']],
 // ── גב תחתון ──
 ['הרמת גב',M.lower,[Q.bw],'Hyperextension',['היפרקסטנשן','אקסטנשן גב']],
 ['הרמת גב במשקל',M.lower,[Q.plate],'Weighted Hyperextension',[]],
@@ -164,11 +165,11 @@ const RAW=[
 ['בירד דוג',M.lower,[Q.mat],'Bird Dog',[]],
 // ── כתפיים ──
 ['לחיצת כתפיים במוט',M.shoulders,[Q.bar],'Overhead Press',['או אייץ פי','ohp','לחיצה צבאית','מיליטרי פרס']],
-['לחיצת כתפיים במשקולות',M.shoulders,[Q.db],'Dumbbell Shoulder Press',['שולדר פרס']],
+['לחיצת כתפיים במשקולות',M.shoulders,[Q.db,Q.bench],'Dumbbell Shoulder Press',['שולדר פרס']],
 ['לחיצת כתפיים בישיבה',M.shoulders,[Q.db,Q.bench],'Seated Dumbbell Press',[]],
 ['לחיצת כתפיים במכונה',M.shoulders,[Q.machine],'Machine Shoulder Press',[]],
-['לחיצת כתפיים בסמית׳',M.shoulders,[Q.smith],'Smith Machine Shoulder Press',[]],
-['לחיצת ארנולד',M.shoulders,[Q.db],'Arnold Press',['ארנולד']],
+['לחיצת כתפיים בסמית׳',M.shoulders,[Q.smith,Q.bench],'Smith Machine Shoulder Press',[]],
+['לחיצת ארנולד',M.shoulders,[Q.db,Q.bench],'Arnold Press',['ארנולד']],
 ['פוש פרס',M.shoulders,[Q.bar],'Push Press',[]],
 ['הרחקת כתף',M.shoulders,[Q.db],'Lateral Raise',['לטרל רייז','הרמות צד','פרפר צד','כתף צדדית','דלתא אמצעית']],
 ['הרחקת כתף בפולי',M.shoulders,[Q.cable],'Cable Lateral Raise',[]],
@@ -195,10 +196,10 @@ const RAW=[
 ['כפיפה בסקוט',M.biceps,[Q.ez,Q.bench],'Preacher Curl',['פריצ׳ר','סקוט','preacher']],
 ['כפיפת מרפק בפולי',M.biceps,[Q.cable],'Cable Curl',[]],
 ['כפיפת מרפק בפולי מאחור',M.biceps,[Q.cable],'Bayesian Curl',[]],
-['כפיפת ריכוז',M.biceps,[Q.db],'Concentration Curl',[]],
+['כפיפת ריכוז',M.biceps,[Q.db,Q.bench],'Concentration Curl',[]],
 ['כפיפת מרפק בשיפוע',M.biceps,[Q.db,Q.bench],'Incline Curl',[]],
 ['כפיפת עכביש',M.biceps,[Q.ez,Q.bench],'Spider Curl',['ספיידר קרל']],
-['כפיפת מרפק הפוכה',M.biceps,[Q.ez],'Reverse Curl',[]],
+['כפיפת מרפק הפוכה',M.biceps,[Q.bar],'Reverse Curl',[]],
 ['כפיפת זוטמן',M.biceps,[Q.db],'Zottman Curl',[]],
 ['כפיפת מרפק במכונה',M.biceps,[Q.machine],'Machine Curl',[]],
 // ── יד אחורית ──
@@ -208,18 +209,18 @@ const RAW=[
 ['פשיטת מרפק בפולי אחיזה תחתונה',M.triceps,[Q.cable],'Reverse Grip Pushdown',[]],
 ['סקאל קראשר',M.triceps,[Q.ez,Q.bench],'Skull Crushers',['סקול קראשר','skullcrusher']],
 ['סקאל קראשר במשקולות',M.triceps,[Q.db,Q.bench],'Dumbbell Skull Crusher',[]],
-['פשיטת מרפק מעל הראש',M.triceps,[Q.db],'Overhead Tricep Extension',[]],
+['פשיטת מרפק מעל הראש',M.triceps,[Q.db,Q.bench],'Overhead Tricep Extension',[]],
 ['פשיטת מרפק מעל הראש בחבל',M.triceps,[Q.cable],'Overhead Rope Extension',[]],
 ['לחיצת חזה אחיזה צרה',M.triceps,[Q.bar,Q.bench],'Close Grip Bench Press',['קלוז גריפ']],
 ['מקבילים לטרייספס',M.triceps,[Q.bw],'Tricep Dips',[]],
 ['מקבילים על ספסל',M.triceps,[Q.bench],'Bench Dips',[]],
-['בעיטת טרייספס',M.triceps,[Q.db],'Tricep Kickback',['קיקבק']],
+['בעיטת טרייספס',M.triceps,[Q.db,Q.bench],'Tricep Kickback',['קיקבק']],
 ['בעיטת טרייספס בפולי',M.triceps,[Q.cable],'Cable Kickback',[]],
 ['שכיבות סמיכה יהלום',M.triceps,[Q.bw],'Diamond Push Ups',['יהלום']],
 ['פשיטת מרפק במכונה',M.triceps,[Q.machine],'Machine Tricep Extension',[]],
 // ── אמה ──
-['כפיפת שורש כף יד',M.forearm,[Q.bar],'Wrist Curl',[]],
-['פשיטת שורש כף יד',M.forearm,[Q.bar],'Reverse Wrist Curl',[]],
+['כפיפת שורש כף יד',M.forearm,[Q.bar,Q.bench],'Wrist Curl',[]],
+['פשיטת שורש כף יד',M.forearm,[Q.bar,Q.bench],'Reverse Wrist Curl',[]],
 ['גלגלת אמות',M.forearm,[Q.plate],'Wrist Roller',[]],
 ['אחיזת חוואי',M.forearm,[Q.db],'Farmers Carry',['פארמר','הליכת חוואי']],
 ['תלייה על המוט',M.forearm,[Q.bar_pull],'Dead Hang',[]],
@@ -276,10 +277,10 @@ const RAW=[
 ['הרחקת ירך במכונה',M.abduct,[Q.machine],'Hip Abduction Machine',['מרחיקים','אבדוקטור']],
 ['הרחקת ירך בפולי',M.abduct,[Q.cable],'Cable Hip Abduction',[]],
 // ── תאומים ──
-['הרמת עקבים בעמידה',M.calves,[Q.machine],'Standing Calf Raise',['תאומים','קאף רייז']],
-['הרמת עקבים בישיבה',M.calves,[Q.machine],'Seated Calf Raise',[]],
+['הרמת עקבים בעמידה',M.calves,[Q.db,Q.box],'Standing Calf Raise',['תאומים','קאף רייז']],
+['הרמת עקבים בישיבה',M.calves,[Q.db,Q.bench,Q.box],'Seated Calf Raise',[]],
 ['הרמת עקבים בלחיצת רגליים',M.calves,[Q.machine],'Leg Press Calf Raise',[]],
-['הרמת עקבים ברגל אחת',M.calves,[Q.db],'Single Leg Calf Raise',[]],
+['הרמת עקבים ברגל אחת',M.calves,[Q.box],'Single Leg Calf Raise',[]],
 ['הרמת עקבים בסמית׳',M.calves,[Q.smith],'Smith Machine Calf Raise',[]],
 ['הרמת קדמת השוק',M.calves,[Q.bw],'Tibialis Raise',[]],
 // ── בטן ──
@@ -329,7 +330,7 @@ const RAW=[
 ['חבלי קרב',M.cardio,[Q.rope],'Battle Ropes',['חבלים']],
 ['שחייה',M.cardio,[Q.bw],'Swimming',['בריכה']],
 // ── מורכבים ──
-['קלין אנד פרס',M.shoulders,[Q.bar,Q.kb],'Clean and Press',['קלין']],
+['קלין אנד פרס',M.shoulders,[Q.bar],'Clean and Press',['קלין']],
 ['פאוור קלין',M.glutes,[Q.bar],'Power Clean',[]],
 ['ת׳ראסטר',M.shoulders,[Q.bar],'Thruster',['תראסטר']],
 ['סנאץ׳',M.shoulders,[Q.bar],'Snatch',['סנאצ']],
@@ -398,7 +399,7 @@ const RAW=[
 ["מתיחת שוקיים על מדרגה",M.calves,[Q.box],"Step Calf Stretch",["עקבים מתחת למדרגה"]],
 ["מתיחת שוקיים עם כף רגל מוגבהת",M.calves,[Q.box],"Elevated Toe Calf Stretch",["מתיחת שוק על בלוק"]],
 ["מתיחת סולאוס בברך כפופה",M.calves,[Q.bw],"Bent-Knee Soleus Stretch",["מתיחת שוק בברך כפופה"]],
-["מתיחת ירך אחורית עם רגל על ספסל",M.hams,[Q.bench],"Elevated Leg Hamstring Stretch",["רגל על ספסל"]],
+["מתיחת ירך אחורית עם רגל על ספסל",M.hams,[Q.bw,Q.raised],"Elevated Leg Hamstring Stretch",["רגל על ספסל"]],
 ["מתיחת ירך אחורית בשכיבה עם רצועה",M.hams,[Q.mat],"Supine Strap Hamstring Stretch",["מתיחה עם רצועה"]],
 ["מתיחת ארבע ראשי בהישענות לאחור",M.quads,[Q.mat],"Reclining Quad Stretch",["הישענות לאחור על הברכיים"]],
 ["מתיחת יונה מלכותית",M.quads,[Q.mat],"Half King Pigeon Quad Stretch",["חצי יונה מלכותית"]],
@@ -434,7 +435,7 @@ const RAW=[
 ['הרמת רגליים ישרות בתלייה עם סיבוב',[M.abs,M.obliques],[Q.bar_pull],'Hanging Twisting Straight Leg Raise',['הרמת רגליים באלכסון בתלייה']],
 ['הרמת ברכיים בתלייה עם משקולת',M.abs,[Q.bar_pull,Q.db],'Weighted Hanging Knee Raise',['הרמת ברכיים במשקל']],
 ['דדליפט סומו בחגורת משקל',M.glutes,[Q.plate,Q.box],'Dip Belt Sumo Deadlift',['סומו עם שרשרת בחגורה']],
-['דדליפט סומו בעמידה על הגבהה',M.glutes,[Q.bar],'Deficit Sumo Deadlift',['דפיסיט סומו']],
+['דדליפט סומו בעמידה על הגבהה',M.glutes,[Q.bar,Q.plate],'Deficit Sumo Deadlift',['דפיסיט סומו']],
 ['דדליפט סומו עם שרשראות',M.glutes,[Q.bar],'Sumo Deadlift with Chains',['סומו עם שרשראות']],
 ['דדליפט סומו מבלוקים',M.glutes,[Q.bar],'Sumo Deadlift from Blocks',['סומו מבלוקים']],
 ['דדליפט סומו עם עצירה',M.glutes,[Q.bar],'Paused Sumo Deadlift',['סומו עם עצירה']],
@@ -603,7 +604,7 @@ const RAW=[
 ['לאנג׳ לסירוגין עם העברת קטלבל מתחת לרגל',['ארבע ראשי','ישבן'],['קטלבל'],'Alternating Lunge with Kettlebell Pass-Under',['לאנג׳ עם העברה מתחת לרגל'],'x476'],
 ['ספליט סקוואט עם קטלבל ביד אחת',['ארבע ראשי','ישבן'],['קטלבל'],'Offset Kettlebell Split Squat',['ספליט סקוואט בקטלבל'],'x477'],
 ['דדליפט רומני בקטלבל',['ירך אחורית','ישבן'],['קטלבל'],'Kettlebell Romanian Deadlift',['רומני בקטלבל'],'x478'],
-['חתירה ביד אחת בקטלבל עם תמיכה',['רחב גבי','מעוינים וטרפז אמצעי'],['קטלבל'],'Supported One-Arm Kettlebell Row',['חתירה בקטלבל ביד אחת'],'x479'],
+['חתירה ביד אחת בקטלבל עם תמיכה',['רחב גבי','מעוינים וטרפז אמצעי'],[Q.kb,Q.raised],'Supported One-Arm Kettlebell Row',['חתירה בקטלבל ביד אחת'],'x479'],
 ['לחיצת כתפיים בקטלבל בשתי ידיים',['כתפיים','יד אחורית'],['קטלבל'],'Two-Hand Kettlebell Overhead Press',['לחיצה מעל הראש בקטלבל'],'x480'],
 ['חתירה אנכית בקטלבל',['כתפיים','טרפז עליון'],['קטלבל'],'Kettlebell Upright Row',['חתירה לסנטר בקטלבל'],'x481'],
 ['פשיטת מרפקים בשכיבה עם קטלבל','יד אחורית',['קטלבל','מזרן'],'Lying Kettlebell Triceps Extension',['פשיטת מרפקים בקטלבל'],'x482'],
@@ -772,7 +773,7 @@ for(const e of list)for(const a of (e.aka||[])){
 const MUSCLES=[M.chest,M.back,M.lats,M.traps,M.shoulders,M.biceps,M.triceps,M.forearm,
                M.quads,M.hams,M.glutes,M.adduct,M.abduct,M.calves,M.abs,M.obliques,M.lower,M.cardio];
 const EQUIP=[Q.bar,Q.db,Q.machine,Q.cable,Q.bw,Q.bar_pull,Q.kb,Q.bench,Q.band,Q.mat,Q.card,Q.ball,
-             Q.smith,Q.ez,Q.trap,Q.plate,Q.trx,Q.box,Q.sled,Q.rope,Q.medball,Q.bosu,Q.miniband];
+             Q.smith,Q.ez,Q.trap,Q.plate,Q.trx,Q.box,Q.sled,Q.rope,Q.medball,Q.bosu,Q.miniband,Q.raised];
 
 /* every muscle and every equipment an exercise claims has to be one the app
    knows how to draw a filter for */

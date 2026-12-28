@@ -145,7 +145,7 @@ const PROBES = [
      movement, and the table holds several that answer it equally well; the
      probe only asserts the pair of words reaches a shoulder machine at all,
      which before today it did not. */
-  ['מכונת כתפיים', 'משיכת כתפיים במכונה'],
+  ['מכונת כתפיים', 'לחיצת כתפיים במכונה'],
   /* typed the way a phone writes it, with the straight apostrophe the Hebrew
      keyboard actually produces rather than the geresh the table is written in */
   ["לאנג'", 'לאנג׳'], ["היפ ת'ראסט", 'היפ ת׳ראסט'], ['היפ טראסט', 'היפ ת׳ראסט'],
