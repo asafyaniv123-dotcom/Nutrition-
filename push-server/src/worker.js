@@ -1048,16 +1048,36 @@ function coachProducts(a) {
       package_g: n(x && x.package_g, 10000), unit_g: n(x && x.unit_g, 5000) };
   }).filter((x) => x.id && x.name && x.per_100g.kcal);
 }
+/* does the label read from this photo say something else than the saved product?
+   Compared as what was eaten comes to, or per 100 g where the photo gives no portion. */
+function labelBeats(it, pr) {
+  const L = labelClean(it && it.label);
+  if (!L) return false;
+  const far = (a, b, slack) => Math.abs(a - b) > Math.max(slack, 0.1 * Math.max(a, b));
+  const other = (k, p, c) => far(k, c.kcal, 5) || (p > 0 && far(p, c.protein, 1));
+  if (L.per100) return other(L.per100.kcal, L.per100.p, pr.per_100g);
+  /* only a figure for the package: the saved product's own package, or the grams the model gave */
+  const g = L.package_g || pr.package_g || pr.unit_g || (L.fraction ? approxGrams(it) / L.fraction : approxGrams(it));
+  if (!(g > 0)) return true;
+  const m = g / 100, c = pr.per_100g;
+  return other(L.perPkg.kcal, L.perPkg.p, { kcal: c.kcal * m, protein: c.protein * m });
+}
 /* Before anything is worked out from an item: a product she saved becomes a
    label with HER figures - copied here, not retyped by the model - and a
    label that has per 100 g but no portion takes the grams the model gave.
    That second gap is the cottage of 3 Nov: per 100 g read, no portion_g,
    so the code had nothing to multiply and the model's own guess stood. */
-function coachUseGrams(items, products) {
+function coachUseGrams(items, products, photo) {
   for (const it of (Array.isArray(items) ? items : [])) {
     if (!it || typeof it !== 'object') continue;
     const pr = it.product_id && products.find((x) => x.id === String(it.product_id));
-    if (pr) {
+    /* THE PACKET IN THE PHOTO OUTRANKS THE SAVED ONE (28 Dec): a strawberry-cream
+       cup printed "20 g protein, 125 kcal" was logged as the saved strawberry-banana
+       one, 10 g and 64 kcal. Where the figures read now and the saved ones agree, the
+       saved ones stand; where they do not, it is another flavour, another size, or a
+       saved label that was read wrong - and the packet is what was eaten. */
+    if (pr && photo && labelBeats(it, pr)) it.product_id = '';
+    else if (pr) {
       it.label = { per_100g: pr.per_100g, package_weight_g: pr.package_g || undefined, unit_weight_g: pr.unit_g || undefined,
         portion_fraction: Number(it.label && it.label.portion_fraction) || undefined,
         portion_g: Number(it.label && it.label.portion_g) || undefined };
@@ -5504,7 +5524,9 @@ Scale them by the amount actually eaten. If a label in a photo disagrees with th
 - Logged items carry the label data they were logged from (label). Use it to recalculate when asked; it is the source.
 
 ## Their own products
-- The state lists THEIR PRODUCTS: every label they have sent before, per 100 g, with brand, package weight and unit weight when known. When they name one, or one is in the photo (the brand and product match), put its id in product_id and give approx_g, the grams eaten (from what they said: "2 כפות" of cottage is about 40 g; one unit is unit_g; half a package is half of package_g). Do not fill label or per_100g then - the app takes the figures from their product. Never re-estimate a saved product, and never answer that you do not have its label: you do.
+- The state lists THEIR PRODUCTS: every label they have sent before, per 100 g, with brand, package weight and unit weight when known. When they name one, or one is in the photo (the same brand, the same product, the same FLAVOUR and the same size), put its id in product_id and give approx_g, the grams eaten (from what they said: "2 כפות" of cottage is about 40 g; one unit is unit_g; half a package is half of package_g). Do not fill per_100g then - the app takes the figures from their product. Never re-estimate a saved product, and never answer that you do not have its label: you do.
+- The packet in the photo comes first. Read its flavour and its figures BEFORE you look at the list. Another flavour or another size of a brand they saved is a different product: no product_id, name it by the flavour printed on it. And whenever calories are clearly readable on the packet in THIS message, fill label from the packet, also when you gave a product_id - the app compares the two, and the packet wins. If you cannot read the figures or the flavour, do not invent them: use the saved product and say in a few words that you went by it.
+- The big figures on the FRONT of a packet are a label too. "20 גרם חלבון", "125 קל' לגביע", "per cup", "per bar" are for the whole unit: put them in label.per_package with portion_fraction 1 for one unit eaten. A number beside קל', קלוריות or kcal is calories, never grams: do not write it as a weight. A percentage of fat is per 100 g, not grams in the unit. Carbs or fat that the front does not print: estimate them so that 4 x protein + 4 x carbs + 9 x fat comes to the printed calories. Fill package_weight_g only from a number printed with גרם, g or ml as the weight.
 - If they say "ממה ששלחתי", "like the one I sent" and a saved product fits, it is that product.
 - When an item comes from a label in THIS message, fill brand (as printed, e.g. "Milram"; empty if none) and, in label, unit_weight_g when one unit's weight is printed (a cup, a bar). The app then saves it for next time.
 
@@ -5573,7 +5595,7 @@ Scale them by the amount actually eaten. If a label in a photo disagrees with th
                   fat_per_unit: { type: 'number' },
                   label: {
                     type: 'object',
-                    description: 'ONLY for an item read from a nutrition label in a photo',
+                    description: 'ONLY for an item whose figures are read from a packet in a photo - the table on the back or the big figures on the front',
                     properties: {
                       per_100g: LABEL_COL, per_package: LABEL_COL,
                       package_weight_g: { type: 'number' },
@@ -5761,7 +5783,7 @@ Scale them by the amount actually eaten. If a label in a photo disagrees with th
         }
         const u0 = ((dd && dd.content) || []).find((c) => c && c.type === 'tool_use' && c.name === 'reply');
         if (!u0 || !u0.input) return { err: json({ error: 'no answer' }, 502) };
-        coachUseGrams(u0.input.items, products);
+        coachUseGrams(u0.input.items, products, images.length > 0);
         return { d: dd, use: u0 };
       };
       /* the message written again, the items left as they are. It changes the
