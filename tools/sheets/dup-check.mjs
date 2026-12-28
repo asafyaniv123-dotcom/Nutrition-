@@ -2,7 +2,8 @@
 //   THE DUPLICATE GATE: nothing the app already demonstrates is offered again. Every candidate is compared with every exercise that plays a
 //   demo (EX_DEMO + EX_DEMO_OF in dev/index.html): Hebrew and English name, aliases, equipment, muscles, movement pattern and family.
 //     BLOCKED  the same movement on the same equipment, and only the stance, angle, grip, side or tempo differs (or the candidate is the
-//              held position of a movement that has a demo). It gets no clip search, no card and no production.
+//              held position of a movement that has a demo) - or on equipment that looks and moves alike (ALIKE below: Smith / barbell,
+//              machine / cable on the same path; EZ / straight bar and dumbbell / kettlebell are one class already). No clip search, card or production.
 //     near / clear  goes on, with the closest existing demo beside the trainer's clip on its card.
 //   A block is lifted only by Asaf's own words, on the pool item: "notdup": {"why": "<his words, with the date>"}.
 //   --list: one candidate per line, before any clip search: "English name | שם בעברית | kind+kind".   --pools: everything still waiting.
@@ -16,12 +17,23 @@ const obj = (src, name) => { const m = new RegExp('var ' + name + '=(\\{[^}]*\\}
 
 // ---- equipment: one class for what the movement is done with ----
 const KIT = [['smith', /סמית|smith/i], ['landmine', /landmine|לנדמיין/i], ['trx', /trx|suspension|suspended/i], ['cable', /פולי|cable|pulley/i], ['machine', /מכונה|machine|hammer strength|pec ?deck|leg press/i],
-  ['band', /גומי|מיני-בנד|\bband/i], ['bosu', /bosu/i], ['swissball', /כדור פיזיו|stability|swiss|ball-large/i], ['medball', /כדור כוח|medicine/i], ['barbell', /מוט(?! מתח)|barbell/i],
+  ['band', /גומי|מיני-בנד|\bband/i], ['bosu', /bosu/i], ['swissball', /כדור פיזיו|stability|swiss|ball-large/i], ['medball', /כדור כוח|medicine/i], ['barbell', /מוט(?! מתח)|barbell|\bez\b/i],
   ['free', /משקול|קטלבל|dumbbell|kettlebell/i], ['pullup-bar', /מתח|pull-?up-?bar|hanging/i], ['dip-bars', /מקבילים|dip-bars/i], ['rope', /חבל/], ['plate', /פלטה|plate/i]];
 const kitOf = (name, q) => { const cls = (t) => (KIT.find(([, r]) => r.test(t)) || [])[0]; const inName = cls(name || '');
   if (['smith', 'landmine', 'trx'].includes(inName)) return inName;   // the tags say only 'machine' or 'barbell' for these
   const c = [...new Set((q || []).map(cls).filter(Boolean))], ord = KIT.map(([k]) => k); c.sort((a, b) => ord.indexOf(a) - ord.indexOf(b));
   if (c.includes('barbell') && c.includes('band')) return 'barbell+band'; return c[0] || inName || ((q || []).length ? 'body' : /bodyweight/i.test(name || '') ? 'body' : 'unknown'); };
+
+// Equipment that looks and moves alike: to him the same movement on it is the same demo ("יש כבר הדגמה" on the Smith row, 28 Dec: x41 is a barbell row).
+//   A band, a TRX, a plain body or free weights in place of a bar change the picture and stay another exercise.
+//   machine / cable only where the body is in the same position (a seated adduction machine is not a standing cable adduction), and a lunge
+//   only in the same direction (he approved the barbell reverse lunge beside the Smith lunge).
+const ALIKE = [['smith', 'barbell'], ['machine', 'cable']];
+const posOf = (name, kit) => { const t = String(name || '').toLowerCase(), m = /\b(seated|standing|lying|kneeling|bent[- ]over|chest[- ]supported|incline)\b/.exec(t); if (m) return m[1].replace('-', ' ');
+  return /adduct|abduct|kickback/.test(t) ? (kit === 'cable' ? 'standing' : 'seated') : ''; };
+const dirOf = (name) => { const t = String(name || '').toLowerCase(); return !/lunge/.test(t) ? '' : /reverse|step[- ]?back|backward/.test(t) ? 'reverse' : /walking/.test(t) ? 'walking' : /side|lateral/.test(t) ? 'side' : 'forward'; };
+const alike = (a, an, b, bn) => { if (!ALIKE.some((p) => p.includes(a) && p.includes(b) && a !== b) || dirOf(an) !== dirOf(bn)) return false;
+  if (a === 'smith' || b === 'smith') return true; const x = posOf(an, a), y = posOf(bn, b); return !x || !y || x === y; };
 
 // ---- the movement: the name with the equipment and the small variations taken away ----
 const SAME = [[/\bpress[- ]ups?\b/g, 'push up'], [/\bhanging l[- ]?sits?\b/g, 'hanging leg raise'], [/\b(push|pull|sit|step|chin|get|roll|v)[- ]?(up|down|out)s?\b/g, '$1$2'], [/\bchinup\b/g, 'pullup'], [/\brdl'?s?\b/g, 'romanian deadlift'],
@@ -60,15 +72,17 @@ export function check(c, D) {
       sameName = (heb(c.he) && [e.he, ...e.aka].some((x) => heb(x) === heb(c.he))) || (c.en && e.en.toLowerCase() === c.en.toLowerCase());
     const moves = e.cores.some((k) => eqSet(k, core)), all = [...new Set(e.cores.flat())], common = core.filter((w) => all.includes(w));
     const muscle = mine.size ? [...e.m].filter((x) => mine.has(x)).length / Math.max(1, e.m.length) : null, pattern = c.pt && e.pt ? c.pt === e.pt : null, family = c.f ? c.f === e.f : null;
+    const twin = !sameKit && alike(kit, c.en, e.kit, e.en);
     const agree = muscle !== 0;   // the names meet and the working muscles do not: two exercises with one word
     const held = hold && core.filter((w) => w !== 'plank').length > 0 && core.filter((w) => w !== 'plank').every((w) => all.includes(w));
     let why = null;
     {
       if ((sameName || moves) && sameKit && agree) why = kit === 'unknown' ? 'אותה תנועה (לא נכתב באיזה ציוד)' : 'אותה תנועה באותו ציוד';
+      else if ((sameName || moves) && twin && agree) why = 'אותה תנועה בציוד שנראה ונע אותו דבר';
       else if (held && agree) why = 'החזקה של תנוחה שכבר מופיעה בהדגמה';
     }
-    const score = sum(common) / Math.max(.01, sum([...new Set([...core, ...all])])) + (moves ? .6 : 0) + (sameName ? .6 : 0) + (sameKit ? .25 : e.kit === 'body' && kit === 'band' ? .1 : 0) + (muscle || 0) * .3 + (pattern ? .15 : 0) + (family ? .25 : 0) + (held ? .4 : 0);
-    return { e, why, score, cmp: { same_movement: moves || sameName, same_equipment: sameKit, muscles: muscle === null ? null : +muscle.toFixed(2), same_pattern: pattern, same_family: family } };
+    const score = sum(common) / Math.max(.01, sum([...new Set([...core, ...all])])) + (moves ? .6 : 0) + (sameName ? .6 : 0) + (sameKit ? .25 : twin ? .15 : e.kit === 'body' && kit === 'band' ? .1 : 0) + (muscle || 0) * .3 + (pattern ? .15 : 0) + (family ? .25 : 0) + (held ? .4 : 0);
+    return { e, why, score, cmp: { same_movement: moves || sameName, same_equipment: sameKit, alike_equipment: twin, muscles: muscle === null ? null : +muscle.toFixed(2), same_pattern: pattern, same_family: family } };
   }).sort((a, b) => (!!b.why - !!a.why) || b.score - a.score);
   const card = (r) => ({ id: r.e.id, plays: r.e.plays, he: r.e.he, en: r.e.en, kit: r.e.q.join(' + '), score: +r.score.toFixed(2), ...r.cmp, video: `assets/exdemo/${r.e.plays}.mp4` });
   const top = rows[0], blocked = !!top.why && !c.notdup;
@@ -104,8 +118,10 @@ export function requireDups(keys) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const a = process.argv.slice(2), opt = Object.fromEntries(a.filter((x) => x.startsWith('--')).map((x) => { const [k, ...v] = x.slice(2).split('='); return [k, v.join('=') || true]; })), D = loadDemos();
   const line = (k, v) => console.log(`${v.verdict.padEnd(7)} ${k} ${v.en} [${v.movement} / ${v.kit}] -> ${v.closest.id} ${v.closest.en}${v.why ? ' | ' + v.why : ''}`);
-  if (opt.test) {   // batch 10 as Asaf decided it, 28 Dec: what he said we already have must be blocked, a new movement must not
-    const T = [['L-s1-gym4b:2', 'BLOCKED', ['x132']], ['L-s1-gym1c:1', 'BLOCKED', ['x156']], ['L-l100-w2:37', 'BLOCKED', ['x363', 'x487']], ['L-s1-fix1:4', 'BLOCKED', ['x183']], ['L-l100-w2:3', 'BLOCKED', ['x188']], ['L-l100-w2:6', 'open'], ['L-l100-w2:11', 'open'], ['L-s1-fix3:2', 'open'], ['L-l100-w1:22', 'open'], ['L-s1-gym3:3', 'open']];
+  if (opt.test) {   // batches 10 and 12 as Asaf decided them, 28 Dec: what he said we already have must be blocked, a new movement must not
+    const T = [['L-s1-gym4b:2', 'BLOCKED', ['x132']], ['L-s1-gym1c:1', 'BLOCKED', ['x156']], ['L-l100-w2:37', 'BLOCKED', ['x363', 'x487']], ['L-s1-fix1:4', 'BLOCKED', ['x183']], ['L-l100-w2:3', 'BLOCKED', ['x188']], ['L-l100-w2:6', 'open'], ['L-l100-w2:11', 'open'], ['L-s1-fix3:2', 'open'], ['L-l100-w1:22', 'open'], ['L-s1-gym3:3', 'open'],
+      ['L-s1-gym1:18', 'BLOCKED', ['x41']],   // batch 12, 28 Dec: the Smith row
+      ['L-s2-nodemo:1', 'open'], ['L-s2-nodemo:5', 'open'], ['L-s2-nodemo:8', 'open'], ['L-s2-nodemo:9', 'open']];
     D.list = D.list.filter((d) => +d.id.slice(1) < 523);   // the demos of that morning: x523-x526 are batch 10 itself
     let bad = 0; for (const [k, want, ids] of T) { const v = check({ ...candidate(k, D), notdup: undefined }, D), ok = want === 'BLOCKED' ? v.verdict === want && ids.includes(v.closest.id) : v.verdict !== 'BLOCKED'; if (!ok) bad++; process.stdout.write(ok ? 'ok   ' : 'FAIL '); line(k, v); }
     console.log(bad ? bad + ' failed' : 'all as he decided'); process.exit(bad ? 1 : 0);
