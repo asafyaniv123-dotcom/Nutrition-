@@ -4742,6 +4742,14 @@ body:has(.ws-dish) .bhelp{display:none}
 .dct.s svg{width:19px;height:19px}
 .dct.on{box-shadow:inset 3px 4px 8px var(--nu-shade,rgba(176,168,156,.44)),inset -3px -3px 7px var(--nu-lit,rgba(255,255,255,.95)),0 0 0 2px rgba(240,169,46,.5),0 0 18px 3px rgba(240,169,46,.35)}
 .dct.on svg{stroke:#7a4e14}
+/* 28 Dec: pressed, the microphone is the stop square every recorder has, and its light follows the voice */
+.dct.on svg{display:none}
+.dct.on::before{content:'';width:14px;height:14px;border-radius:4px;background:#7a4e14}
+.dct.on::after{content:'';position:absolute;inset:-3px;border-radius:50%;pointer-events:none;opacity:var(--lv,0);box-shadow:0 0 16px 5px rgba(240,169,46,.45)}
+.dct-bars{display:inline-flex;align-items:center;gap:3px;height:18px;margin-inline-start:9px;vertical-align:middle}
+.dct-bars u{width:3px;height:3px;border-radius:2px;background:#f0a92e}
+.dct-live.dct-dbg{font-size:10.5px;direction:ltr;text-align:left;white-space:normal;pointer-events:none}
+.rfm .dct-dbg{position:static;width:auto!important;margin-top:8px;padding:4px 8px;background:none;box-shadow:none}
 .dct-say{position:absolute;inset-inline-end:calc(100% + 10px);top:50%;transform:translateY(-50%);white-space:nowrap;font-size:13.5px;font-weight:700;color:#7a4e14;pointer-events:none}
 .dct-say i{display:inline-block;width:4px;height:4px;border-radius:50%;background:#f0a92e;margin-inline-start:4px;vertical-align:middle;box-shadow:0 0 5px rgba(240,169,46,.7);animation:dctb 1.2s ease-in-out infinite}
 .dct-say i:nth-child(2){animation-delay:.2s}.dct-say i:nth-child(3){animation-delay:.4s}
@@ -15838,9 +15846,10 @@ function dctNative(){
 function dctWeb(){return window.SpeechRecognition||window.webkitSpeechRecognition||null;}
 function dctCan(){var P=dctNative();return P===null?!!dctWeb()||dctRecOk():!!P;}
 /* ── WHERE THE BROWSER LISTENS AND HEARS NOTHING (27 Dec, Asaf's iPhone) ──
-   In an iPhone's home-screen app, and in Safari from iOS 27, the recogniser starts, the phone shows its microphone, and
-   no word ever comes, with no error to go by. There the same button records, and the words are written when it is
-   pressed again (/transcribe, as the journal does). Any other browser gets there when its recogniser fails.
+   In a browser on an iPhone the recogniser may start, the phone shows its microphone, and no word ever comes, with no
+   error to go by (webkit.org/b/321436: iOS 27, sometimes 26, also in browsers inside other apps). There the same button
+   records, and each stretch of speech is written at the pause after it (/transcribe, as the journal does), until the
+   button is pressed again. Any other browser gets there when its recogniser fails.
    The iPhone app itself never does: it has Apple's recogniser on the phone, and the voice stays there. */
 /* ── A MICROPHONE THAT WAS REFUSED ── (28 Dec) one short line, only when the person or the phone said no, with where to allow it.
    Any other failure says nothing (Asaf, 28 Dec: no app tells you the microphone is busy elsewhere); dev prints the browser's reason.
@@ -15866,59 +15875,138 @@ function micNo(e,again,s){
 function micNoOff(){[].forEach.call(document.querySelectorAll('.mic-no'),function(x){x.remove();});}
 function dctRecOk(){return !!(SYNC_SERVER&&micCan());}
 function dctDeaf(){
-  var u=navigator.userAgent||'',v=/Version\/(\d+)/.exec(u);
-  if(!/iP(hone|ad|od)/.test(u)&&!(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return false;
-  return navigator.standalone===true||!v||+v[1]>=27;
+  var u=navigator.userAgent||'';
+  return /iP(hone|ad|od)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
 }
 function dctRecNow(){return dctNative()===null&&dctRecOk()&&(_dctRec||!dctWeb()||dctDeaf());}
 var _dctTape=null,DCT_TAPE_MAX=300000;   // the recording whose words are being written; five minutes at most
 function dctKey(ta){return ta.id+(/^rf-/.test(ta.id)?'|'+_rfDate+'|'+_rfStage+'|'+_rfStep:'');}
+/* the yes to the AI is asked before the microphone opens: asked when the first words are sent, it covered a person mid-sentence */
+function dctTapeAsk(b){
+  if(aicOk()){dctTape(b);return;}
+  aicAsk().then(function(yes){if(yes&&b.isConnected&&!_dct)dctTape(b);});
+}
 function dctTape(b){
-  var s={ta:b._ta,btn:b,cm:'',cur:'',h:[],tape:1,key:dctKey(b._ta),day:todayStr()};
+  var s={ta:b._ta,btn:b,cm:'',cur:'',h:[],tape:1,key:dctKey(b._ta),day:todayStr(),pc:[],sent:0,t0:Date.now(),last:Date.now(),peak:0,top:0,run:0},ask;
   if(_dctTape)dctTapeEnd(_dctTape,false);
   _dct=s;dctPaint();dctShow(s,'');
-  navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
-    var off=function(){st.getTracks().forEach(function(t){t.stop();});},mt=micMime(),o={audioBitsPerSecond:32000},ch=[],r;
-    if(_dct!==s||s.done){off();return;}
-    if(mt)o.mimeType=mt;
-    try{
-      try{r=new MediaRecorder(st,o);}catch(e){r=new MediaRecorder(st);}
-      r.ondataavailable=function(e){if(e.data&&e.data.size)ch.push(e.data);};
-      r.onstop=function(){
-        off();
-        if(s.done)return;
-        if(_dct===s){_dct=null;dctPaint();}   // the phone ended it (a call): what was said is still written
-        if(s.drop){dctTapeEnd(s,true);return;}
-        s.blob=new Blob(ch,{type:r.mimeType||mt||'audio/mp4'});
-        dctTapeSend(s);
-      };
-      r.start();s.mr=r;
-    }catch(e){off();dctTapeEnd(s,false);showToast(_t('זיהוי הדיבור לא זמין כרגע.'));return;}
+  ask=navigator.mediaDevices.getUserMedia({audio:true});
+  s.m=dctMeter();   // made in the press itself: later iOS would leave it suspended
+  s.h.push({remove:function(){clearInterval(s.tick);if(s.m)try{s.m.c.close();}catch(e){}if(s.st)s.st.getTracks().forEach(function(t){t.stop();});s.btn.style.removeProperty('--lv');}});
+  ask.then(function(st){
+    if(_dct!==s||s.done){st.getTracks().forEach(function(t){t.stop();});return;}
+    s.st=st;s.t0=s.last=Date.now();
+    try{dctRoll(s);}
+    catch(e){dctDbg(s,'recorder '+micNoWhy(e));dctTapeEnd(s,false);showToast(_t('זיהוי הדיבור לא זמין כרגע.'));return;}
+    if(s.m)try{var g=s.m.c.createGain();g.gain.value=0;s.m.c.createMediaStreamSource(st).connect(s.m.a);s.m.a.connect(g);g.connect(s.m.c.destination);}catch(e){}
+    s.tick=setInterval(function(){dctTick(s);},60);
     s.t=setTimeout(function(){if(_dct===s)dctStop();},DCT_TAPE_MAX);
   },function(e){if(s.done)return;dctTapeEnd(s,false);micNo(e,function(){dctToggle(s.btn);},s);});
 }
+/* one stretch of speech. The recorder is changed at each pause while the microphone stays open */
+function dctRoll(s){
+  var mt=micMime(),o={audioBitsPerSecond:32000},ch=[],r;
+  if(mt)o.mimeType=mt;
+  try{r=new MediaRecorder(s.st,o);}catch(e){r=new MediaRecorder(s.st);}
+  r.ondataavailable=function(e){if(e.data&&e.data.size)ch.push(e.data);};
+  r.onstop=function(){
+    var bl;
+    if(s.done)return;
+    if(!r.skip&&!s.drop){bl=new Blob(ch,{type:r.mimeType||mt||'audio/mp4'});s.bytes=bl.size;if(bl.size){s.pc.push(bl);s.sent++;}}
+    if(s.mr===r){   // the last one: pressed, or the phone ended it (a call), and what was said is still written
+      s.over=1;clearInterval(s.tick);clearTimeout(s.t);s.st.getTracks().forEach(function(t){t.stop();});s.btn.style.removeProperty('--lv');
+      if(_dct===s){_dct=null;dctPaint();}
+      _dctTape=s;
+    }
+    dctTapeSend(s);
+  };
+  r.start();s.mr=r;s.r0=Date.now();s.voiced=0;s.peak=0;
+}
+function dctMeter(){
+  try{var C=window.AudioContext||window.webkitAudioContext,c=new C(),a=c.createAnalyser();
+    a.fftSize=1024;if(c.state!=='running'&&c.resume)c.resume().catch(function(){});
+    return {c:c,a:a,b:new Uint8Array(1024),f:1,ok:0,v:[0,0,0,0,0,0,0]};}catch(e){return null;}
+}
+/* sixteen times a second: how loud it is, whether that is a voice, and whether the voice has paused. A voice stands out from the room
+   it is in (the floor follows the room), so a fan is not speech. Where nothing can be measured it writes every ten seconds, for a minute */
+function dctTick(s){
+  var m=s.m,now=Date.now(),x=0,i,r,U,w;
+  if(s.done||s.over||_dct!==s)return;
+  if(m){
+    if(m.c.state!=='running'&&m.c.resume)m.c.resume().catch(function(){});
+    if(m.a.getFloatTimeDomainData){if(!(m.b instanceof Float32Array))m.b=new Float32Array(1024);m.a.getFloatTimeDomainData(m.b);for(i=0;i<1024;i++)x+=m.b[i]*m.b[i];}
+    else{m.a.getByteTimeDomainData(m.b);for(i=0;i<1024;i++){r=(m.b[i]-128)/128;x+=r*r;}}
+    x=Math.sqrt(x/1024);if(x>0)m.ok=1;
+    m.f=x<m.f?Math.max(x,.001):m.f+(x-m.f)*.004;
+    s.peak=Math.max(s.peak,x);s.top=Math.max(s.top,x);
+    if(x>Math.max(.012,m.f*3)){s.run++;if(s.run>2)s.voiced=1;if(s.voiced)s.last=now;}else s.run=0;
+    m.v.shift();m.v.push(Math.min(1,Math.sqrt(x/.25)));
+    s.btn.style.setProperty('--lv',m.v[6].toFixed(2));
+  }
+  w=dctWriting(s);if(w!==s.w0){s.w0=w;dctShow(s,'');}
+  U=s.live&&m?s.live.querySelectorAll('u'):[];for(i=0;i<U.length;i++)U[i].style.height=(3+15*m.v[i]).toFixed(1)+'px';
+  if((s.n=(s.n||0)+1)%8===0)dctDbg(s);
+  if(m&&m.ok){
+    if(s.voiced){if(now-s.last>(s.sent?2200:1400)||now-s.r0>60000)dctCut(s);}
+    else if(now-s.last>20000)dctStop();
+  }
+  else if(now-s.t0>60000)dctStop();
+  else if(now-s.r0>10000)dctCut(s);
+}
+function dctCut(s){
+  var r=s.mr;
+  try{dctRoll(s);}catch(e){dctStop();return;}
+  try{r.stop();}catch(e){}
+}
+function dctWriting(s){return !!(s.over||(s.busy&&!s.voiced));}
+/* the stretches are written one after the other, in the order they were said */
 function dctTapeSend(s){
   if(s.done)return;
-  _dctTape=s;s.wait=1;s.bad=0;dctShow(s,'');
-  var bad=function(){if(s.done)return;s.bad=1;s.then=null;dctShow(s,'');};
-  if(!s.blob.size){dctTapeEnd(s,true);showToast(_t('לא נקלט כלום. אפשר לנסות שוב.'));return;}
-  var fr=new FileReader(),ac=window.AbortController?new AbortController():null,k=setTimeout(function(){if(ac)ac.abort();},60000);
-  fr.onerror=bad;
+  if(s.drop){dctTapeEnd(s,true);return;}
+  if(s.busy)return;
+  if(s.bad){dctShow(s,'');return;}
+  if(!s.pc.length){
+    if(!s.over){dctShow(s,'');return;}
+    var quiet=!s.landed&&!s.then&&!s.drop;
+    dctDbg(s);dctTapeEnd(s,true);
+    if(quiet)showToast(_t('לא נקלט כלום. אפשר לנסות שוב.'));
+    return;
+  }
+  s.busy=1;dctShow(s,'');
+  var bl=s.pc[0],t=Date.now(),fr=new FileReader(),ac=window.AbortController?new AbortController():null,k=setTimeout(function(){if(ac)ac.abort();},60000);
+  var bad=function(e){
+    clearTimeout(k);if(s.done)return;
+    s.busy=0;s.bad=1;s.then=null;s.ans=(typeof e==='object'?micNoWhy(e):e)+' '+((Date.now()-t)/1000).toFixed(1)+'s';
+    dctDbg(s);dctShow(s,'');
+    if(_dct===s)dctStop();
+  };
+  fr.onerror=function(){bad('read');};
   fr.onload=function(){
-    var d=String(fr.result||'');
+    var d=String(fr.result||''),mt=bl.type.split(';')[0];
     fetch(SYNC_SERVER+'/transcribe'+meterQ(),{method:'POST',headers:{'Content-Type':'application/json'},signal:ac?ac.signal:undefined,
-      body:JSON.stringify({mime:s.blob.type.split(';')[0],data:d.slice(d.indexOf(',')+1),lang:appLang(),mode:'prose'})})
+      body:JSON.stringify({mime:mt==='audio/mp4'?'audio/m4a':mt,data:d.slice(d.indexOf(',')+1),lang:appLang(),mode:'prose'})})
     .then(function(r){return r.ok?r.json():Promise.reject(r.status);}).then(function(j){
       clearTimeout(k);
       if(s.done)return;
       var w=String((j&&j.text)||'').trim();
-      if(w)dctTapeLand(s,w);
-      dctTapeEnd(s,true);
-      if(!w)showToast(_t('לא נקלט כלום. אפשר לנסות שוב.'));
-    }).catch(function(){clearTimeout(k);bad();});
+      s.busy=0;s.pc.shift();s.ans=['200',((Date.now()-t)/1000).toFixed(1)+'s',w.length+'ch'].join(' ');dctDbg(s);
+      if(w){s.landed=1;dctTapeLand(s,w);}
+      dctTapeSend(s);
+    }).catch(bad);
   };
-  fr.readAsDataURL(s.blob);
+  fr.readAsDataURL(bl);
 }
+/* dev only: what the microphone, the recorder and the server did, in one line that stays for a screenshot */
+function dctDbg(s,x){
+  if(!window.__DEV__)return;
+  var L=document.querySelector('.dct-dbg'),m=s.m,ta=s.ta,k=s.st&&s.st.getAudioTracks&&s.st.getAudioTracks()[0],f=function(v){return v.toFixed(3);};
+  if(!L){if(!ta.isConnected)return;L=document.createElement('div');L.className='dct-live dct-dbg';
+    (ta.closest('.rfm-add')||s.btn.nextElementSibling||s.btn).insertAdjacentElement('afterend',L);
+    L.style.top=(ta.offsetTop+ta.offsetHeight+42)+'px';L.style.left=ta.offsetLeft+'px';L.style.width=ta.offsetWidth+'px';}
+  L.textContent=x||['rec '+Math.round((Date.now()-s.t0)/1000)+'s',m?'meter '+m.c.state+' now '+f(m.v[6]*m.v[6]*.25)+' top '+f(s.top)+' room '+f(m.f):'no meter',
+    k?k.readyState+(k.muted?' MUTED':''):'',(s.mr&&s.mr.mimeType||'?').split(';')[0]+(s.bytes!=null?' '+Math.round(s.bytes/1024)+'KB':''),'parts '+s.sent,s.ans?'server '+s.ans:''].filter(Boolean).join(' · ');
+}
+function dctDbgOff(){var L=document.querySelector('.dct-dbg');if(L)L.remove();}
 /* the words go to the end of the field they were said to. A moment whose box is gone is kept as a moment of that day */
 function dctTapeLand(s,w){
   var ta=s.ta,n=ta.isConnected?ta:document.getElementById(ta.id);
@@ -15988,11 +16076,11 @@ function dctPaint(){
 /* a browser whose recogniser refused once: the next press records straight away */
 var _dctRec=false;
 function dctToggle(b){
-  micNoOff();
+  micNoOff();if(!_dct)dctDbgOff();
   if(_dctTape&&!_dctTape.bad)return;   // the last recording's words are a moment away
   var same=_dct&&_dct.btn===b;
   if(_dct)dctStop();
-  if(!same){if(dctRecNow())dctTape(b);else dctStart(b);}
+  if(!same){if(dctRecNow())dctTapeAsk(b);else dctStart(b);}
 }
 /* ── IT ADDS, IT NEVER REPLACES (25 Dec, Asaf) ──
    Every piece that is settled goes to the END of what the field holds at that moment - typed before, typed
@@ -16047,12 +16135,12 @@ function dctShow(s,w){
     if(s.done||!ta.isConnected)return;
     L=s.live=document.createElement('div');L.className='dct-live';L.setAttribute('aria-live','polite');
     (s.btn.isConnected&&!ta.closest('.rfm-add')?s.btn:ta).insertAdjacentElement('afterend',L);
-    L.onclick=function(){if(s.bad)dctTapeSend(s);};
+    L.onclick=function(){if(s.bad){s.bad=0;dctTapeSend(s);}};
   }
   if(s.done){L.remove();s.live=null;return;}
   L.classList.toggle('bad',!!s.bad);
   L.innerHTML=w?'<span>'+esc(w)+'</span>':s.bad?'<b>'+esc(_t('לא הצלחתי לתמלל. לחיצה כאן, וננסה שוב.'))+'</b>'
-    :'<b>'+esc(s.wait?_t('כותב את מה שאמרת'):_t('מקשיב'))+'<i></i><i></i><i></i></b>';
+    :'<b>'+esc(dctWriting(s)?_t('כותב את מה שאמרת'):_t('מקשיב'))+(s.tape&&!dctWriting(s)?'<em class="dct-bars"><u></u><u></u><u></u><u></u><u></u><u></u><u></u></em>':'<i></i><i></i><i></i>')+'</b>';
   L.style.top=(ta.offsetTop+ta.offsetHeight+6)+'px';
   L.style.left=ta.offsetLeft+'px';L.style.width=ta.offsetWidth+'px';
   L.firstChild.scrollLeft=1e6;
@@ -16069,7 +16157,7 @@ function dctDone(s){
 }
 function dctFail(s,denied){
   dctDone(s);
-  if(s.rec&&!s.said&&dctRecOk()&&s.btn.isConnected){_dctRec=true;dctTape(s.btn);return;}
+  if(s.rec&&!s.said&&dctRecOk()&&s.btn.isConnected){_dctRec=true;dctTapeAsk(s.btn);return;}
   if(denied)micNo('denied',function(){dctToggle(s.btn);},s);
   else showToast(_t('זיהוי הדיבור לא זמין כרגע.'));
 }
@@ -16115,6 +16203,8 @@ function dctStart(b){
     };
     R.onerror=function(e){var x=e&&e.error;if(x==='not-allowed'||x==='service-not-allowed')dctFail(s,true);else if(x!=='no-speech'&&x!=='aborted')dctFail(s,false);};
     R.onend=function(){if(_dct===s)dctAgain(s,function(){sndMicHear(R);R.start();});else dctDone(s);};
+    if(window.__DEV__){s.ev=[];['start','audiostart','soundstart','speechstart','result','error','end'].forEach(function(n){
+      R.addEventListener&&R.addEventListener(n,function(e){s.ev.push(n+(e&&e.error?':'+e.error:''));dctDbg(s,'recogniser '+s.ev.slice(-7).join(' '));});});}
     sndMicHear(R);R.start();
   }catch(e){dctFail(s,false);}
 }
@@ -16124,7 +16214,12 @@ function dctStop(){
   var s=_dct,P;
   if(!s)return;
   _dct=null;dctPaint();clearTimeout(s.t);
-  if(s.tape){if(s.mr&&s.mr.state!=='inactive')s.mr.stop();else dctTapeEnd(s,true);return;}
+  if(s.tape){
+    /* a quiet end of the recording is not sent: there is nothing in it to write */
+    if(s.mr&&s.mr.state!=='inactive'){if(s.m&&s.m.ok&&!s.voiced&&(s.sent||s.peak<.002))s.mr.skip=1;s.mr.stop();}
+    else dctTapeEnd(s,true);
+    return;
+  }
   if(s.rec){try{s.rec.stop();}catch(e){dctDone(s);}}
   else{P=dctNative();if(P)P.stop().catch(function(){});}
   s.t=setTimeout(function(){dctDone(s);},1500);

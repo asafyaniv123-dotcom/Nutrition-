@@ -10,7 +10,7 @@ const fs = require('fs'), path = require('path');
 const [url, out, mode = 'native'] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
 (async () => {
   const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
-  const c = await b.newContext({ ...devices['iPhone 13'] }); const p = await c.newPage();
+  const c = await b.newContext({ ...devices[mode === 'web' ? 'Pixel 7' : 'iPhone 13'] }); const p = await c.newPage();
   await c.addInitScript((mode) => {
     try { localStorage.setItem('app_onboarded', '1'); localStorage.setItem('dev:app_onboarded', '1'); } catch (e) {}
     const L = {}; window.__starts = 0; window.__stops = 0;

@@ -1,0 +1,46 @@
+function dctTape(b){
+  var s={ta:b._ta,btn:b,cm:'',cur:'',h:[],tape:1,key:dctKey(b._ta),day:todayStr()};
+  if(_dctTape)dctTapeEnd(_dctTape,false);
+  _dct=s;dctPaint();dctShow(s,'');
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
+    var off=function(){st.getTracks().forEach(function(t){t.stop();});},mt=micMime(),o={audioBitsPerSecond:32000},ch=[],r;
+    if(_dct!==s||s.done){off();return;}
+    if(mt)o.mimeType=mt;
+    try{
+      try{r=new MediaRecorder(st,o);}catch(e){r=new MediaRecorder(st);}
+      r.ondataavailable=function(e){if(e.data&&e.data.size)ch.push(e.data);};
+      r.onstop=function(){
+        off();
+        if(s.done)return;
+        if(_dct===s){_dct=null;dctPaint();}   // the phone ended it (a call): what was said is still written
+        if(s.drop){dctTapeEnd(s,true);return;}
+        s.blob=new Blob(ch,{type:r.mimeType||mt||'audio/mp4'});
+        dctTapeSend(s);
+      };
+      r.start();s.mr=r;
+    }catch(e){off();dctTapeEnd(s,false);showToast(_t('זיהוי הדיבור לא זמין כרגע.'));return;}
+    s.t=setTimeout(function(){if(_dct===s)dctStop();},DCT_TAPE_MAX);
+  },function(e){if(s.done)return;dctTapeEnd(s,false);micNo(e,function(){dctToggle(s.btn);},s);});
+}
+function dctTapeSend(s){
+  if(s.done)return;
+  _dctTape=s;s.wait=1;s.bad=0;dctShow(s,'');
+  var bad=function(){if(s.done)return;s.bad=1;s.then=null;dctShow(s,'');};
+  if(!s.blob.size){dctTapeEnd(s,true);showToast(_t('לא נקלט כלום. אפשר לנסות שוב.'));return;}
+  var fr=new FileReader(),ac=window.AbortController?new AbortController():null,k=setTimeout(function(){if(ac)ac.abort();},60000);
+  fr.onerror=bad;
+  fr.onload=function(){
+    var d=String(fr.result||'');
+    fetch(SYNC_SERVER+'/transcribe'+meterQ(),{method:'POST',headers:{'Content-Type':'application/json'},signal:ac?ac.signal:undefined,
+      body:JSON.stringify({mime:s.blob.type.split(';')[0],data:d.slice(d.indexOf(',')+1),lang:appLang(),mode:'prose'})})
+    .then(function(r){return r.ok?r.json():Promise.reject(r.status);}).then(function(j){
+      clearTimeout(k);
+      if(s.done)return;
+      var w=String((j&&j.text)||'').trim();
+      if(w)dctTapeLand(s,w);
+      dctTapeEnd(s,true);
+      if(!w)showToast(_t('לא נקלט כלום. אפשר לנסות שוב.'));
+    }).catch(function(){clearTimeout(k);bad();});
+  };
+  fr.readAsDataURL(s.blob);
+}
