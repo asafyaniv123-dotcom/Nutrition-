@@ -16883,24 +16883,14 @@ function vlogCam(){
   vlogFitStage(9,16);
   vlogStartCam();
 }
-/* ── WHAT TO SAY ── questions about this day (vlogDayFind: a call, a plan, a workout, a meal), made on
-   the phone, and after them a few that fit any day. Nothing is stored: it is a way to begin, not a question to answer. */
+/* ── WHAT TO SAY ── questions about this day (vlogDayFind: a call, a workout, a meal), made on the phone, never
+   from the day's plan or schedule (Asaf, 28 Dec), and after them a few that fit any day. Nothing is stored: it is a way to begin, not a question to answer. */
 function vlogDayFind(d){
-  var out=[],i,P=loadPeople(),t,m,cut=function(s){s=String(s||'').replace(/\s+/g,' ').trim();return s.length>60?s.slice(0,59).trim()+'…':s;};
+  var out=[],i,P=loadPeople(),m,cut=function(s){s=String(s||'').replace(/\s+/g,' ').trim();return s.length>60?s.slice(0,59).trim()+'…':s;};
   if(d===todayStr())for(i=0;i<P.length;i++)if(P[i].name&&pplBdayToday(P[i])){out.push({k:'bday',name:P[i].name});break;}
   m=rfmLoad(d).filter(function(x){return x&&String(x.w||'').trim();});
   if(m.length)out.push({k:'note',what:cut(m[m.length-1].w)});
   for(i=0;i<P.length;i++)if(P[i].name&&P[i].lastVia&&P[i].lastVia.k==='tel'&&P[i].lastVia.day===d){out.push({k:'call',name:P[i].name});break;}
-  /* the latest thing that had an hour and whose hour has passed; one put on this very day before a weekly one */
-  var now=new Date(),nm=now.getHours()*60+now.getMinutes(),best=null,bs=-1,s;
-  if(now.getHours()<DAY_ENDS_AT)nm+=24*60;
-  dpAll(d).forEach(function(x){
-    if(x.hour===null||!String(x.w||'').trim()||x.pid||ppnOkOf(x).length)return;
-    t=x.hour*60+(x.min||0);if(x.hour<DAY_ENDS_AT)t+=24*60;
-    if(d===todayStr()&&t>nm)return;
-    s=t+(x.src==='week'?0:1e4);if(s>bs){bs=s;best=x;}
-  });
-  if(best)out.push({k:'plan',what:cut(best.w)});
   var w=workoutsOn(d);if(w.length&&w[w.length-1].name)out.push({k:'fit',what:cut(w[w.length-1].name)});
   /* steps count only against the person's own days, and only when there are enough of them to know */
   var st=stepsOf(d),sum=0,n=0,v;
@@ -16916,7 +16906,6 @@ function vlogDayText(q){
   if(q.k==='bday')return _t('היום יום ההולדת של {name}. איזה זיכרון משותף עולה?',v);
   if(q.k==='note')return _t('כתבת היום: "{what}". מה עוד היה ברגע הזה?',v);
   if(q.k==='call')return _t('דיברת היום עם {name}. מה נשאר איתך מהשיחה?',v);
-  if(q.k==='plan')return _t('בתוכנית של היום היה "{what}". איך זה היה?',v);
   if(q.k==='fit')return _t('התאמנת היום: {what}. איך הגוף והראש הרגישו אחרי?',v);
   if(q.k==='steps')return _t('הלכת היום {n} צעדים, יותר מהרגיל. לאן הם לקחו אותך?',v);
   if(q.k==='meal')return _t('אכלת היום {what}. איפה זה היה, ועם מי?',v);
