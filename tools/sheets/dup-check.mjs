@@ -24,7 +24,7 @@ const kitOf = (name, q) => { const cls = (t) => (KIT.find(([, r]) => r.test(t)) 
   if (c.includes('barbell') && c.includes('band')) return 'barbell+band'; return c[0] || inName || ((q || []).length ? 'body' : /bodyweight/i.test(name || '') ? 'body' : 'unknown'); };
 
 // ---- the movement: the name with the equipment and the small variations taken away ----
-const SAME = [[/\bpress[- ]ups?\b/g, 'push up'], [/\b(push|pull|sit|step|chin|get|roll|v)[- ]?(up|down|out)s?\b/g, '$1$2'], [/\bchinup\b/g, 'pullup'], [/\brdl'?s?\b/g, 'romanian deadlift'],
+const SAME = [[/\bpress[- ]ups?\b/g, 'push up'], [/\bhanging l[- ]?sits?\b/g, 'hanging leg raise'], [/\b(push|pull|sit|step|chin|get|roll|v)[- ]?(up|down|out)s?\b/g, '$1$2'], [/\bchinup\b/g, 'pullup'], [/\brdl'?s?\b/g, 'romanian deadlift'],
   [/\b(glute[- ]ham (raise|developer)|ghr|ghd|nordic( ham(string)?)?( curls?)?)s?\b/g, 'nordic'], [/\b(military|overhead|shoulder) press\b/g, 'shoulderpress'], [/\b(bench|chest) press\b/g, 'chestpress'],
   [/\bsuspended lunges?\b/g, 'splitsquat'], [/\bleg press\b/g, 'legpress'], [/\bleg extensions?\b/g, 'legext'], [/\bbox squats?\b/g, 'boxsquat'], [/\b(leg|knee) raises?\b/g, '$1raise'], [/\bknees?[- ]to[- ]chest\b/g, 'kneechest'],
   [/\b(incline|decline)( dumbbell| barbell)? press\b/g, 'chestpress'], [/\b(seated|standing)( dumbbell| barbell)? press\b/g, 'shoulderpress'], [/\b(hamstring|leg) curls?\b/g, 'legcurl'], [/\b(rear|front)[- ]foot[- ]elevated\b|\b[rf]fe\b|\bbulgarian\b/g, ' '], [/\bsplit squats?\b/g, 'splitsquat'], [/\bwood ?chop(per)?s?\b/g, 'woodchop'],
@@ -105,7 +105,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const a = process.argv.slice(2), opt = Object.fromEntries(a.filter((x) => x.startsWith('--')).map((x) => { const [k, ...v] = x.slice(2).split('='); return [k, v.join('=') || true]; })), D = loadDemos();
   const line = (k, v) => console.log(`${v.verdict.padEnd(7)} ${k} ${v.en} [${v.movement} / ${v.kit}] -> ${v.closest.id} ${v.closest.en}${v.why ? ' | ' + v.why : ''}`);
   if (opt.test) {   // batch 10 as Asaf decided it, 28 Dec: what he said we already have must be blocked, a new movement must not
-    const T = [['L-s1-gym4b:2', 'BLOCKED', ['x132']], ['L-s1-gym1c:1', 'BLOCKED', ['x156']], ['L-l100-w2:37', 'BLOCKED', ['x363', 'x487']], ['L-s1-fix1:4', 'BLOCKED', ['x183']], ['L-l100-w2:6', 'open'], ['L-l100-w2:11', 'open'], ['L-s1-fix3:2', 'open'], ['L-l100-w1:22', 'open'], ['L-s1-gym3:3', 'open']];
+    const T = [['L-s1-gym4b:2', 'BLOCKED', ['x132']], ['L-s1-gym1c:1', 'BLOCKED', ['x156']], ['L-l100-w2:37', 'BLOCKED', ['x363', 'x487']], ['L-s1-fix1:4', 'BLOCKED', ['x183']], ['L-l100-w2:3', 'BLOCKED', ['x188']], ['L-l100-w2:6', 'open'], ['L-l100-w2:11', 'open'], ['L-s1-fix3:2', 'open'], ['L-l100-w1:22', 'open'], ['L-s1-gym3:3', 'open']];
     D.list = D.list.filter((d) => +d.id.slice(1) < 523);   // the demos of that morning: x523-x526 are batch 10 itself
     let bad = 0; for (const [k, want, ids] of T) { const v = check({ ...candidate(k, D), notdup: undefined }, D), ok = want === 'BLOCKED' ? v.verdict === want && ids.includes(v.closest.id) : v.verdict !== 'BLOCKED'; if (!ok) bad++; process.stdout.write(ok ? 'ok   ' : 'FAIL '); line(k, v); }
     console.log(bad ? bad + ' failed' : 'all as he decided'); process.exit(bad ? 1 : 0);
