@@ -15513,9 +15513,7 @@ function langRepaint(){
      address you exists only where the app can honour the answer. */
   try{
     if(document.getElementById('door')){
-      /* the step she is on is found by name: signing in or choosing a form of address shortens the list */
-      var _ds=_doorSteps[_doorStep];_doorSteps=doorSteps();
-      if(_doorSteps.indexOf(_ds)>=0)_doorStep=_doorSteps.indexOf(_ds);
+      _doorSteps=doorSteps();
       if(_doorStep>=_doorSteps.length)_doorStep=_doorSteps.length-1;
       doorPaint();
       return;
@@ -57466,23 +57464,24 @@ var _doorStep=0,_doorPick=[],_doorSteps=[];
 /* THE DOOR, rebuilt 21 Oct 2026 from the review pages first-1c .. first-6,
    every step approved before it was built. In order:
      hi      ברוכים הבאים ל־Olimei, the language list in the corner
+     name    Beem asks her name
      gender  how to address her - wherever addrForms says the language marks it
-     mood    the first reflection, at once - the well starts to fill
-     moment  the best moment - the well is full
-     name    what to call her, so the page can say it
-     day1    day one is saved
      areas   what matters, a cloud of chips, each a rendered object
+     why     what the app is for, and how: a short questionnaire each evening
      time    at what hour to remind her - a wheel, and morning is a fine answer
-     remind  the reminder, with one yes, then the phone's own prompt
-   The day comes first since 27 Dec: what the app gives, before what it asks.
-   birth, why and bridge are not walked any more.
+     timeok  said back, and an invitation to the first summary
+     mood    the first reflection, now - the well starts to fill
+     moment  the best moment - the well is full
+     day1    day one is saved
+     remind  ONLY NOW the reminder, with one yes, then the phone's own prompt
    then home, a sand landing that eases to the hour, and Beem's tour.
    No account and no sign-in, on purpose - nothing leaves the phone. */
 var _dr={beem:null,name:'',time:[21,30],picked:[]};
 function doorSteps(){
-  var a=['hi','lang'].concat(bkaLive()&&!bkaSess()?['acct']:[]);
+  var a=['hi','lang'].concat(bkaLive()&&!bkaSess()?['acct']:[],['name']);
   if(addrForms(appLang()))a.push('gender');
-  return a.concat(['mood','moment','name','day1','areas','time','remind']);
+  a.push('birth');
+  return a.concat(['areas','why','time','remind','bridge','mood','moment','day1']);
 }
 function doorOpen(){
   if(document.getElementById('door'))return;
@@ -57522,18 +57521,14 @@ var DOOR_BEEM={
    day in a round well, and the best moment under it. The sample on "why" and her
    own first page are the same folio, so the promise and the result match. */
 function doorFolio(dot,moment){
-  var day=new Date(doorDate()+'T12:00:00');
+  var day=new Date(appNow());
   return '<div class="dr-fol"><span class="rfb-plate"><small>'+esc(dfmt(day,{weekday:'long'}))+'</small><b>'+esc(dfmt(day,{day:'numeric',month:'long'}))+'</b></span>'+
     '<span class="rfb-dot">'+dot+'</span><span class="rfb-spine"></span></div>'+
     (moment?'<div class="dr-fol-m"><small>'+_t('הרגע הכי טוב')+'</small><b>'+moment+'</b></div>':'');
 }
 /* her first page, as saved: the same folio "why" promised */
-/* before noon there is no day to look back on yet, so the first page is yesterday's */
-function doorYest(){var h=appNow().getHours();return h<12;}
-function doorDate(){return _dr.day||(_dr.day=doorYest()?dayShift(-1):todayStr());}
-function doorIsYest(){return doorDate()!==todayStr();}
 function doorDay1Page(){
-  var r=rfRec(doorDate())||{},i,mi=-1;
+  var r=rfRec(todayStr())||{},i,mi=-1;
   for(i=0;i<RF_MOODS.length;i++)if(RF_MOODS[i].v===r.mood)mi=i;
   return doorFolio(mi>=0?rfqFace(mi):'',r.moment?esc(r.moment):'');
 }
@@ -57596,7 +57591,7 @@ function doorHTML(){
   }
   if(step==='acct')return bkaAcctHTML();
   if(step==='name'){
-    return '<div class="dr-body"><div class="dr-q2">'+_t('איך קוראים לך?')+'</div>'+
+    return '<div class="dr-body"><div class="dr-q2">'+_t('היי, אני מיפ.')+'<br>'+_t('איך קוראים לך?')+'</div>'+
       '<div class="dr-w2">'+_t('רק כדי שאדע איך לקרוא לך. אפשר גם בלי.')+'</div>'+
       '<input id="dr-nm" class="dr-field" maxlength="24" autocomplete="given-name" value="'+esc(_dr.name)+'" placeholder="'+_t('השם שלך')+'" '+
       'oninput="doorTyping()" onkeydown="if(event.key===&#39;Enter&#39;)doorNamed()">'+
@@ -57650,13 +57645,12 @@ function doorHTML(){
       '<button class="dr-btn" onclick="doorNext()">'+_t('נתחיל')+'</button>';
   }
   if(step==='mood'){
-    h='<div class="dr-body"><div class="dr-q2">'+_t('היי, אני מיפ.')+'<br>'+(doorIsYest()?_t('איך הרגשת אתמול?'):_t('איך הרגשת היום?'))+'</div>'+
-      '<div class="dr-w2">'+_t('שתי שאלות קטנות, וככה מתחיל היומן שלך.')+'</div><div class="dr-faces">';
+    h='<div class="dr-body"><div class="dr-q2">'+_t('איך הרגשת היום?')+'</div><div class="dr-faces">';
     for(i=0;i<RF_MOODS.length;i++)h+='<button class="dr-face" onclick="doorMood('+i+',this)"><span class="dr-dish">'+rfqFace(i)+'</span>'+esc(RF_MOODS[i].l)+'</button>';
     return h+'</div></div>';
   }
   if(step==='moment'){
-    return '<div class="dr-body"><div class="dr-hero" style="background-image:url('+liveBase()+'assets/rf-q13.webp)"></div><div class="dr-q2">'+(doorIsYest()?_t('מה היה הרגע הכי טוב שלך אתמול?'):_t('מה היה הרגע הכי טוב שלך היום?'))+'</div><div class="dr-w2">'+_t('אפילו רגע קטן.')+'</div>'+
+    return '<div class="dr-body"><div class="dr-hero" style="background-image:url('+liveBase()+'assets/rf-q13.webp)"></div><div class="dr-q2">'+_t('מה היה הרגע הכי טוב שלך היום?')+'</div><div class="dr-w2">'+_t('אפילו רגע קטן.')+'</div>'+
       '<textarea id="dr-mo" class="dr-field dr-area dr-lined" rows="3" placeholder="'+_t('כתוב כאן…')+'"></textarea></div>'+
       '<button class="dr-btn" onclick="doorMoment()">'+_t('שמרתי')+'</button>'+
       '<button class="dr-later" onclick="doorMoment(1)">'+_t('אין לי משהו היום')+'</button>';
@@ -57664,7 +57658,7 @@ function doorHTML(){
   if(step==='day1'){
     return '<div class="dr-end"><div class="dr-streak"><b>'+nfmt(1)+'</b><span>'+_t('ימים ברצף',{n:1})+'</span></div>'+
       '<div class="dr-q2">'+(_dr.name?_t('היום הראשון שלך נשמר, {name}.',{name:esc(_dr.name)}):_t('היום הראשון שלך נשמר.'))+'</div>'+
-      '<div class="dr-sub2">'+_t('שתי דקות בסוף כל יום, וכל יום נשמר כדף כזה.')+'</div>'+doorDay1Page()+'</div>'+
+      doorDay1Page()+'</div>'+
       '<button class="dr-btn" onclick="doorDay1Go(this)">'+_t('המשך')+'</button>';
   }
   /* remind */
@@ -57827,12 +57821,12 @@ function appHaptic(){
 }
 function doorMood(i,el){
   if(el)el.classList.add('on');
-  try{_rfDate=doorDate();rfSave({mood:RF_MOODS[i].v});}catch(e){}
+  try{_rfDate=todayStr();rfSave({mood:RF_MOODS[i].v});}catch(e){}
   doorFill(.5);doorBeem(i<2?'calm':'nod');setTimeout(doorNext,900);
 }
 function doorMoment(skip){
   var e=document.getElementById('dr-mo'),v=e?String(e.value||'').trim():'';
-  try{_rfDate=doorDate();if(v&&!skip)rfSave({moment:v});}catch(er){}
+  try{_rfDate=todayStr();if(v&&!skip)rfSave({moment:v});}catch(er){}
   doorFill(.6);doorBeem('glad');setTimeout(doorNext,900);
 }
 function doorRemind2(yes){
