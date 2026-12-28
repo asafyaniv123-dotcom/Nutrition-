@@ -15947,7 +15947,9 @@ function dctTick(s){
   U=s.live&&m?s.live.querySelectorAll('u'):[];for(i=0;i<U.length;i++)U[i].style.height=(3+15*m.v[i]).toFixed(1)+'px';
   if((s.n=(s.n||0)+1)%8===0)dctDbg(s);
   if(m&&m.ok){
-    if(s.voiced){if(now-s.last>(s.sent?2200:1400)||now-s.r0>60000)dctCut(s);}
+    /* every stretch is a request and the server counts them: the first is written at once, a longer talk in longer stretches
+       (about three a minute). A long silence writes what there is, whatever its length */
+    if(s.voiced){r=now-s.last;if(r>5000||r>(s.sent?2200:1400)&&now-s.r0>Math.min(20,s.sent*7)*1000||now-s.r0>60000)dctCut(s);}
     else if(now-s.last>20000)dctStop();
   }
   else if(now-s.t0>60000)dctStop();
@@ -15976,7 +15978,7 @@ function dctTapeSend(s){
   var bl=s.pc[0],t=Date.now(),fr=new FileReader(),ac=window.AbortController?new AbortController():null,k=setTimeout(function(){if(ac)ac.abort();},60000);
   var bad=function(e){
     clearTimeout(k);if(s.done)return;
-    s.busy=0;s.bad=1;s.then=null;s.ans=(typeof e==='object'?micNoWhy(e):e)+' '+((Date.now()-t)/1000).toFixed(1)+'s';
+    s.busy=0;s.bad=e===429?2:1;s.then=null;s.ans=(typeof e==='object'?micNoWhy(e):e)+' '+((Date.now()-t)/1000).toFixed(1)+'s';
     dctDbg(s);dctShow(s,'');
     if(_dct===s)dctStop();
   };
@@ -16139,7 +16141,7 @@ function dctShow(s,w){
   }
   if(s.done){L.remove();s.live=null;return;}
   L.classList.toggle('bad',!!s.bad);
-  L.innerHTML=w?'<span>'+esc(w)+'</span>':s.bad?'<b>'+esc(_t('לא הצלחתי לתמלל. לחיצה כאן, וננסה שוב.'))+'</b>'
+  L.innerHTML=w?'<span>'+esc(w)+'</span>':s.bad?'<b>'+esc(s.bad===2?aiLim(_t('הגעת למגבלה של היום.')):_t('לא הצלחתי לתמלל. לחיצה כאן, וננסה שוב.'))+'</b>'
     :'<b>'+esc(dctWriting(s)?_t('כותב את מה שאמרת'):_t('מקשיב'))+(s.tape&&!dctWriting(s)?'<em class="dct-bars"><u></u><u></u><u></u><u></u><u></u><u></u><u></u></em>':'<i></i><i></i><i></i>')+'</b>';
   L.style.top=(ta.offsetTop+ta.offsetHeight+6)+'px';
   L.style.left=ta.offsetLeft+'px';L.style.width=ta.offsetWidth+'px';
