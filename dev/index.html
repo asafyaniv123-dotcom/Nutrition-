@@ -4750,6 +4750,33 @@ html body.mod-fitness.fit-sumv{--nu-ground:#e4dcd5;--nu-lit:rgba(255,255,255,.85
 .wsm :is(button,input,textarea,.ws-xn,.ws-xt){font-family:inherit!important}
 body.mod-fitness.fit-sumq :is(.tabbar,.bhelp){display:none}
 .wsh-a .c{inset:12px;width:98px;height:98px;border-radius:50%;filter:none}
+/* one thing at a glance; what is folded opens on a tap */
+.wsq details>summary{position:relative;list-style:none;cursor:pointer}
+.wsq details>summary::-webkit-details-marker{display:none}
+.wsq-d>summary:after{content:"";position:absolute;inset-inline-end:5px;top:9px;width:9px;height:9px;border:solid var(--nu-muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.wsq-d[open]>summary:after{top:13px;transform:rotate(225deg)}
+.wsq details.ws-r{padding:0}
+.wsq details.ws-r>summary{display:flex;align-items:center;gap:10px;min-height:58px;padding-inline-end:30px}
+.wsq details.ws-r>summary:after{top:20px}
+.wsq details.ws-r[open]>summary:after{top:25px}
+.wsq details.ws-r>summary b{flex:1;font-size:17px}
+.wsq details.ws-r[open]{padding-bottom:12px}
+.wsq .ws-rn em{font-size:14.5px;font-weight:700;margin:0}
+.wsq .ws-lg,.wsq .ws-why{display:none}
+.wsq .ws-s:has(details.ws-r[open]) .ws-lg{display:flex}
+.wsq .ws-go{min-height:62px}
+.wsq-l{margin-top:16px;border-radius:22px;box-shadow:-5px -5px 12px var(--nu-lit),5px 7px 15px var(--nu-shade)}
+.wsq-l>summary,label.wsq-l{display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 20px;font-size:17px;font-weight:700}
+label.wsq-l{position:relative;cursor:pointer}
+label.wsq-l input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.wsq-l.wsq-d>summary:after{inset-inline-end:23px;top:24px}
+.wsq-l.wsq-d[open]>summary:after{top:29px}
+.wsq-l .wsq-b{padding:2px 14px 16px}
+.wsq .ws-st{margin-top:16px;border-radius:22px;padding:11px 14px 11px 20px}
+[dir=rtl] .wsq .ws-st{padding:11px 20px 11px 14px}
+.wsm button.wsq-talk{display:flex;align-items:center;gap:16px;width:100%;margin-top:4px;padding:12px 16px;border-radius:26px;text-align:start;font-size:20px;font-weight:800;line-height:1.25;box-shadow:-5px -5px 12px var(--nu-lit),6px 8px 18px var(--nu-shade)}
+.wsq-talk .ws-dish{flex:none;margin:0;width:84px;height:84px}
+.wsq-talk .ws-mip{left:6px;top:6px;width:72px;height:72px}
 /* the short summary: everything asked and the way out on one screen */
 .wsm .wse-c{margin-top:0;padding:10px 14px 11px}
 .wse-top{display:flex;align-items:center;gap:16px}
@@ -40990,11 +41017,12 @@ function fsHeroHTML(e,vol,km,ne,ns){
   var p=fitHi(e,1),d=e.duration||0,L=[[nfmt(d),_t('דקות|סיכום אימון',{n:d})]],r=0,s=0;
   (e.exercises||[]).forEach(function(x){(x.sets||[]).forEach(function(y){if(y.reps>0){if(fitHold(x.name))s+=y.reps;else r+=y.reps;}});});
   L.push([nfmt(ne),_t('תרגילים|סיכום אימון',{n:ne})],[nfmt(ns),_t('סטים',{n:ns})]);
-  if(vol>0)L.push([nfmt(volDisp(vol)),_t('נפח ({u})',{u:weightUnit()})]);
+  if(fsqNow(e)&&loadWorkoutLog().some(function(x){return x.name===e.name&&x.date<e.date;}));   // the comparison opens on it, two screens on
+  else if(vol>0)L.push([nfmt(volDisp(vol)),_t('נפח ({u})',{u:weightUnit()})]);
   else if(r>0)L.push([nfmt(r),_t('חזרות',{n:r})]);
   else if(s>0)L.push([wtFace(s),_t('זמן')]);
-  return '<div class="ws-s wsh"><div class="wsh-t"><div class="wsh-a" style="background-image:url('+liveBase()+'assets/fit/sum/dish.webp)">'+fsHeroArt(e,vol,km)+'</div><div class="wsh-w"><small>'+
-    dfmt(new Date(e.date),{weekday:'long',day:'numeric',month:'long'})+'</small>'.replace(/$/,fsqNow(e)?'</small><small>'+esc(e.name)+'</small>':'')+(p.t?'<span class="ws-pr">'+esc(p.t)+'</span><b>'+esc(p.n)+'</b><em>'+esc(p.w)+'</em>':'<b>'+(p||esc(e.name))+'</b>')+'</div></div>'+fsWells(L)+'</div>';
+  return '<div class="ws-s wsh"><div class="wsh-t"><div class="wsh-a" style="background-image:url('+liveBase()+'assets/fit/sum/dish.webp)">'+fsHeroArt(e,vol,km)+'</div><div class="wsh-w">'+
+    (fsqNow(e)?'':'<small>'+dfmt(new Date(e.date),{weekday:'long',day:'numeric',month:'long'})+'</small>')+(p.t?'<span class="ws-pr">'+esc(p.t)+'</span><b>'+esc(p.n)+'</b><em>'+esc(p.w)+'</em>':'<b>'+(p||esc(e.name))+'</b>')+'</div></div>'+fsWells(L)+'</div>';
 }
 /* metres walked, run or ridden in a workout */
 function fitMetres(entry){var m=0;(entry.exercises||[]).forEach(function(ex){(ex.sets||[]).forEach(function(s){m+=+s.dist||0;});});return m;}
@@ -41006,7 +41034,16 @@ var _fsq={at:0,i:0,t:0};
 function fsqStart(e){_fsq={at:Date.now()-e.date<3*3600000?e.date:0,i:0,t:0};}
 function fsqSteps(e){
   if(!fitLogAt(e.date))return ['win'];   // not kept in the diary, so there is nothing to ask or add
-  return ['win','hard','feel'].concat(!fsEasy(e)||e.follow||fsCmpHTML(e,loadWorkoutLog().filter(function(x){return x.date<e.date;}),0)?['did']:[],['next']);
+  return ['win','hard','feel'].concat(!fsEasy(e)||e.follow||fsCmpHTML(e,loadWorkoutLog().filter(function(x){return x.date<e.date;}),0)?['did']:[],!fsEasy(e)&&fsgHTML(e)?['next']:[],['end']);
+}
+/* the bars say it; the sentence under them is for a tap */
+function fsqCmp(h){return h.replace('<div class="ws-s">','<details class="ws-s wsq-d"><summary>').replace('<div class="ws-up">','</summary><div class="ws-up">').replace(/<\/div>$/,'</details>');}
+function fsqNote(e){
+  return '<details class="wsq-l wsq-d"'+(e.note?' open':'')+'><summary id="ws-nh">'+fsIcon('quote')+_t('הערה על האימון')+'</summary><div class="wsq-b"><textarea class="ws-no" id="ws-no" maxlength="600" aria-labelledby="ws-nh" placeholder="'+esc(_t('מה היה טוב, ומה לשנות בפעם הבאה?'))+'" oninput="fsNote(this)">'+esc(e.note||'')+'</textarea></div></details>';
+}
+/* the way into a talk with Mip about this workout: drawn only once there is a talk to open */
+function fsqTalk(){
+  return typeof fitTalk!=='function'?'':'<button class="wsq-talk" onclick="fitTalk(_fitSummaryEntry)"><span class="ws-dish" style="background-image:url('+liveBase()+'assets/fit/sum/dish.webp)"><span class="ws-mip" id="ws-mip"></span></span><span>'+_t('נדבר על האימון')+'</span></button>';
 }
 function fsqNow(e){return e&&_fsq.at===e.date?fsqSteps(e)[_fsq.i]||'':'';}
 function fsqGo(d){
@@ -41081,6 +41118,7 @@ function renderFitSummary(){
   var D=entry.exercises.map(function(ex){return fsDelta(ex,entry.date);}),up=0;
   D.forEach(function(d){if(d&&d.up)up++;});
   if(on('did')){
+  var hq=h;h='';
   /* against last time */
   if(prev&&totalVol>0&&prevVol>0){
     var mx=Math.max(totalVol,prevVol),df=totalVol-prevVol,dw=function(){return nfmt(Math.abs(volDisp(totalVol)-volDisp(prevVol)))+' '+weightUnit();},bar=function(n,c){return '<i'+(c?' class="n"':'')+'><u style="width:'+Math.round(n/mx*94)+'%"></u></i>';};
@@ -41089,13 +41127,15 @@ function renderFitSummary(){
         :volDisp(totalVol)<volDisp(prevVol)?esc(_t('{w} פחות מבפעם הקודמת.',{w:dw()})):_t('אותו נפח כמו בפעם הקודמת.'))+
        (up?' '+esc(_t('שיפור ב־{n} תרגילים.',{n:up})):'')+'</div></div>';
   }else h+=fsCmpHTML(entry,log.slice(0,at),up);
+  h=hq+(q?fsqCmp(h):h);
   /* what was done: every set, its effort, and what changed */
   var rated=false;
   h+='<div class="ws-s"><div class="ws-h">'+fsIcon('dumbbell')+_t('מה עשית')+'</div>';
   entry.exercises.forEach(function(ex,i){
     if(!(ex.sets||[]).length&&!(ex.timed||[]).length)return;   // in the plan, not done today
     var v=fsVol({exercises:[ex]}),hold=fitHold(ex.name),d=D[i];
-    h+='<div class="ws-r"><div class="ws-rn"><b>'+esc(exLabel(ex.name))+'</b>'+(d&&d.pr?'<span class="ws-pr">'+_t('שיא')+'</span>':'')+(v>0?'<em>'+fsVolTxt(v)+'</em>':'')+'</div><div class="ws-z">';
+    var hd='<b>'+esc(exLabel(ex.name))+'</b>'+(d&&d.pr?'<span class="ws-pr">'+_t('שיא')+'</span>':''),vt=v>0?'<em>'+fsVolTxt(v)+'</em>':'',sn=(ex.sets||[]).length||ex.timed.length;
+    h+=(q?'<details class="ws-r wsq-d"><summary class="ws-rn">'+hd+'<em>'+esc(_t('{n} סטים',{n:sn}))+'</em></summary>'+(vt?'<div class="ws-rn">'+vt+'</div>':''):'<div class="ws-r"><div class="ws-rn">'+hd+vt+'</div>')+'<div class="ws-z">';
     (ex.sets||[]).forEach(function(s){
       if(s.mins>0||s.dist>0){h+='<span class="w">'+esc(cardioRowHTML(s))+'</span>';return;}
       if(s.rpe!=null)rated=true;
@@ -41104,7 +41144,7 @@ function renderFitSummary(){
          (s.weight>0&&s.reps<(ex.targetReps||10)?'<small>'+_t('(כשל)')+'</small>':'')+'</span>';
     });
     (ex.timed||[]).forEach(function(t){h+='<span>'+_t('{n} שניות',{n:+t||0})+'</span>';});
-    h+='</div>'+(d?'<div class="ws-dl'+(d.up?' up':'')+'">'+(d.up?'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11V1.5M2 5.5l4-4 4 4"/></svg>':'')+esc(d.t)+'</div>':'')+fsNoteHTML(ex,i)+'</div>';
+    h+='</div>'+(d?'<div class="ws-dl'+(d.up?' up':'')+'">'+(d.up?'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11V1.5M2 5.5l4-4 4 4"/></svg>':'')+esc(d.t)+'</div>':'')+fsNoteHTML(ex,i)+(q?'</details>':'</div>');
   });
   if(rated){
     h+='<div class="ws-lg">';
@@ -41128,9 +41168,10 @@ function renderFitSummary(){
   for(i=1;i<=5;i++)h+='<button class="ws-f'+(+entry.feel===i?' on':'')+'" aria-pressed="'+(+entry.feel===i)+'" onclick="fsFeel('+i+')"><i>'+rfqFace(i-1)+'</i><span>'+esc(fitFeelWord(i))+'</span></button>';
   h+='</div></div>';
   }
-  if(on('next')){
-  h+='<div class="ws-s"><div class="ws-h" id="ws-nh">'+fsIcon('quote')+_t('הערה על האימון')+'</div><textarea class="ws-no" id="ws-no" maxlength="600" aria-labelledby="ws-nh" placeholder="'+esc(_t('מה היה טוב, ומה לשנות בפעם הבאה?'))+'" oninput="fsNote(this)">'+esc(entry.note||'')+'</textarea></div>';
-  if(q)h+=ph;
+  if(on('end')){
+  if(q)h+=fsqTalk()+fsqNote(entry)+(entry.photo?ph:'<label class="wsq-l">'+fsIcon('camera')+'<input type="file" accept="image/*" onchange="fitAddPhoto(this)" aria-label="'+_t('הוסף תמונה לאימון')+'">'+_t('הוסף תמונה לאימון')+'</label>');
+  else h+='<div class="ws-s"><div class="ws-h" id="ws-nh">'+fsIcon('quote')+_t('הערה על האימון')+'</div><textarea class="ws-no" id="ws-no" maxlength="600" aria-labelledby="ws-nh" placeholder="'+esc(_t('מה היה טוב, ומה לשנות בפעם הבאה?'))+'" oninput="fsNote(this)">'+esc(entry.note||'')+'</textarea></div>';
+  /* the photo of the last screen is in its row above */
   if(_fresh)h+=fsCoolHTML(entry);   // its words say "today"
   /* DIABETES: sugar before a workout AND after it (ADA). Before is in the
      workout's notes; after is here, and only for the workout just finished -
@@ -41149,7 +41190,7 @@ function renderFitSummary(){
   document.getElementById('content').innerHTML=h+(q?fsqNav(entry,q):'')+'</div>';
   hydratePhotos();
   fsgSync();
-  if(_fresh&&on('win'))beemMount(document.getElementById('ws-mip'),{play:'counted'});
+  if(_fresh&&(on('win')||q==='end'&&document.getElementById('ws-mip')))beemMount(document.getElementById('ws-mip'),{play:'counted'});
 }
 /* ── THE END OF EVERY OTHER WORKOUT (29 Dec) ──
    Asaf: "every workout must end with a summary - on the treadmill, how far you walked - and ask how hard it was, how it felt".
@@ -41201,7 +41242,7 @@ function renderFitEnd(e){
     (k1==='win'?'<div class="ws-dish"'+bg('dish')+'><div class="ws-mip" id="ws-mip"></div></div>':'');
   var h1=h;
   h='<div class="ws-s wse-c'+(k1?' wsh':'')+'"><div class="wse-top">'+(k1?'<div class="wsh-a"'+bg('dish')+'>'+fsHeroArt(e,0,m)+'</div>':fresh?'<div class="ws-dish"'+bg('dish')+'><div class="ws-mip" id="ws-mip"></div></div>':'')+
-    '<div class="wse-w"><small>'+(fresh?esc(e.name):dfmt(new Date(e.date),{weekday:'long',day:'numeric',month:'long'}))+'</small><div class="wse-n">'+(open?rb(-1,'&minus;'):'')+(ed?'<button class="wse-ed" aria-expanded="'+!!open+'" aria-label="'+esc(_t('לתקן את המרחק'))+'" onclick="fseDistOpen()">':'')+'<b>'+
+    '<div class="wse-w">'+(k1&&m>0?'':'<small>'+(fresh?esc(e.name):dfmt(new Date(e.date),{weekday:'long',day:'numeric',month:'long'}))+'</small>')+'<div class="wse-n">'+(open?rb(-1,'&minus;'):'')+(ed?'<button class="wse-ed" aria-expanded="'+!!open+'" aria-label="'+esc(_t('לתקן את המרחק'))+'" onclick="fseDistOpen()">':'')+'<b>'+
      (m>0?nfmt(toDisplayDist(m),{minimumFractionDigits:m<100?2:1,maximumFractionDigits:m<100?2:1})+' <i>'+esc(distUnit())+'</i>':short?wtFace(secs):esc(_t('{n} דקות',{n:e.duration||0})))+'</b>'+(ed?(open?'':fsIcon('pen'))+'</button>':'')+(open?rb(1,'+',1):'')+'</div>'+(m>0?'<small class="cap">'+(open?_t('איזה מרחק הראה ההליכון?'):_t('המרחק שעברת'))+'</small>':'')+(hi?'<span class="ws-pr">'+hi+'</span>':'')+'</div></div>';
   var h0=h;h='';
   if(m>0){
@@ -41216,8 +41257,9 @@ function renderFitEnd(e){
   h=h1+(on('win')?h0+(h?'<div class="wsh-st">'+h+'</div>':'')+'</div>':'');
   if(at>=0&&!k1)h+=fseQHTML(e);
   if(fresh&&!k1)h+='<button class="ws-fin" onclick="fitEndGo()">'+_t('סיימתי')+'</button>';
-  if(at>=0&&on('did'))h+=fsCmpHTML(e,log.slice(0,at),0);
-  if(T&&T.q&&(on('did')||k1==='next'&&fsqSteps(e).indexOf('did')<0)){   // the road, on the last screen when there is nothing to compare it with
+  if(k1==='end'&&at>=0)h+=fsqTalk();
+  if(at>=0&&on('did'))h+=(k1?fsqCmp:String)(fsCmpHTML(e,log.slice(0,at),0));
+  if(T&&T.q&&(on('did')||k1==='end'&&fsqSteps(e).indexOf('did')<0)){   // the road, on the last screen when there is nothing to compare it with
     q=T.q.map(function(x){return {k:x[0],s:x[1],v:x[2],g:x[3],r:0};});q.c={k:T.c};
     h+='<div class="ws-s">'+(k1?'<div class="ws-h">'+fsIcon('clock')+_t('מה עשית')+'</div>':'')+trdRoute(q,{line:1,h:q.some(function(x){return x.g>3;})?100:58})+'</div>';
   }
@@ -41228,19 +41270,19 @@ function renderFitEnd(e){
          '</span><span class="st-x"><b>'+esc(exLabel(x.name))+'</b><span>'+esc(_t('{n} סטים',{n:k}))+'</span></span></div>';});
     h+='</div></div>';
   }
-  if(F&&on('next')){
+  if(F&&on('end')){
     if(fresh&&!F.cool&&_exState==='ready'&&(ids=stCooldown(e.exercises.map(function(x){return {name:x.name,sets:x.timed||[]};}))).length)
       h+='<details class="ws-s ws-st"><summary>'+fsIcon('body')+'<b>'+_t('שחרור ומתיחות לשרירים שעבדו היום')+'<small>'+esc(stSumText(ids))+'</small></b><button class="ws-stb" onclick="event.preventDefault();stStart(\''+ids.join(',')+'\')">'+_t('להתחיל')+'</button></summary>'+stListHTML(ids)+'</details>';
   }
-  if(at>=0&&on('next'))h+='<div class="ws-s"><div class="ws-h" id="ws-nh">'+fsIcon('quote')+_t('הערה על האימון')+'</div><textarea class="ws-no" id="ws-no" maxlength="600" aria-labelledby="ws-nh" placeholder="'+esc(_t('מה היה טוב, ומה לשנות בפעם הבאה?'))+'" oninput="fsNote(this)">'+esc(e.note||'')+'</textarea></div>'+
+  if(at>=0&&on('end'))h+=(k1?fsqNote(e):'<div class="ws-s"><div class="ws-h" id="ws-nh">'+fsIcon('quote')+_t('הערה על האימון')+'</div><textarea class="ws-no" id="ws-no" maxlength="600" aria-labelledby="ws-nh" placeholder="'+esc(_t('מה היה טוב, ומה לשנות בפעם הבאה?'))+'" oninput="fsNote(this)">'+esc(e.note||'')+'</textarea></div>')+
     '<div class="ws-act"><button onclick="deleteWorkout('+at+')">'+_t('מחק')+'</button><button onclick="_fitView=\'history\';renderFitness();window.scrollTo(0,0)">'+_t('כל האימונים')+'</button></div>';
   document.getElementById('content').innerHTML=h+(k1?fsqNav(e,k1):'')+'</div>';
   trdDraw();
-  if(fresh&&on('win'))beemMount(document.getElementById('ws-mip'),{play:'counted'});
+  if(fresh&&(on('win')||k1==='end'&&document.getElementById('ws-mip')))beemMount(document.getElementById('ws-mip'),{play:'counted'});
 }
 /* ── THE SUMMARY'S PARTS (screen 6, 2 Dec) ── */
 /* the app's own icons, and the three this screen needed in the same box and stroke */
-var FS_ICONS={slope:'<path d="M4 18.5h16L20 7Z"/>',speed:'<path d="M5.2 18a8.6 8.6 0 1 1 13.6 0"/><path d="m12 14 3.6-4.6"/><circle cx="12" cy="14" r="1.1"/>',
+var FS_ICONS={camera:'<path d="M3 8.5h4l1.5-2.5h7L17 8.5h4V19H3z"/><circle cx="12" cy="13.3" r="3.3"/>',slope:'<path d="M4 18.5h16L20 7Z"/>',speed:'<path d="M5.2 18a8.6 8.6 0 1 1 13.6 0"/><path d="m12 14 3.6-4.6"/><circle cx="12" cy="14" r="1.1"/>',
   sets:'<path d="m12 4.4 8 4-8 4-8-4Z"/><path d="m4.6 12.4 7.4 3.7 7.4-3.7"/><path d="m4.6 16.2 7.4 3.7 7.4-3.7"/>',
   vol:'<path d="M6.4 9.4h11.2l1.8 9.4a1 1 0 0 1-1 1.2H5.6a1 1 0 0 1-1-1.2Z"/><circle cx="12" cy="6.8" r="2.6"/>',
   pen:'<path d="m5 19 .9-3.8L15.6 5.5l2.9 2.9-9.7 9.7Z"/><path d="m13.6 7.5 2.9 2.9"/>'};
