@@ -233,9 +233,9 @@ export const EN = {
       'Leaning forward to push with your bodyweight.'] },
 
 'אחיזת חוואי': {
-  s: ['A heavy dumbbell in each hand, at your sides.',
+  s: ['A heavy kettlebell in each hand, at your sides.',
       'Chest open, shoulders back and down.',
-      'Walk a set distance or for a set time.',
+      'Walk a set distance or for a set time. No room to walk? March in place, lifting a knee with each step.',
       'Put them down under control rather than dropping them.'],
   m: ['Shoulders rounding forward under the load.',
       'Walking fast and losing the posture.'] },

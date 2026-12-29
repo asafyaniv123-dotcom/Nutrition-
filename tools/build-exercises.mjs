@@ -222,7 +222,7 @@ const RAW=[
 ['כפיפת שורש כף יד',M.forearm,[Q.bar,Q.bench],'Wrist Curl',[]],
 ['פשיטת שורש כף יד',M.forearm,[Q.bar,Q.bench],'Reverse Wrist Curl',[]],
 ['גלגלת אמות',M.forearm,[Q.plate],'Wrist Roller',[]],
-['אחיזת חוואי',M.forearm,[Q.db],'Farmers Carry',['פארמר','הליכת חוואי']],
+['אחיזת חוואי',M.forearm,[Q.kb],'Farmers Carry',['פארמר','הליכת חוואי']],
 ['תלייה על המוט',M.forearm,[Q.bar_pull],'Dead Hang',[]],
 // ── ארבע ראשי ──
 ['סקוואט',M.quads,[Q.bar],'Barbell Squat',['סקווט','סקאוט','squat']],

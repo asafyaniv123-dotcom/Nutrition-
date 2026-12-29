@@ -122,7 +122,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const T = [['L-s1-gym4b:2', 'BLOCKED', ['x132']], ['L-s1-gym1c:1', 'BLOCKED', ['x156']], ['L-l100-w2:37', 'BLOCKED', ['x363', 'x487']], ['L-s1-fix1:4', 'BLOCKED', ['x183']], ['L-l100-w2:3', 'BLOCKED', ['x188']], ['L-l100-w2:6', 'open'], ['L-l100-w2:11', 'open'], ['L-s1-fix3:2', 'open'], ['L-l100-w1:22', 'open'], ['L-s1-gym3:3', 'open'],
       ['L-s1-gym1:18', 'BLOCKED', ['x41']],   // batch 12, 28 Dec: the Smith row
       ['L-s2-nodemo:1', 'open'], ['L-s2-nodemo:5', 'open'], ['L-s2-nodemo:8', 'open'], ['L-s2-nodemo:9', 'open']];
-    D.list = D.list.filter((d) => +d.id.slice(1) < 523);   // the demos of that morning: x523-x526 are batch 10 itself
+    D.list = D.list.filter((d) => +d.id.slice(1) < 523 && !['x77', 'x126', 'x255', 'x356'].includes(d.id));   // the demos of that morning: x523-x526 are batch 10 itself, the four are batch 12
     let bad = 0; for (const [k, want, ids] of T) { const v = check({ ...candidate(k, D), notdup: undefined }, D), ok = want === 'BLOCKED' ? v.verdict === want && ids.includes(v.closest.id) : v.verdict !== 'BLOCKED'; if (!ok) bad++; process.stdout.write(ok ? 'ok   ' : 'FAIL '); line(k, v); }
     console.log(bad ? bad + ' failed' : 'all as he decided'); process.exit(bad ? 1 : 0);
   }
