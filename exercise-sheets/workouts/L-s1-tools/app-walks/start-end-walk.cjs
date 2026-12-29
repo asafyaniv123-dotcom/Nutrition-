@@ -1,5 +1,5 @@
 // node start-end-walk.cjs <url> <out dir> <lang,lang,…> [w=390] [h=797] - every kind of workout, from its first tap to its summary (29 Dec):
-//   Mip's "Let's do it!" at the start, the summary at the end with its questions on one screen, the answers kept, and a treadmill walk,
+//   Mip's "Let's do it!" at the start, the summary at the end as a few short screens, the answers kept, and a treadmill walk,
 //   a follow-along and a Tabata that the phone closed in the middle: still running after a reload, or straight to the summary.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [url, out, langs, w, h] = process.argv.slice(2), W = +w || 390, H = +h || 797; fs.mkdirSync(out, { recursive: true });
@@ -17,19 +17,24 @@ const [url, out, langs, w, h] = process.argv.slice(2), W = +w || 390, H = +h || 
     const shot = (k) => p.screenshot({ path: path.join(out, lang + '-' + W + '-' + k + '.png') });
     const mip = async (k) => { n++; if (!await p.$('.fgo')) fail(k, 'no Let’s do it'); };
     const logs = () => p.evaluate(() => loadWorkoutLog().length);
-    const end = async (k, ask) => { n++; await wait(400);
-      const x = await p.evaluate(([he, ask]) => { const o = [], r = document.querySelector('.wse'); if (!r) return ['no summary, view ' + _fitView + ' ' + currentModule];
-        const t = r.innerText + document.getElementById('hdr-title').innerText; if (/NaN|undefined|null|Infinity|\{\w+\}/.test(t)) o.push('hole ' + t.slice(0, 200)); if (!he && /[\u05d0-\u05ea]/.test(t)) o.push('hebrew ' + t.match(/.{0,10}[\u05d0-\u05ea]+.{0,10}/)[0]);
-        if (document.documentElement.scrollWidth > innerWidth) o.push('sideways'); if (scrollY) o.push('scrolled');
-        const f = r.querySelector('.ws-fin').getBoundingClientRect(); const g = [...document.querySelectorAll('body *')].filter((e) => getComputedStyle(e).position === 'fixed' && /Better/.test(e.innerText || '') && e.offsetHeight < 200).map((e) => e.getBoundingClientRect().top).concat(innerHeight - 34), lim = Math.min(...g); if (f.bottom > lim) o.push('the way out is under the fold by ' + Math.round(f.bottom - lim));
-        if (!!r.querySelector('.wse-q') !== ask) o.push('questions ' + !ask);
-        r.querySelectorAll('.ws-f span,.ws-d small,.ws-d b,.wse-n b,.wse-q p').forEach((e) => { const q = document.createRange(); q.selectNodeContents(e); const z = q.getBoundingClientRect(); if (z.left < 0 || z.right > innerWidth || e.scrollWidth > e.clientWidth + 1 && e.clientWidth) o.push('wide ' + e.innerText); });
-        const S = [...r.querySelectorAll('.ws-d>div')].map((e) => { const q = document.createRange(); q.selectNodeContents(e); return q.getBoundingClientRect(); }).sort((a, z) => a.left - z.left); S.forEach((q, i) => { if (i && q.left < S[i - 1].right - 1) o.push('stats touch'); });
-        return o; }, [lang === 'he', ask]); if (x.length) { fail(k, x); }
-      await shot(k);
-      if (ask && await p.$('.wse')) { await p.locator('.wse-h').nth(3).tap(); await p.locator('.wse-f').nth(3).tap(); await wait(120); await shot(k + '-answered');
-        const a = await p.evaluate(() => { const l = loadWorkoutLog().slice(-1)[0]; return [l.hard, l.feel, document.querySelectorAll('.wse-q .on').length]; }); if (a + '' !== '4,4,2') fail(k + ' answers', a); } };
-    const out1 = async (k, want) => { await p.locator('.ws-fin').tap(); await wait(250); const v = await p.evaluate(() => _fitView); if (v !== want) fail(k + ' way out', v); };
+    // the summary, screen by screen: each fits the phone, its button is in sight, one typeface, and an answer moves on by itself
+    const end = async (k, ask) => { await wait(400); const S = await p.evaluate(() => _fitSummaryEntry && _fitView === 'summary' ? fsqSteps(_fitSummaryEntry) : []); if (!S.length) return fail(k, 'no summary'); if (S.includes('hard') !== ask) fail(k, 'questions ' + S);
+      for (let i = 0; i < S.length; i++) { n++; await wait(S[i] === 'win' ? 3600 : 250); if (S[i] !== await p.evaluate(() => fsqNow(_fitSummaryEntry))) { fail(k, 'not at ' + S[i]); return; }
+        const x = await p.evaluate(([he, s]) => { const o = [], r = document.querySelector('.wsq'), t = r.innerText + document.getElementById('hdr-title').innerText; if (/NaN|undefined|\bnull\b|Infinity|\{\w+\}/.test(t)) o.push('hole ' + t.slice(0, 200)); if (!he && /[\u05d0-\u05ea]/.test(t)) o.push('hebrew ' + t.match(/.{0,10}[\u05d0-\u05ea]+.{0,10}/)[0]);
+          if (document.documentElement.scrollWidth > innerWidth) o.push('sideways'); if (scrollY) o.push('scrolled'); const N = r.querySelector('.wsq-n button').getBoundingClientRect(); if (N.bottom > innerHeight - 34 || N.top < 300) o.push('button ' + N.bottom);
+          if (s === 'hard' || s === 'feel') { const L = [...r.querySelectorAll('.wsq-o,.wsh')].map((e) => e.getBoundingClientRect().bottom); if (Math.max(...L) > N.top - 4) o.push('under the button by ' + Math.round(Math.max(...L) - N.top)); }
+          if (s === 'end' && (r.querySelectorAll('.ws-act button').length < 2 || !r.querySelector('#ws-no'))) o.push('note or links missing');
+          const F = new Set([...r.querySelectorAll('*')].filter((e) => e.offsetWidth && e.innerText).map((e) => getComputedStyle(e).fontFamily)); if (F.size > 1) o.push([...F].join(' + '));
+          r.querySelectorAll('.wsq-t,.wsq-o span,.wsh-st small,.wsh-st b,.wsh-w b,.wsh-w small,.wse-n b,.ws-h').forEach((e) => { const q = document.createRange(); q.selectNodeContents(e); const z = q.getBoundingClientRect(); if (z.left < 0 || z.right > innerWidth || e.scrollWidth > e.clientWidth + 1 && e.clientWidth) o.push('wide ' + e.innerText); });
+          const A = [...r.querySelectorAll('.wsh-st>div')].map((e) => { const q = document.createRange(); q.selectNodeContents(e); return q.getBoundingClientRect(); }).sort((a, z) => a.left - z.left); A.forEach((q, j) => { if (j && q.left < A[j - 1].right - 1) o.push('stats touch'); }); return o; }, [lang === 'he', S[i]]); if (x.length) fail(k + ' ' + S[i], x);
+        await shot(k + '-' + (i + 1) + S[i]);
+        if (S[i] === 'hard' || S[i] === 'feel') { await p.locator('.wsq-o').nth(3).tap(); await wait(100); if (i === 1) await shot(k + '-tap'); await wait(450); }
+        else if (i < S.length - 1) await p.locator('.wsq-n button').tap(); }
+      if (ask) { const a = await p.evaluate(() => { const l = loadWorkoutLog().slice(-1)[0]; return [l.hard, l.feel]; }); if (a + '' !== '4,4') fail(k + ' answers', a);
+        // back to the first one, and forward again without answering
+        for (let i = 1; i < S.length; i++) { await p.evaluate(() => document.querySelector('.hdr-home').click()); await wait(120); } if (await p.evaluate(() => _fsq.i) !== 0) fail(k + ' back', await p.evaluate(() => _fsq.i)); } };
+    const last = async () => { for (let i = 0; i < 6 && await p.evaluate(() => _fsq.i < fsqSteps(_fitSummaryEntry).length - 1); i++) { await p.locator('.wsq-n button').tap(); await wait(120); } };
+    const out1 = async (k, want) => { await last(); await p.locator('.ws-fin').tap(); await wait(250); const v = await p.evaluate(() => _fitView); if (v !== want) fail(k + ' way out', v); };
     await open(); await hub();
     // the treadmill
     const tread = async (id) => { await hub(); await p.evaluate(() => trdOpen()); await wait(250); await p.evaluate((i) => trdPick(i), id); await wait(200); await p.locator('.trd .tmz-go').tap(); await wait(250); };
@@ -40,9 +45,8 @@ const [url, out, langs, w, h] = process.argv.slice(2), W = +w || 390, H = +h || 
     await back(600); await p.evaluate(() => fitLiveSave(1)); const d0 = await p.evaluate(() => _trp.did.d);
     await open(); n++; const s1 = await p.evaluate(() => _trp && [trdEl(), _trp.did.d, !!document.querySelector('.trp')]); if (!s1 || s1[0] < 600 || s1[1] < d0 || !s1[2]) fail('treadmill after the phone closed it', s1 || 'gone');
     await back(T); await end('treadmill', true); if (await logs() !== 1) fail('treadmill log', await logs());
-    const km = () => p.innerText('.wse-n b'), k0 = await km(); await p.locator('.wse-n .trd-rb').nth(1).tap(); await wait(120); if (k0 === await km()) fail('distance', k0); await p.locator('.wse-n .trd-rb').nth(0).tap(); await wait(120); if (k0 !== await km()) fail('distance back', await km());
-    if (await p.evaluate(() => document.querySelectorAll('.wse-q .on').length) !== 2) fail('answers after the distance', 0);
-    await p.evaluate(() => document.querySelector('.wse .trd-rt').scrollIntoView({ block: 'center' })); await wait(200); await shot('treadmill-below'); await p.evaluate(() => scrollTo(0, 0)); await out1('treadmill', 'home');
+    const km = () => p.innerText('.wse-n b'), k0 = await km(); if (await p.$('.wse-n .trd-rb')) fail('distance', 'plus and minus before a tap'); await p.locator('.wse-ed').tap(); await wait(120); await shot('treadmill-fix'); { const f = await p.evaluate(() => [document.querySelector('.ws-fin').getBoundingClientRect().bottom, document.documentElement.scrollWidth > innerWidth, [...document.querySelectorAll('.wse-w *')].some((e) => e.getBoundingClientRect().right > innerWidth || e.getBoundingClientRect().left < 0)]); if (f[0] > H || f[1] || f[2]) fail('distance open', f); } await p.locator('.wse-n .trd-rb').nth(1).tap(); await wait(120); if (k0 === await km()) fail('distance', k0); await p.locator('.wse-n .trd-rb').nth(0).tap(); await wait(120); if (k0 !== await km()) fail('distance back', await km());
+    await out1('treadmill', 'home');
     // from the diary
     await p.evaluate(() => { const l = loadWorkoutLog(); l[0].date -= 2 * 864e5; saveWorkoutLog(l); _fitSummaryEntry = l[0]; _fitView = 'summary'; renderFitness(); }); await wait(300); await shot('old'); if (await p.$('.wse .ws-fin') || !await p.$('.wse-h.on')) fail('old', 0);
     }
