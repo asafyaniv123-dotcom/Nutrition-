@@ -16,7 +16,7 @@
 
 ## קישורי ניסיון - כל "תנסה את זה" לאסף נשלח כך (28.12)
 `https://asafyaniv123-dotcom.github.io/Nutrition-/dev/?try=<מסך>` פותח את המסך מיד, בלי מסך כניסה, בלי הרשמה ובלי שאלות והדרכות. רק ב-dev.
-- מסכים: `home` `endofday` `remember` (לזכור) `vlog` `summary` (שבועי) `journal` `nutrition` `recipes` `profile` `fitness` `treadmill` `workout` `timer` `weights` `history` `steps` `plan` `day` `week` `people` `hobbies` `insights` `closet` `me`. מסך חדש: שורה ב-`TRY_ROUTES`.
+- מסכים: `home` `endofday` `remember` (לזכור) `vlog` `summary` (שבועי) `journal` `nutrition` `recipes` `profile` `fitness` `treadmill` `workout` `timer` `weights` `history` `steps` `plan` `day` `week` `people` `hobbies` `insights` `closet` `me` `talk` (המסך האחרון של סיכום אימון, עם "נדבר על האימון"). מסך חדש: שורה ב-`TRY_ROUTES`.
 - דפדפן בלי פרופיל מקבל נתוני דוגמה במחסן נפרד (מפתחות `try:`, תמונות ב-`try-photos`), והתג אומר "דוגמה". דפדפן עם פרופיל פותח את המסך על הנתונים שלו, ולא נכתבת בו דוגמה.
 - כדי לבדוק את הכניסה הראשונה, ההדרכות או שאלות האזור לא משתמשים ב-`?try=`.
 - קוד: `tools/patches/try-links.mjs` (הפיך). בדיקה: `app-walks/try-links-walk.cjs`.
@@ -95,6 +95,13 @@
 - **מחכה לאסף:** ב-Google Cloud Console של הפרויקט של הגיבוי: להפעיל את Google Calendar API, להוסיף את ההרשאה calendar.events למסך ההסכמה, ולוודא שהמייל שלו ברשימת test users. לפני stable: משפט בדף הפרטיות על גישה ליומן. האייפון (EventKit) - עם האפליקציה הנייטיב.
 
 ---
+
+## "נדבר על האימון" (29.12, השיחה "לקדם את Better Me לאפליקציה רווחית")
+אושר ל-dev בכרטיס של אסף (29.12, 21:22). לא ביציב. קוד: `tools/patches/fit-talk.mjs` + `tools/patches/fit-talk/` (הפיך: reverse, עריכה, apply).
+- הקובייה במסך האחרון של הסיכום עולה לראש (`riseTo`, התנועה הכללית לכפתור שמוביל למשהו) ומתחתיה שלוש שאלות: מנוחה, האימון הבא, אוכל. התשובות מהאפליקציה עצמה (`fitRestAdvice`, `fsgGoal`), בלי AI. שאלה נוספת: רשומה ב-`ftkL`.
+- כתיבה או דיבור הולכים ל-`/talk` (worker.js). **השרת עוד לא הועלה**, ועד אז תשובה: "לא הצלחתי לענות כרגע". משקל משתנה רק אחרי "מתאים לי".
+- "איך התקדמתי" ו"להחליף תרגיל" לא נכנסים ל-dev לפני שאסף רואה תמונות.
+- בדיקות: `tools/test-fit-talk.mjs` (דפדפן, 390 רוחב), `tools/test-talk-route.mjs` (שרת, מודל מדומה). ניסיון: `?try=talk`.
 
 ## תזונה: השם "תכנון ארוחות לשבוע" (28.12)
 

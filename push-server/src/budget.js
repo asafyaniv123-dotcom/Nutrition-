@@ -49,7 +49,7 @@ const ask = async (env, body) => {
 const PAID_DAY = 1000;
 /* env here is this one request's own copy, so nobody else's caps move */
 export function paidCaps(env) {
-  for (const k of ['COACH', 'COACH_IP', 'PARSE', 'MATCH', 'CROSS', 'PLAN', 'TRANSCRIBE', 'SAY', 'FITCMD', 'ROUTE', 'SCHEDULE', 'BEEM', 'ACT', 'ASK', 'EST',
+  for (const k of ['COACH', 'COACH_IP', 'PARSE', 'MATCH', 'CROSS', 'PLAN', 'TRANSCRIBE', 'SAY', 'FITCMD', 'ROUTE', 'SCHEDULE', 'BEEM', 'ACT', 'TALK', 'ASK', 'EST',
     'RECIPE', 'PARTS', 'SEE', 'VISION', 'ANALYZE', 'WEEK']) env[k + '_DAILY_CAP'] = PAID_DAY;
   env.FREE_COACH_DAILY = 0;
 }
