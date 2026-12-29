@@ -1,19 +1,15 @@
 /* draft of two more questions: how am I doing, and swapping an exercise. Shown to Asaf as pictures first */
-function p2Top(x){var S=(x.sets||[]).filter(function(s){return s.reps>0;}),b=null;S.forEach(function(s){if(!b||(s.weight||0)>b.w||(s.weight||0)===b.w&&s.reps>b.r)b={w:s.weight||0,r:s.reps};});return b;}
-function p2Hist(n,e){var L=[];loadWorkoutLog().forEach(function(w){if(w.date>e.date||w.date<e.date-45*864e5)return;(w.exercises||[]).forEach(function(x){var b=x.name===n&&p2Top(x);if(b)L.push({d:w.date,w:b.w,r:b.r});});});return L;}
-function p2Rows(e){return e.exercises.map(function(x){var H=p2Hist(x.name,e),a=H[0],z=H[H.length-1];return {n:x.name,H:H,dw:Math.round((z.w-a.w)*100)/100,dr:z.r-a.r,a:a,z:z};});}
-function p2Say(r){return r.dw?(r.dw>0?'\u200e+':'\u200e\u2212')+fmtWeight(Math.abs(r.dw)):r.dr>0?'\u200e+'+r.dr+' חזרות':'אותו משקל';}
+/* the same strength as the summary's (fsaE, fsaPts) and the same line (fsaLine), for every exercise of the workout */
+function p2Rows(e){return e.exercises.map(function(x){var S=x.sets.filter(function(s){return s.reps>0;}),P=fsaPts(fsaHist(x.name,e.date),S,e.date,fsaE),a=P[0],b=P[P.length-1];return {n:x.name,P:P,g:P.length>1?Math.round((b.v/a.v-1)*100):0};}).sort(function(a,b){return b.g-a.g;});}
+function p2Say(g){return g>1?'עלייה של '+pfmt(g):g<-1?'ירידה של '+pfmt(-g):'אותה רמה';}
+var p2X=-1;
 function p2Prog(e){
-  var R=p2Rows(e),B=R.slice().sort(function(a,b){return b.dw/b.a.w-a.dw/a.a.w;})[0],H=B.H,W=310,T=34,Bm=112,lo=B.a.w,hi=B.z.w,n=H.length,
-   X=function(i){return 14+i*(W-28)/(n-1);},Y=function(w){return Bm-(w-lo)/(hi-lo)*(Bm-T);},day=function(d){return dfmt(new Date(d),{day:'numeric',month:'long'});};
-  var pts=H.map(function(h,i){return X(i)+','+Y(h.w);}).join(' ');
-  return '<div class="ftk-big" data-fall><b>הוספת '+fmtWeight(B.dw)+'</b><span>ב'+esc(exLabel(B.n))+', מאז '+day(B.a.d)+'</span></div>'+
-  '<div class="ftk-ch" data-fall><svg viewBox="0 0 310 148" style="direction:ltr" role="img" aria-label="'+esc(fmtWeight(lo)+' - '+fmtWeight(hi))+'"><polyline points="'+pts+'" fill="none" stroke="#e39a2b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+
-   H.map(function(h,i){var end=i===n-1;return '<circle cx="'+X(i)+'" cy="'+Y(h.w)+'" r="'+(end?7:4)+'" fill="#e39a2b" stroke="#e6ddd6" stroke-width="2"/>';}).join('')+
-   '<text x="2" y="'+(Bm-16)+'" style="direction:rtl" text-anchor="end">'+esc(fmtWeight(lo))+'</text><text x="'+(W-2)+'" y="'+(T-16)+'" style="direction:rtl" text-anchor="start">'+esc(fmtWeight(hi))+'</text>'+
-   '<text class="d" x="2" y="142" style="direction:rtl" text-anchor="end">'+day(H[0].d)+'</text><text class="d" x="'+(W-2)+'" y="142" style="direction:rtl" text-anchor="start">היום</text></svg></div>'+
-  '<div class="ftk-l" data-fall>'+R.filter(function(r){return r!==B;}).map(function(r){return ftkRow(ftkVid(r.n),esc(exLabel(r.n)),r.dw?'מ־'+esc(fmtWeight(r.a.w))+' ל־'+esc(fmtWeight(r.z.w)):r.dr>0?'באותו משקל, '+esc(fmtWeight(r.z.w)):'',p2Say(r));}).join('')+'</div>';
+  var R=p2Rows(e),up=R.filter(function(r){return r.g>1;}).length;
+  return '<div class="ftk-big" data-fall><b>'+(up===R.length&&up>1?'התחזקת בכל התרגילים':up>1?'התחזקת ב־'+up+' תרגילים':up?'התחזקת בתרגיל אחד':'שמרת על הרמה שלך')+'</b><span>מאז '+fsaDay(R[0].P[0].d)+'</span></div>'+
+  '<div class="ftk-xs" style="margin-top:28px">'+R.map(function(r){return '<div data-fall><button class="ftk-x">'+ftkVid(r.n)+'<div><b>'+esc(exLabel(r.n))+'</b><small'+(r.g>1?' style="color:#7a4e14;font-weight:700"':'')+'>'+p2Say(r.g)+'</small></div></button></div>';}).join('')+'</div>';
 }
+function p2One(e){var r=p2Rows(e)[0],f=function(x){return fmtWeight(Math.round(toDisplayWeight(x))*x/toDisplayWeight(x));};
+  return '<div class="ftk-x" data-rise>'+ftkVid(r.n)+'<div><b>'+esc(exLabel(r.n))+'</b></div></div><div class="ftk-q" style="margin-bottom:16px">הכוח שלך בתרגיל הזה</div>'+fsaLine(r.P,f,'הערכה של המשקל שאפשר להרים פעם אחת, לפי מה שהרמת.');}
 var p2At=-1,p2To='';
 function p2Vid(n){return ftkVid(n);}
 function p2Pick(e){return '<div class="ftk-q" data-fall>איזה תרגיל לא הרגיש נוח?</div><div class="ftk-xs">'+e.exercises.map(function(x,i){return '<div data-fall><button class="ftk-x" data-i="'+i+'">'+p2Vid(x.name)+'<div><b>'+esc(exLabel(x.name))+'</b></div></button></div>';}).join('')+'</div>';}
