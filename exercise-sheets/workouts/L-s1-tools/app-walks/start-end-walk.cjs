@@ -66,9 +66,17 @@ const [url, out, langs, w, h] = process.argv.slice(2), W = +w || 390, H = +h || 
     await p.evaluate(() => { const t = loadTemplates(); t.push({ name: 'A', exercises: [{ name: exAll()[5].n, sets: 2, reps: 10 }] }); saveTemplates(t); startWorkout(t.length - 1); }); await wait(150); await mip('routine'); await wait(2400); await p.evaluate(() => fitCancel());
     await p.evaluate(() => { _fitLate = true; startWorkout(0); _fitLate = false; }); if (await p.$('.fgo')) fail('late', 'Mip'); await p.evaluate(() => fitCancel());
     }
+    if (part === 4) {
+    // ended after a few seconds: a summary all the same (Asaf, 29 Dec)
+    await tread('g1'); await wait(2000); await p.evaluate(() => { _trp.from = Date.now() - 12e3; trdTick(); }); await p.locator('#trp .gt-end').tap(); await end('treadmill-short', true); if (await logs() !== 1) fail('short log', await logs()); await out1('short', 'home');
+    await hub(); await p.evaluate(() => new Promise((r) => exLoad(r))); await p.evaluate(() => { gtOpen(_t('אימון על זמן'), [{ name: exAll()[5].n, sets: 3 }]); gtGo(); }); await wait(2200); await p.evaluate(() => { _wtFrom = Date.now() - (_wtPlan.prep + 12) * 1000; gtStop(); }); await end('follow-short', true); await out1('follow-short', 'home');
+    await p.evaluate(() => { _wtFull = true; wtPlanStart('tabata', 20, 10, 8, 10, []); }); await wait(2200); await p.evaluate(() => { _wtFrom = Date.now() - 50e3; wtDone(); }); await end('tabata-short', false); await out1('tabata-short', 'home');
+    // and one ended before its first second only closes
+    await tread('g1'); await p.evaluate(() => trdFinish()); await wait(200); if (await p.$('.wse') || await logs() !== 2) fail('nothing done', await logs());
+    }
     await c.close(); };
-  // four parts that don't depend on each other, four pages at a time
-  const jobs = L.flatMap((l) => [0, 1, 2, 3].map((k) => [l, k])); let at = 0;
+  // five parts that don't depend on each other, four pages at a time
+  const jobs = L.flatMap((l) => [0, 1, 2, 3, 4].map((k) => [l, k])); let at = 0;
   await Promise.all([...Array(4)].map(async () => { while (at < jobs.length) { const [l, k] = jobs[at++]; await one(l, k).catch((e) => { bad++; console.log(l, 'WALK', k, e.message.slice(0, 300)); }); } }));
   console.log(n + ' checks, ' + bad + ' bad'); await b.close(); process.exit(bad ? 1 : 0);
 })();

@@ -32758,7 +32758,7 @@ function gtFinish(natural){
   var p=_wtPlan,n,by=[],seen={},i,nm,end,ent;
   if(!p||p.kind!=='follow'||!p.gt||p.fin)return;
   p.fin=1;
-  n=gtDoneCount();
+  n=Math.max(1,gtDoneCount());   // stopped inside the first set: that one was started
   for(i=0;i<n;i++){
     if(p.skip&&p.skip[i])continue;
     nm=p.names[i];
@@ -32774,7 +32774,8 @@ function gtFinish(natural){
   setTimeout(function(){wtDone();fitEndShow(ent);},natural?1400:0);
 }
 function gtStop(){
-  if(gtDoneCount()<1){wtDone();return;}
+  var at=wtAt((_wtPaused||Date.now())-_wtFrom);
+  if(!at||at.phase==='prep'){wtDone();return;}
   if(_wtIv)wtPause();
   gtFinish(false);
 }
@@ -33289,7 +33290,7 @@ function trdFinish(){
   trdWalk(trdEl());
   all=trdSum(p.q);at=Math.min(p.paused||Date.now(),p.from+all*1000);   // back after it ended: it ended when it ended
   clearInterval(_trpIv);_trpIv=null;_trp=null;wtLockOff();fitLiveSave(1);
-  if(p.did.s<60){trdPaint();return;}
+  if(p.did.s<1){trdPaint();return;}   // ended before the first step; anything else gets its summary, a short one too (Asaf, 29 Dec)
   secs=Math.round(p.did.s);dist=Math.round(p.did.d);
   log=loadWorkoutLog();
   log.push(ent={date:at,name:p.title,duration:Math.max(1,Math.round(secs/60)),tread:{plan:p.plan,w:p.wk,s:p.se,secs:secs,c:p.q.c.k,q:p.q.map(function(x){return [x.k,x.s,x.v,x.g];})},
@@ -37854,7 +37855,9 @@ function wtDone(quiet){
   if(quiet===1)return;
   if(_lk&&_lk!=='stretch'&&_lk!=='follow'&&_lm>=3)wtLogAsk(_lk,_lm,_lp,_ls);
   /* stretching isn't kept in the diary, so its summary only says what was done */
-  if(_lk==='stretch'&&_ls>=60)fitEndShow({date:Date.now(),name:_t('מתיחות'),duration:Math.max(1,Math.round(Math.min(_ls,_lp.prep+_lp.names.length*(_lp.work+_lp.rest))/60)),
+  if(_lk&&_lk!=='stretch'&&_lk!=='follow'&&_lm<3&&_ls>=_lp.prep+5)
+    fitEndShow({date:Date.now(),name:wtPlanLabel(_lk),timer:_lk,duration:Math.max(1,_lm),secs:Math.round(_ls-_lp.prep),rounds:Math.min(_lp.rounds,Math.ceil((_ls-_lp.prep)/(_lp.work+_lp.rest))),work:_lp.work,rest:_lp.rest,exercises:[]});
+  if(_lk==='stretch'&&_ls>=_lp.prep+5)fitEndShow({secs:Math.round(_ls-_lp.prep),date:Date.now(),name:_t('מתיחות'),duration:Math.max(1,Math.round(Math.min(_ls,_lp.prep+_lp.names.length*(_lp.work+_lp.rest))/60)),
     stretch:_lp.names.filter(function(n,i){return n!==_lp.names[i-1]&&_ls>_lp.prep+i*(_lp.work+_lp.rest);}).length,exercises:[]});
 }
 /* a Tabata done is a workout done: one question, and a yes is a session in the log */
@@ -41062,17 +41065,17 @@ function fseHard(v){
 }
 function fseFeel(v){if(_fitSummaryEntry.hard===undefined)fsPut('hard',0,1);fsFeel(v);}
 function renderFitEnd(e){
-  var log=loadWorkoutLog(),at=-1,i,fresh=Date.now()-e.date<3*3600000,nm=greetName(),A=liveBase()+'assets/fit/sum/',m=fitMetres(e),T=e.tread,F=e.follow,secs=(T&&T.secs)||(F&&F.secs)||(+e.duration||0)*60,hi,h,n=0,sets=0,ids,q;
+  var log=loadWorkoutLog(),at=-1,i,fresh=Date.now()-e.date<3*3600000,nm=greetName(),A=liveBase()+'assets/fit/sum/',m=fitMetres(e),T=e.tread,F=e.follow,secs=(T&&T.secs)||(F&&F.secs)||e.secs||(+e.duration||0)*60,short=secs<60,hi,h,n=0,sets=0,ids,q;
   for(i=0;i<log.length;i++)if(log[i].date===e.date&&log[i].name===e.name)at=i;
   fitUp(fresh?'home':'history',fresh?fitEndGo:0);
   document.getElementById('hdr-title').textContent=!fresh?e.name:nm?_t('כל הכבוד, {name}',{name:nm}):_t('כל הכבוד');
   var bg=function(x){return ' style="background-image:url('+A+x+'.webp)"';},stat=function(ic,v,l){return '<div>'+fsIcon(ic)+'<b>'+v+'</b><small>'+l+'</small></div>';},
-      min=stat('clock',nfmt(e.duration||0),_t('דקות|סיכום אימון',{n:e.duration||0})),
+      min=short?stat('clock',wtFace(secs),_t('זמן')):stat('clock',nfmt(e.duration||0),_t('דקות|סיכום אימון',{n:e.duration||0})),
       rb=function(d,t,l){return '<button class="trd-rb" aria-label="'+esc(l?_t('{what}: יותר',{what:_t('המרחק לפי ההליכון')}):_t('{what}: פחות',{what:_t('המרחק לפי ההליכון')}))+'" onclick="fseDist('+d+')">'+t+'</button>';};
-  hi=at>=0&&!e.timer?fitHi(e):'';
+  hi=at>=0&&!e.timer&&!short?fitHi(e):'';
   h='<div class="wsm wse"><div class="ws-s wse-c"><div class="wse-top">'+(fresh?'<div class="ws-dish"'+bg('dish')+'><div class="ws-mip" id="ws-mip"></div></div>':'')+
     '<div class="wse-w"><small>'+(fresh?esc(e.name):dfmt(new Date(e.date),{weekday:'long',day:'numeric',month:'long'}))+'</small><div class="wse-n">'+(m>0&&T&&fresh?rb(-1,'&minus;'):'')+'<b>'+
-     (m>0?nfmt(toDisplayDist(m),{minimumFractionDigits:1,maximumFractionDigits:1})+' <i>'+esc(distUnit())+'</i>':esc(_t('{n} דקות',{n:e.duration||0})))+'</b>'+(m>0&&T&&fresh?rb(1,'+',1):'')+'</div>'+(hi?'<small class="hi">'+hi+'</small>':'')+'</div></div>';
+     (m>0?nfmt(toDisplayDist(m),{minimumFractionDigits:m<100?2:1,maximumFractionDigits:m<100?2:1})+' <i>'+esc(distUnit())+'</i>':short?wtFace(secs):esc(_t('{n} דקות',{n:e.duration||0})))+'</b>'+(m>0&&T&&fresh?rb(1,'+',1):'')+'</div>'+(hi?'<small class="hi">'+hi+'</small>':'')+'</div></div>';
   var h0=h;h='';
   if(m>0){
     h+=min+(secs>0?stat('speed',esc(trdSp(m/1000/(secs/3600))),esc(_t('מהירות ממוצעת'))):'');
@@ -62461,7 +62464,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)setT
       /* everyone already here without an account: the same step, once, and it is the way in (30 Nov) */
       else if(bkaLive()&&!bkaSess())bkaGate();
     }catch(e){}
-    setTimeout(fitLiveBack,500);
+    setTimeout(function(){setTimeout(fitLiveBack,450);},80);   // after a link has opened its screen (goRoute), or it would cover the summary
   })();
 })();
 </script>
