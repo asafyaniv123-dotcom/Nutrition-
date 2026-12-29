@@ -131,7 +131,7 @@ export const FAMILIES = [
     'Side Plank', 'Seitstütz', 'Plancha lateral', 'Gainage latéral', 'Plank laterale', 'Prancha lateral', 'サイドプランク', '侧平板支撑', '側棒式', 'اللوح الجانبي'],
   ['סיבוב גו', 'אלכסונים', ['בטן'], '203 204 207 208 362 373 403 415 436 454 501',
     'Torso Rotation', 'Rumpfrotation', 'Rotación del tronco', 'Rotation du buste', 'Rotazione del busto', 'Rotação do tronco', '体幹の回旋', '躯干旋转', '軀幹旋轉', 'تدوير الجذع'],
-  ['כפיפה צידית', 'אלכסונים', [], '205 253 421 466 467 521',
+  ['כפיפה צידית', 'אלכסונים', [], '205 253 421 466 467 521 527',
     'Side Bend', 'Seitbeuge', 'Flexión lateral', 'Flexion latérale', 'Piegamento laterale', 'Flexão lateral', 'サイドベンド', '侧屈', '側屈', 'الانحناء الجانبي'],
   ['ייצוב נגד סיבוב', 'אלכסונים', ['בטן', 'אמה'], '206 209 367',
     'Anti-Rotation', 'Anti-Rotation', 'Antirrotación', 'Anti-rotation', 'Antirotazione', 'Antirrotação', 'アンチローテーション', '抗旋转', '抗旋轉', 'مقاومة الدوران'],

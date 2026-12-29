@@ -4141,5 +4141,12 @@ export const EN = {
       'Squeeze your hamstring for a moment.',
       'Lower your leg slowly, keeping tension on the band. Finish one side, then switch.'],
   m: ['Lifting your hips off the floor to bring the heel further.',
-      'Coming back fast and letting the band pull your leg.'] }
+      'Coming back fast and letting the band pull your leg.'] },
+  'כפיפה צידית עם מוט': {
+  s: ['Rest the bar on your upper traps and hold it on both sides. Stand tall, feet slightly wider than your shoulders.',
+      'Bend your torso slowly to one side without twisting it.',
+      'Squeeze the obliques on the opposite side and come back to standing tall.',
+      'Bend to the other side and keep alternating.'],
+  m: ['Leaning forward or twisting, which loads the lower back.',
+      'Dropping fast and letting the bar pull you down.'] }
 };
