@@ -17,7 +17,7 @@ const [url, out, langs, width] = process.argv.slice(2), W = +width || 390; fs.mk
     await un(); await p.evaluate((im) => { if (im) APP_UNITS = 'imperial'; for (const f of ['gtSpeak', 'wtSound', 'wtCue', 'sndTone']) window[f] = () => window.__said.push(f); /* the treadmill is silent (Asaf, 27 Dec) */ enterModule('fitness'); }, imperial); await p.waitForTimeout(400); await un();
     const shot = (k) => p.screenshot({ path: path.join(out, lang + '-' + W + '-' + k + '.png') });
     const chk = async (w) => { n++; const x = await p.evaluate((he) => {
-      const o = [], root = document.querySelector('#trp') || document.querySelector('.trd') || document.querySelector('#fss-ov');
+      const o = [], root = document.querySelector('#trp') || document.querySelector('.trd') || document.querySelector('.wse') || document.querySelector('#fss-ov');
       if (!root) return ['no screen'];
       const all = root.innerText + ' ' + document.getElementById('hdr-title').innerText + ' ' + [...root.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label')).join(' ');
       if (/NaN|undefined|\bnull\b|Infinity|\{\w+\}/.test(all)) o.push('hole ' + all.match(/.{0,20}(NaN|undefined|\bnull\b|Infinity|\{\w+\}).{0,20}/)[0]);
@@ -60,15 +60,15 @@ const [url, out, langs, width] = process.argv.slice(2), W = +width || 390; fs.mk
     await chk('summary'); await shot('9done');
     const L = await p.evaluate(() => { const l = loadWorkoutLog(), e = l[l.length - 1]; return { e, n: l.filter((x) => x.tread).length, done: trdS().done, said: window.__said, left: !!document.getElementById('trp') }; });
     if (L.n !== 1 || !L.done.p1 || !L.done.p1['0.0'] || L.left || L.said.length) fail('diary', L); if (lang === 'he' || lang === 'en') console.log(lang, JSON.stringify(L.e));
-    const d0 = L.e.exercises[0].sets[0].dist; await p.locator('.trd .trd-rb').nth(1).tap(); const d1 = await p.evaluate(() => { const l = loadWorkoutLog(); return l[l.length - 1].exercises[0].sets[0].dist; }); if (!(d1 > d0)) fail('distance', [d0, d1]);
-    await p.locator('.trd .tmz-go').tap(); await p.waitForTimeout(200); await chk('plan after'); await shot('10plan'); if (await p.$$eval('.trd-dn u.on', (a) => a.length) !== 1) fail('dots', 0);
+    const d0 = L.e.exercises[0].sets[0].dist; await p.locator('.wse .trd-rb').nth(1).tap(); const d1 = await p.evaluate(() => { const l = loadWorkoutLog(); return l[l.length - 1].exercises[0].sets[0].dist; }); if (!(d1 > d0)) fail('distance', [d0, d1]);
+    await p.locator('.ws-fin').tap(); await p.waitForTimeout(200); await chk('plan after'); await shot('10plan'); if (await p.$$eval('.trd-dn u.on', (a) => a.length) !== 1) fail('dots', 0);
     await p.reload(); await p.waitForTimeout(1800); await un(); await p.evaluate(() => { enterModule('fitness'); trdOpen(); }); await un(); await chk('after reload'); if (await p.evaluate(() => { const x = trdNext(trdPlan('p1')); return x.w + '.' + x.s; }) !== '0.1') fail('plan not kept', 0);
     // by time: 15 minutes, one tap more, and exactly that long
     await p.evaluate(() => { trdS().tab = 'one'; trdOpen(); }); await p.waitForTimeout(100); await p.locator('.trd-fr').tap(); await p.waitForTimeout(150); await shot('13free');
     await p.locator('.trd-ti .trd-rb').nth(1).tap(); await chk('free 20'); await click(`[onclick="trdStep('fk','run')"]`); await chk('free run'); await shot('14freerun'); await click(`[onclick="trdStep('fk','walk')"]`);
     await p.locator('.trd .tmz-go').tap(); await p.waitForTimeout(200); await chk('free prep'); await st(100); await chk('free run on'); await shot('15freeplay');
     const FT = await p.evaluate(() => trdSum(_trp.q)); await st(FT - 0.4); await p.waitForTimeout(900); await chk('free summary'); await shot('16freedone');
-    const FE = await p.evaluate(() => { const l = loadWorkoutLog(); return l[l.length - 1]; }); if (FT !== 1200 || FE.duration !== 20 || !(FE.exercises[0].sets[0].dist > 1500)) fail('free diary', [FT, FE]); await p.evaluate(() => trdSumClose());
+    const FE = await p.evaluate(() => { const l = loadWorkoutLog(); return l[l.length - 1]; }); if (FT !== 1200 || FE.duration !== 20 || !(FE.exercises[0].sets[0].dist > 1500)) fail('free diary', [FT, FE]); await p.evaluate(() => fitEndGo());
     await p.evaluate(() => { _fitView = 'history'; renderFitness(); }); await p.waitForTimeout(150); await shot('11history'); await p.evaluate(() => fitOpenSummary(loadWorkoutLog().length - 1)); await p.waitForTimeout(300); await shot('12summary');
     await c.close();
   }));
