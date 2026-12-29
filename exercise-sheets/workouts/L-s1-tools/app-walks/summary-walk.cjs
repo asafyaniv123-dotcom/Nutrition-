@@ -7,7 +7,7 @@ const [url, out, langs, width, height] = process.argv.slice(2), W = +width || 39
   const b = await chromium.launch(); let bad = 0, n = 0;
   await Promise.all(langs.split(',').map(async (lang) => {
     const c = await b.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
-    await c.addInitScript((l) => { for (const p of ['', 'dev:']) { localStorage.setItem(p + 'app_onboarded', '1'); localStorage.setItem(p + 'app_lang', l); } }, lang);
+    await c.addInitScript((l) => { for (const p of ['', 'dev:']) { localStorage.setItem(p + 'app_onboarded', '1'); localStorage.setItem(p + 'app_lang', l); localStorage.setItem(p + 'greet_name', l === 'he' ? 'אסף' : 'Alex'); } }, lang);
     const NX = lang === 'he' ? 'בפעם הבאה 24' : 'Next time 24', p = await c.newPage(), fail = (w, x) => { bad++; console.log(lang, W, w, JSON.stringify(x)); };
     p.on('pageerror', (e) => fail('ERROR', e.message));
     await p.goto(url); await p.waitForTimeout(2500);
@@ -17,6 +17,11 @@ const [url, out, langs, width, height] = process.argv.slice(2), W = +width || 39
     const chk = async (w) => { n++; const x = await p.evaluate((he) => { const o = [], R = document.getElementById('content'), t = R.innerText.replace(/המושב על 4|בפעם הבאה 24/g, '');
       if (/NaN|undefined|\bnull\b|\{\w+\}/.test(t)) o.push('hole'); if (!he && /[\u05d0-\u05ea]/.test(t)) o.push('hebrew ' + t.match(/.{0,10}[\u05d0-\u05ea]+.{0,10}/)[0]);
       if (document.documentElement.scrollWidth > innerWidth) o.push('sideways'); R.querySelectorAll('button,.ws-z span,.wsh-st b,.wsh-w b,.wsh-w em').forEach((e) => { if (e.scrollWidth > e.clientWidth + 2 && !e.matches('.fx-tab')) o.push('clipped ' + e.innerText.slice(0, 30)); }); return o; }, lang === 'he'); if (x.length) fail(w, x); };
+    // the same summary as it is met: screen by screen, then back to the one page the rest of the walk reads
+    const steps = async (k) => { const S = await p.evaluate(() => fsqSteps(_fitSummaryEntry)); if (S.join() !== 'win,hard,feel,did,next') fail(k, S);
+      for (let i = 0; i < S.length; i++) { await p.waitForTimeout(700); await chk(k + ' ' + S[i]); const x = await p.evaluate((s) => { const N = document.querySelector('.wsq-n button').getBoundingClientRect(), L = [...document.querySelectorAll('.wsq-o,.wsh')].map((e) => e.getBoundingClientRect().bottom), F = new Set([...document.querySelectorAll('.wsq *')].filter((e) => e.offsetWidth).map((e) => getComputedStyle(e).fontFamily)); return [N.bottom <= innerHeight, Math.max(0, ...L) < N.top, F.size, scrollY]; }, S[i]); if (x + '' !== 'true,true,1,0') fail(k + ' ' + S[i], x);
+        await shot(k + '-' + (i + 1) + S[i]); if (i > 2) await shot(k + '-' + (i + 1) + S[i] + '-full', true); if (S[i] === 'hard' || S[i] === 'feel') { await p.locator('.wsq-o').nth(S[i] === 'hard' ? 2 : 3).tap(); } else if (i < 4) await p.locator('.wsq-n button').tap(); }
+      const a = await p.evaluate(() => { const e = loadWorkoutLog().slice(-1)[0]; _fsq.at = 0; renderFitness(); return [e.hard, e.feel]; }); if (a + '' !== '3,4') fail(k + ' answers', a); await p.waitForTimeout(300); };
     // two weeks behind, then today: by the app's own functions, one set at a time through its own boxes
     await p.evaluate(() => { const D = 864e5, now = Date.now(), nm = (id) => exAll().find((e) => e.id === id).n; window.__n = nm;
       const S = (w, r) => r.map((x, i) => ({ weight: w[i] ?? w[0], reps: x, rpe: 7 + i * 0.5 })), mk = (d, m, L) => ({ date: now - d * D, name: _t('אימון חדש'), duration: m, exercises: L.map(([id, w, r]) => ({ name: nm(id), targetSets: r.length, targetReps: 10, sets: S(w, r), warm: [] })) });
@@ -29,7 +34,7 @@ const [url, out, langs, width, height] = process.argv.slice(2), W = +width || 39
     const set3 = async (L) => { for (const s of L) await set(...s); };
     await set3([[62.5, 10, 7], [62.5, 9, 8], [62.5, 8, 9]]); await set3([[22, 10, 7], [22, 9, 8], [22, 8, 9]]); await set3([[20, 12, 6], [20, 12, 7], [20, 10, 8]]);
     await p.evaluate(() => { _fitWorkout.startTime = Date.now() - 51 * 6e4; restStop(); finishWorkout(); }); await p.waitForTimeout(1800);
-    await p.evaluate(() => { const c = document.querySelector('.beem-card'); if (c) c.remove(); }); await chk('summary'); const nt = await p.evaluate(() => [...document.querySelectorAll('.ws-xn')].map((e) => e.classList.contains('has'))); if (JSON.stringify(nt) !== '[true,false,false]') fail('summary notes', nt);
+    await p.evaluate(() => { const c = document.querySelector('.beem-card'); if (c) c.remove(); }); await steps('q1strength'); await chk('summary'); const nt = await p.evaluate(() => [...document.querySelectorAll('.ws-xn')].map((e) => e.classList.contains('has'))); if (JSON.stringify(nt) !== '[true,false,false]') fail('summary notes', nt);
     await p.locator('.ws-xn').nth(1).tap(); await p.keyboard.type(NX); await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(150);
     const kept = await p.evaluate(() => { const l = loadWorkoutLog(), e = l[l.length - 1]; return [e.exercises[0].note, e.exercises[1].note, exNoteGet(__n('x6')), document.querySelectorAll('.ws-xn.has').length]; }); if (!kept[0] || kept[1] !== NX || kept[2] !== NX || kept[3] !== 2) fail('summary note', kept);
     await shot('s1strength', true);
@@ -42,9 +47,9 @@ const [url, out, langs, width, height] = process.argv.slice(2), W = +width || 39
     const two = async (w, pr) => { const x = await p.evaluate(() => [document.querySelectorAll('.ws-cmp').length, document.querySelectorAll('.ws-r .ws-pr').length, !!document.querySelector('.wsh-w em,.wse-w .ws-pr')]); if (JSON.stringify(x) !== JSON.stringify([1, pr, true])) fail(w + ' against last time', x); };
     await p.evaluate(() => { _fitView = 'home'; renderFitness(); }); await go([ids[0], ids[1]].filter(Boolean));
     for (let k = 0; k < 6; k++) { const w = await p.$('#fit-w'); await set(w ? '' : null, k < 3 ? 15 - k : 40, 6 + k % 3); }
-    await p.evaluate(() => { _fitWorkout.startTime = Date.now() - 18 * 6e4; restStop(); finishWorkout(); }); await p.waitForTimeout(900); await p.evaluate(() => { const c = document.querySelector('.beem-card'); if (c) c.remove(); }); await chk('body weight'); await two('body weight', 1); await shot('s2body', true);
+    await p.evaluate(() => { _fitWorkout.startTime = Date.now() - 18 * 6e4; restStop(); finishWorkout(); }); await p.waitForTimeout(900); await p.evaluate(() => { const c = document.querySelector('.beem-card'); if (c) c.remove(); }); await steps('q2body'); await chk('body weight'); await two('body weight', 1); await shot('s2body', true);
     await p.evaluate(() => { _fitView = 'home'; renderFitness(); }); await go([ids[2]]); await p.fill('#fit-mins', '32'); await p.fill('#fit-dist', '5.2'); await p.locator('.fw-addcell .fw-add').tap(); await p.waitForTimeout(200);
-    await p.evaluate(() => { _fitWorkout.startTime = Date.now() - 32 * 6e4; finishWorkout(); }); await p.waitForTimeout(900); await p.evaluate(() => { const c = document.querySelector('.beem-card'); if (c) c.remove(); }); await chk('run'); await two('run', 0); if (await p.$('.ws-go')) fail('run', 'a goal of 0 reps'); await shot('s3run', true);
+    await p.evaluate(() => { _fitWorkout.startTime = Date.now() - 32 * 6e4; finishWorkout(); }); await p.waitForTimeout(900); await p.evaluate(() => { const c = document.querySelector('.beem-card'); if (c) c.remove(); }); await steps('q3run'); await chk('run'); await two('run', 0); if (await p.$('.ws-go')) fail('run', 'a goal of 0 reps'); await shot('s3run', true);
     await c.close();
   }));
   console.log(n + ' screens, ' + bad + ' bad'); await b.close();
