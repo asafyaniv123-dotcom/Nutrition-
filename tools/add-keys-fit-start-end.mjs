@@ -14,3 +14,9 @@ for (const [l, v] of Object.entries(A)) {
   const f = 'data/lang/' + l + '.json', d = JSON.parse(fs.readFileSync(f, 'utf8'));
   K.forEach((k, i) => { d[k] = v[i]; }); fs.writeFileSync(f, JSON.stringify(d, null, 2) + '\n');
 }
+/* the old treadmill and follow-along endings' words, asked for no more */
+for (const l of Object.keys(A)) {
+  const f = 'data/lang/' + l + '.json', d = JSON.parse(fs.readFileSync(f, 'utf8'));
+  for (const k of Object.keys(d)) if (['זמן כולל', 'לשמור ביומן', 'נשמר ביומן האימונים, ונספר בשבוע.', 'נשמר ביומן האימונים, וסומן בתוכנית שלך.'].includes(k) || k.startsWith('חישבנו מהמהירות ומהזמן.')) delete d[k];
+  fs.writeFileSync(f, JSON.stringify(d, null, 2) + '\n');
+}
