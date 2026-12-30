@@ -28,38 +28,43 @@ var FTK_KEY='fit_talk',_ftk={at:'',busy:false,err:false,draft:'',ed:-1},FTK_UP='
 function ftkL(){return [
   {k:'rest',t:function(){return _t('כמה זמן לנוח?');},h:ftkRest},
   {k:'next',t:function(){return _t('מה לעשות באימון הבא?');},h:ftkNext},
-  {k:'food',t:function(){return _t('מה כדאי לאכול עכשיו?');},h:ftkFood}
+  {k:'prog',t:function(){return _t('איך התקדמתי?');},h:ftkProg},
+  {k:'food',t:function(){return _t('מה כדאי לאכול עכשיו?');},h:ftkFood},
+  {k:'swap',t:function(){return _t('להחליף תרגיל');},h:ftkSwap}
 ];}
 /* what was said, for the last workout talked about only */
-function ftkMsgs(){var o;try{o=JSON.parse(localStorage.getItem(FTK_KEY)||'null');}catch(e){}return o&&_fitSummaryEntry&&o.at===_fitSummaryEntry.date&&Array.isArray(o.m)?o.m:[];}
-function ftkKeep(m){try{localStorage.setItem(FTK_KEY,JSON.stringify({at:_fitSummaryEntry.date,m:m.slice(-40)}));}catch(e){}}
+function ftkOld(){var o;try{o=JSON.parse(localStorage.getItem(FTK_KEY)||'null');}catch(e){}return o&&_fitSummaryEntry&&o.at===_fitSummaryEntry.date?o:{};}
+function ftkMsgs(){var o=ftkOld();return Array.isArray(o.m)?o.m:[];}
+/* the exercises swapped for the next workout: the place in this one, and the new name */
+function ftkSwapped(){return ftkOld().sw||{};}
+function ftkKeep(m,sw){try{localStorage.setItem(FTK_KEY,JSON.stringify({at:_fitSummaryEntry.date,m:m.slice(-40),sw:sw||ftkSwapped()}));}catch(e){}}
 function ftkShow(at,el){
-  if(_dct&&_dct.ta&&_dct.ta.id==='ftk-in')dctFlush('ftk-in');
+  if(_dct&&_dct.ta&&_dct.ta.id==='wtk-in')dctFlush('wtk-in');
   _ftk.at=at;_ftk.ed=-1;_ftk.err=false;
   riseTo(el,function(){renderFitness();});
 }
 function fitTalk(e,el){if(!e)return;_fitSummaryEntry=e;_fitView='talk';_ftk.draft='';ftkShow('',el);}
 function renderFitTalk(){
-  var e=_fitSummaryEntry,k=_ftk.at,nm=greetName(),h,T=ftkL().filter(function(o){return o.k===k;})[0],c=document.getElementById('content');
+  var e=_fitSummaryEntry,at=_ftk.at.split('/'),k=at[0],nm=greetName(),h,T=ftkL().filter(function(o){return o.k===k;})[0],c=document.getElementById('content');
   if(!e){_fitView='home';renderFitness();return;}
-  fitUp('sumback',function(){if(k)ftkShow('');else{_fitView='summary';renderFitness();window.scrollTo(0,0);}});
+  fitUp('sumback',function(){var up=at[1]?k:'';if(k)ftkShow(up&&T.h(e)?up:'');else{_fitView='summary';renderFitness();window.scrollTo(0,0);}});
   document.getElementById('hdr-title').textContent=_t('האימון שלך');
-  h='<div class="ftk">';
-  if(T)h+='<div class="ftk-o top" role="heading" aria-level="2" data-rise>'+T.t()+'</div>'+T.h(e);
+  h='<div class="wtk">';
+  if(T)h+=at[1]?T.h(e,at):'<div class="wtk-o top" role="heading" aria-level="2" data-rise>'+T.t()+'</div>'+T.h(e);
   else if(k==='chat')h+=ftkThread(e);
-  else h+='<div class="ftk-c" data-rise><span class="ws-dish" style="background-image:url('+liveBase()+'assets/fit/sum/dish.webp)"><span class="ws-mip" id="ws-mip"></span></span><span>'+_t('נדבר על האימון')+'</span></div>'+
-    '<div class="ftk-say" data-fall>'+(nm?esc(_t('כל הכבוד, {name}. על מה נדבר?',{name:nm})):_t('כל הכבוד. על מה נדבר?'))+'</div>'+
-    ftkL().filter(function(o){return o.h(e);}).map(function(o){return '<div data-fall><button class="ftk-o" onclick="ftkShow(\''+o.k+'\',this)">'+o.t()+'</button></div>';}).join('');
-  h+='<div class="ftk-in'+(_ftk.draft.trim()?' has':'')+'" data-fall><textarea id="ftk-in" rows="1" maxlength="600" enterkeyhint="send" autocomplete="off" placeholder="'+esc(k==='chat'?_t('לענות למיפ…'):k?_t('עוד משהו?'):_t('או לכתוב כאן…'))+'"'+(dctCan()?' data-dct="ftk-mic"':'')+
+  else h+='<div class="wtk-c" data-rise><span class="ws-dish" style="background-image:url('+liveBase()+'assets/fit/sum/dish.webp)"><span class="ws-mip" id="ws-mip"></span></span><span>'+_t('נדבר על האימון')+'</span></div>'+
+    '<div class="wtk-say" data-fall>'+(nm?esc(_t('כל הכבוד, {name}. על מה נדבר?',{name:nm})):_t('כל הכבוד. על מה נדבר?'))+'</div>'+
+    ftkL().filter(function(o){return o.h(e);}).map(function(o){return '<div data-fall><button class="wtk-o" onclick="ftkShow(\''+o.k+'\',this)">'+o.t()+'</button></div>';}).join('');
+  h+='<div class="wtk-in'+(_ftk.draft.trim()?' has':'')+'" data-fall><textarea id="wtk-in" rows="1" maxlength="600" enterkeyhint="send" autocomplete="off" placeholder="'+esc(k==='chat'?_t('לענות למיפ…'):k?_t('עוד משהו?'):_t('או לכתוב כאן…'))+'"'+(dctCan()?' data-dct="wtk-mic"':'')+
     ' oninput="ftkType(this)" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();ftkSend();}">'+esc(_ftk.draft)+'</textarea>'+
-    (dctCan()?'<button type="button" class="dct dct-in" id="ftk-mic">'+DCT_MIC+'</button>':'')+
-    '<button type="button" class="ftk-s'+(dctCan()?'':' on')+'" onclick="ftkSend()" aria-label="'+esc(_t('שלח'))+'">'+FTK_UP+'</button></div>';
+    (dctCan()?'<button type="button" class="dct dct-in" id="wtk-mic">'+DCT_MIC+'</button>':'')+
+    '<button type="button" class="wtk-s'+(dctCan()?'':' on')+'" onclick="ftkSend()" aria-label="'+esc(_t('שלח'))+'">'+FTK_UP+'</button></div>';
   c.innerHTML=h+'</div>';
   if(document.getElementById('ws-mip'))beemMount(document.getElementById('ws-mip'),{play:'counted'});
   ftkKb();
 }
 function ftkVid(n){var r=exByName(n);return '<span class="v">'+(r&&EX_DEMO[exDemoId(r)]?'<video src="'+stVidSrc(r)+'" muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video>':'')+'</span>';}
-function ftkRow(v,b,s,em){return '<div class="ftk-r">'+v+'<div><b>'+b+'</b>'+(s?'<small>'+s+'</small>':'')+'</div>'+(em?'<em>'+em+'</em>':'')+'</div>';}
+function ftkRow(v,b,s,em){return '<div class="wtk-r">'+v+'<div><b>'+b+'</b>'+(s?'<small>'+s+'</small>':'')+'</div>'+(em?'<em>'+em+'</em>':'')+'</div>';}
 function ftkOr(L){try{return new Intl.ListFormat(APP_LOCALE,{type:'disjunction'}).format(L);}catch(e){return L.join(', ');}}
 /* the big muscles that are free tomorrow: none this workout asks to rest, and none an earlier one still does */
 function ftkFree(e){
@@ -76,11 +81,11 @@ function ftkRest(e){
   if(!L.length)return '';
   F=ftkFree(e);
   if(F.length)w=ftkRow('',_t('מחר אפשר לאמן'),esc(ftkOr(F)));
-  if(L.length===1)h='<div class="ftk-big" data-fall><b>'+esc(one.hours?_t('{rest} ל{muscle}',{rest:one.text,muscle:one.muscle}):one.text)+'</b>'+
+  if(L.length===1)h='<div class="wtk-big" data-fall><b>'+esc(one.hours?_t('{rest} ל{muscle}',{rest:one.text,muscle:one.muscle}):one.text)+'</b>'+
       (one.hours>=48?'<span>'+esc(_t('אפשר לאמן שוב ב{d}',{d:dfmt(new Date(ftkNoon(appDayOf(e.date))+one.hours*36e5),{weekday:'long'})}))+'</span>':'')+'</div>'+
-      (one.n||w?'<div class="ftk-l" data-fall>'+(one.n?ftkRow('',_t('למה?'),esc(ftkWhy(one))):'')+w+'</div>':'');
-  else h='<div class="ftk-l" data-fall>'+L.map(function(r){return ftkRow('',esc(r.muscle),esc(ftkWhy(r)),esc(r.text));}).join('')+'</div>'+(w?'<div class="ftk-l" data-fall>'+w+'</div>':'');
-  return h+'<p class="ftk-n" data-fall>'+_t('המלצה כללית ולא ייעוץ רפואי. עדיין כואב? עוד יום מנוחה.')+'</p>';
+      (one.n||w?'<div class="wtk-l" data-fall>'+(one.n?ftkRow('',_t('למה?'),esc(ftkWhy(one))):'')+w+'</div>':'');
+  else h='<div class="wtk-l" data-fall>'+L.map(function(r){return ftkRow('',esc(r.muscle),esc(ftkWhy(r)),esc(r.text));}).join('')+'</div>'+(w?'<div class="wtk-l" data-fall>'+w+'</div>':'');
+  return h+'<p class="wtk-n" data-fall>'+_t('המלצה כללית ולא ייעוץ רפואי. עדיין כואב? עוד יום מנוחה.')+'</p>';
 }
 /* noon of a day, so a clock change cannot move it */
 function ftkNoon(d){return new Date(d+'T12:00:00').getTime();}
@@ -91,43 +96,106 @@ function ftkAims(e){
 function ftkSets(x,r){return fitHold(x.name)?_t('{n} סטים',{n:x.sets.length})+' · '+_t('{n} שניות',{n:r}):_t('{n} סטים של {r}',{n:x.sets.length,r:r});}
 function ftkNext(e){
   var L=ftkAims(e),t=fsqNextText(e);
-  if(!L.length)return t?'<div class="ftk-big" data-fall><span>'+t+'</span></div>':'';
-  return '<div class="ftk-l" data-fall>'+L.map(function(o){var g=fsgGoal(o.x,e);return ftkRow(ftkVid(o.x.name),esc(exLabel(o.x.name)),esc(ftkSets(o.x,g.r)),g.w>0?esc(fmtWeight(g.w)):'');}).join('')+'</div>'+
-    '<p class="ftk-n" data-fall>'+_t('האימון הבא ייפתח על המשקלים האלה. אפשר לשנות אותם תוך כדי.')+'</p>';
+  if(!L.length)return t?'<div class="wtk-big" data-fall><span>'+t+'</span></div>':'';
+  return '<div class="wtk-l" data-fall>'+L.map(function(o){var g=fsgGoal(o.x,e),sw=ftkSwapped()[o.i];return sw?ftkRow(ftkVid(sw),esc(exLabel(sw)),esc(_t('במקום {w}',{w:exLabel(o.x.name)}))): ftkRow(ftkVid(o.x.name),esc(exLabel(o.x.name)),esc(ftkSets(o.x,g.r)),g.w>0?esc(fmtWeight(g.w)):'');}).join('')+'</div>'+
+    '<p class="wtk-n" data-fall>'+_t('האימון הבא ייפתח על המשקלים האלה. אפשר לשנות אותם תוך כדי.')+'</p>';
 }
 /* 20 to 40 g of protein in the meal after: the ISSN's position on protein and exercise (2017). Not said to somebody
    whose kidneys ask for less protein. The foods' figures are the food table's. */
 function ftkFood(e){
   if(Date.now()-e.date>6*36e5||typeof hlHas==='function'&&hlHas('ckd'))return '';
   var p=targetsAreGuessed()?0:coachLeft(todayStr()).p,g=function(n){return _t('{n} גרם',{n:n});};
-  return '<div class="ftk-big" data-fall><b>'+_t('{a} עד {b} גרם חלבון',{a:20,b:40})+'</b><span>'+_t('בארוחה הקרובה')+'</span></div><div class="ftk-l" data-fall>'+
+  return '<div class="wtk-big" data-fall><b>'+_t('{a} עד {b} גרם חלבון',{a:20,b:40})+'</b><span>'+_t('בארוחה הקרובה')+'</span></div><div class="wtk-l" data-fall>'+
     ftkRow('',_t('קופסת טונה'),'',g(25))+ftkRow('',_t('גביע קוטג׳, 250 גרם'),'',g(27))+ftkRow('',_t('חזה עוף, 120 גרם'),'',g(37))+'</div>'+
-    (p>0?'<p class="ftk-n" data-fall>'+esc(_t('נשארו לך היום {n} גרם חלבון.',{n:p}))+'</p>':'')+
-    '<div class="ftk-act ftk-w" data-fall><button class="y" onclick="ftkMeal()">'+_t('לרשום ארוחה')+'</button></div>';
+    (p>0?'<p class="wtk-n" data-fall>'+esc(_t('נשארו לך היום {n} גרם חלבון.',{n:p}))+'</p>':'')+
+    '<div class="wtk-act wtk-w" data-fall><button class="y" onclick="ftkMeal()">'+_t('לרשום ארוחה')+'</button></div>';
 }
 function ftkMeal(){enterModule('nutrition');setTimeout(function(){var i=document.getElementById('co-in');if(i){i.scrollIntoView({block:'center'});i.focus();}},420);}
+/* ── how am I doing ── the same strength, line and words as the summary's (fsaE, fsaPts, fsaLine), for every exercise of the workout */
+function ftkRise(e){
+  return (e.exercises||[]).map(function(x,i){
+    var S=(x.sets||[]).filter(function(s){return s.reps>0;}),w=fsaTop(S).w>0,P=S.length?fsaPts(fsaHist(x.name,e.date),S,e.date,w?fsaE:fsMost):[],a=P[0],b=P[P.length-1];
+    return {i:i,x:x,w:w,P:P,g:P.length>1?b.v/a.v:0};
+  }).filter(function(r){return r.P.length;}).sort(function(a,b){return b.g-a.g;});
+}
+function ftkRiseTxt(r){var o={p:pfmt(Math.round(Math.abs(r.g-1)*100)),d:fsaDay(r.P[0].d)};return !r.g?_t('פעם ראשונה'):r.g>1.02?_t('עלייה של {p} מאז {d}',o):r.g<.98?_t('ירידה של {p} מאז {d}',o):_t('אותה רמה מאז {d}',o);}
+function ftkEx(nm,sub,go,up){
+  var t=ftkVid(nm)+'<div><b>'+esc(exLabel(nm))+'</b>'+(sub?'<small'+(up?' class="up"':'')+'>'+esc(sub)+'</small>':'')+'</div>';
+  return go?'<div data-fall><button class="wtk-x" onclick="ftkShow(\''+go+'\',this)">'+t+'</button></div>':'<div class="wtk-x"'+(go===''?' data-rise':' data-fall')+'>'+t+'</div>';
+}
+function ftkProg(e,at){
+  var R=ftkRise(e),old=R.filter(function(r){return r.g;}),up=old.filter(function(r){return r.g>1.02;}).length,dn=old.filter(function(r){return r.g<.98;}).length,r;
+  if(!old.length)return '';
+  if(at){
+    r=R.filter(function(r){return r.i===+at[1]&&r.g;})[0];if(!r)return '';
+    return ftkEx(r.x.name,'','')+'<div class="wtk-q" data-fall>'+(r.w?_t('הכוח שלך בתרגיל הזה'):_t('הסט הכי טוב שלך בכל פעם'))+'</div><div class="wtk-g" data-fall>'+
+      fsaLine(r.P,r.w?function(x){return fmtWeight(Math.round(toDisplayWeight(x))*x/toDisplayWeight(x));}:function(x){return fsMeasTxt(fitHold(r.x.name)?'h':'r',x);},r.w?_t('הערכה של המשקל שאפשר להרים פעם אחת, לפי מה שהרמת.'):'')+'</div>';
+  }
+  return '<div class="wtk-big" data-fall><b>'+(up>1&&up===R.length?_t('התחזקת בכל התרגילים'):up?_t('התחזקת ב־{n} תרגילים',{n:up}):dn?_t('היום הכוח היה נמוך יותר'):_t('שמרת על הרמה שלך'))+'</b></div>'+
+    '<div class="wtk-xs">'+R.map(function(r){return ftkEx(r.x.name,ftkRiseTxt(r),r.g?'prog/'+r.i:null,r.g>1.02);}).join('')+'</div>'+
+    (!up&&dn?'<p class="wtk-n" data-fall>'+_t('שינה, תזונה ועומס משנים את הכוח מיום ליום. אימון אחד כזה הוא לא סימן שנחלשת.')+'</p>':'');
+}
+/* ── swapping an exercise ── in the saved routine this workout was done from, so it is offered only where there is one */
+function ftkLine(e,x){
+  var A=loadTemplates(),t,k,i;
+  for(i=0;i<A.length;i++){t=A[i];if(t.name!==e.name||!Array.isArray(t.exercises))continue;for(k=0;k<t.exercises.length;k++)if(t.exercises[k].name===x.name)return {A:A,t:t,k:k};}
+  return null;
+}
+/* up to three for the same muscle, each with other equipment, and none that is already in the routine */
+function ftkAlts(e,x){
+  var L=ftkLine(e,x),W=exByName(x.name),Q={},out=[];
+  if(!L||!W||!(x.sets||[]).some(function(s){return s.reps>0;}))return out;
+  exAlternatives(x.name,80,true).forEach(function(a){
+    var q=a.q.join();
+    if(out.length<3&&!Q[q]&&a.m[0]===W.m[0]&&!a.st===!W.st&&fitHold(a.n)===fitHold(x.name)&&!L.t.exercises.concat(e.exercises).some(function(y){return y.name===a.n;})){Q[q]=1;out.push(a.n);}
+  });
+  return out;
+}
+function ftkSwap(e,at){
+  var x=at&&e.exercises[+at[1]],sw=ftkSwapped(),A,h,L;
+  if(!at){
+    h=(e.exercises||[]).map(function(x,i){return !sw[i]&&ftkAlts(e,x).length?ftkEx(x.name,'','swap/'+i):'';}).join('');
+    return h&&'<div class="wtk-q" data-fall>'+_t('איזה תרגיל לא הרגיש נוח?')+'</div><div class="wtk-xs">'+h+'</div>';
+  }
+  if(!x)return '';
+  if(at[2]==='ok')return ftkEx(sw[at[1]]||x.name,_t('במקום {w}',{w:exLabel(x.name)}),'')+'<div class="wtk-ok">'+_t('נשמר לאימון הבא')+'</div>';
+  A=ftkAlts(e,x);
+  if(at[2]&&A[+at[2]]){
+    L=ftkLine(e,x);
+    return ftkEx(A[+at[2]],_t('במקום {w}',{w:exLabel(x.name)}),'')+'<div class="wtk-q" data-fall>'+_t('להחליף מהאימון הבא?')+'</div><p class="wtk-n" data-fall style="margin-top:8px">'+esc(_t('התוכנית "{plan}" תתעדכן.',{plan:L.t.name}))+'</p>'+
+      '<div class="wtk-act wtk-w" data-fall><button class="y" onclick="ftkSwapGo('+at[1]+','+at[2]+')">'+_t('כן, להחליף')+'</button><button class="n" onclick="ftkShow(\'swap\')">'+_t('לא עכשיו')+'</button></div>';
+  }
+  return ftkEx(x.name,'','')+'<div class="wtk-q" data-fall>'+_t('אלה עובדים על אותו שריר')+'</div><div class="wtk-xs">'+A.map(function(n,j){return ftkEx(n,'','swap/'+at[1]+'/'+j);}).join('')+'</div>';
+}
+function ftkSwapGo(i,j){
+  var e=_fitSummaryEntry,x=e.exercises[i],n=ftkAlts(e,x)[j],L=ftkLine(e,x),l,sw=ftkSwapped();if(!n||!L)return;
+  l=L.t.exercises[L.k];
+  l.plan=tplRows(l).map(function(r){return {w:'',r:r.r};});l.name=n;   // the reps carry over; the weights were for the other lift
+  saveTemplates(L.A);sw[i]=n;ftkKeep(ftkMsgs(),sw);
+  _ftk.at='swap/'+i+'/ok';renderFitness();
+}
 /* ── the talk itself ── */
 function ftkType(el){_ftk.draft=el.value;el.parentNode.classList.toggle('has',!!el.value.trim());el.style.height='54px';el.style.height=Math.min(150,Math.max(54,el.scrollHeight))+'px';}
-function ftkMip(x){return '<div class="ftk-b"><span class="av">'+x+'</span>';}
+function ftkMip(x){return '<div class="wtk-b"><span class="av">'+x+'</span>';}
 function ftkThread(e){
-  var M=ftkMsgs(),h='<div class="ftk-m">',last=-1;
+  var M=ftkMsgs(),h='<div class="wtk-m">',last=-1;
   M.forEach(function(m,i){if(m.w==='b')last=i;});
   M.forEach(function(m,i){
-    if(m.w==='u'){h+='<div class="ftk-u">'+esc(m.x)+'</div>';return;}
+    if(m.w==='u'){h+='<div class="wtk-u">'+esc(m.x)+'</div>';return;}
     h+=ftkMip('<i class="hch-av mip"></i>')+'<div>'+m.x.split(/\n+/).map(function(p){return '<p>'+esc(p)+'</p>';}).join('')+'</div></div>'+(m.g||[]).map(function(g,j){return ftkGoal(e,g,i,j,i===last);}).join('');
   });
   if(_ftk.busy)h+=mipWaitHTML(_t('מיפ חושב…'));
-  if(_ftk.err)h+='<div class="ftk-act"><button class="y" onclick="ftkAsk()">'+_t('לנסות שוב')+'</button></div>';
+  if(_ftk.err)h+='<div class="wtk-act"><button class="y" onclick="ftkAsk()">'+_t('לנסות שוב')+'</button></div>';
   return h+'</div>';
 }
 /* a weight Mip offers for next time. Nothing changes until it is accepted */
 function ftkGoal(e,g,i,j,on){
-  var x=e.exercises[g.i],a='('+i+','+j,ed=_ftk.ed===i*10+j,step=function(l,v,k){return '<div class="ftk-e"><span>'+l+'</span><button onclick="ftkStep'+a+',\''+k+'\',-1)" aria-label="'+esc(_t('{what}: פחות',{what:l}))+'">&minus;</button><b>'+v+'</b><button onclick="ftkStep'+a+',\''+k+'\',1)" aria-label="'+esc(_t('{what}: יותר',{what:l}))+'">+</button></div>';};
+  var x=e.exercises[g.i],a='('+i+','+j,ed=_ftk.ed===i*10+j,step=function(l,v,k){return '<div class="wtk-e"><span>'+l+'</span><button onclick="ftkStep'+a+',\''+k+'\',-1)" aria-label="'+esc(_t('{what}: פחות',{what:l}))+'">&minus;</button><b>'+v+'</b><button onclick="ftkStep'+a+',\''+k+'\',1)" aria-label="'+esc(_t('{what}: יותר',{what:l}))+'">+</button></div>';};
   if(!x)return '';
-  return '<div class="ftk-l">'+ftkRow(ftkVid(x.name),esc(exLabel(x.name)),g.was>0&&g.was!==g.w?esc(_t('במקום {w}',{w:fmtWeight(g.was)})):esc(ftkSets(x,g.r)),g.w>0?esc(fmtWeight(g.w)):'')+
-    (g.st==='ok'?'<div class="ftk-ok">'+_t('נשמר לאימון הבא')+'</div>':g.st||!on?'':
+  return '<div class="wtk-l">'+ftkRow(ftkVid(x.name),esc(exLabel(x.name)),g.was>0&&g.was!==g.w?esc(_t('במקום {w}',{w:fmtWeight(g.was)})):esc(ftkSets(x,g.r)),g.w>0?esc(fmtWeight(g.w)):'')+
+    (g.st==='ok'?'<div class="wtk-ok">'+_t('נשמר לאימון הבא')+'</div>':g.st||!on?'':
      (ed?(g.w>0?step(_t('משקל'),esc(fmtWeight(g.w)),'w'):'')+step(fitHold(x.name)?_t('שניות|מטרה'):_t('חזרות',{n:g.r}),nfmt(g.r),'r'):'')+
-     '<div class="ftk-act"><button class="y" onclick="ftkTake'+a+',1)">'+(g.e&&!ed?_t('כן, להקל'):_t('מתאים לי'))+'</button>'+
+     '<div class="wtk-act"><button class="y" onclick="ftkTake'+a+',1)">'+(g.e&&!ed?_t('כן, להקל'):_t('מתאים לי'))+'</button>'+
      (ed?'':g.e?'<button class="n" onclick="ftkTake'+a+',0)">'+_t('לא עכשיו')+'</button>':'<button class="n" onclick="_ftk.ed='+(i*10+j)+';renderFitness()">'+_t('לשנות')+'</button>')+'</div>')+'</div>';
 }
 function ftkTake(i,j,yes){
@@ -142,10 +210,10 @@ function ftkStep(i,j,k,d){
   ftkKeep(M);renderFitness();
 }
 function ftkSend(){
-  var el=document.getElementById('ftk-in'),q,M;
-  if(_dct&&_dct.ta===el)dctFlush('ftk-in');
+  var el=document.getElementById('wtk-in'),q,M;
+  if(_dct&&_dct.ta===el)dctFlush('wtk-in');
   if(dctHold(function(){ftkSend();}))return;   // the last words are still being written
-  el=document.getElementById('ftk-in');q=String(el?el.value:'').trim();
+  el=document.getElementById('wtk-in');q=String(el?el.value:'').trim();
   if(!q||_ftk.busy)return;
   M=ftkMsgs();M.push({w:'u',x:q});ftkKeep(M);
   _ftk.draft='';_ftk.at='chat';ftkAsk();
@@ -155,9 +223,9 @@ function ftkFacts(e){
   var d=function(w){return Math.round(toDisplayWeight(w)*10)/10;},log=loadWorkoutLog().filter(function(w){return w.date<e.date;}),aims=ftkAims(e).map(function(o){return o.i;});
   return {name:e.name,minutes:+e.duration||0,hard_1_to_5:+e.hard||null,felt_1_to_5:+e.feel||null,note:e.note||'',distance_m:Math.round(fitMetres(e))||0,
     exercises:(e.exercises||[]).slice(0,20).map(function(x,i){
-      var p=null,k,g=aims.indexOf(i)>=0?fsgGoal(x,e):null,S=function(L){return (L||[]).slice(0,12).map(function(s){return s.reps>0?{weight:d(s.weight||0),reps:s.reps}:{minutes:+s.mins||0,meters:+s.dist||0};});};
+      var p=null,k,sw=ftkSwapped()[i],g=aims.indexOf(i)>=0&&!sw?fsgGoal(x,e):null,S=function(L){return (L||[]).slice(0,12).map(function(s){return s.reps>0?{weight:d(s.weight||0),reps:s.reps}:{minutes:+s.mins||0,meters:+s.dist||0};});};
       for(k=log.length-1;k>=0&&!p;k--)(log[k].exercises||[]).forEach(function(y){if(!p&&y.name===x.name&&(y.sets||[]).length)p=y.sets;});
-      return {i:i,name:exLabel(x.name),target_reps:+x.targetReps||0,counted_in:fitHold(x.name)?'seconds':'reps',sets:S(x.sets),last_time:p?S(p):null,next_time:g?{weight:d(g.w),reps:g.r}:null};
+      return {i:i,name:exLabel(x.name),target_reps:+x.targetReps||0,counted_in:fitHold(x.name)?'seconds':'reps',sets:S(x.sets),last_time:p?S(p):null,next_time:g?{weight:d(g.w),reps:g.r}:null,swapped_next_time_for:sw?exLabel(sw):''};
     }),
     rest:fitRestAdvice(e).map(function(r){return r.muscle+': '+r.text;}),free_tomorrow:ftkFree(e)};
 }
@@ -188,7 +256,7 @@ function ftkAsk(){
 }
 /* the line stands on the keyboard: a fixed bar on an iPhone stays under it */
 function ftkKb(){
-  var v=window.visualViewport,b=document.querySelector('.ftk-in');if(!v||!b)return;
-  var k=Math.round(innerHeight-v.height-v.offsetTop);b.style.setProperty('--ftk-kb',(k>80?k:0)+'px');
+  var v=window.visualViewport,b=document.querySelector('.wtk-in');if(!v||!b)return;
+  var k=Math.round(innerHeight-v.height-v.offsetTop);b.style.setProperty('--wtk-kb',(k>80?k:0)+'px');
 }
 if(window.visualViewport)['resize','scroll'].forEach(function(n){visualViewport.addEventListener(n,ftkKb);});
