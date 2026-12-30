@@ -16,7 +16,7 @@
 
 ## קישורי ניסיון - כל "תנסה את זה" לאסף נשלח כך (28.12)
 `https://asafyaniv123-dotcom.github.io/Nutrition-/dev/?try=<מסך>` פותח את המסך מיד, בלי מסך כניסה, בלי הרשמה ובלי שאלות והדרכות. רק ב-dev.
-- מסכים: `home` `endofday` `remember` (לזכור) `vlog` `summary` (שבועי) `journal` `nutrition` `recipes` `profile` `fitness` `treadmill` `workout` `timer` `weights` `history` `steps` `plan` `day` `week` `people` `hobbies` `insights` `closet` `me` `talk` (המסך האחרון של סיכום אימון, עם "נדבר על האימון"). מסך חדש: שורה ב-`TRY_ROUTES`.
+- מסכים: `home` `endofday` `remember` (לזכור) `vlog` `summary` (שבועי) `journal` `nutrition` `recipes` `profile` `fitness` `treadmill` `workout` `timer` `weights` `history` `steps` `plan` `day` `week` `people` `hobbies` `insights` `closet` `me` `talk` (המסך האחרון של סיכום אימון, עם "נדבר על האימון"). `summaryfirst` (המסך הראשון של אותו סיכום). מסך חדש: שורה ב-`TRY_ROUTES`.
 - דפדפן בלי פרופיל מקבל נתוני דוגמה במחסן נפרד (מפתחות `try:`, תמונות ב-`try-photos`), והתג אומר "דוגמה". דפדפן עם פרופיל פותח את המסך על הנתונים שלו, ולא נכתבת בו דוגמה.
 - כדי לבדוק את הכניסה הראשונה, ההדרכות או שאלות האזור לא משתמשים ב-`?try=`.
 - קוד: `tools/patches/try-links.mjs` (הפיך). בדיקה: `app-walks/try-links-walk.cjs`.
