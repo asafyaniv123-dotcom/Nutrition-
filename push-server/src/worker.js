@@ -657,7 +657,7 @@ function talkFacts(w) {
     exercises: (Array.isArray(w.exercises) ? w.exercises : []).slice(0, 20).map((x, i) => ({
       i, name: str(x && x.name, 80), counted_in: x && x.counted_in === 'seconds' ? 'seconds' : 'reps', target_reps: num(x && x.target_reps, 5000),
       sets: sets(x && x.sets), last_time: x && x.last_time ? sets(x.last_time) : null,
-      next_time: x && x.next_time ? { weight: num(x.next_time.weight, 2000), reps: num(x.next_time.reps, 5000) } : null })),
+      next_time: x && x.next_time ? { weight: num(x.next_time.weight, 2000), reps: num(x.next_time.reps, 5000) } : null, swapped_next_time_for: str(x && x.swapped_next_time_for, 80) })),
     rest: (Array.isArray(w.rest) ? w.rest : []).slice(0, 12).map((x) => str(x, 80)),
     free_tomorrow: (Array.isArray(w.free_tomorrow) ? w.free_tomorrow : []).slice(0, 4).map((x) => str(x, 30)),
   };

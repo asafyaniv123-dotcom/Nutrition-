@@ -35,6 +35,7 @@ function fsqRestHTML(e){
   [`  '{n} ימי מנוחה':{one:'יום מנוחה',`, `  'היו {n} סטים':{one:'היה סט אחד',two:'היו שני סטים',other:'היו {n} סטים'},
   'היו {n} סטים, וחלקם עד הסוף':{one:'היה סט אחד, עד הסוף',two:'היו שני סטים, וחלקם עד הסוף',other:'היו {n} סטים, וחלקם עד הסוף'},
   'היו {n} סטים, והאימון היה קשה':{one:'היה סט אחד, והאימון היה קשה',two:'היו שני סטים, והאימון היה קשה',other:'היו {n} סטים, והאימון היה קשה'},
+  'התחזקת ב־{n} תרגילים':{one:'התחזקת בתרגיל אחד',two:'התחזקת בשני תרגילים',other:'התחזקת ב־{n} תרגילים'},
   '{n} סטים של {r}':{one:'סט אחד של {r}',two:'שני סטים של {r}',other:'{n} סטים של {r}'},
   'נשארו לך היום {n} גרם חלבון.':{one:'נשאר לך היום גרם אחד של חלבון.',other:'נשארו לך היום {n} גרם חלבון.'},
   '{n} ימי מנוחה':{one:'יום מנוחה',`],
@@ -44,9 +45,10 @@ function fsqRestHTML(e){
   talk:     function(){enterModule('fitness');exLoad(function(){setTimeout(function(){
     var L=loadWorkoutLog(),i=L.length-1,e;
     if(window.__TRY__.sample&&!L.some(function(w){return fsVol(w);})){
-      [[5*864e5,[60,20,22.5]],[6e4,[62.5,20,22.5]]].forEach(function(o){L.push({date:Date.now()-o[0],name:_t('חזה'),duration:51,hard:3,feel:4,exercises:['x1','x6','x2'].map(function(id,k){   // i18n-exempt: a muscle key
+      [[19*864e5,[55,20,20]],[12*864e5,[57.5,20,22.5]],[5*864e5,[60,20,22.5]],[6e4,[62.5,20,22.5]]].forEach(function(o){L.push({date:Date.now()-o[0],name:_t('חזה'),duration:51,hard:3,feel:4,exercises:['x1','x6','x2'].map(function(id,k){   // i18n-exempt: a muscle key
         return {name:exAll().find(function(x){return x.id===id;}).n,targetReps:10,targetSets:3,sets:[10,k?10:9,k===1?10:9].map(function(r){return {weight:o[1][k],reps:r,rpe:null};})};})});});
-      saveWorkoutLog(L);i=L.length-1;}
+      saveWorkoutLog(L);i=L.length-1;
+      if(!loadTemplates().length)saveTemplates([{name:L[i].name,exercises:L[i].exercises.map(function(x){return {name:x.name,plan:x.sets.map(function(s){return {w:s.weight,r:s.reps};})};})}]);}
     while(i>0&&!fsVol(L[i]))i--;e=L[i];if(!e)return;
     _fitSummaryEntry=e;_fsq={at:e.date,i:0,t:0};_fsq.i=fsqSteps(e).length-1;_fitView='summary';renderFitness();window.scrollTo(0,0);},500);});},
 `],
