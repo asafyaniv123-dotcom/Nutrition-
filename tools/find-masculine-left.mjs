@@ -194,6 +194,9 @@ const ALLOW = new Set([
   'מיפ חושב…',                                                  /* Mip is he, whoever is reading */
   'כתוב לפחות מספר אחד.',                                       /* מספר = a number */
   'לאן הולך הזמן',
+  /* the pain answers (30 Dec): a muscle, the pain or the load is the subject, or it is a noun */
+  'שריר תפוס או עייף','לעצור רגע לפני יישור מלא','לדחוף דרך כאב חד יכול להחמיר אותו.','שריר עייף צריך קצת יותר זמן',
+  'אפשר להוסיף שוב כשזה מרגיש טוב.','הכאב בא עם לחץ בחזה, קוצר נשימה או סחרחורת?',
   /* מלא here is the ADJECTIVE - full width - not the imperative "fill".
      It only became visible when the boundary learned to read past a ו, and
      it is the one false positive that cost. */

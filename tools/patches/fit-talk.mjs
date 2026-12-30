@@ -1,5 +1,5 @@
 /* fit-talk: "let's talk about the workout" (Asaf, 29 Dec): the pressed card rises to the top and the questions unroll under it;
- * rest, next workout and food are answered by the app, what is written goes to Mip (/talk). Sources: tools/patches/fit-talk/.
+ * did I do it right, it hurt here, rest, next workout, progress and food are answered by the app, what is written goes to Mip (/talk). Sources: tools/patches/fit-talk/.
  * Test: node tools/test-fit-talk.mjs, node tools/test-talk-route.mjs
  * Run: node tools/patches/fit-talk.mjs [file] [--reverse]
  */
@@ -39,6 +39,10 @@ function fsqRestHTML(e){
   '{n} סטים של {r}':{one:'סט אחד של {r}',two:'שני סטים של {r}',other:'{n} סטים של {r}'},
   'נשארו לך היום {n} גרם חלבון.':{one:'נשאר לך היום גרם אחד של חלבון.',other:'נשארו לך היום {n} גרם חלבון.'},
   '{n} ימי מנוחה':{one:'יום מנוחה',`],
+  [`  if(_exHowOn){try{exHowPaint();}catch(e){}}
+}`, `  if(_exHowOn){try{exHowPaint();}catch(e){}}
+  if(_fitView==='talk'&&/^tech\\//.test(_ftk.at)){try{renderFitness();}catch(e){}}
+}`],
   [`var TRY_ROUTES={
 `, `var TRY_ROUTES={
   /* the last screen of the last strength workout. The sample data has none, so it gets two, the last a minute ago */

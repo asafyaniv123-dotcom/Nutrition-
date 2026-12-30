@@ -5,6 +5,8 @@
 //     data/exercises-core.json     everything but the translated steps (names stay in all eleven: search finds any of them)
 //     data/exsteps/<lang>.json     { id: {s, k} } for one language; where a language lacks an exercise the English stands in,
 //                                  marked l:'en', which is what exHow() always did with the full file
+//   What to do instead of each mistake (30 Dec, tools/exfix/apply.mjs): every exercise carries kf, a code per mistake; the texts
+//   are J.fix {code:{lang:text}}. The core keeps the Hebrew ones as fix {code:text}, each steps file its own language as _fix.
 //   Hebrew needs no steps file: its steps are the core's own s and k.
 //   --check writes nothing and fails if any of these is missing or no longer matches data/exercises.json - run it after any
 //   tool that edits the library, and release.sh runs it so a stale split cannot reach the phone.
@@ -19,6 +21,8 @@ for (const e of J.exercises) if (e.sl) for (const l of Object.keys(e.sl)) langs.
 if (!langs.has('en')) throw new Error('no English steps in the library: nothing to fall back on');
 const out = new Map();
 const core = { ...J, exercises: J.exercises.map((e) => { const c = { ...e }; delete c.sl; return c; }) };
+const fixIn = (l) => Object.fromEntries(Object.entries(J.fix || {}).map(([c, t]) => [c, t[l] || t.en]));
+if (J.fix) core.fix = fixIn('he');
 out.set(CORE, JSON.stringify(core) + '\n');
 for (const l of [...langs].sort()) {
   const m = {};
@@ -26,6 +30,7 @@ for (const l of [...langs].sort()) {
     const own = e.sl && e.sl[l], x = own || (e.sl && e.sl.en);
     if (x) m[e.id] = own ? { s: x.s, k: x.k } : { s: x.s, k: x.k, l: 'en' };
   }
+  if (J.fix) m._fix = fixIn(l);
   out.set(path.join(DIR, l + '.json'), JSON.stringify(m) + '\n');
 }
 // a steps file for a language the library no longer has is stale too
