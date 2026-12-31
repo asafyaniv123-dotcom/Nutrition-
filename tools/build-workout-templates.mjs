@@ -34,7 +34,7 @@ const ALL_EQ = [...Object.values(EQ), 'jump_rope', 'ab_wheel', 'dip_bars'];
 
 /* one dumbbell: only moves whose own steps hold ONE dumbbell (read from the steps, 11 Dec) - a curl or a lateral raise
    wants a pair, and "do it one arm at a time" is a different exercise from the one the demo shows */
-const ONE_DB = new Set(['x114', 'x130', 'x152', 'x164', 'x205', 'x238', 'x239', 'x304']);
+const ONE_DB = new Set(['x114', 'x130', 'x164', 'x205', 'x238', 'x239', 'x304', 'x528']);
 /* one kettlebell: x130 is tagged "dumbbell + kettlebell" meaning EITHER (a goblet is held in both hands at the chest) */
 const ONE_KB_EITHER = new Set(['x130']);
 
