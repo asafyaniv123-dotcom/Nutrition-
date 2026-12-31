@@ -133,6 +133,8 @@ const reFind = s => RE.exec(s) || REF.exec(s);
    not ship, but nothing here would have said so. An allowance should name the
    word it excuses; that is a change to make before this list grows further. */
 const ALLOW = new Set([
+  /* the closet (31 Dec): the subject is the look or the background, not her */
+  'הלוק הזה כבר שמור', 'הרקע יורד לבד. בפעם הראשונה זה לוקח קצת יותר זמן.', 'לוק ששומרים מחכה כאן, ויכול לחזור בבוקר אחר.',
   /* ספר the NOUN. The fifth key holding that word - ספר לי מה יש לך בשבוע -
      is the verb, and is not here. */
   '+ הוסף ספר','ספר המתכונים','ספר המתכונים ריק','✓ סיימת לקרוא ספר זה',
