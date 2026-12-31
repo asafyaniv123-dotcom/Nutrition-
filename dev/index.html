@@ -29327,6 +29327,8 @@ function plateLineHTML(){
   }
   return '<button class="fw2-load" onclick="exGearOpen()"><span>'+esc(m)+'</span><b aria-hidden="true">&#8250;</b></button>';
 }
+/* 31 Dec, Asaf: "it always gets me stuck somehow, this option has to go". The line under the weight, the row in the menu and the
+   sheet with the bar are not opened from anywhere now. No sum used them: what is typed is the whole weight, as it always was. */
 function plateHint(){
   var box=document.getElementById('fit-plates');
   if(box)box.innerHTML=plateLineHTML();
@@ -32733,7 +32735,14 @@ var ST_HOLD=30,ST_GAP=10,ST_PREP=5;
 /* Held one side at a time, so both sides are given, one after the other.
    Ids, not names: the names are translated, the ids never change. */
 var ST_SIDES={x268:1,x272:1,x273:1,x274:1,x275:1,x278:1,x280:1,x281:1,x282:1,x283:1,
-  x284:1,x288:1,x290:1,x291:1,x292:1,x293:1,x294:1,x295:1,x296:1,x300:1};
+  x284:1,x286:1,x288:1,x290:1,x291:1,x292:1,x293:1,x295:1,x296:1,x300:1,
+  x341:1,x343:1,x374:1,x377:1,x378:1,x379:1,x424:1,x432:1,x433:1};   // tools/test-both-sides.mjs asks the instructions
+/* the exercises worked one side at a time (31 Dec). Logged by hand a set is whatever she makes it; on the clock nobody stops to
+   turn, so half of the interval belongs to each side and the screen says when */
+var EX_SIDES={};
+'25 38 44 49 84 92 101 102 110 119 120 136 144 145 146 152 155 165 166 169 171 172 175 179 201 202 205 206 207 230 234 240 253 255 260 263 301 302 304 305 321 323 342 347 360 361 369 381 387 388 404 405 407 408 415 419 420 421 422 423 440 442 450 453 454 457 464 466 467 468 471 472 474 477 479 484 485 486 488 489 501 502 504 507 512 516 518 520 521 524 526 257 306 310 311 324 350'
+  .split(' ').forEach(function(n){EX_SIDES['x'+n]=1;});
+function exOneSide(e){return !!e&&!!(ST_SIDES[e.id]||EX_SIDES[e.id]);}
 var ST_ROUTINES=[
   {id:'full', ids:['x271','x267','x281','x272','x278','x297','x279','x300']},
   {id:'upper',ids:['x280','x281','x282','x267','x296','x279']},
@@ -33024,7 +33033,8 @@ function gtWrite(at){
   el=document.getElementById('wt');
   if(el&&el.getAttribute('data-ph')!==ph)el.setAttribute('data-ph',ph);
   gtTx('gt-lb',ph==='done'?'':ph==='work'?'':_t('בהמשך'));
-  gtTx('gt-nm',ph==='done'?g.title:(e?exTitle(e):exLabel(p.names[i])));
+  var wk=wtWork(p,Math.max(0,at.idx)),sd=ph==='work'&&exOneSide(e)?(at.left>Math.floor(wk/2)?1:2):0;
+  gtTx('gt-nm',ph==='done'?g.title:sd===2&&at.left>Math.floor(wk/2)-4?_t('החלפת צד'):sd?_t('{name} · צד {n}',{name:exTitle(e),n:sd}):(e?exTitle(e):exLabel(p.names[i])));
   gtTx('gt-mt',ph==='done'?'':[gtOf(g,i),gtLbl(g,i)].filter(Boolean).join(' · '));
   el=document.getElementById('gt-rr');
   if(el)el.style.display=ph==='rest'?'':'none';
@@ -40672,8 +40682,6 @@ function renderFitWorkout(){
     h+='<div class="fx-in"><span class="fw-fl">'+_t('חזרות')+'</span><input id="fit-r" class="fx-inn" type="number" inputmode="numeric" placeholder="'+nfmt(ex.targetReps)+'" value="'+esc(_boxR)+'" oninput="fitTyped()">'+
        '<div class="fx-pm"><button onclick="fxRepStep(-1)" aria-label="&minus;">&minus;</button><button onclick="fxRepStep(1)" aria-label="+">+</button></div></div>';
     h+='</div>';
-    /* under the weight it speaks of; already right for the number the boxes opened on */
-    h+='<div id="fit-plates" class="fw2-pl"></div>';
     /* effort is always on the set (Asaf, 1 Dec: the 1-10 wheel is part of logging a set); the scale
        switch stays beside its title */
     var _sc=effortScale();
@@ -40770,7 +40778,7 @@ function fw2NoteIn(v){
 function fw2PaneHTML(ex){
   var w=_fitWorkout,k=_fw2P,h,t;
   if(!w||!k||_fw2Pi!==w.currentEx)return '';
-  t={tgt:_t('היעד לתרגיל'),gear:_t('הרכבת המשקל'),rest:_t('זמן מנוחה'),note:exIsMachine(ex.name)?_t('הערה על המכשיר'):_t('הערה על התרגיל'),photo:_t('הוסף תמונה לאימון')}[k];
+  t={tgt:_t('היעד לתרגיל'),rest:_t('זמן מנוחה'),note:exIsMachine(ex.name)?_t('הערה על המכשיר'):_t('הערה על התרגיל'),photo:_t('הוסף תמונה לאימון')}[k];
   if(!t)return '';
   h='<div class="fw-now fw2-pane"><div class="fw2-ph"><b>'+esc(t)+'</b><button class="fw2-pc" onclick="fw2Pane(\'\')">'+esc(_t('סגור'))+'</button></div>';
   if(k==='tgt'){
@@ -40778,7 +40786,6 @@ function fw2PaneHTML(ex){
     h+=fitTgtHTML(ex)+progAdviceHTML(w.exercises.map(function(x){
       return {name:x.name,sets:(+x.targetSets||(x.sets&&x.sets.length)||0),reps:+x.targetReps||0};}),'',{weeks:+w.progWeeks||0});
   }
-  else if(k==='gear')h+=exGearBoxHTML(ex);
   else if(k==='rest')h+=restWheelVHTML()+'<button class="fw-rb go fx-go" onclick="restGo()">'+_t('התחל')+'</button>';
   else if(k==='note'&&exIsMachine(ex.name)){
     var mp=exPicGet(ex.name);
@@ -40808,7 +40815,6 @@ function fw2Menu(){
   R.push(ss?[_t('פרק את הסופרסט'),'','ssJoin('+i+')']:[_t('סופרסט עם')+'…','','ssPickOpen('+i+')']);
   if(!isCardioEx(ex.name)){
     R.push([_fitWarm?_t('בלי חימום'):_t('סט חימום'),'','toggleWarm()']);
-    R.push([_t('הרכבת המשקל'),'','fw2Pane(\'gear\')']);
   }
   R.push([_t('היעד לתרגיל'),_t('{n} סטים',{n:ex.targetSets})+' × '+_t('{n} חזרות',{n:ex.targetReps}),'fw2Pane(\'tgt\')']);
   R.push([_t('זמן מנוחה'),'','fw2Pane(\'rest\')']);
