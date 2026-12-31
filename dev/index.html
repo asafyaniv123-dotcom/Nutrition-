@@ -4732,7 +4732,8 @@ html body.mod-fitness.fit-sumv{--nu-ground:#e4dcd5;--nu-lit:rgba(255,255,255,.85
 .ws-lg span{display:flex;align-items:center;gap:5px}
 .wsm button.ws-go{display:flex;align-items:center;gap:8px;width:100%;padding:6px 0;text-align:start}
 .ws-go b{flex:1;min-width:0;font-size:16px;font-weight:700}
-.ws-go>span{display:flex;align-items:center;gap:7px;min-height:44px;border-radius:15px;padding:6px 14px;font-weight:800;font-size:17px;box-shadow:-3px -3px 7px var(--nu-lit),3px 4px 8px var(--nu-shade)}
+.ws-go b small{display:block;margin-top:3px;font-size:14.5px;font-weight:600;line-height:1.35;color:var(--nu-muted);text-wrap:pretty}
+.ws-go>span{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;border-radius:15px;padding:6px 14px;font-weight:800;font-size:17px;box-shadow:-3px -3px 7px var(--nu-lit),3px 4px 8px var(--nu-shade)}
 .ws-go>span .ws-ic{width:16px;height:16px}
 .ws-go.on>span{box-shadow:inset 2px 2px 5px var(--nu-shade),inset -2px -2px 5px var(--nu-lit),inset 0 0 14px rgba(240,169,46,.28)}
 .ws-ed{padding:8px 12px 14px;margin:4px 0 10px;text-align:center}
@@ -28221,6 +28222,15 @@ var TRY_ROUTES={
   summary:  function(){goHome();wkDeckOpen(wkBestWeek());},
   recipes:  function(){enterModule('nutrition');setTimeout(function(){switchTab('recipes');},420);},
   treadmill:function(){enterModule('fitness');setTimeout(trdOpen,420);},
+  /* the next workout's targets, one step before the talk */
+  targets:  function(){var n=0,t;_fsq.at=0;TRY_ROUTES.talk();t=setInterval(function(){
+    var e=_fitSummaryEntry,i,k;
+    if(_fitView==='summary'&&_fsq.at&&e){clearInterval(t);
+      if(window.__TRY__.sample&&!e.exercises.some(function(x){return x.note;})){k=loadWorkoutLog();
+        e.exercises.push({name:exAll().find(function(x){return x.id==='x67';}).n,targetReps:10,targetSets:3,note:'היה ממש קל',sets:[9,9,9].map(function(r){return {weight:0,reps:r,rpe:null};})});   // i18n-exempt: a sample note, dev only
+        k[k.length-1]=e;saveWorkoutLog(k);}
+      for(i=0,k=fsqSteps(e).length;i<k;i++){_fsq.i=i;renderFitness();if(document.querySelector('.ws-go'))break;}
+      window.scrollTo(0,0);}else if(++n>400)clearInterval(t);},30);},
   /* the first screen of that same summary */
   summaryfirst:function(){var n=0,t;_fsq.at=0;TRY_ROUTES.talk();t=setInterval(function(){
     if(_fitView==='summary'&&_fsq.at){clearInterval(t);_fsq.i=0;renderFitness();window.scrollTo(0,0);}else if(++n>400)clearInterval(t);},30);},
@@ -32418,7 +32428,8 @@ function fitProgressCardHTML(log){
       seen[nm]=1;
       var st=exStand(nm);
       if(!st)continue;
-      rows.push({name:nm,st:st,adv:nextAdvice(nm,st.last.sets)});
+      var _l=exLastTime(nm);
+      rows.push({name:nm,st:st,adv:_l&&nextAdvice(nm,_l.sets,_l.target,fitLogAt(_l.date))});
     }
   }
   var h='<div style="background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:-4px -4px 9px var(--nu-lit),5px 6px 13px var(--nu-shade-soft)">';
@@ -37937,6 +37948,8 @@ function exPrefill(ex){
      the test, rather than "exists". */
   var p=ex.plan&&ex.plan[n], p0=ex.plan&&ex.plan[0];
   var ramps=!!(p&&p0&&(p.w!==p0.w||p.r!==p0.r));
+  var prev=exLastTime(ex.name),_a=prev&&n===0&&!ramps?nextAdvice(ex.name,prev.sets,+ex.targetReps||prev.target,fitLogAt(prev.date)):null;
+  if(_a&&!(p&&+p.w>_a.w))return {w:_a.w,r:_a.r,adv:_a.dir!=='hold'&&_a.w>0?_a.t:''};
   if(p&&(p.w!==''||p.r!=='')&&(ramps||n===0))
     return {w:p.w||'',r:p.r||''};
   /* Otherwise: what you actually did on the first set today. It is the most
@@ -37946,13 +37959,6 @@ function exPrefill(ex){
      already says the most recent evidence wins, and the most recent set
      is the one at the end. */
   if(n>0&&ex.sets[n-1])return {w:ex.sets[n-1].weight,r:ex.sets[n-1].reps};
-  var prev=exLastTime(ex.name);
-  /* WHAT LAST TIME SAYS TO DO (wave 2): the summary said "go up to 22.5" and this box opened on 20.
-     The first set opens on that advice, by the same rule, and not after a workout that felt too hard. */
-  if(prev&&n===0&&!fitTooHard(prev)){
-    var _a=nextAdvice(ex.name,prev.sets,+ex.targetReps||prev.target);
-    if(_a&&_a.dir!=='hold'&&_a.w>0)return {w:_a.w,r:+ex.targetReps||prev.sets[0].reps,adv:_a.t};
-  }
   if(prev&&prev.sets[n])return {w:prev.sets[n].weight,r:prev.sets[n].reps};
   if(prev&&prev.sets.length)return {w:prev.sets[prev.sets.length-1].weight,r:prev.sets[prev.sets.length-1].reps};
   return {w:'',r:''};
@@ -40457,38 +40463,91 @@ function fitHi(entry,parts){
   }
   return '';
 }
-function nextAdvice(exName,sets,target){
-  var g=fitGoal();
-  /* THE PLAN'S NUMBER IS THE BAR (wave 2): a plan of 3x9 waited for 12 here, so following it never went up */
-  var hi=+target>0?+target:g.hi;   /* the plan's own number, above the goal's range too (a calf raise at 15) */
-  if(!sets||!sets.length)return null;
-  var done=sets.filter(function(s){return (s.reps||0)>0;});
-  if(!done.length)return null;
-  var top=done[0],i,allOver=true,allUnder=true;
-  for(i=0;i<done.length;i++){
-    var r=done[i].reps||0;
-    if(r<hi)allOver=false;
-    if(r>=g.lo)allUnder=false;
-    if((done[i].weight||0)>(top.weight||0))top=done[i];
+/* ── HOW IT FELT, FOR ONE EXERCISE (31 Dec) ──
+   Asaf wrote that the back raise was very easy and got the same target again: the target was worked out from weights and
+   reps alone. Now it hears three things: what was written, the 1-10 of each set, and the workout as a whole.
+   A number on the 1-10 scale, or null when nothing was said. */
+var FELT_EASY=/ממש קל|קל מדי|קל מאוד|מאוד קל|קליל|(?:way )?too easy|(?:very|really|super|so) easy|viel zu leicht|zu leicht|(?:sehr|total) leicht|(?:muy|demasiado) f[aá]cil|(?:tr[eè]s|trop) facile|(?:molto|troppo) facile|(?:muito|f[aá]cil) (?:f[aá]cil|demais)|とても(?:簡単|楽)|(?:簡単|楽)すぎ|太(?:容易|轻松|輕鬆|简单|簡單|轻|輕)|很(?:容易|轻松|輕鬆|简单|簡單)|سهل(?:ة)? جد|سهل(?:ة)? للغاية/i,   // i18n-exempt: words a person writes
+    FELT_OK=/(?:היה|הרגיש|לי) קל(?! יותר|[א-ת])|היו קלות|(?:was|felt) easy(?!er)|war leicht(?!er)|fue f[aá]cil|[eé]tait facile|era facile|foi f[aá]cil|(?:簡単|楽)だった|كان سهل/i,   // i18n-exempt: words a person writes
+    FELT_HARD=/קשה מדי|ממש קשה|קשה מאוד|מאוד קשה|כבד מדי|too (?:hard|heavy)|(?:very|really|super|so) hard|zu schwer|sehr schwer|(?:muy|demasiado) (?:dif[ií]cil|pesado)|(?:tr[eè]s|trop) (?:dur|lourd|difficile)|(?:molto|troppo) (?:difficile|pesante)|(?:muito|pesado) (?:dif[ií]cil|pesado|demais)|(?:きつ|重)すぎ|太(?:难|難|重)|صعب(?:ة)? جد|ثقيل(?:ة)? جد/i,   // i18n-exempt: words a person writes
+    FELT_NOT=/(?:^|\s)(?:לא|not|n't|nicht|kein|no|pas|non|não|不|没|ليس|لم)(?:\s+\S+){0,2}\s*$/i;   // i18n-exempt: words a person writes
+function feltIn(t){
+  var L=[[FELT_EASY,2],[FELT_HARD,9.5],[FELT_OK,5]],i,m;
+  for(i=0;i<L.length;i++){m=L[i][0].exec(t);if(m&&!FELT_NOT.test(t.slice(0,m.index)))return L[i][1];}
+  return null;
+}
+/* free words name the exercise as people name it (כיסא קומר, hip thrust): the longest name that is there wins.
+   What was felt belongs to the exercise in the same clause, or to the one named just before it. */
+function feltNamed(text,names){
+  var out={},last=[],W=names.map(function(n){var e=exByName(n);return foodKey([n,exLabel(n)].concat(e&&e.aka||[]).join(' ')).split(' ').filter(function(w,i,L){return w.length>3&&L.indexOf(w)===i;});});
+  String(text||'').split(/(?<=\?)|[.,;!\n،。、，]+|\s(?=אבל\s|but\s)/).forEach(function(c){
+    var k=' '+foodKey(c.replace(/כסא/g,'כיסא'))+' ',best=0,at=[],f;   // i18n-exempt: two spellings of one word
+    if(/\?\s*$/.test(c)||!c.trim())return;
+    names.forEach(function(n){
+      var e=exByName(n),A=[n,exLabel(n)].concat(e&&e.aka||[],e&&e.t?Object.keys(e.t).map(function(l){return e.t[l];}):[]),b=0;
+      A.forEach(function(a){a=foodKey(a);if(a.length>2&&a.length>b&&k.indexOf(a)>=0)b=a.length;});
+      if(b>best){best=b;at=[n];}else if(b&&b===best)at.push(n);
+    });
+    /* or by one word that only this exercise has here: "the squat was too hard" */
+    if(!best)names.forEach(function(n,i){if(W[i].some(function(w){return k.indexOf(w)>=0&&W.every(function(o,j){return j===i||o.indexOf(w)<0;});}))at.push(n);});
+    f=feltIn(c);
+    if(f!=null)(at.length?at:last).forEach(function(n){out[n]=f;});
+    last=at.length?at:f!=null?[]:last;
+  });
+  return out;
+}
+function fitFelt(nm,sets,en){
+  var R=(sets||[]).map(function(s){return s.rpe;}).filter(function(v){return v!=null&&isFinite(v);}),t,o,x,f=null;
+  if(en){
+    /* said in the talk, then in the note on the workout, then in the exercise's own note if it was written this time */
+    try{o=JSON.parse(localStorage.getItem(FTK_KEY)||'null');}catch(e){}
+    t=o&&o.at===en.date&&Array.isArray(o.m)?o.m.filter(function(m){return m.w==='u';}).map(function(m){return m.x;}).reverse():[];
+    t.concat(en.note||'').some(function(q){if(!q)return false;f=feltNamed(q,(en.exercises||[]).map(function(y){return y.name;}))[nm];return f!=null;});
+    if(f!=null)return f;
+    x=(en.exercises||[]).filter(function(y){return y.name===nm;})[0];
+    if(x&&x.note&&!loadWorkoutLog().some(function(l){return l.date<en.date&&(l.exercises||[]).some(function(y){return y.name===nm&&y.note===x.note;});})){f=feltIn(x.note);if(f!=null)return f;}
   }
-  var w=top.weight||0;
-  // an isolation movement moves in smaller steps than a compound one
-  var small=/הרחק|הרמה קדמית|פרפר|כפיפת מרפק|פשיטת מרפק|בעיטת|כפיפת שורש|כפיפת ריכוז|משיכת כתפיים/.test(exName);
-  var step=small?Math.max(1.25,g.step/2):g.step;
-  if(allOver&&w>0)
-    return {dir:'up',w:w+step,
-      t:_t('העלה ל־{w}',{w:fmtWeight(w+step)}),
-      why:''+_t('השלמת {hi}+ חזרות בכל הסטים במשקל {w}.',{hi:hi,w:fmtWeight(w)})};
-  if(allOver)
-    return {dir:'up',w:0,t:''+_t('הוסף חזרות או משקל')+'',
-      why:''+_t('עברת את הטווח בכל הסטים במשקל הגוף.')+''};
-  if(allUnder&&w>0)
-    return {dir:'down',w:Math.max(0,w-step),
-      t:_t('רד ל־{w}',{w:fmtWeight(Math.max(0,w-step))}),
-      why:''+_t('לא הגעת ל־{lo} חזרות באף סט. המשקל גבוה מדי כרגע.',{lo:g.lo})};
-  return {dir:'hold',w:w,
-    t:''+_t('אותו משקל שוב')+'',
-    why:''+_t('אתה בתוך הטווח. חזור על {w} ונסה להוסיף חזרה.',{w:fmtWeight(w)})};
+  if(R.length)return Math.max.apply(null,R);
+  return en&&+en.hard===1?5:null;
+}
+/* ── WHAT TO AIM AT NEXT TIME, AND WHY ──
+   All the sets done: the weight goes up a step, 2 to 10 per cent where the plates allow (ACSM, Progression models, 2009).
+   How hard it was sets the size: easy goes up more, to the last rep waits one more time (Helms 2018 moves the load 4 per
+   cent for each point of the 1-10 scale). Without a weight the reps go up instead, which builds as well (Plotkin 2022).
+   en: the workout itself, for how it felt. Everything that speaks of a next time reads this one function. */
+function nextAdvice(exName,sets,target,en){
+  var g=fitGoal(),hi=+target>0?+target:g.hi,done=(sets||[]).filter(function(s){return (s.reps||0)>0;}),
+      hold=fitHold(exName),top,w,lo,mx,E,step,n,r,u,cap,W=function(v){return fmtWeight(v).replace(/ /g,'\u00a0');},tired=!!en&&fitTooHard(en);
+  if(!done.length)return null;
+  top=done.reduce(function(a,s){return (s.weight||0)>(a.weight||0)?s:a;},done[0]);w=+top.weight||0;
+  lo=Math.min.apply(null,done.map(function(s){return +s.reps;}));mx=Math.max.apply(null,done.map(function(s){return +s.reps;}));
+  E=fitFelt(exName,done,en);
+  if(w>0){
+    // an isolation movement moves in smaller steps than a compound one
+    step=/הרחק|הרמה קדמית|פרפר|כפיפת מרפק|פשיטת מרפק|בעיטת|כפיפת שורש|כפיפת ריכוז|משיכת כתפיים/.test(exName)?Math.max(1.25,g.step/2):g.step;
+    var nxa={w:w,r:+target>0?hi:done[0].reps,dir:'hold',t:''+_t('אותו משקל שוב')+''};
+    if(lo>=hi){
+      if(tired||E>=9.5)nxa.why=tired?_t('האימון היה קשה מדי'):_t('היה עד הסוף, אז עוד פעם');
+      else{
+        n=E!=null&&E<=5?Math.max(step,Math.round(w*(E<=3?.15:.08)/step)*step):step;
+        if(/סיוע/.test(exName)){nxa.w=Math.max(0,w-n);nxa.why=_t('הצלחת {r}, אז פחות עזרה',{r:hi});nxa.t=_t('רד ל־{w}',{w:fmtWeight(nxa.w)});}   // i18n-exempt: the library's own word
+        else{nxa.w=w+n;nxa.t=_t('העלה ל־{w}',{w:fmtWeight(nxa.w)});nxa.why=E!=null&&E<=5?_t('{w} היה קל',{w:W(w)}):_t('הצלחת {r} עם {w}',{r:hi,w:W(w)});}
+        nxa.dir='up';
+      }
+    }else if(E!=null&&E<=5){nxa.r=hi;nxa.why=_t('היה קל, אבל קודם {r} בכל סט',{r:hi});}
+    else if(mx<g.lo&&!/סיוע/.test(exName)){nxa.dir='down';nxa.w=Math.max(0,w-step);nxa.t=_t('רד ל־{w}',{w:fmtWeight(nxa.w)});nxa.why=_t('{w} היה כבד מדי',{w:W(w)});}   // i18n-exempt: the library's own word
+    else{nxa.r=Math.min(hi,lo+2);nxa.why=tired?_t('האימון היה קשה מדי'):_t('קודם {r} בכל סט',{r:hi});}
+    return nxa;
+  }
+  /* no weight: the reps, or the seconds, are what goes up */
+  u=hold?5:1;cap=Math.max(hold?60:20,hi);
+  if(tired||E>=9.5)return {dir:'hold',w:0,r:lo,t:''+_t('אותו דבר שוב')+'',why:tired?_t('האימון היה קשה מדי'):_t('היה עד הסוף, אז עוד פעם')};
+  if(lo>=cap)return {dir:'hold',w:0,r:lo,t:''+_t('להוסיף משקל או גרסה קשה יותר')+'',why:''+_t('כדאי להוסיף משקל או לבחור גרסה קשה יותר')+''};
+  n=E!=null&&E<=5;
+  r=n?Math.max(hi,lo+u*(E<=3?(hold?3:4):2)):lo>=hi?lo+u:Math.min(hi,lo+2*u);r=Math.min(cap,r);
+  return {dir:'up',w:0,r:r,t:hold?_t('{n} שניות',{n:r}):_t('{n} חזרות',{n:r}),
+    why:n?(hold?_t('{r} שניות היו קלות',{r:lo}):_t('{r} חזרות היו קלות',{r:lo})):
+        lo>=hi?_t('הצלחת {r} בכל סט',{r:lo}):hold?_t('קודם {r} שניות בכל סט',{r:hi}):_t('קודם {r} בכל סט',{r:hi})};
 }
 /* The session as a whole: how much work, and whether it was more than the
    one before it. Volume is a blunt number but it is the one that answers
@@ -41715,7 +41774,7 @@ function fsaFinds(e){
     var S=l.S,r=S.map(function(s){return +s.reps;}),n=r.length,same=S.every(function(s){return (+s.weight||0)===(+S[0].weight||0);}),nm=exLabel(l.x.name),p,i,c;
     if(l.hold)return;
     if(same&&n>2&&r[0]-r[n-1]>=3&&r[n-1]<=r[0]*.75)F.push({i:'hourglass',o:0,x:l.x.name,t:_t('{name}: מ־{a} חזרות ל־{b}',{name:nm,a:r[0],b:r[n-1]}),s:_t('הכוח ירד מהר בין הסטים. עוד חצי דקה עד דקה מנוחה תעזור לשמור עליו.')});
-    else if(l.t.w>0&&same&&n>1&&l.p&&(k=nextAdvice(l.x.name,S,+l.x.targetReps))&&k.dir==='up'&&!S.some(function(s){return s.rpe>=9.5;}))R.push(nm);
+    else if(l.t.w>0&&same&&n>1&&l.p&&(k=nextAdvice(l.x.name,S,+l.x.targetReps,e))&&k.dir==='up'&&!S.some(function(s){return s.rpe>=9.5;}))R.push(nm);
     else if(l.k==='eq'&&l.t.w>0&&same&&n>2&&l.H.length>2&&l.H.slice(-3).every(function(h){var t=fsaTop(h.sets);return t.w===l.t.w&&t.r>=l.t.r;}))F.push({i:'target',o:2,x:l.x.name,t:_t('{name}: אותו משקל כבר {n} אימונים',{name:nm,n:4}),s:_t('בפעם הבאה לנסות חזרה אחת יותר, רק בסט הראשון.')});
     else if(!used[l.x.name]&&l.t.w>0&&(p=fsaPts(l.H,l.S,e.date,fsaE)).length>2&&p[p.length-1].v>p[0].v*1.04)F.push({i:'spark',o:3,x:l.x.name,t:_t('{name}: התחזקת ב־{p}',{name:nm,p:pfmt(Math.round((p[p.length-1].v/p[0].v-1)*100))}),s:_t('מאז {d}, לפי המשקל והחזרות.',{d:fsaDay(p[0].d)})});
   });
@@ -41909,7 +41968,7 @@ function ftkSets(x,r){return fitHold(x.name)?_t('{n} סטים',{n:x.sets.length}
 function ftkNext(e){
   var L=ftkAims(e),t=fsqNextText(e);
   if(!L.length)return t?'<div class="wtk-big" data-fall><span>'+t+'</span></div>':'';
-  return '<div class="wtk-l" data-fall>'+L.map(function(o){var g=fsgGoal(o.x,e),sw=ftkSwapped()[o.i];return ftkSharp()[o.i]&&!sw?ftkRow(ftkVid(o.x.name),esc(exLabel(o.x.name)),esc(_t('לחכות עד שהכאב עובר'))):sw?ftkRow(ftkVid(sw),esc(exLabel(sw)),esc(_t('במקום {w}',{w:exLabel(o.x.name)}))): ftkRow(ftkVid(o.x.name),esc(exLabel(o.x.name)),esc(ftkSets(o.x,g.r)),g.w>0?esc(fmtWeight(g.w)):'');}).join('')+'</div>'+
+  return '<div class="wtk-l" data-fall>'+L.map(function(o){var g=fsgGoal(o.x,e),sw=ftkSwapped()[o.i];return ftkSharp()[o.i]&&!sw?ftkRow(ftkVid(o.x.name),esc(exLabel(o.x.name)),esc(_t('לחכות עד שהכאב עובר'))):sw?ftkRow(ftkVid(sw),esc(exLabel(sw)),esc(_t('במקום {w}',{w:exLabel(o.x.name)}))): ftkRow(ftkVid(o.x.name),esc(exLabel(o.x.name)),esc(ftkSets(o.x,g.r))+(g.why?'</small><small>'+esc(g.why):''),g.w>0?esc(fmtWeight(g.w)):'');}).join('')+'</div>'+
     '<p class="wtk-n" data-fall>'+_t('האימון הבא ייפתח על המשקלים האלה. אפשר לשנות אותם תוך כדי.')+'</p>';
 }
 /* ── how am I doing ── the same strength, line and words as the summary's (fsaE, fsaPts, fsaLine), for every exercise of the workout */
@@ -42601,10 +42660,9 @@ function fitNextGet(name,since){var g=fitNextAll()[name];return g&&typeof g==='o
 function fitNextPut(name,g){var o=fitNextAll();o[name]=g;try{localStorage.setItem(FIT_NEXT,JSON.stringify(o));}catch(e){}}
 function fsgGoal(ex,entry){
   var g=fitNextGet(ex.name,entry.date),a;
-  if(g)return {w:+g.w||0,r:+g.r||0};
-  a=fitTooHard(entry)?null:nextAdvice(ex.name,ex.sets,+ex.targetReps);
-  if(a&&a.dir!=='hold'&&a.w>0)return {w:a.w,r:+ex.targetReps||ex.sets[0].reps||0};
-  return {w:ex.sets[0].weight||0,r:ex.sets[0].reps||0};
+  if(g)return {w:+g.w||0,r:+g.r||0,why:_t('לפי מה שבחרת')};
+  a=nextAdvice(ex.name,ex.sets,+ex.targetReps,entry);
+  return a?{w:a.w,r:a.r,why:a.why}:{w:ex.sets[0].weight||0,r:ex.sets[0].reps||0,why:''};
 }
 function fsgTxt(ex,g){
   if(g.w>0)return fmtWeight(g.w)+' × '+nfmt(g.r);
@@ -42617,7 +42675,7 @@ function fsgHTML(entry){
     if(!(ex.sets||[]).length||!last||last.date!==entry.date)return;   // done again since: no longer the next one
     if(ex.sets.every(function(s){return !(s.reps>0);}))return;        // minutes and distance: no weight or reps to aim at
     g=fsgGoal(ex,entry);on=_fsgOn===i;
-    rows+='<button class="ws-go'+(on?' on':'')+'" aria-expanded="'+on+'" onclick="fsgOpen('+i+')"><b>'+esc(exLabel(ex.name))+'</b><span><bdi class="ws-gt">'+esc(fsgTxt(ex,g))+'</bdi>'+fsIcon('pen')+'</span></button>';
+    rows+='<button class="ws-go'+(on?' on':'')+'" aria-expanded="'+on+'" onclick="fsgOpen('+i+')"><b>'+esc(exLabel(ex.name))+(g.why?'<small>'+esc(g.why)+'</small>':'')+'</b><span><bdi class="ws-gt">'+esc(fsgTxt(ex,g))+'</bdi>'+fsIcon('pen')+'</span></button>';
     if(!on)return;
     st=fitHold(ex.name)?5:1;
     rows+='<div class="ws-in ws-ed"><label class="ws-w"><input id="ws-w" type="number" inputmode="decimal" step="0.5" min="0" aria-label="'+_t('משקל')+'" value="'+(+toDisplayWeight(g.w).toFixed(APP_UNITS==='imperial'?1:2))+'" oninput="fsgSet();fsgSync()"><span>'+weightUnit()+'</span></label>'+
