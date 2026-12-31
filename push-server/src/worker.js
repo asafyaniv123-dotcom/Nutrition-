@@ -679,7 +679,7 @@ function talkGoals(G, W, units) {
 /* ── the meter ──
    What the model calls cost, per day and route, and which install asked. */
 const METER_ROUTES = ['/act', '/talk', '/parse', '/match', '/cross', '/plan', '/transcribe', '/say', '/route', '/schedule',
-  '/beem', '/ask', '/estimate', '/see', '/vision', '/coach', '/week', '/analyze', '/off', '/health', '/recipe', '/fitcmd', '/parts'];
+  '/beem', '/ask', '/estimate', '/see', '/vision', '/coach', '/week', '/analyze', '/off', '/health', '/recipe', '/fitcmd', '/parts', '/garment'];
 function meterStart(req) {
   const url = new URL(req.url);
   const u = url.searchParams.get('u') || '';
@@ -1270,7 +1270,7 @@ function activityBonus(a) {
    stands - a store outage must not lock out somebody who paid.
    Secrets: RC_SECRET (RevenueCat secret API key). Vars: PAYWALL, PRO_ALL. */
 const PRO_ROUTES = ['/coach', '/see', '/vision', '/plan', '/week', '/beem', '/act', '/talk', '/transcribe', '/say', '/recipe', '/analyze', '/ask', '/estimate', '/parts',
-  '/route', '/schedule', '/fitcmd', '/parse', '/match', '/cross'];
+  '/route', '/schedule', '/fitcmd', '/parse', '/match', '/cross', '/garment'];
 async function proStatus(env, uid, fresh) {
   if (!uid) return { pro: false, why: 'none' };
   if (env.PRO_ALL === '1') return { pro: true, why: 'all' };
@@ -1756,7 +1756,7 @@ async function routeRequest(req, env, ctx, M) {
       // they are. That is what tells "no credit" apart from "wrong key" apart
       // from "the model is down", and none of it publishes the key.
       const health = { ok: true, configured: !!env.VAPID_JWK, ai: !!env.AI_KEY,
-                       ai_checked: false, time: new Date().toISOString() };
+                       ai_checked: false, garment: env.AI_KEY ? 1 : 0, time: new Date().toISOString() };
       if (url.searchParams.get('deep') !== '1' || !env.AI_KEY) return json(health);
       health.ai_checked = true;
       try {
@@ -4514,6 +4514,41 @@ async function routeRequest(req, env, ctx, M) {
         }).filter((p) => p.t);
       });
       return json({ ok: true, parts: res });
+    }
+
+    /* THE CLOSET (31 Dec): one garment in a picture, one word back - which rail it hangs on. The small model, and a kind it is not
+       sure of is no kind at all: the app then asks the person. The picture is not kept. */
+    if (url.pathname === '/garment' && req.method === 'POST') {
+      if (!env.AI_KEY) return json({ error: 'not configured' }, 503);
+      let b;
+      try { b = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
+      const data = String((b && b.image) || '');
+      if (data.length < 500 || data.length > 200000 || !/^[A-Za-z0-9+/]+=*$/.test(data)) return json({ error: 'bad image' }, 400);
+      const gk = 'gm:' + new Date().toISOString().slice(0, 10) + ':' + (req.headers.get('CF-Connecting-IP') || 'unknown');
+      const gn = Number((await env.SUBS.get(gk)) || 0);
+      if (gn >= Number(env.GARMENT_DAILY_CAP || 200)) return json({ error: 'too many for today' }, 429);
+      await env.SUBS.put(gk, String(gn + 1), { expirationTtl: 172800 });
+      const KINDS = ['hat', 'top', 'dress', 'bottom', 'socks', 'shoes', 'jewel'];
+      try {
+        const h = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-api-key': env.AI_KEY, 'anthropic-version': '2023-06-01' },
+          body: JSON.stringify({
+            model: 'claude-haiku-5-5', max_tokens: 600,
+            output_config: { effort: 'low', format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false, required: ['kind'],
+              properties: { kind: { type: 'string', enum: [...KINDS, 'unsure'] } } } } },
+            system: 'The picture shows one item from a wardrobe, usually cut out on white. Say which kind it is.\n' +
+              'top: a shirt, sweater, hoodie, jacket or coat. bottom: trousers, jeans, shorts, a skirt. dress: a dress, jumpsuit or other one-piece.\n' +
+              'shoes, socks, hat: as named. jewel: jewellery, a watch, a belt, a bag, glasses, a scarf.\n' +
+              'unsure: not one item of clothing, or you cannot tell.',
+            messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }] }],
+          }),
+        });
+        const d = await h.json();
+        if (!h.ok || d.stop_reason !== 'end_turn') return json({ error: 'no answer' }, 502);
+        const o = JSON.parse((d.content || []).filter((c) => c.type === 'text').map((c) => c.text).join(''));
+        return KINDS.includes(o.kind) ? json({ ok: true, kind: o.kind }) : json({ ok: true, kind: '' });
+      } catch { return json({ error: 'no answer' }, 502); }
     }
 
     if (url.pathname === '/see' && req.method === 'POST') {
