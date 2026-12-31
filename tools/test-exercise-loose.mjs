@@ -22,5 +22,17 @@ for (const [q, want] of P) {
   const ok = want === null ? !r.length : top.some((e) => (/^x\d/.test(want) ? e.id === want : e.n.includes(want)));
   if (!ok) { bad++; console.log('  MISS ' + q + '  got ' + (top.map((e) => e.id + ' ' + e.n).join(' · ') || 'nothing')); }
 }
-console.log(P.length + ' searches, ' + bad + ' missed');
+/* and the long list, tools/exercise-said.txt (id|what people type;...): the exercise meant has to be among the first three */
+let n = 0, first = 0;
+for (const l of fs.readFileSync('tools/exercise-said.txt', 'utf8').trim().split('\n')) {
+  const [id, qs] = l.split('|');
+  for (const q of qs.split(';')) {
+    ctx._exQ = q; n++;
+    const r = vm.runInContext('exList()', ctx), at = r.findIndex((e) => e.id === id);
+    if (!at) first++;
+    if (at < 0 || at > 2) { bad++; console.log('  MISS ' + q + '  want ' + id + '  got ' + r.slice(0, 3).map((e) => e.id + ' ' + e.n).join(' · ')); }
+  }
+}
+console.log(n + ' said, ' + first + ' of them first');
+console.log(P.length + n + ' searches, ' + bad + ' missed');
 process.exit(bad ? 1 : 0);
