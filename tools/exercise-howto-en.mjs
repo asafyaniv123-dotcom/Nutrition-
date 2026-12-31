@@ -4149,5 +4149,14 @@ export const EN = {
       'Squeeze the obliques on the opposite side and come back to standing tall.',
       'Bend to the other side and keep alternating.'],
   m: ['Leaning forward or twisting, which loads the lower back.',
-      'Dropping fast and letting the bar pull you down.'] }
+      'Dropping fast and letting the bar pull you down.'] },
+  'דדליפט על רגל אחת עם משקולת ביד הנגדית': {
+  s: ['Stand tall and hold one dumbbell in the hand opposite your standing leg. The other hand stays empty.',
+      'Shift your weight onto the standing leg and bend its knee slightly.',
+      'Hinge forward from the hips with a flat back and raise the other leg behind you, in line with your back. The arm with the dumbbell hangs straight down, close to your leg.',
+      'Drive your hips forward, stand tall again and bring the leg back down.',
+      'Finish all your reps, then switch leg and hand.'],
+  m: ['The hip of the free leg opening out to the side — it should stay facing the floor.',
+      'Rounding the lower back instead of hinging from the hips.',
+      'Adding weight before the balance is steady.'] }
 };

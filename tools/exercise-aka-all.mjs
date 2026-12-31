@@ -273,6 +273,7 @@ const A = `
 519 ריוורס היפר,reverse hyper
 520 בולגרי במוט,סקוואט בולגרי במוט
 525 לאנג׳ אחורי במוט,מכרע לאחור עם מוט
+528 סינגל לג rdl יד נגדית,דדליפט רגל אחת יד נגדית,דדליפט רגל אחת משקולת אחת,דדליפט רומני רגל אחת משקולת אחת,סינגל לג דדליפט משקולת אחת,קונטרלטרל rdl,contralateral single leg rdl,single leg rdl one dumbbell,opposite hand single leg rdl,single arm single leg rdl,one dumbbell single leg deadlift
 2 חזה עם משקולות
 3 אינקליין ברבל פרס
 27 מתח על המוט,מתח אחיזה רגילה
