@@ -1,5 +1,5 @@
 /* fit-talk: "let's talk about the workout" (Asaf, 29 Dec): the pressed card rises to the top and the questions unroll under it;
- * did I do it right, it hurt here, rest, next workout, progress and food are answered by the app, what is written goes to Mip (/talk). Sources: tools/patches/fit-talk/.
+ * did I do it right, it hurt here, rest, next workout and progress are answered by the app, what is written goes to Mip (/talk). Sources: tools/patches/fit-talk/.
  * Test: node tools/test-fit-talk.mjs, node tools/test-talk-route.mjs
  * Run: node tools/patches/fit-talk.mjs [file] [--reverse]
  */

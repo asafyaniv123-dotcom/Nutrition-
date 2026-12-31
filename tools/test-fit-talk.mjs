@@ -49,15 +49,15 @@ const main = async () => {
   const y0 = (await p.locator('.wsq-talk').boundingBox()).y; await p.locator('.wsq-talk').tap(); await p.waitForTimeout(290);
   const y1 = (await p.locator('[data-rise]').boundingBox()).y; await p.waitForTimeout(1500); const y2 = (await p.locator('[data-rise]').boundingBox()).y;
   ok('the cube itself travels up', y0 > y1 && y1 > y2 && y2 < 200, [y0, y1, y2]); await shot(p, '2');
-  ok('six questions and nothing else to press but the line', await p.locator('.wtk button.wtk-o').count() === 6, await txt(p));
+  ok('five questions and nothing else to press but the line', await p.locator('.wtk button.wtk-o').count() === 5, await txt(p));
   ok('praise with the name', /כל הכבוד, אסף/.test(await txt(p)), await txt(p));
-  for (const [i, k] of ['tech', 'pain', 'rest', 'next', 'prog', 'food'].entries()) {
+  for (const [i, k] of ['tech', 'pain', 'rest', 'next', 'prog'].entries()) {
     await p.locator('.wtk button.wtk-o').nth(i).tap(); await p.waitForTimeout(1500); await shot(p, '3' + k);
     const f = await face(p), t = await txt(p); ok(k + ': one font, nothing cut, no sideways', f.fonts === 1 && f.over <= 0 && !f.cut.length, f); console.log('     ' + t.replace(/\n+/g, ' | '));
     ok(k + ': the question rose as the cube it was', (await p.locator('.wtk-o.top').boundingBox()).height >= 60, 0);
     ok(k + ': says what the summary says', await p.evaluate((k) => { const t = document.querySelector('.wtk').innerText; return k === 'rest' ? fitRestAdvice(_fitSummaryEntry).every((r) => t.includes(r.text)) : k === 'next' ? _fitSummaryEntry.exercises.every((x) => t.includes(fmtWeight(fsgGoal(x, _fitSummaryEntry).w))) : true; }, k), t);
     await p.evaluate(() => document.querySelector('.hdr-home').click()); await p.waitForTimeout(1200);
-    if (await p.locator('.wtk button.wtk-o').count() !== 6) { ok(k + ': back returns to the questions', false, await txt(p)); await p.evaluate(() => ftkShow('')); await p.waitForTimeout(900); }
+    if (await p.locator('.wtk button.wtk-o').count() !== 5) { ok(k + ': back returns to the questions', false, await txt(p)); await p.evaluate(() => ftkShow('')); await p.waitForTimeout(900); }
   }
   /* 'ftk' is the home card's name for its styles; the talk's own must stay under another */
   ok('the talk has its own style names', await p.locator('.wtk').count() === 1 && await p.locator('.ftk, .ftk-l').count() === 0);
@@ -67,7 +67,7 @@ const main = async () => {
   const up = await p.evaluate(() => { const R = ftkRise(_fitSummaryEntry), o = fsaHead(_fitSummaryEntry), m = R.find((x) => x.x === o.x); return { say: document.querySelector('.wtk-x small').innerText, same: !o.p || JSON.stringify(m.P) === JSON.stringify(o.p) }; });
   ok('progress: the same points as the summary', up.same && /עלייה של/.test(up.say), up);
   await p.locator('.wtk button.wtk-x').first().tap(); await p.waitForTimeout(1600); await shot(p, '6line'); { const f = await face(p); ok('an exercise opens its line', (await p.locator('.fsa-g').boundingBox()).width > 300 && await p.locator('.fsa-g svg').count() === 1 && f.fonts === 1 && f.over <= 0, f); }
-  await back(); ok('back to the exercises, and back again to the questions', await p.locator('.wtk button.wtk-x').count() === 3, await txt(p)); await back(); ok('questions again', await p.locator('.wtk button.wtk-o').count() === 6, await txt(p));
+  await back(); ok('back to the exercises, and back again to the questions', await p.locator('.wtk button.wtk-x').count() === 3, await txt(p)); await back(); ok('questions again', await p.locator('.wtk button.wtk-o').count() === 5, await txt(p));
   /* did I do it right: every mistake says what to do instead */
   await p.locator('.wtk button.wtk-o').nth(0).tap(); await p.waitForTimeout(1500); await p.locator('.wtk button.wtk-x').first().tap(); await p.waitForTimeout(1500); await shot(p, '7tech');
   { const r = await p.evaluate(() => { const K = [...document.querySelectorAll('.wtk-k')]; return { n: K.length, want: exByName(_fitSummaryEntry.exercises[0].name).k.length, fix: K.every((k) => k.querySelector('p')?.innerText.length > 20), muscle: !!document.querySelector('.wtk-2 img.m'), video: !!document.querySelector('.wtk-2 video') }; }), f = await face(p); ok('technique: the exercise, where it is felt, and a fix for every mistake', r.n === r.want && r.fix && r.muscle && r.video && f.over <= 0 && f.fonts === 1, [r, f]); }
@@ -115,7 +115,7 @@ const walk = async () => { const { p, c } = await open({ walk: true, still: true
   await p.locator('.wsq-talk').tap(); await p.waitForTimeout(600); const n = await p.locator('.wtk button.wtk-o').count(); ok('a walk has its questions, without motion', n >= 2, await txt(p)); await shot(p, 'w1');
   for (let i = 0; i < n; i++) { await p.evaluate(() => ftkShow('')); await p.waitForTimeout(200); await p.locator('.wtk button.wtk-o').nth(i).tap(); await p.waitForTimeout(400); console.log('     ' + (await txt(p)).replace(/\n+/g, ' | ')); await shot(p, 'w' + (i + 2)); } await c.close(); };
 const tongue = async (lang) => { const { p, c } = await open({ lang, still: true }); await toEnd(p); await p.locator('.wsq-talk').tap(); await p.waitForTimeout(500); await shot(p, lang + '1');
-  for (const k of ['', 'rest', 'next', 'food', 'prog', 'prog/0', 'tech', 'tech/0', 'pain/0', 'pain/0/shoulder', 'pain/0/shoulder/sharp', 'pain/0/shoulder/part', 'pain/0/shoulder/part/swap', 'pain/0/shoulder/part/swap/0', 'pain/0/lowback/tight', 'pain/1/calf/after']) { await p.evaluate((k) => ftkShow(k), k); await p.waitForTimeout(400); if (k) await shot(p, lang + k.replace(/\//g, '-')); const f = await face(p), t = await txt(p); ok(lang + ' ' + (k || 'questions') + ': fits, no Hebrew left', f.over <= 0 && !f.cut.length && !/[֐-׿]/.test(t.replace(/אסף|אימון חזה/g, '')), [f, t]); if (lang !== 'ja') console.log('     ' + t.replace(/\n+/g, ' | ')); } await c.close(); };
+  for (const k of ['', 'rest', 'next', 'prog', 'prog/0', 'tech', 'tech/0', 'pain/0', 'pain/0/shoulder', 'pain/0/shoulder/sharp', 'pain/0/shoulder/part', 'pain/0/shoulder/part/swap', 'pain/0/shoulder/part/swap/0', 'pain/0/lowback/tight', 'pain/1/calf/after']) { await p.evaluate((k) => ftkShow(k), k); await p.waitForTimeout(400); if (k) await shot(p, lang + k.replace(/\//g, '-')); const f = await face(p), t = await txt(p); ok(lang + ' ' + (k || 'questions') + ': fits, no Hebrew left', f.over <= 0 && !f.cut.length && !/[֐-׿]/.test(t.replace(/אסף|אימון חזה/g, '')), [f, t]); if (lang !== 'ja') console.log('     ' + t.replace(/\n+/g, ' | ')); } await c.close(); };
 /* every exercise in the library, every place, every feeling: an answer, with no page error and nothing undefined */
 const all = async () => { const { p, c } = await open({ still: true }); const r = await p.evaluate(() => { const P = Object.keys(ftkPlaces()), F = Object.keys(ftkFeels()), out = [], T = {}; let n = 0;
     exAll().forEach((r) => { const e = { date: Date.now(), name: 'x', exercises: [{ name: r.n, targetReps: 10, sets: r.pt === 'cardio' ? [{ mins: 9, reps: 0 }] : [{ weight: 40, reps: 10 }] }] }; _fitSummaryEntry = e; const t = ftkTech(e, ['tech', '0']); n++; if (/undefined|NaN/.test(t) || (r.k || []).length !== (t.match(/<u>/g) || []).length) out.push(r.n + ' tech');

@@ -305,6 +305,8 @@ const A = `
 167 הנפות קטלבל בשתי ידיים
 178 תאומים במכונה
 182 כפיפות בטן פשוטות
+67 כיסא רומי,כיסא קומר,כיסא קומר לגב,כיסא כומר לגב,כיסא כומר להרמות גב,רומן צ׳ייר,הרמות גב בכיסא רומי,roman chair
+65 הרמת גב בכיסא רומי,הרמת גב בכיסא קומר,הרמת גב בכיסא כומר,hyperextension on roman chair
 `;
 const F = 'data/exercises.json', raw = fs.readFileSync(F, 'utf8'), J = JSON.parse(raw), by = {}, own = {}, bad = [];
 for (const e of J.exercises) { by[e.id] = e; own[e.n] = e.id; }
