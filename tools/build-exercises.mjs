@@ -676,7 +676,9 @@ const RAW=[
 /* x527-x527 the workout youtu.be/L-l100-w2. */
 ['כפיפה צידית עם מוט','אלכסונים',['מוט'],'Barbell Side Bend',['סייד בנד עם מוט','הטיה לצד עם מוט'],'x527'],
 /* x528-x528 the workout youtu.be/L-l100-w2. */
-['דדליפט על רגל אחת עם משקולת ביד הנגדית','ירך אחורית',['משקולות יד'],'Single-Leg Romanian Deadlift, One Dumbbell in the Opposite Hand',['סינגל לג rdl משקולת אחת','contralateral rdl'],'x528']
+['דדליפט על רגל אחת עם משקולת ביד הנגדית','ירך אחורית',['משקולות יד'],'Single-Leg Romanian Deadlift, One Dumbbell in the Opposite Hand',['סינגל לג rdl משקולת אחת','contralateral rdl'],'x528'],
+/* x529-x529 the workout youtu.be/L-l100-w2. */
+['הטחת כדור כוח לרצפה',['בטן','רחב גבי'],['כדור כוח'],'Medicine Ball Slam',['בול סלאם','ball slam'],'x529']
 ];
 
 const list=RAW.map(function(r,i){
