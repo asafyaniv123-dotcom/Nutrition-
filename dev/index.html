@@ -4772,6 +4772,14 @@ html body.mod-fitness.fit-sumv{--nu-ground:#e4dcd5;--nu-lit:rgba(255,255,255,.85
 .wsq-p i{flex:1;height:6px;border-radius:4px;box-shadow:inset 1px 2px 3px var(--nu-shade),inset -1px -1px 2px var(--nu-lit)}
 .wsq-p i.on{background:linear-gradient(90deg,#f3bd62,#f0a92e);box-shadow:0 0 7px rgba(240,169,46,.4)}
 .wsm.wsq{padding-bottom:130px}
+.wsm .fsq-st{padding:18px 16px 16px;text-align:center}
+.fsq-st h3{margin:0;font-size:22px;font-weight:800;line-height:1.25;text-wrap:balance}
+.fsq-st p{margin:5px 0 0;font-size:15.5px;font-weight:700;color:var(--nu-muted)}
+.fsq-sl{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:15px 0 17px}
+.fsq-sl .st-th{width:66px;height:66px;border-radius:17px}
+.wsm .fsq-st .ws-fin{margin:0}
+.wsq:has(.fsq-st) .wsq-n .ws-fin:after{display:none}
+.wsq-dt{margin:-4px 4px 0;font-size:15px;font-weight:700;color:var(--nu-muted)}
 .wsq-t{margin:26px 6px 24px;text-align:center;font-size:27px;font-weight:800;line-height:1.2;text-wrap:balance}
 .wsm button.wsq-o{display:flex;align-items:center;gap:18px;width:100%;min-height:68px;margin:0 0 13px;padding:8px 18px;border-radius:22px;text-align:start;font-size:18.5px;font-weight:700;box-shadow:-5px -5px 12px var(--nu-lit),5px 7px 15px var(--nu-shade)}
 .wsq-o>i{flex:none;display:grid;place-items:center;width:50px;height:50px;border-radius:50%;overflow:hidden;box-shadow:inset 2px 3px 6px var(--nu-shade),inset -2px -2px 5px var(--nu-lit)}
@@ -29702,7 +29710,7 @@ function renderFitness(){
   document.getElementById('hdr-title').textContent=''+_t('כושר')+'';
   document.body.classList.toggle('fit-talk',_fitView==='talk');
   document.body.classList.toggle('fit-sumv',_fitView==='summary'||_fitView==='talk');   /* the summary stands on its render's own ground */
-  document.body.classList.toggle('fit-sumq',_fitView==='summary'&&!!fsqNow(_fitSummaryEntry));
+  document.body.classList.toggle('fit-sumq',_fitView==='summary'&&!!fsqNow(_fitSummaryEntry)&&!_fsq.old);
   document.body.classList.toggle('fit-hub',_fitView==='home');fcmdMount();   /* the command line stands where the tab bar was */
   _fitUpTo=null;
   /* FIRST ENTRY TAKES OVER THE AREA. Not a card inside the hub: the point of
@@ -32805,7 +32813,7 @@ function stStart(list){
 /* ── BEFORE AND AFTER THE STRETCHES OF A WORKOUT (31 Dec) ──
    Asaf pressed "start" in the summary and the clock ran at once; and after the last one the ring stood on 0:00 with nowhere to go.
    Now what was fitted to the workout is shown first, each can be taken out, and one tap starts it; the end is a screen of its own
-   that leads back into the summary. */
+   whose one button goes to the home screen: the stretches are offered last, when nothing is left to answer. */
 var _stp=null;
 function stPrev(list){exLoad(function(){_stp={ids:String(list||'').split(',')};stPrevPaint();});}
 function stPrevClose(){_stp=null;_fsq.back=null;var el=document.getElementById('sts');if(el)el.remove();}
@@ -32829,10 +32837,10 @@ function stEnd(p){
   var ids=[];
   p.names.forEach(function(n){var e=exByName(n);if(e&&ids.indexOf(e.id)<0)ids.push(e.id);});
   document.body.insertAdjacentHTML('beforeend','<div id="ste" class="wtr sts ste"><div class="ste-m"><div class="ste-p" id="ste-p"></div><div class="gt-hd"><div class="gt-nm">'+_t('סיימת את המתיחות')+'</div><div class="gt-of">'+esc(stSumText(ids))+'</div></div><div class="ste-l">'+
-    ids.map(function(id){return '<span class="st-th">'+stVidTag(stRow(id))+'</span>';}).join('')+'</div></div><div class="wtr-ctrl"><button class="wtr-b" onclick="stEndGo()">'+_t('חזרה לסיכום האימון')+'</button></div></div>');
+    ids.map(function(id){return '<span class="st-th">'+stVidTag(stRow(id))+'</span>';}).join('')+'</div></div><div class="wtr-ctrl"><button class="wtr-b" onclick="stEndGo()">'+_t('סיים')+'</button></div></div>');
   beemMount(document.getElementById('ste-p'),{play:'counted'});
 }
-function stEndGo(){wtDone();var el=document.getElementById('ste');if(el)el.remove();}
+function stEndGo(){var el=document.getElementById('ste');wtDone(1);_fsq.back=null;fsqHome();if(el)el.remove();}
 /* a clock that ran to its end closes by itself, onto the summary - none stands on 0:00 and waits. Small in the corner, it waits to be opened */
 function wtEndSoon(p){
   setTimeout(function(){
@@ -41406,9 +41414,9 @@ function tgSummaryHTML(e){
 function fitOpenSummary(i){
   var log=loadWorkoutLog();
   if(!log[i])return;
-  _fitSummaryEntry=log[i];_fsq.at=0;
+  _fitSummaryEntry=log[i];fsqOld(log[i]);
   _fitView='summary';
-  renderFitness();
+  renderFitness();window.scrollTo(0,0);   // from far down the list, still from its top
 }
 /* Pressing "finish" by accident used to be final. This puts the session back
    the way it was and takes the entry out of the log, so finishing again writes
@@ -41563,11 +41571,13 @@ function fitMetres(entry){var m=0;(entry.exercises||[]).forEach(function(ex){(ex
 /* ── THE SUMMARY, ONE SCREEN AT A TIME (29 Dec) ──
    Asaf: "like a questionnaire at the end of a workout, not everything at once but a few screens". Right after a workout the
    summary is walked: what was achieved, how hard it was, how it felt, what was done, and what is next. An answer moves on by
-   itself. Opened later from the diary it is one page, as it was. Another question is another name in the list. */
+   itself. Opened later from the diary (old) it is one page with the same parts, and what was skipped on the way out waits there.
+   Another question is another name in the list. */
 var _fsq={at:0,i:0,t:0};
-function fsqStart(e){_fsq={at:Date.now()-e.date<3*3600000?e.date:0,i:0,t:0};}
+function fsqStart(e){if(Date.now()-e.date<3*3600000)_fsq={at:e.date,i:0,t:0};else fsqOld(e);}
+function fsqOld(e){_fsq={at:e.date,i:0,t:0,old:1,seen:1,cool:_fsq.cool};}
 function fsqSteps(e){
-  if(!fitLogAt(e.date))return ['win'];   // not kept in the diary, so there is nothing to ask or add
+  if(_fsq.old||!fitLogAt(e.date))return ['win'];   // not kept in the diary, so there is nothing to ask or add
   /* the two taps come before the advice, because the rest and the weights are read from them */
   return ['win','hard','feel'].concat(fsgHTML(e)||fsqRestHTML(e)?['next']:[],['end']);
 }
@@ -41697,7 +41707,7 @@ function fsaLine(P,f,cap){
   return '<div class="fsa-c">'+cap+(b>a*1.02?'<em>'+esc(_t('עלייה של {p}',{p:pfmt(Math.round((b/a-1)*100))}))+'</em>':'')+'</div>'+
     '<div class="fsa-g"><span><b>'+esc(f(a))+'</b><small>'+esc(fsaDay(P[0].d))+'</small></span><svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><path class="s" d="'+d+'"/><path class="w" d="'+d+'"/><path class="a" pathLength="1" d="'+d+'"/>'+
     C.map(function(c,k){return '<circle class="'+(k===n-1?'n':'')+'" cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" r="'+(k===n-1?5:2.6)+'"/>';}).join('')+'</svg>'+
-    '<span><b>'+esc(f(b))+'</b><small>'+_t('היום')+'</small></span></div>';
+    '<span><b>'+esc(f(b))+'</b><small>'+(appDayOf(P[n-1].d)===todayStr()?_t('היום'):esc(fsaDay(P[n-1].d)))+'</small></span></div>';
 }
 function fsaPic(nm){
   var r=exByName(nm);
@@ -41708,7 +41718,7 @@ function fsaHeadHTML(e){
   if(!o)return '';
   return '<div class="ws-s fsa-h">'+(o.x?'<div class="fsa-t">'+(o.pr?'<span class="ws-pr">'+_t('שיא חדש')+'</span>':'')+'<small>'+esc(o.n)+'</small><b>'+esc(o.v)+'</b></div>':'')+
     '<h3>'+esc(o.t)+'</h3>'+(o.s?'<p>'+esc(o.s)+'</p>':'')+
-    (o.p&&o.p.length>2&&c?fsaLine(o.p,o.f,o.e?_t('כמה אפשר להרים פעם אחת, בהערכה'):_t('הסט הכי טוב שלך בכל פעם')):'')+'</div>';
+    (o.p&&o.p.length>2&&(c||_fsq.old)?fsaLine(o.p,o.f,o.e?_t('כמה אפשר להרים פעם אחת, בהערכה'):_t('הסט הכי טוב שלך בכל פעם')):'')+'</div>';
 }
 /* Mip and three figures, each beside what it was, in one strip */
 function fsaMip(){return '<div class="ws-dish" style="background-image:url('+liveBase()+'assets/fit/sum/dish.webp)"><div class="ws-mip" id="ws-mip"></div></div>';}
@@ -42278,9 +42288,13 @@ function fsqNow(e){return e&&_fsq.at===e.date?fsqSteps(e)[_fsq.i]||'':'';}
 function fsqGo(d){
   var e=_fitSummaryEntry,n=fsqSteps(e).length;
   clearTimeout(_fsq.t);_fsq.t=0;_fsq.i+=d;
-  if(_fsq.i<0||_fsq.i>=n){_fsq.at=0;fitEndGo();return;}
+  if(_fsq.i>=n){fsqHome();return;}
+  if(_fsq.i<0){_fsq.at=0;fitEndGo();return;}
   renderFitness();window.scrollTo(0,0);
 }
+/* a kept workout has two dishes on one page: the top one, and the way into the talk */
+function fsqMips(){document.querySelectorAll('#content .ws-mip').forEach(function(m){beemMount(m);});}
+function fsqHome(){_fsq.at=0;_fitView='home';goHome();window.scrollTo(0,0);}
 function fsqPick(k,v,b){
   if(_fsq.t)return;
   if(k==='feel'&&_fitSummaryEntry.hard===undefined)fsPut('hard',0,1);
@@ -42293,13 +42307,18 @@ function fseHardWords(){return [_t('קל מאוד'),_t('קל|מאמץ'),_t('בי
 /* round a screen: the way back above it, how far along, and the button under it */
 function fsqTop(e,q){
   var S=fsqSteps(e),nm=greetName();
+  if(_fsq.old){
+    fitUp('history');document.getElementById('hdr-title').textContent=e.timer?wtPlanLabel(e.timer):e.name;
+    return '<div class="wsq-dt">'+esc(dfmt(new Date(e.date),{weekday:'long',day:'numeric',month:'long'}))+'</div>';
+  }
   if(_fsq.i)fitUp('sumback',function(){fsqGo(-1);});else fitUp('home',function(){_fsq.at=0;fitEndGo();});
   document.getElementById('hdr-title').textContent=q!=='win'?e.name:nm?_t('כל הכבוד, {name}',{name:nm}):_t('כל הכבוד');
   return S.length>1?'<div class="wsq-p" role="img" aria-label="'+esc(_t('{a} מתוך {b}',{a:_fsq.i+1,b:S.length}))+'">'+S.map(function(x,i){return '<i'+(i<=_fsq.i?' class="on"':'')+'></i>';}).join('')+'</div>':'';
 }
 function fsqNav(e,q){
+  if(_fsq.old)return '';
   var ask=(q==='hard'||q==='feel')&&!e[q],end=_fsq.i===fsqSteps(e).length-1;
-  return '<div class="wsq-n"><button class="'+(ask?'wsq-skip':'ws-fin')+'" onclick="fsqGo(1)">'+(ask?_t('דלג'):end?_t('סיימתי'):_t('המשך'))+'</button></div>';
+  return '<div class="wsq-n"><button class="'+(ask?'wsq-skip':'ws-fin')+'" onclick="fsqGo(1)">'+(ask?_t('דלג'):end?_t('למסך הבית'):_t('המשך'))+'</button></div>';
 }
 function fsqAskHTML(e,q){
   var W=q==='hard'?fseHardWords():[1,2,3,4,5].map(function(i){return fitFeelWord(i,{hard:0});});
@@ -42336,7 +42355,7 @@ function renderFitSummary(){
   entry.exercises.forEach(function(ex){var k=(ex.sets||[]).length||(ex.timed||[]).length;_ns+=k;if(k)_ne++;});
   if(_fsgFor!==entry.date){_fsgFor=entry.date;_fsgOn=-1;}
   fitUp(_fresh?'home':'history');
-  var q=fsqNow(entry),on=function(k){return !q||q===k||k==='did'&&q==='win';};
+  var q=fsqNow(entry),old=q&&_fsq.old,on=function(k){return !q||q===k||k==='did'&&q==='win'||old&&(k==='next'||k==='end');};
   var bg=function(n){return ' style="background-image:url('+A+n+'.webp)"';};
   var h='<div class="wsm'+(q?' wsq':'')+(q==='win'?' fst':'')+'">'+(q?fsqTop(entry,q):'');
   if(q==='hard'||q==='feel')h+=fsqAskHTML(entry,q);
@@ -42393,8 +42412,8 @@ function renderFitSummary(){
   }
   h+='</div>';
   }
-  if(q==='win')h+=ph+fsCoolHTML(entry);   // while the person is still warm, not only after the questions
-  if(on('next'))h+='<div id="ws-goals">'+fsgHTML(entry)+'</div>'+(q?fsqRestHTML(entry):'');
+  if(q==='win')h+=ph+(old?fseQHTML(entry):'');
+  if(on('next'))h+='<div id="ws-goals">'+fsgHTML(entry)+'</div>'+(q&&(!old||_fresh)?fsqRestHTML(entry):'');
   if(!q&&(entry.hard!==undefined||!entry.feel))h+=fseQHTML(entry);
   else if(!q){
   h+='<div class="ws-s"><div class="ws-h">'+fsIcon('face')+_t('איך זה הרגיש?')+'</div><div class="ws-fs">';
@@ -42402,17 +42421,16 @@ function renderFitSummary(){
   h+='</div></div>';
   }
   if(on('end')){
-  if(q)h+=fsqNote(entry);
+  if(q)h+=(_fresh?fsCoolHTML(entry):'')+(!old||_fresh?fsqTalk():'')+fsqNote(entry);
   else h+='<div class="ws-s"><div class="ws-h" id="ws-nh">'+fsIcon('quote')+_t('הערה על האימון')+'</div><textarea class="ws-no" id="ws-no" maxlength="600" aria-labelledby="ws-nh" placeholder="'+esc(_t('מה היה טוב, ומה לשנות בפעם הבאה?'))+'" oninput="fsNote(this)">'+esc(entry.note||'')+'</textarea></div>';
   /* the photo belongs to the summary, above */
-  if(_fresh)h+=fsCoolHTML(entry);   // its words say "today"
+  if(_fresh&&!q)h+=fsCoolHTML(entry);   // its words say "today"
   /* DIABETES: sugar before a workout AND after it (ADA). Before is in the
      workout's notes; after is here, and only for the workout just finished -
      a summary opened from the history a week later is not the moment. */
   if(typeof hlHas==='function'&&hlHas('dm')&&Date.now()-entry.date<2*3600000)
     h+='<div class="hl-wn"><div><i></i>'+esc(_t('סכרת: זה זמן טוב לבדוק סוכר, ולאכול משהו אם הוא נמוך'))+'</div>'+
        '<span>'+_t('מידע כללי ולא ייעוץ רפואי.')+'</span></div>';
-  if(q)h+=fsqTalk();   // last, so that it has somewhere to rise from
   if(_fresh&&!q)h+='<button class="ws-fin" onclick="_fitView=\'home\';renderFitness();window.scrollTo(0,0)">'+_t('סיימתי')+'</button>';
   /* the way back from an accidental finish, and the delete, drawn quiet */
   h+='<div class="ws-act">';
@@ -42425,7 +42443,7 @@ function renderFitSummary(){
   hydratePhotos();
   fsgSync();
   fsqUnroll();
-  if(_fresh&&(on('win')||q==='end'&&document.getElementById('ws-mip')))beemMount(document.getElementById('ws-mip'),{play:'counted'});
+  if(old)fsqMips();else if(_fresh&&(on('win')||q==='end'&&document.getElementById('ws-mip')))beemMount(document.getElementById('ws-mip'),{play:'counted'});
 }
 /* ── THE END OF EVERY OTHER WORKOUT (29 Dec) ──
    Asaf: "every workout must end with a summary - on the treadmill, how far you walked - and ask how hard it was, how it felt".
@@ -42465,7 +42483,7 @@ function fseFeel(v){if(_fitSummaryEntry.hard===undefined)fsPut('hard',0,1);fsFee
 function renderFitEnd(e){
   var log=loadWorkoutLog(),at=-1,i,fresh=Date.now()-e.date<3*3600000,nm=greetName(),A=liveBase()+'assets/fit/sum/',m=fitMetres(e),T=e.tread,F=e.follow,secs=(T&&T.secs)||(F&&F.secs)||e.secs||(+e.duration||0)*60,short=secs<60,hi,h,n=0,sets=0,ids,q;
   for(i=0;i<log.length;i++)if(log[i].date===e.date&&log[i].name===e.name)at=i;
-  var k1=fsqNow(e),on=function(k){return !k1||k1===k||k==='did'&&k1==='win';};
+  var k1=fsqNow(e),old=k1&&_fsq.old,on=function(k){return !k1||k1===k||k==='did'&&k1==='win'||old&&k==='end';};
   fitUp(fresh?'home':'history',fresh?fitEndGo:0);
   document.getElementById('hdr-title').textContent=!fresh?e.name:nm?_t('כל הכבוד, {name}',{name:nm}):_t('כל הכבוד');
   var ed=m>0&&T&&fresh,open=ed&&_fseOpen===e.date;
@@ -42476,7 +42494,7 @@ function renderFitEnd(e){
   h='<div class="wsm wse'+(k1?' wsq':'')+(k1==='win'?' fst':'')+'">'+(k1?fsqTop(e,k1):'')+(k1==='hard'||k1==='feel'?fsqAskHTML(e,k1):'');
   var h1=h;
   h='<div class="ws-s wse-c'+(k1?' wsh':'')+'"><div class="wse-top">'+(k1?'<div class="wsh-a"'+bg('dish')+'>'+fsHeroArt(e,0,m)+'</div>':fresh?'<div class="ws-dish"'+bg('dish')+'><div class="ws-mip" id="ws-mip"></div></div>':'')+
-    '<div class="wse-w">'+(k1&&m>0?'':'<small>'+(fresh?esc(e.name):dfmt(new Date(e.date),{weekday:'long',day:'numeric',month:'long'}))+'</small>')+'<div class="wse-n">'+(open?rb(-1,'&minus;'):'')+(ed?'<button class="wse-ed" aria-expanded="'+!!open+'" aria-label="'+esc(_t('לתקן את המרחק'))+'" onclick="fseDistOpen()">':'')+'<b>'+
+    '<div class="wse-w">'+(k1&&m>0||old?'':'<small>'+(fresh?esc(e.name):dfmt(new Date(e.date),{weekday:'long',day:'numeric',month:'long'}))+'</small>')+'<div class="wse-n">'+(open?rb(-1,'&minus;'):'')+(ed?'<button class="wse-ed" aria-expanded="'+!!open+'" aria-label="'+esc(_t('לתקן את המרחק'))+'" onclick="fseDistOpen()">':'')+'<b>'+
      (m>0?nfmt(toDisplayDist(m),{minimumFractionDigits:m<100?2:1,maximumFractionDigits:m<100?2:1})+' <i>'+esc(distUnit())+'</i>':short?wtFace(secs):esc(_t('{n} דקות',{n:e.duration||0})))+'</b>'+(ed?(open?'':fsIcon('pen'))+'</button>':'')+(open?rb(1,'+',1):'')+'</div>'+(m>0?'<small class="cap">'+(open?_t('איזה מרחק הראה ההליכון?'):_t('המרחק שעברת'))+'</small>':'')+(hi?'<span class="ws-pr">'+hi+'</span>':'')+'</div></div>';
   var h0=h;h='';
   if(m>0){
@@ -42505,19 +42523,19 @@ function renderFitEnd(e){
          '</span><span class="st-x"><b>'+esc(exLabel(x.name))+'</b><span>'+esc(_t('{n} סטים',{n:k}))+'</span></span></div>';});
     h+='</div></div>';
   }
-  if(k1==='win')h+=at<0?'':fsaWayHTML(e)+fsqMusHTML(e)+fsaFindsHTML(m>0?fsaWayFinds(e):[])+fsPhotoHTML(e)+(F&&F.cool?'':fsCoolHTML(e));
+  if(k1==='win')h+=at<0?'':fsaWayHTML(e)+fsqMusHTML(e)+fsaFindsHTML(m>0?fsaWayFinds(e):[])+fsPhotoHTML(e)+(old?fseQHTML(e):'');
   if(k1==='next')h+=fsqRestHTML(e);
-  if(F&&on('end')){
+  if(F&&!k1){
     if(fresh&&!F.cool&&_exState==='ready'&&(ids=stCooldown(e.exercises.map(function(x){return {name:x.name,sets:x.timed||[]};}))).length)
       h+='<details class="ws-s ws-st"><summary>'+fsIcon('stretch')+'<b>'+_t('שחרור ומתיחות לשרירים שעבדו היום')+'<small>'+esc(stSumText(ids))+'</small></b><button class="ws-stb" onclick="event.preventDefault();fsqCool(\''+ids.join(',')+'\')">'+_t('להתחיל')+'</button></summary>'+stListHTML(ids)+'</details>';
   }
-  if(at>=0&&on('end'))h+=(k1?fsqNote(e)+fsqTalk():'<div class="ws-s"><div class="ws-h" id="ws-nh">'+fsIcon('quote')+_t('הערה על האימון')+'</div><textarea class="ws-no" id="ws-no" maxlength="600" aria-labelledby="ws-nh" placeholder="'+esc(_t('מה היה טוב, ומה לשנות בפעם הבאה?'))+'" oninput="fsNote(this)">'+esc(e.note||'')+'</textarea></div>')+
+  if(at>=0&&on('end'))h+=(k1?(fresh&&!(F&&F.cool)?fsCoolHTML(e):'')+(!old||fresh?fsqTalk():'')+fsqNote(e):'<div class="ws-s"><div class="ws-h" id="ws-nh">'+fsIcon('quote')+_t('הערה על האימון')+'</div><textarea class="ws-no" id="ws-no" maxlength="600" aria-labelledby="ws-nh" placeholder="'+esc(_t('מה היה טוב, ומה לשנות בפעם הבאה?'))+'" oninput="fsNote(this)">'+esc(e.note||'')+'</textarea></div>')+
     '<div class="ws-act"><button onclick="deleteWorkout('+at+')">'+_t('מחק')+'</button><button onclick="_fitView=\'history\';renderFitness();window.scrollTo(0,0)">'+_t('כל האימונים')+'</button></div>';
   document.getElementById('content').innerHTML=h+(k1?fsqNav(e,k1):'')+'</div>';
   trdDraw();
   if(k1)hydratePhotos();
   fsqUnroll();
-  if(fresh&&(on('win')||k1==='end'&&document.getElementById('ws-mip')))beemMount(document.getElementById('ws-mip'),{play:'counted'});
+  if(old)fsqMips();else if(fresh&&(on('win')||k1==='end'&&document.getElementById('ws-mip')))beemMount(document.getElementById('ws-mip'),{play:'counted'});
 }
 /* ── THE SUMMARY'S PARTS (screen 6, 2 Dec) ── */
 /* the app's own icons, and the three this screen needed in the same box and stroke */
@@ -42636,6 +42654,9 @@ function fsCoolHTML(entry){
   /* after a walk, a run or a ride: the legs, three stretches that are done standing beside the machine */
   if(!ids.length&&_exState==='ready'&&fitMetres(entry)>0&&!/שחי/.test((entry.exercises[0]||{}).name))ids=['x284','x285','x288'];   // i18n-exempt: the library's own ids
   if(!ids.length||_fsq.cool===entry.date)return '';
+  /* on the last screen it is the main thing: what is waiting, seen at a glance, and one button */
+  if(fsqNow(entry))return '<div class="ws-s fsq-st"><h3>'+_t('שחרור ומתיחות לשרירים שעבדו היום')+'</h3><p>'+esc(stSumText(ids))+'</p><div class="fsq-sl">'+ids.map(function(id){return '<span class="st-th">'+stVidTag(stRow(id))+'</span>';}).join('')+'</div>'+
+    '<button class="ws-fin" onclick="fsqCool(\''+ids.join(',')+'\')">'+_t('למתיחות')+'</button></div>';
   return '<details class="ws-s ws-st"><summary>'+fsIcon('stretch')+'<b>'+_t('שחרור ומתיחות לשרירים שעבדו היום')+'<small>'+esc(stSumText(ids))+'</small></b>'+
     '<button class="ws-stb" onclick="event.preventDefault();fsqCool(\''+ids.join(',')+'\')">'+_t('להתחיל')+'</button></summary>'+stListHTML(ids)+'</details>';
 }
@@ -42817,7 +42838,7 @@ function renderFitHistory(){
     var vol=entry.exercises.reduce(function(a,ex){return a+ex.sets.reduce(function(b,s){return b+(s.weight||0)*(s.reps||0);},0);},0);
     h+='<div class="wh-c" onclick="fitOpenSummary('+i+')">';
     h+='<div class="wh-t">';
-    h+='<div class="wh-n">'+esc(entry.timer?wtPlanLabel(entry.timer):entry.type?wtLabel(entry.type):entry.name)+(entry.follow?' <span class="wh-gt">'+esc(_t('אימון על זמן'))+'</span>':'')+'</div>';
+    h+='<div class="wh-n">'+esc(entry.timer?wtPlanLabel(entry.timer):entry.type?wtLabel(entry.type):entry.name)+(entry.follow&&entry.name!==_t('אימון על זמן')?' <span class="wh-gt">'+esc(_t('אימון על זמן'))+'</span>':'')+'</div>';
     /* THE DELETE IS GONE FROM HERE, and it was the second thing read on every
        card. The whole card is a click target, so a 44px destructive control
        on its face - in the only strong colour on the screen - was a mis-aim
