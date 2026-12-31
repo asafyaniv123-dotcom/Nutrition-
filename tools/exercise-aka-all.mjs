@@ -274,6 +274,7 @@ const A = `
 520 בולגרי במוט,סקוואט בולגרי במוט
 525 לאנג׳ אחורי במוט,מכרע לאחור עם מוט
 528 סינגל לג rdl יד נגדית,דדליפט רגל אחת יד נגדית,דדליפט רגל אחת משקולת אחת,דדליפט רומני רגל אחת משקולת אחת,סינגל לג דדליפט משקולת אחת,קונטרלטרל rdl,contralateral single leg rdl,single leg rdl one dumbbell,opposite hand single leg rdl,single arm single leg rdl,one dumbbell single leg deadlift
+529 סלאם בול,מדבול סלאם,מדיסין בול סלאם,בול סלם,סלם בול,זריקת כדור כוח לרצפה,הטחת כדור,הטחת כדור לרצפה,זריקת כדור לרצפה,סלאם עם כדור כוח,med ball slam,slam ball,slam balls,overhead slam,mb slam
 2 חזה עם משקולות
 3 אינקליין ברבל פרס
 27 מתח על המוט,מתח אחיזה רגילה

@@ -4158,5 +4158,13 @@ export const EN = {
       'Finish all your reps, then switch leg and hand.'],
   m: ['The hip of the free leg opening out to the side — it should stay facing the floor.',
       'Rounding the lower back instead of hinging from the hips.',
-      'Adding weight before the balance is steady.'] }
+      'Adding weight before the balance is steady.'] },
+  'הטחת כדור כוח לרצפה': {
+  s: ['Stand with your feet hip-width apart and hold a medicine ball in both hands.',
+      'Raise the ball overhead with long arms and come up onto the balls of your feet.',
+      'Slam the ball hard into the floor just in front of your feet, bending at the hips and knees with a flat back.',
+      'Catch the ball as it bounces, or pick it up from the floor, and bring it back overhead. That is one rep.'],
+  m: ['Throwing with the arms alone instead of letting the abs and hips lead.',
+      'Rounding the back when you bend to pick up the ball.',
+      'Keeping your face over the ball: a bouncy one can come back up fast.'] }
 };

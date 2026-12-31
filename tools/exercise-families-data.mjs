@@ -119,7 +119,7 @@ export const FAMILIES = [
     'Calf Raise', 'Wadenheben', 'Elevación de talones', 'Extension des mollets', 'Calf raise', 'Elevação de panturrilha', 'カーフレイズ', '提踵', '提踵', 'رفع الكعبين'],
   ['הרמת קדמת השוק', 'שוקיים', [], '181',
     'Tibialis Raise', 'Tibialis-Heben', 'Elevación de tibial', 'Relevé du tibial', 'Sollevamento del tibiale', 'Elevação do tibial', 'チビアリスレイズ', '胫骨前肌抬起', '脛骨前肌抬起', 'رفع مقدمة الساق'],
-  ['כפיפות בטן', 'בטן', [], '182 183 184 186 187 238 252 385 401 402 410 411 417 434 437 440 462 463 464 465 473 493',
+  ['כפיפות בטן', 'בטן', [], '182 183 184 186 187 238 252 385 401 402 410 411 417 434 437 440 462 463 464 465 473 493 529',
     'Crunch', 'Crunches', 'Abdominales', 'Crunch', 'Crunch', 'Abdominal', 'クランチ', '卷腹', '捲腹', 'كرنش البطن'],
   ['הרמת רגליים וברכיים', 'בטן', ['מכופפי ירך'], '185 188 189 190 191 198 199 247 254 325 326 369 380 409 416 431 435 438 439 441 442 443 444 445 513 522',
     'Leg & Knee Raises', 'Bein- und Knieheben', 'Elevación de piernas y rodillas', 'Relevés de jambes et de genoux', 'Sollevamenti di gambe e ginocchia', 'Elevação de pernas e joelhos', 'レッグ・ニーレイズ', '举腿与提膝', '舉腿與提膝', 'رفع الأرجل والركبتين'],
