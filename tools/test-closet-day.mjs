@@ -41,9 +41,9 @@ async function firstDay() {
   ok(Object.keys(await cur()).length === 3 && await p.locator('#cn-look').count() === 1, 'three pictures of what is worn today make the first look');
   const a = await p.evaluate(async () => { const s = await photoGet(loadCloset()[0].ref), i = new Image(); await new Promise((r) => { i.onload = r; i.src = s; }); return [i.naturalWidth, i.naturalHeight, s.slice(0, 14)]; });
   ok(a[2] === 'data:image/png' && a[0] > a[1] * 1.2, 'cut to the garment itself', a);
-  await p.locator('.cn-go').click(); ok(await p.evaluate(() => closetSame(closetWornOn(todayStr()).items, closetCurrent())), 'one button marks today');
-  await p.reload(); await p.waitForTimeout(2500); ok(await p.locator('.cn-go.on').count() === 1, 'and it is still marked after a reload');
-  await p.locator('.cn-go').click(); ok(await p.evaluate(() => !closetWornOn(todayStr())), 'a second tap takes it back'); ok(await n() === 3, 'nothing doubled'); await c.close();
+  await p.locator('.cn-go').click(); ok(await p.locator('.cn-go').count() === 0 && await p.evaluate(() => closetSame(closetWornOn(todayStr()).items, closetCurrent())), 'one button marks today');
+  await p.reload(); await p.waitForTimeout(2500); ok(await day() === '✓ זה הלוק שלך היום', 'and it is still marked after a reload');
+  await p.locator('.cn-two button').first().click(); ok(await p.evaluate(() => !closetWornOn(todayStr())), 'and it can be undone'); ok(await n() === 3, 'nothing doubled'); await c.close();
 }
 async function full() {
   const { c, p, pic, cur } = await open();
@@ -56,12 +56,19 @@ async function full() {
   await p.locator('.cn-sh .cn-chips button', { hasText: 'שמלה' }).click(); await p.locator('.cn-strip .cn-c').first().click(); o = await cur(); ok(o.dress === 'd1' && !o.top && !o.bottom && o.shoes === 's1', 'a dress replaces the pair', o);
   await p.locator('.cn-sh .cn-chips button', { hasText: 'חולצה' }).click(); await p.locator('.cn-strip .cn-c').first().click(); o = await cur(); ok(!o.dress && o.top && o.bottom, 'a shirt brings trousers back', o);
   await p.locator('.cn-sh .cn-go').click(); await p.locator('.cn-two button').nth(1).click(); await p.locator('.cn-two button').nth(1).click(); ok(await p.evaluate(() => loadOutfits().length) === 1, 'a look is saved once');
-  await p.evaluate(() => closetTapItem('t2')); await p.locator('.cn-sh .cn-ln').nth(3).click(); await p.waitForSelector('.crop-ok'); await p.locator('.crop-ok').click(); await p.waitForTimeout(500);
+  await p.locator('.cn-tb [data-tab=looks]').click(); ok(await p.locator('.cn-lk em').innerText() === 'לא לבשת לאחרונה', 'a saved look says when it was worn');
+  await p.locator('.cn-tb [data-tab=items]').click(); ok(await p.locator('label.cn-go').innerText() === '+ להוסיף בגדים' && await p.locator('.cn-grid .cn-c').count() === 7 && await p.evaluate(() => document.querySelector('.cn-grid .cn-c').getAttribute('aria-label')) === 'חולצה', 'the clothes: adding on top, shirts first');
+  await p.evaluate(() => closetTapItem('t2')); await p.locator('.cn-sh .cn-ln').first().click(); ok(await p.locator('.cn-sh .cn-ln').count() === 2, 'both picture tools behind one line'); await p.locator('.cn-sh .cn-ln').nth(1).click(); await p.waitForSelector('.crop-ok'); await p.locator('.crop-ok').click(); await p.waitForTimeout(500);
   ok(await p.evaluate(async () => { const s = await photoGet(closetById('t2').ref), i = new Image(); await new Promise((r) => { i.onload = r; i.src = s; }); const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(3, 3, 1, 1).data[3] === 0; }), 'a hand crop keeps the cut-out clear');
   ok(await p.evaluate(() => closetById('t2').seasons.join()) === 'w' && !/חורף|אביב|קיץ|סתיו|עונ/.test(await p.locator('#content').innerText()), 'the old season tag is kept and shown nowhere');
   const S = await p.evaluate(() => { const d = appNow(); for (let i = 1; i < 8; i++) { d.setDate(d.getDate() - 1); localStorage.setItem(CLOSET_WORN + dtStamp(d), JSON.stringify({ items: { top: i % 2 ? 't1' : 't2', bottom: 'b1', shoes: 's1' }, ts: 1 })); } saveOutfits([]); let y = 0, old = 0, said = 0; for (let i = 0; i < 600; i++) { const v = closetSuggest(); if (v.items.top === 't1') y++; if (v.items.top === 't3') { old++; if (v.why === 'oldtop') said++; } } return { y, old, said }; });
   ok(S.y < 90 && S.old > 60 && S.said === S.old, "yesterday's shirt is rarely offered, one long unworn is, and it says so", S);
-  await p.evaluate(() => closetTapItem('t3')); await p.locator('.cn-sh .cn-ln.red').click(); await p.locator('#cf-yes').click(); ok(await p.evaluate(() => !closetById('t3')), 'taken out after a question'); await c.close();
+  await p.evaluate(() => closetTapItem('t3')); await p.locator('.cn-sh .cn-ln.red').click(); await p.locator('#cf-yes').click(); ok(await p.evaluate(() => !closetById('t3')), 'taken out after a question');
+  await p.setInputFiles('label.cn-go input[multiple]', [1, 2].map(() => ({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from(P.t1[1].split(',')[1], 'base64') }))); await p.waitForSelector('.cn-kinds', { timeout: 40000 });
+  ok(await p.locator('.cn-sh .cn-sub').innerText() === 'בגד 1 מתוך 2' && await p.locator('.cn-kinds').first().innerText() === 'חולצה\nמכנסיים\nנעליים', 'the kinds: the common three first, and how many are left');
+  for (const n of [1, 2]) { await p.waitForFunction((n) => { const s = document.querySelector('.cn-sh .cn-sub'); return s && s.innerText.includes('בגד ' + n); }, n, { timeout: 40000 }); await p.locator('.cn-kinds button', { hasText: 'גרביים' }).click(); }
+  await p.waitForFunction(() => !_clAdd.on); await p.locator('.cn-go').click(); ok(await p.locator('.cn-tb .on').innerText() === 'הבגדים', 'a closet that has looks goes back to the clothes, not to a new look');
+  await p.evaluate(() => closetTapItem('b2')); await p.locator('.cn-sh .cn-go').click(); ok(await p.locator('.cn-tb .on').innerText() === 'היום' && (await cur()).bottom === 'b2', 'to wear a garment opens today, wearing it'); await c.close();
 }
 async function dressDay() {
   const { c, p, file, cur } = await open();
