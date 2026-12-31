@@ -307,6 +307,17 @@ const A = `
 182 כפיפות בטן פשוטות
 67 כיסא רומי,כיסא קומר,כיסא קומר לגב,כיסא כומר לגב,כיסא כומר להרמות גב,רומן צ׳ייר,הרמות גב בכיסא רומי,roman chair
 65 הרמת גב בכיסא רומי,הרמת גב בכיסא קומר,הרמת גב בכיסא כומר,hyperextension on roman chair
+7 hammer strength chest press,האמר סטרנגת׳ חזה
+51 hammer strength row,האמר סטרנגת׳ חתירה,iso row,plate loaded row
+52 hammer strength high row
+74 hammer strength shoulder press,האמר סטרנגת׳ כתפיים
+96 seated dumbbell curl,יד קדמית בישיבה,כפיפת מרפק בישיבה
+107 machine preacher curl,preacher curl machine,סקוט במכונה,פריצ׳ר במכונה
+170 good girl machine
+174 bad girl machine
+189 captains chair,captain's chair,vertical knee raise,הרמת ברכיים במתקן
+502 side lunge,lateral lunge,לאנג׳ הצידה,לאנג׳ לצד,מכרע צידי
+507 single leg kickback,quadruped kickback,בעיטת חמור בלי גומייה,בעיטה אחורית על הברכיים
 `;
 const F = 'data/exercises.json', raw = fs.readFileSync(F, 'utf8'), J = JSON.parse(raw), by = {}, own = {}, bad = [];
 for (const e of J.exercises) { by[e.id] = e; own[e.n] = e.id; }
