@@ -29,7 +29,15 @@ async function open(can) {
 }
 async function firstDay() {
   const { c, p, file, cur, n } = await open();
-  for (const [k, col] of [['top', '#a03020'], ['bottom', '#203a80'], ['shoes', '#402010']]) { await p.setInputFiles(`.cn-slot.s-${k} input`, await file(k, col)); await p.waitForFunction((x) => loadCloset().some((g) => g.cat === x), k, { timeout: 40000 }); await p.waitForTimeout(300); }
+  const ex = () => p.locator('#cn-look [data-ex]').count(), day = () => p.locator('.cn-day').innerText();
+  ok(await ex() === 3 && await p.locator('.cn-tag').count() === 1 && await n() === 0, 'an empty closet shows an example look, marked as one, and stores none of it');
+  ok(await p.evaluate(() => Promise.all([...document.querySelectorAll('#cn-look img')].map((i) => i.decode().then(() => i.naturalWidth > 50, () => false))).then((v) => v.every(Boolean))), 'its pictures load');
+  await p.setInputFiles('label.cn-go input', await file('top', '#a03020')); await p.waitForSelector('.cn-kinds', { timeout: 40000 }); await p.locator('.cn-kinds button', { hasText: 'חולצה' }).click(); await p.waitForTimeout(400);
+  ok(await ex() === 2 && await day() === 'החולצה שלך כבר פה' && await p.locator('.cn-tag').count() === 0, 'the first garment takes the drawn one\'s place', await day());
+  { const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.locator('#cn-look [data-cat=shoes]').click({ position: { x: 8, y: 45 } })]); await fc.setFiles(await file('shoes', '#402010')); }
+  await p.waitForFunction(() => loadCloset().some((g) => g.cat === 'shoes'), null, { timeout: 40000 }); await p.waitForTimeout(400); ok(await ex() === 1, 'a tap on the drawn shoes takes a picture of shoes');
+  await p.reload(); await p.waitForTimeout(2500); ok(await ex() === 1 && await p.locator('label.cn-go').innerText() === 'לצלם את המכנסיים', 'after a reload it still asks only for the trousers');
+  await p.setInputFiles('label.cn-go input', await file('bottom', '#203a80')); await p.waitForFunction(() => loadCloset().length === 3, null, { timeout: 40000 }); await p.waitForTimeout(400); ok(await ex() === 0, 'and then the example is gone');
   ok(Object.keys(await cur()).length === 3 && await p.locator('#cn-look').count() === 1, 'three pictures of what is worn today make the first look');
   const a = await p.evaluate(async () => { const s = await photoGet(loadCloset()[0].ref), i = new Image(); await new Promise((r) => { i.onload = r; i.src = s; }); return [i.naturalWidth, i.naturalHeight, s.slice(0, 14)]; });
   ok(a[2] === 'data:image/png' && a[0] > a[1] * 1.2, 'cut to the garment itself', a);
@@ -55,6 +63,13 @@ async function full() {
   ok(S.y < 90 && S.old > 60 && S.said === S.old, "yesterday's shirt is rarely offered, one long unworn is, and it says so", S);
   await p.evaluate(() => closetTapItem('t3')); await p.locator('.cn-sh .cn-ln.red').click(); await p.locator('#cf-yes').click(); ok(await p.evaluate(() => !closetById('t3')), 'taken out after a question'); await c.close();
 }
+async function dressDay() {
+  const { c, p, file, cur } = await open();
+  await p.setInputFiles('label.cn-go input', await file('dress', '#702060')); await p.waitForSelector('.cn-kinds', { timeout: 40000 }); await p.mouse.click(195, 40); await p.waitForTimeout(300);
+  ok(await p.locator('button.cn-go').innerText() === 'מה זה?', 'a kind left open is asked for again'); await p.locator('button.cn-go').click(); await p.locator('.cn-kinds button', { hasText: 'שמלה' }).click(); await p.waitForTimeout(300);
+  ok(await p.locator('#cn-look [data-cat]').count() === 2 && await p.locator('#cn-look [data-ex]').count() === 1, 'a dress leaves only the drawn shoes');
+  await p.locator('.cn-quiet').click(); await p.waitForTimeout(300); const o = await cur(); ok(o.dress && Object.keys(o).length === 1 && await p.locator('[data-ex]').count() === 0, 'enough is enough: the look without the example', o); await c.close();
+}
 async function many(can) {
   const { c, p, st, file } = await open(can); await p.evaluate(() => localStorage.setItem('ai_ok', '1'));
   st.kinds = ['top', '', 'shoes']; const F = [await file('top', '#a03020'), await file('bottom', '#203a80'), await file('shoes', '#402010')];
@@ -64,5 +79,5 @@ async function many(can) {
   await p.waitForFunction(() => !_clAdd.on); ok(await p.evaluate(() => loadCloset().map((x) => x.cat).join()) === 'top,bottom,shoes' && (can || !st.sent), can ? 'one tap finished it' : 'with no such server nothing is sent, and a tap per garment does it');
   await p.locator('.cn-go').click(); ok(await p.locator('#cn-look [data-cat]').count() === 3, 'and they become a look'); await c.close();
 }
-await Promise.all([firstDay(), full(), many(1), many(0)]);
+await Promise.all([firstDay(), full(), many(1), many(0), dressDay()]);
 await b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
