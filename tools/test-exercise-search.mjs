@@ -109,7 +109,7 @@ const PROBES = [
   /* טרייספס names the MUSCLE, not a movement, so any triceps exercise is a
      fair first answer; this only asserts that the word reaches the group at
      all, which it did not before. */
-  ['טרייספס', 'מקבילים לטרייספס'],
+  ['טרייספס', 'פשיטת מרפק בפולי'],
   ['פושאפ', 'שכיבות סמיכה'], ['push up', 'שכיבות סמיכה'],
   ['דיפס', 'מקבילים'], ['dips', 'מקבילים'],
   ['שראגס', 'משיכת כתפיים במשקולות'], ['shrug', 'משיכת כתפיים במשקולות'],
