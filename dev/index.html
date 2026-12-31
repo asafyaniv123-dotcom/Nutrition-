@@ -28191,6 +28191,7 @@ function goRoute(){
   },60);
 }
 function enterModule(mod){
+  if(AREAS_OUT[mod]){goHome();return;}   // an old shortcut to an area that is not in this version
   if(olpBlocks(mod))return;
   _fitUpTo=null;setTimeout(hdrHomePaint,0);   // the header's pill is "בית" again until fitness says otherwise
   /* (the first-visit card is gone: each area explains itself) */
@@ -58636,6 +58637,9 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)pain
    No stored choice at all means "show everything" - the app someone already
    knows does not rearrange itself the first time they open this version. */
 var AREAS_KEY='home_areas';
+/* an area not in this version: off the home, the lists and the first run. What it holds is kept, not deleted */
+var AREAS_OUT={hobbies:1};
+if(AREAS_OUT.hobbies)try{hbCommit();}catch(e){}   // a hobby timer left running is written down, there is no screen left to stop it on
 var HOME_AREAS;langOn(function(){HOME_AREAS=[
   {id:'nutrition',color:PAL.violet500,title:''+_t('תזונה')+'',sub:''+_t('מעקב ארוחות, מאקרו ומים')+'',
    svg:'<svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-8 8 8 8 0 0 1-8-8Z"/><path d="M9 7c0-1 1-1.5 1-2.5S9 3 9 3"/><path d="M13.5 7c0-1 1-1.5 1-2.5s-1-1.5-1-1.5"/></svg>'},
@@ -58653,7 +58657,7 @@ var HOME_AREAS;langOn(function(){HOME_AREAS=[
    svg:'<svg viewBox="0 0 24 24"><rect x="3.6" y="5" width="16.8" height="15" rx="3"/><path d="M3.6 9.6h16.8"/><path d="M8 3.2v3.4"/><path d="M16 3.2v3.4"/></svg>'},
   {id:'closet',color:'#b07aa1',title:''+_t('הארון שלי')+'',sub:''+_t('לצלם בגדים ולהרכיב לוקים')+'',fresh:true,
    svg:'<svg viewBox="0 0 24 24"><path d="M9 3.4h6l3.2 3.1-2.3 2.2-.9-.8v12.7H7l0-12.7-.9.8L3.8 6.5Z"/></svg>'}
-];});
+].filter(function(a){return !AREAS_OUT[a.id];});});
 /* ── THE DOOR ──
    Five cards, and every answer goes into a setting the app already had. */
 var DOOR_KEY='app_onboarded',CAME_KEY='app_came_for';
@@ -62101,6 +62105,12 @@ function hcmdHeardSet(on){
   var els=document.querySelectorAll('#home-grid [data-area]'),i;
   for(i=0;i<els.length;i++)els[i].classList.toggle('heard',!!on[els[i].getAttribute('data-area')]);
 }
+/* a goal went to the hobbies' list, and "open hobbies" to its screen: without the area a goal is kept as a moment, once it is confirmed */
+function hcmdOut(r){
+  if(!r||!AREAS_OUT.hobbies)return r;
+  if(r.intent==='open'&&r.area==='hobbies')return {intent:'unclear'};
+  return r.intent==='goal'?{intent:'moment',text:r.text}:r;
+}
 function hcmdGo(){
   var el=document.getElementById('hcmd-in');
   var q=el?String(el.value).trim():'';
@@ -62123,6 +62133,8 @@ function hcmdGo(){
        somewhere is not something to do alongside other things, so "open"
        only ever stands alone. */
     var rs=[],k;
+    x.j.route=hcmdOut(x.j.route);x.j.routes=(x.j.routes||[]).map(hcmdOut);
+    if(x.j.routes.length>1)x.j.routes=x.j.routes.filter(function(r){return r.intent!=='unclear';});
     hcmdHeardFrom(x.j.routes||[x.j.route]);
     for(k=0;k<(x.j.routes||[]).length;k++)if(x.j.routes[k].intent!=='open')rs.push(x.j.routes[k]);
     if(rs.length>1){_hcmd.multi=rs;hcmdPaint();return;}
@@ -62891,7 +62903,7 @@ function hchSwap(k){
 var PRG_C={violet:['#a690cf','#8d7ab0','#ddd2f2'],coral:['#f09a85','#e9775c','#ffd0c3'],terra:['#e9946f','#d9724f','#ffd2bd'],
   blue:['#8db3df','#6f97c8','#d6e5f5'],green:['#86bf84','#5f9f60','#cfe6c9'],amber:['#f1c470','#d9a441','#fbe6bd']};
 var PRG_GROUPS={nutrition:['weight','food','water'],fitness:['strength','volume','steps'],
-  me:['weight','food','water','strength','volume','steps','hobbies','mood','book']};
+  me:['weight','food','water','strength','volume','steps','hobbies','mood','book'].filter(function(k){return !AREAS_OUT[k];})};
 var PRG_W=330,_prg={list:[],cur:'',one:null},PRG_GRID='prg_grid';
 function prgName(k){
   return {weight:_t('משקל גוף'),food:_t('קלוריות'),water:_t('מים'),strength:_t('כוח בתרגילים'),volume:_t('נפח אימונים'),
