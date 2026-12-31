@@ -828,7 +828,23 @@ const ROUTE_INTENTS = ['food', 'water', 'quote', 'moment', 'journal', 'task',
   'person_note', 'steps', 'goal', 'open', 'unknown'];
 const ROUTE_AREAS = ['nutrition', 'fitness', 'hobbies', 'endofday', 'insights',
   'people', 'planning', 'closet', 'journal', ''];
-function routeClean(o, people) {
+/* A PLANNED THING, SAID OUT LOUD (31 Dec, body v:2): an app that asks for it also gets the end, the place, a reminder, a repeat
+   and the kind of workout. A day nobody said comes back EMPTY and the app asks; an app without v:2 gets today, as before.
+   Same rule as the rest: a day repeat needs its days, an end needs a start and comes after it, a last day never precedes the first. */
+const ROUTE_WORKOUTS = ['strength', 'cardio', 'hiit', 'yoga', 'swim', 'cycle', 'walk', 'sport', 'pilates', 'dance', 'football', 'basketball',
+  'tennis', 'padel', 'martial', 'boxing', 'climb', 'volley', 'surf', 'skate', 'iceskate', 'ski', 'ride', 'row'];
+function routePlan(o, out, today) {
+  const s = scheduleClean({ items: [{ text: out.text, repeat: o.repeat, days: o.days, date: out.date, start: out.time, end: o.end, until: o.until }] },
+    /^\d{4}-\d{2}-\d{2}$/.test(today || '') ? today : '')[0];
+  // a weekly repeat with neither weekday nor date is not a repeat anybody can place: the app asks for the day
+  const k = s || { repeat: 'none', days: [], end: '', until: '' };
+  const m = Math.round(Number(o.remind));
+  return { repeat: k.repeat, days: k.days, end: k.end, until: k.until,
+    place: String(o.place == null ? '' : o.place).replace(/\s+/g, ' ').trim().slice(0, 80),
+    remind: isFinite(m) && o.remind !== null && m >= 0 && m <= 1440 ? m : -1,
+    workout: ROUTE_WORKOUTS.includes(o.workout) ? o.workout : '' };
+}
+function routeClean(o, people, v2, today) {
   const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
   const int = (v, lo, hi) => { const x = Math.round(Number(v)); return isFinite(x) && x >= lo && x <= hi ? x : 0; };
   const out = {
@@ -855,6 +871,7 @@ function routeClean(o, people) {
   if (['quote', 'moment', 'journal', 'task', 'person_note', 'goal', 'food'].includes(out.intent) && !out.text)
     out.intent = 'unknown';
   if ((out.intent === 'water' || out.intent === 'steps') && !out.amount) out.intent = 'unknown';
+  if (v2 && out.intent === 'task') Object.assign(out, routePlan(o, out, today));
   return out;
 }
 
@@ -3445,6 +3462,39 @@ async function routeRequest(req, env, ctx, M) {
       const book = String((b && b.book) || '').slice(0, 120);
       const people = Array.isArray(b && b.people)
         ? b.people.map((p) => String(p).slice(0, 40)).filter(Boolean).slice(0, 80) : [];
+      const v2 = Number(b && b.v) === 2;
+
+      /* WHILE THEY ARE STILL SPEAKING (31 Dec): only which areas to light, up to six times a sentence, so it is a small question to
+         the small model. It never costs the person anything but a light that stays off: any trouble is an empty list. */
+      if (b && b.hint) {
+        const hk = 'rh:' + new Date().toISOString().slice(0, 10) + ':' + (req.headers.get('CF-Connecting-IP') || 'unknown');
+        const hn = Number((await env.SUBS.get(hk)) || 0);
+        if (hn >= Number(env.HINT_DAILY_CAP || 600)) return json({ ok: true, areas: [] });
+        await env.SUBS.put(hk, String(hn + 1), { expirationTtl: 172800 });
+        const AREAS = ['nutrition', 'fitness', 'endofday', 'people', 'planning', 'closet', 'insights'];
+        try {
+          const h = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-api-key': env.AI_KEY, 'anthropic-version': '2023-06-01' },
+            body: JSON.stringify({
+              model: 'claude-haiku-5-5', max_tokens: 1500,
+              output_config: { effort: 'low', format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false, required: ['areas'],
+                properties: { areas: { type: 'array', items: { type: 'string', enum: AREAS } } } } } },
+              system: 'A person is speaking to a personal life app and has not finished. Say which areas of the app what they said so far is for. ' +
+                'You never answer them.\n' +
+                'nutrition: food or drink they had. planning: something to do, an event or a reminder. fitness: steps, or a workout; a workout they plan ' +
+                'for a day is both planning and fitness. people: something to remember about one of their people. endofday: a moment from today or a journal ' +
+                'line. closet, insights: only when they ask to open them.\nOnly areas you are sure of, else an empty list.\n' +
+                'Their people: ' + (people.length ? people.join(', ') : '(none)') + '.',
+              messages: [{ role: 'user', content: q }],
+            }),
+          });
+          const d = await h.json();
+          if (!h.ok || d.stop_reason !== 'end_turn') return json({ ok: true, areas: [] });
+          const o = JSON.parse((d.content || []).filter((c) => c.type === 'text').map((c) => c.text).join(''));
+          return json({ ok: true, areas: [...new Set((o.areas || []).filter((x) => AREAS.includes(x)))] });
+        } catch { return json({ ok: true, areas: [] }); }
+      }
 
       const cap = Number(env.ROUTE_DAILY_CAP || 150);
       const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
@@ -3455,6 +3505,33 @@ async function routeRequest(req, env, ctx, M) {
       await env.SUBS.put(ipKey, String(used + 1), { expirationTtl: 172800 });
 
       const wd = new Date(today + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+      const TASK1 =
+        '- task: something to do. text = the task, short. date = YYYY-MM-DD when a\n' +
+        '  day is said or implied ("tomorrow", "on Sunday"), else today. time =\n' +
+        '  HH:MM 24-hour when a time is said, else empty. "Call Dana tomorrow" is a\n' +
+        '  task.\n';
+      const TASK2 =
+        '- task: something to do, an event, a workout they plan, or a reminder,\n' +
+        '  on any day ahead. text = what it is, short, in their words, without the\n' +
+        '  day, the time, the place or "remind me" ("coffee with Noa").\n' +
+        '  date = YYYY-MM-DD when a day was said or clearly implied ("tomorrow",\n' +
+        '  "on Sunday" is the next one, "tonight", "in two hours"). When NO day was\n' +
+        '  said, date is EMPTY: the app asks them. Never fill in a day yourself.\n' +
+        '  A day said once holds for the things that plainly follow it ("tomorrow\n' +
+        '  gym at seven and then lunch with Dana").\n' +
+        '  time = the start, HH:MM 24-hour, only when an hour was said; "in the\n' +
+        '  evening" alone is no hour, so empty. end = HH:MM when an end or a length\n' +
+        '  was said ("for two hours"), else empty. place = where, if said.\n' +
+        '  remind = minutes before the start to remind them, only if they asked to\n' +
+        '  be reminded: 0 at the time itself ("remind me at ten to call"), 30 for\n' +
+        '  "half an hour before". -1 when they did not ask.\n' +
+        '  repeat = "weekly" ("every Wednesday"), "daily" (every day, or a span of\n' +
+        '  days: "vacation from the 3rd to the 8th"), else "none". days = for\n' +
+        '  weekly, the weekdays, 0 = Sunday ... 6 = Saturday. For a repeat, date is\n' +
+        '  its first day if said and until its LAST day, inclusive, if it ends.\n' +
+        '  workout = the kind, only for training they plan to do: strength for the\n' +
+        '  gym, weights or a muscle ("leg workout"), cardio for a run, or one of\n' +
+        '  the other kinds. Empty for anything else.\n';
       const SYSTEM =
         'You sort one sentence a person typed into a personal life app into the\n' +
         'place it belongs. You never answer the person; you only classify.\n' +
@@ -3472,10 +3549,7 @@ async function routeRequest(req, env, ctx, M) {
         '  quoted sentence alone, without the request around it. page if said.\n' +
         '- moment: a small thing that happened today that they want to remember.\n' +
         '- journal: they want to write in their journal, or a longer reflection.\n' +
-        '- task: something to do. text = the task, short. date = YYYY-MM-DD when a\n' +
-        '  day is said or implied ("tomorrow", "on Sunday"), else today. time =\n' +
-        '  HH:MM 24-hour when a time is said, else empty. "Call Dana tomorrow" is a\n' +
-        '  task.\n' +
+        (v2 ? TASK2 : TASK1) +
         '- person_note: something to remember ABOUT one of their people (what they\n' +
         '  said, like, are going through). person = the name exactly as in the\n' +
         '  list below. Only names from that list.\n' +
@@ -3504,8 +3578,11 @@ async function routeRequest(req, env, ctx, M) {
           amount: { type: 'integer' },
           page: { type: 'integer' },
           area: { type: 'string' },
+          ...(v2 ? { end: { type: 'string' }, place: { type: 'string' }, remind: { type: 'integer' }, repeat: { type: 'string', enum: SCHED_REPEATS },
+            days: { type: 'array', items: { type: 'integer' } }, until: { type: 'string' }, workout: { type: 'string', enum: ['', ...ROUTE_WORKOUTS] } } : {}),
         },
-        required: ['intent', 'text', 'person', 'date', 'time', 'amount', 'page', 'area'],
+        required: ['intent', 'text', 'person', 'date', 'time', 'amount', 'page', 'area',
+          ...(v2 ? ['end', 'place', 'remind', 'repeat', 'days', 'until', 'workout'] : [])],
         additionalProperties: false,
       };
       const SCHEMA = { type: 'object', properties: { items: { type: 'array', items: ITEM } },
@@ -3523,7 +3600,7 @@ async function routeRequest(req, env, ctx, M) {
           },
           body: JSON.stringify({
             model: 'claude-opus-5-5',
-            max_tokens: 2000,
+            max_tokens: v2 ? 4000 : 2000,
             fallbacks: 'default',
             /* low: this is sorting one sentence, and the person is waiting on
                the home screen for it */
@@ -3548,9 +3625,9 @@ async function routeRequest(req, env, ctx, M) {
       const text = ((d && d.content) || []).filter((c) => c.type === 'text').map((c) => c.text).join('');
       let o;
       try { o = JSON.parse(text); } catch { return json({ error: 'unreadable answer', why: text.slice(0, 200) }, 502); }
-      /* every item checked on its own; at most six. route stays the first, for
+      /* every item checked on its own; at most six, ten for v2. route stays the first, for
          an app that knows only one */
-      let routes = ((o && Array.isArray(o.items)) ? o.items : []).slice(0, 6).map((it) => routeClean(it, people));
+      let routes = ((o && Array.isArray(o.items)) ? o.items : []).slice(0, v2 ? 10 : 6).map((it) => routeClean(it, people, v2, today));
       if (routes.length > 1) routes = routes.filter((r) => r.intent !== 'unknown');
       if (!routes.length) routes = [unknown];
       return json({ ok: true, route: routes[0], routes });
