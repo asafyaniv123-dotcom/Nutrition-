@@ -91,7 +91,7 @@ export const FAMILIES = [
     'Wall Sit', 'Wandsitzen', 'Sentadilla en pared', 'Chaise', 'Wall sit', 'Cadeirinha', '空気椅子', '靠墙静蹲', '靠牆靜蹲', 'الجلوس على الحائط'],
   ['דדליפט', 'ירך אחורית', ['ישבן', 'זוקפי גב', 'טרפז עליון', 'אמה'], '57 58 512',
     'Deadlift', 'Kreuzheben', 'Peso muerto', 'Soulevé de terre', 'Stacco', 'Levantamento terra', 'デッドリフト', '硬拉', '硬舉', 'الرفعة الميتة'],
-  ['דדליפט רומני', 'ירך אחורית', ['ישבן', 'זוקפי גב'], '149 150 151 152 339 318 347 359 478 517',
+  ['דדליפט רומני', 'ירך אחורית', ['ישבן', 'זוקפי גב'], '149 150 151 152 339 318 347 359 478 517 528',
     'Romanian Deadlift', 'Rumänisches Kreuzheben', 'Peso muerto rumano', 'Soulevé de terre roumain', 'Stacco rumeno', 'Stiff romeno', 'ルーマニアンデッドリフト', '罗马尼亚硬拉', '羅馬尼亞硬舉', 'الرفعة الرومانية'],
   ['כפיפת ברך', 'ירך אחורית', ['שוקיים'], '153 154 155 246 156 157 263 423 491 515 526',
     'Leg Curl', 'Beinbeugen', 'Curl femoral', 'Leg curl', 'Leg curl', 'Mesa flexora', 'レッグカール', '腿弯举', '腿彎舉', 'ثني الساق'],

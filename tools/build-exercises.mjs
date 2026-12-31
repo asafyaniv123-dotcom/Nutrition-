@@ -674,7 +674,9 @@ const RAW=[
 ['לאנג׳ לאחור עם מוט',['ארבע ראשי','ישבן'],['מוט'],'Barbell Reverse Lunge',['לאנג׳ אחורי עם מוט','צעד לאחור עם מוט'],'x525'],
 ['כפיפת ברך בשכיבה על הבטן עם גומייה','ירך אחורית',['גומייה'],'Band Prone Single-Leg Hamstring Curl',['כפיפת ברך עם גומייה','המסטרינג בגומייה בשכיבה'],'x526'],
 /* x527-x527 the workout youtu.be/L-l100-w2. */
-['כפיפה צידית עם מוט','אלכסונים',['מוט'],'Barbell Side Bend',['סייד בנד עם מוט','הטיה לצד עם מוט'],'x527']
+['כפיפה צידית עם מוט','אלכסונים',['מוט'],'Barbell Side Bend',['סייד בנד עם מוט','הטיה לצד עם מוט'],'x527'],
+/* x528-x528 the workout youtu.be/L-l100-w2. */
+['דדליפט על רגל אחת עם משקולת ביד הנגדית','ירך אחורית',['משקולות יד'],'Single-Leg Romanian Deadlift, One Dumbbell in the Opposite Hand',['סינגל לג rdl משקולת אחת','contralateral rdl'],'x528']
 ];
 
 const list=RAW.map(function(r,i){
