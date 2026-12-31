@@ -1653,6 +1653,21 @@ html[dir=ltr] .gt-pip{transform-origin:top left}
   box-shadow:inset 1px 2px 4px var(--nu-shade),inset -1px -1px 3px var(--nu-lit)}
 .gts .st-list{margin:2px 0}
 .gts .st-th{background:#140f0c}
+.sts .st-li{padding:9px 0;gap:13px}
+.sts .st-th{width:64px;height:64px;border-radius:16px}
+.sts .st-x b{font-size:17px;white-space:normal;line-height:1.2}
+.sts .st-x span{font-size:14px}
+.sts .sts-x{flex:none;width:44px;height:44px;border:0;background:none;font:inherit;font-size:22px;line-height:1;color:var(--nu-muted);cursor:pointer}
+.sts .gt-nm{text-wrap:balance;font-size:min(6.6vw,27px)}
+.sts .gt-of{font-size:16px;margin-top:6px}
+.sts .wtr-b{font-size:18px}
+.ste{display:flex;flex-direction:column}
+.ste-m{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.ste-p{width:min(46vw,190px);aspect-ratio:1;margin-bottom:22px}
+.ste-l{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:26px}
+.ste-l .st-th{position:relative;overflow:visible;width:58px;height:58px;background:none}
+.ste-l .st-th video{border-radius:16px}
+.ste-l .st-th::after{content:'\2713';position:absolute;bottom:-6px;inset-inline-end:-6px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;background:#3f7d50}
 .gts-h{font-size:12px;font-weight:800;color:var(--nu-muted);margin:16px 2px 8px}
 .gts .wtr-len{justify-content:flex-start;margin-top:0}
 .gts-c{display:flex;gap:10px;margin-top:10px}
@@ -32667,6 +32682,7 @@ function wtSaveSheet(plan,after){
   else h+='<button class="cf-yes" id="wt-sv-new">'+esc(_t('שמור'))+'</button>';
   h+='<button class="cf-no" id="wt-sv-x">'+esc(after?_t('לא עכשיו'):_t('ביטול'))+'</button></div></div>';
   ov.innerHTML=h;document.body.appendChild(ov);
+  var shut=function(){wtSheetClose();if(after&&_wtPlan===plan&&_wtFull)wtDone();};
   var go=function(update){
     var nm=(document.getElementById('wt-sv-n').value||'').replace(/^\s+|\s+$/g,'')||name,a=wtSavedAll(),i,
         p={id:Date.now(),name:nm,kind:plan.kind,work:plan.work,rest:plan.rest,rounds:plan.rounds,prep:plan.prep,
@@ -32674,14 +32690,14 @@ function wtSaveSheet(plan,after){
     if(update&&cur){for(i=0;i<a.length;i++)if(a[i].id===cur.id){p.id=cur.id;a[i]=p;}}
     else a.unshift(p);
     wtSavedPut(a);_wtSavedId=p.id;
-    wtSheetClose();
+    shut();
     showToast(_t('נשמר: {name}',{name:nm}));
     if(_fitView==='timer')renderFitness();
   };
   if(cur)document.getElementById('wt-sv-up').onclick=function(){go(true);};
   document.getElementById('wt-sv-new').onclick=function(){go(false);};
-  document.getElementById('wt-sv-x').onclick=wtSheetClose;
-  ov.onclick=function(ev){if(ev.target===ov)wtSheetClose();};
+  document.getElementById('wt-sv-x').onclick=shut;
+  ov.onclick=function(ev){if(ev.target===ov)shut();};
 }
 function wtSheetClose(){var e=document.getElementById('wt-sv-ov');if(e&&e.parentNode)e.parentNode.removeChild(e);}
 function wtSavedMenu(id){
@@ -32786,6 +32802,44 @@ function stStart(list){
     wtPlanStart('stretch',ST_HOLD,ST_GAP,1,ST_PREP,p.names,p.sides);
   });
 }
+/* ── BEFORE AND AFTER THE STRETCHES OF A WORKOUT (31 Dec) ──
+   Asaf pressed "start" in the summary and the clock ran at once; and after the last one the ring stood on 0:00 with nowhere to go.
+   Now what was fitted to the workout is shown first, each can be taken out, and one tap starts it; the end is a screen of its own
+   that leads back into the summary. */
+var _stp=null;
+function stPrev(list){exLoad(function(){_stp={ids:String(list||'').split(',')};stPrevPaint();});}
+function stPrevClose(){_stp=null;_fsq.back=null;var el=document.getElementById('sts');if(el)el.remove();}
+function stPrevDrop(id){if(_stp&&_stp.ids.length>1){_stp.ids=_stp.ids.filter(function(x){return x!==id;});stPrevPaint();}}
+function stPrevGo(){var l=_stp&&_stp.ids.join(','),el=document.getElementById('sts');if(!l)return;_stp=null;stStart(l);if(el)setTimeout(function(){el.remove();},60);}
+function stVidTag(e){return EX_DEMO[exDemoId(e)]?'<video src="'+stVidSrc(e)+'" muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video>':'';}
+function stPrevPaint(){
+  var el=document.getElementById('sts'),h,p=_stp;if(!p)return;
+  if(!el){document.body.insertAdjacentHTML('beforeend','<div id="sts" class="wtr gts sts"></div>');el=document.getElementById('sts');}
+  h='<div class="wtr-top"><button class="wtr-min" onclick="stPrevClose()">&#8249; '+_t('חזרה')+'</button></div>'+
+    '<div class="gt-hd"><div class="gt-nm">'+_t('שחרור ומתיחות לשרירים שעבדו היום')+'</div><div class="gt-of">'+esc(stSumText(p.ids))+'</div></div><div class="gts-l"><div class="st-list">';
+  p.ids.forEach(function(id){
+    var e=stRow(id);if(!e||!exHasDemo(e))return;
+    h+='<div class="st-li"><span class="st-th">'+stVidTag(e)+'</span><span class="st-x"><b>'+esc(exTitle(e))+'</b><span>'+esc(_t(e.m[0])+' · '+stHoldText(e))+'</span></span>'+
+      (p.ids.length>1?'<button class="sts-x" onclick="stPrevDrop(\''+id+'\')" aria-label="'+esc(_t('הסר'))+'">&times;</button>':'')+'</div>';
+  });
+  el.innerHTML=h+'</div></div><div class="wtr-ctrl"><button class="wtr-b" onclick="stPrevGo()">'+_t('להתחיל')+'</button></div>';
+}
+function stEnd(p){
+  if(document.getElementById('ste'))return;
+  var ids=[];
+  p.names.forEach(function(n){var e=exByName(n);if(e&&ids.indexOf(e.id)<0)ids.push(e.id);});
+  document.body.insertAdjacentHTML('beforeend','<div id="ste" class="wtr sts ste"><div class="ste-m"><div class="ste-p" id="ste-p"></div><div class="gt-hd"><div class="gt-nm">'+_t('סיימת את המתיחות')+'</div><div class="gt-of">'+esc(stSumText(ids))+'</div></div><div class="ste-l">'+
+    ids.map(function(id){return '<span class="st-th">'+stVidTag(stRow(id))+'</span>';}).join('')+'</div></div><div class="wtr-ctrl"><button class="wtr-b" onclick="stEndGo()">'+_t('חזרה לסיכום האימון')+'</button></div></div>');
+  beemMount(document.getElementById('ste-p'),{play:'counted'});
+}
+function stEndGo(){wtDone();var el=document.getElementById('ste');if(el)el.remove();}
+/* a clock that ran to its end closes by itself, onto the summary - none stands on 0:00 and waits. Small in the corner, it waits to be opened */
+function wtEndSoon(p){
+  setTimeout(function(){
+    if(_wtPlan!==p||!_wtFull||_wtPhase!=='done')return;
+    if(p.kind==='stretch'&&_fsq.back)stEnd(p);else if(!document.getElementById('wt-sv-ov'))wtDone();
+  },1400);
+}
 /* the gap says what it is for: the same stretch on the other side, or the
    next one. The last gap leads nowhere, so it is plain rest. */
 function stRestLabel(at){
@@ -32826,10 +32880,11 @@ function stListHTML(ids){
    weighed by the sets each got, the heaviest first, one stretch for each -
    its own if there is one, one that reaches it as a second muscle if not. */
 function stCooldown(exs){
-  var w={},order=[],all=exShown(),out=[],used={},i,j,e,m,n;
+  var w={},order=[],all=exShown(),out=[],used={},i,j,e,m,n,shin=0;
   for(i=0;i<exs.length;i++){
     e=exByName(exs[i].name);
     if(!e||e.st)continue;
+    if(e.id==='x181')shin=1;
     n=(exs[i].sets||[]).length||1;
     for(j=0;j<e.m.length;j++){
       m=e.m[j];
@@ -32843,6 +32898,7 @@ function stCooldown(exs){
   function take(test){
     for(var k=0;k<all.length;k++){
       var x=all[k];
+      if((x.id==='x286'||x.id==='x287')&&!shin)continue;   // the front of the shin: only after an exercise for it, not after calf raises
       if(x.st&&!used[x.id]&&EX_DEMO[x.id]&&test(x)){used[x.id]=1;out.push(x.id);return true;}
     }
     return false;
@@ -32864,7 +32920,7 @@ function stCooldownHTML(entry){
   if(!ids.length)return '';
   return '<div class="tm-card"><div class="tm-h">'+_t('שחרור ומתיחות לשרירים שעבדו היום')+'</div>'+
     '<div class="tm-sub">'+esc(stSumText(ids))+'</div>'+stListHTML(ids)+
-    '<button class="tm-start" onclick="stStart(\''+ids.join(',')+'\')">'+_t('להתחיל')+'</button></div>';
+    '<button class="tm-start" onclick="fsqCool(\''+ids.join(',')+'\')">'+_t('להתחיל')+'</button></div>';
 }
 /* on the exercise's own card, in place of the sets and reps it does not have */
 function stHoldHTML(e){
@@ -38236,7 +38292,7 @@ function wtReset(){
 function wtDone(quiet){
   /* what ran, and for how long - asked about once the clock is put away (28 Nov) */
   var _lk=_wtMode==='plan'&&_wtPlan?_wtPlan.kind:'',_lp=_wtPlan,_lm=0,_ls=0;
-  if(_lk&&_wtFrom){_ls=((_wtPaused||Date.now())-_wtFrom)/1000,_lt=_lp.prep+_lp.rounds*(_lp.work+_lp.rest);_lm=Math.round(Math.min(_ls,_lt)/60);}
+  if(_lk&&_wtFrom){_lt=_lp.prep+wtIntervals(_lp)*(_lp.work+_lp.rest),_ls=Math.min(_lt,((_wtPaused||Date.now())-_wtFrom)/1000);_lm=Math.round(Math.min(_ls,_lt)/60);}
   if(_wtIv){clearInterval(_wtIv);_wtIv=null;}
   _wtFrom=0;_wtEnd=0;_wtPaused=0;
   _wtPlan=null;_wtPhase='';_wtRound=0;_wtIdx=-2;
@@ -38263,7 +38319,7 @@ function wtLogAsk(kind,mins,p,secs){
   },_t('לא'));
 }
 function wtMin(){_wtFull=false;wtPaint();}
-function wtOpenFull(){_wtFull=true;wtPaint();}
+function wtOpenFull(){_wtFull=true;wtPaint();if(_wtMode==='plan'&&_wtPlan&&_wtPhase==='done')wtEndSoon(_wtPlan);}
 function wtMode(m){
   wtReset();
   _wtMode=(m==='down')?'down':'up';
@@ -38288,7 +38344,7 @@ function wtTick(){
       _wtPaused=0;
       wtLockOff();      /* the clock stopped itself; let the screen sleep */
       wtOfferSave();
-      if(_wtPlan&&_wtPlan.kind==='follow')gtFinish(true);
+      if(_wtPlan&&_wtPlan.kind==='follow')gtFinish(true);else wtEndSoon(_wtPlan);
     }
     wtPaint();
     return;
@@ -42453,7 +42509,7 @@ function renderFitEnd(e){
   if(k1==='next')h+=fsqRestHTML(e);
   if(F&&on('end')){
     if(fresh&&!F.cool&&_exState==='ready'&&(ids=stCooldown(e.exercises.map(function(x){return {name:x.name,sets:x.timed||[]};}))).length)
-      h+='<details class="ws-s ws-st"><summary>'+fsIcon('stretch')+'<b>'+_t('שחרור ומתיחות לשרירים שעבדו היום')+'<small>'+esc(stSumText(ids))+'</small></b><button class="ws-stb" onclick="event.preventDefault();stStart(\''+ids.join(',')+'\')">'+_t('להתחיל')+'</button></summary>'+stListHTML(ids)+'</details>';
+      h+='<details class="ws-s ws-st"><summary>'+fsIcon('stretch')+'<b>'+_t('שחרור ומתיחות לשרירים שעבדו היום')+'<small>'+esc(stSumText(ids))+'</small></b><button class="ws-stb" onclick="event.preventDefault();fsqCool(\''+ids.join(',')+'\')">'+_t('להתחיל')+'</button></summary>'+stListHTML(ids)+'</details>';
   }
   if(at>=0&&on('end'))h+=(k1?fsqNote(e)+fsqTalk():'<div class="ws-s"><div class="ws-h" id="ws-nh">'+fsIcon('quote')+_t('הערה על האימון')+'</div><textarea class="ws-no" id="ws-no" maxlength="600" aria-labelledby="ws-nh" placeholder="'+esc(_t('מה היה טוב, ומה לשנות בפעם הבאה?'))+'" oninput="fsNote(this)">'+esc(e.note||'')+'</textarea></div>')+
     '<div class="ws-act"><button onclick="deleteWorkout('+at+')">'+_t('מחק')+'</button><button onclick="_fitView=\'history\';renderFitness();window.scrollTo(0,0)">'+_t('כל האימונים')+'</button></div>';
@@ -42584,7 +42640,7 @@ function fsCoolHTML(entry){
     '<button class="ws-stb" onclick="event.preventDefault();fsqCool(\''+ids.join(',')+'\')">'+_t('להתחיל')+'</button></summary>'+stListHTML(ids)+'</details>';
 }
 /* the stretching starts from the summary and comes back to it, one screen on, so the questions are not lost */
-function fsqCool(ids){_fsq.back=fsqNow(_fitSummaryEntry)?_fitSummaryEntry:null;stStart(ids);}
+function fsqCool(ids){_fsq.back=fsqNow(_fitSummaryEntry)?_fitSummaryEntry:null;stPrev(ids);}
 function fsqCoolBack(done){
   var e=_fsq.back;_fsq.back=null;
   if(!e)return false;
