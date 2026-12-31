@@ -1,4 +1,4 @@
-/* hobbies-out: the hobbies area is left out of the first version (Asaf's idea, 31 Dec; NOT approved, so not applied to dev).
+/* hobbies-out: the hobbies area is left out of the first version (Asaf, 31 Dec; approved for dev on a card).
  * It hides and deletes nothing: every hobby, minute and goal stays on the phone and in the backup. AREAS_OUT is the one switch.
  * To bring it back: --reverse, and give the area fresh:true, so whoever chose their areas meanwhile is shown it.
  * Run: node tools/patches/hobbies-out.mjs [file] [--reverse]
