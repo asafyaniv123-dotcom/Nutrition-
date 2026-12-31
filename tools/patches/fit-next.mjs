@@ -36,6 +36,17 @@ const PAIRS = [
   [R`esc(ftkSets(o.x,g.r)),g.w>0`, R`esc(ftkSets(o.x,g.r))+(g.why?'</small><small>'+esc(g.why):''),g.w>0`],
   [R`.ws-go>span{display:flex;`, R`.ws-go b small{display:block;margin-top:3px;font-size:14.5px;font-weight:600;line-height:1.35;color:var(--nu-muted);text-wrap:pretty}
 .ws-go>span{flex:none;display:flex;`],
+  // ?try=targets: the targets of the last workout. The sample gets a back raise that was very easy
+  [R`  /* the first screen of that same summary */`, R`  /* the next workout's targets, one step before the talk */
+  targets:  function(){var n=0,t;_fsq.at=0;TRY_ROUTES.talk();t=setInterval(function(){
+    var e=_fitSummaryEntry,i,k;
+    if(_fitView==='summary'&&_fsq.at&&e){clearInterval(t);
+      if(window.__TRY__.sample&&!e.exercises.some(function(x){return x.note;})){k=loadWorkoutLog();
+        e.exercises.push({name:exAll().find(function(x){return x.id==='x67';}).n,targetReps:10,targetSets:3,note:'היה ממש קל',sets:[9,9,9].map(function(r){return {weight:0,reps:r,rpe:null};})});   // i18n-exempt: a sample note, dev only
+        k[k.length-1]=e;saveWorkoutLog(k);}
+      for(i=0,k=fsqSteps(e).length;i<k;i++){_fsq.i=i;renderFitness();if(document.querySelector('.ws-go'))break;}
+      window.scrollTo(0,0);}else if(++n>400)clearInterval(t);},30);},
+  /* the first screen of that same summary */`],
 ];
 let s = fs.readFileSync(file, 'utf8');
 for (const [a, b] of rev ? [...PAIRS].reverse().map(([a, b]) => [b, a]) : PAIRS) {
