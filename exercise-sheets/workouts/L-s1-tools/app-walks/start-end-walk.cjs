@@ -34,7 +34,7 @@ const [url, out, langs, w, h] = process.argv.slice(2), W = +w || 390, H = +h || 
         // back to the first one, and forward again without answering
         for (let i = 1; i < S.length; i++) { await p.evaluate(() => document.querySelector('.hdr-home').click()); await wait(120); } if (await p.evaluate(() => _fsq.i) !== 0) fail(k + ' back', await p.evaluate(() => _fsq.i)); } };
     const last = async () => { for (let i = 0; i < 6 && await p.evaluate(() => _fsq.i < fsqSteps(_fitSummaryEntry).length - 1); i++) { await p.locator('.wsq-n button').tap(); await wait(120); } };
-    const out1 = async (k, want) => { await last(); await p.locator('.ws-fin').tap(); await wait(250); const v = await p.evaluate(() => _fitView); if (v !== want) fail(k + ' way out', v); };
+    const out1 = async (k, want) => { await last(); await p.locator('.wsq-n .ws-fin').tap(); await wait(400); const v = await p.evaluate(() => currentModule ? currentModule + ' ' + _fitView : _fitView); if (v !== want) fail(k + ' way out', v); };
     await open(); await hub();
     // the treadmill
     const tread = async (id) => { await hub(); await p.evaluate(() => trdOpen()); await wait(250); await p.evaluate((i) => trdPick(i), id); await wait(200); await p.locator('.trd .tmz-go').tap(); await wait(250); };
@@ -48,14 +48,14 @@ const [url, out, langs, w, h] = process.argv.slice(2), W = +w || 390, H = +h || 
     const km = () => p.innerText('.wse-n b'), k0 = await km(); if (await p.$('.wse-n .trd-rb')) fail('distance', 'plus and minus before a tap'); await p.locator('.wse-ed').tap(); await wait(120); await shot('treadmill-fix'); { const f = await p.evaluate(() => [document.querySelector('.ws-fin').getBoundingClientRect().bottom, document.documentElement.scrollWidth > innerWidth, [...document.querySelectorAll('.wse-w *')].some((e) => e.getBoundingClientRect().right > innerWidth || e.getBoundingClientRect().left < 0)]); if (f[0] > H || f[1] || f[2]) fail('distance open', f); } await p.locator('.wse-n .trd-rb').nth(1).tap(); await wait(120); if (k0 === await km()) fail('distance', k0); await p.locator('.wse-n .trd-rb').nth(0).tap(); await wait(120); if (k0 !== await km()) fail('distance back', await km());
     await out1('treadmill', 'home');
     // from the diary
-    await p.evaluate(() => { const l = loadWorkoutLog(); l[0].date -= 2 * 864e5; saveWorkoutLog(l); _fitSummaryEntry = l[0]; _fitView = 'summary'; renderFitness(); }); await wait(300); await shot('old'); if (await p.$('.wse .ws-fin') || !await p.$('.wse-h.on')) fail('old', 0);
+    await p.evaluate(() => { const l = loadWorkoutLog(); l[0].date -= 2 * 864e5; saveWorkoutLog(l); enterModule('fitness'); fitOpenSummary(0); }); await wait(300); await shot('old'); if (await p.$('.wsq-n') || !await p.$('.wse-h.on')) fail('old', 0);
     }
     if (part === 1) {
     // the walk ended while the phone had it closed
     await tread('w1'); await wait(2000); await back(300); await p.evaluate(() => { fitLiveSave(1); const k = 'fit_live', o = JSON.parse(localStorage.getItem(k)); o.p.from -= 3000e3; _trp = null; /* or leaving the page writes the live one over it */ localStorage.setItem(k, JSON.stringify(o)); });
     await open(); await end('treadmill-closed', true); if (await logs() !== 1) fail('closed log', await logs()); await p.reload(); await wait(3000); await un(); if (await p.evaluate(() => !!_trp || !!document.querySelector('.wse')) || await logs() !== 1) fail('twice', await logs());
-    // a plan's workout goes back to its plan
-    await hub(); await p.evaluate(() => { trdPickPlan('p1'); trdPickWeek(0, 0); trdGo(); }); await wait(2200); await back(9000); await end('treadmill-plan', true); await out1('plan', 'tread');
+    // every workout, a plan's too, ends on the home screen (Asaf, 31 Dec)
+    await hub(); await p.evaluate(() => { trdPickPlan('p1'); trdPickWeek(0, 0); trdGo(); }); await wait(2200); await back(9000); await end('treadmill-plan', true); await out1('plan', 'home');
     }
     if (part === 2) {
     // follow-along, stretching, Tabata
