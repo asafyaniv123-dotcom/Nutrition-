@@ -1,6 +1,6 @@
 /* machine-note: the one note of an exercise, on a machine, is about the machine and can carry a picture of it (Asaf, 31 Dec:
  * worn numbers, "hole 4 from the top"). Both stand beside the movement on the set screen; the picture is kept on the phone.
- * NOT in dev until Asaf approves the pictures. Before that: answer the four new strings in data/lang.
+ * Its strings: tools/add-keys-machine-note.mjs
  * Run: node tools/patches/machine-note.mjs [file] [--reverse]   (after ex-names.mjs)
  */
 import fs from 'node:fs';

@@ -2336,6 +2336,20 @@ body:has(.wtr) #dev-badge{display:none!important}
 .fw2-note{display:block;width:100%;border:none;background:none;margin:-4px 0 8px;padding:4px 2px;font:inherit;font-size:14px;font-weight:700;line-height:1.35;color:var(--muted);text-align:start;unicode-bidi:plaintext;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}
 .fw2-note.has{color:var(--ink)}
 .fw2-pane .fx-note{height:92px}
+/* on a machine: the words with the picture of it, a tap on the picture opens it whole */
+.fw2-mc{display:flex;align-items:center;gap:10px;width:100%;min-width:0}
+.fw2-mc .fw2-note{flex:1;min-width:0;width:auto;margin:0;padding:4px 0;font-size:16px;font-weight:800;line-height:1.25}
+.fw2-mc .fw2-note span{display:-webkit-box;text-wrap:balance;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fw2-mp{flex:none;width:52px;height:52px;padding:0;border:none;border-radius:13px;overflow:hidden;background:var(--nu-ground);box-shadow:-2px -2px 5px var(--nu-lit),3px 3px 7px var(--nu-shade-soft);cursor:pointer}
+.fw2-mp img{width:100%;height:100%;object-fit:cover;display:block}
+.fw2-mn{display:flex;gap:10px;align-items:stretch}
+.fw2-mn .fx-note{flex:1;min-width:0;width:auto;height:112px;font-size:17px}
+.fw2-mw{position:relative;flex:none;width:112px;height:112px;border-radius:14px;overflow:hidden;background:var(--nu-ground);box-shadow:inset 2px 3px 6px var(--nu-shade-soft),inset -2px -2px 5px var(--nu-lit)}
+.fw2-mw label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100%;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;text-align:center}
+.fw2-mw i{width:58px;height:46px;background:center/contain no-repeat}
+.fw2-mw img{width:100%;height:100%;object-fit:cover;display:block}
+.fw2-mw button{position:absolute;top:0;inset-inline-end:0;width:44px;height:44px;border:none;background:none;padding:0;cursor:pointer}
+.fw2-mw button::before{content:'\D7';display:grid;place-items:center;width:28px;height:28px;margin:auto;border-radius:50%;background:var(--card);color:var(--ink);font-size:18px;line-height:1}
 .fw2-adv{display:block;font-size:11px;font-weight:700;color:var(--ink-soft);margin-top:4px;text-align:center}
 .fw2-pane{margin-bottom:12px}
 .fw2-ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:13.5px;color:var(--ink)}
@@ -37569,6 +37583,31 @@ function exNoteSet(name,text){
   if(text)o[name]=text; else delete o[name];
   try{localStorage.setItem(EXNOTE_KEY,JSON.stringify(o));}catch(e){}
 }
+/* ── THE MACHINE ITSELF ──
+   The numbers on a pin machine wear off, so what is written there is "hole 4 from the top", and a picture
+   says the rest. It is the same one note, not a second: on a machine it is about the machine, and a picture
+   can stand beside it. The picture is in the photo store; here only its key, by the exercise's name. */
+var EXPIC_KEY='fit_expics',EX_MACH=['מכונה','פולי','סמית׳','מכשיר אירובי'];   // i18n-exempt: the library's own values
+function exIsMachine(name){
+  var e=exByName(name),q=(e&&e.q)||[];
+  return q.some(function(t){return EX_MACH.indexOf(t)>=0;});
+}
+function exPics(){try{return JSON.parse(localStorage.getItem(EXPIC_KEY))||{};}catch(e){return {};}}
+function exPicGet(name){var v=exPics()[name];return typeof v==='string'?v:'';}
+function exPicSet(name,key){
+  var o=exPics(),was=o[name];
+  if(key)o[name]=key;else delete o[name];
+  try{localStorage.setItem(EXPIC_KEY,JSON.stringify(o));}catch(e){return;}
+  if(was&&was!==key)photoDel(was);
+}
+function fw2PicAdd(input){
+  var ex=_fitWorkout&&_fitWorkout.exercises[_fitWorkout.currentEx];if(!ex)return;
+  fitPhotoCapture(input,function(key){exPicSet(ex.name,key);renderFitness();});
+}
+function fw2PicDrop(){
+  var ex=_fitWorkout&&_fitWorkout.exercises[_fitWorkout.currentEx];if(!ex)return;
+  exPicSet(ex.name,'');renderFitness();
+}
 function exNoteEdit(i){
   var ex=_fitWorkout&&_fitWorkout.exercises[i];
   _exNoteOpen=(_exNoteOpen===i)?null:i;
@@ -40586,11 +40625,16 @@ function renderFitWorkout(){
   /* the pill opens the target: with no form before the workout, this is where the number of sets is changed */
   var _sn=ex.sets.length+1,_pill=isCardioEx(ex.name)?'':'<button class="fw2-of2" onclick="fw2Pane(\'tgt\')">'+esc(_t('סט {n} מתוך {total}',{n:_sn,total:Math.max(+ex.targetSets||1,_sn)}))+'</button>';
   if(lbl||curPR>0)h+='<div class="fw2-sub">'+(lbl?esc(_t('סופרסט'))+' '+lbl:'')+(lbl&&curPR>0?' &middot; ':'')+(curPR>0?'PR: '+fmtWeight(curPR):'')+'</div>';
-  h+='</div><div class="fw2-row">'+_pill+'<button class="fw2-more" onclick="fw2Menu()" aria-label="'+esc(_t('עוד|תפריט'))+'">&#8943;</button></div></div>';
+  /* on a machine the note and the picture stand beside the movement, in room that was empty */
+  var _mc=exIsMachine(ex.name),_mp=_mc?exPicGet(ex.name):'',_mn=_mc?exNoteGet(ex.name):'',_mo=_fw2P==='note'&&_fw2Pi===ci;
+  h+='</div>';
+  if(!_mo&&(_mp||_mn))h+='<div class="fw2-mc">'+(_mp?'<button class="fw2-mp" onclick="photoOpen(\''+esc(_mp)+'\')" aria-label="'+esc(_t('תמונה'))+'">'+photoImg(_mp,'alt=""')+'</button>':'')+
+    '<button class="fw2-note'+(_mn?' has':'')+'" onclick="fw2NoteOpen()"><span>'+(_mn?esc(_mn):'+ '+esc(_t('הערה על המכשיר')))+'</span></button></div>';
+  h+='<div class="fw2-row">'+_pill+'<button class="fw2-more" onclick="fw2Menu()" aria-label="'+esc(_t('עוד|תפריט'))+'">&#8943;</button></div></div>';
   h+=_fig+'</div>';
   /* the note is read between sets, so it is shown, and it is written where it is read */
   var _nt=exNoteGet(ex.name);
-  if(!(_fw2P==='note'&&_fw2Pi===ci))h+='<button class="fw2-note'+(_nt?' has':'')+'" onclick="fw2NoteOpen()">'+(_nt?esc(_nt):'+ '+esc(_t('הערה על התרגיל')))+'</button>';
+  if(!_mo&&!_mp&&!_mn)h+='<button class="fw2-note'+(_nt?' has':'')+'" onclick="fw2NoteOpen()">'+(_nt?esc(_nt):'+ '+esc(_mc?_t('הערה או תמונה של המכשיר'):_t('הערה על התרגיל')))+'</button>';
   /* choosing a superset partner: the same chips as before, under the name */
   if(_ssPick===ci){
     var exs=w.exercises,cand=ssCandidates(ci),cj;
@@ -40726,7 +40770,7 @@ function fw2NoteIn(v){
 function fw2PaneHTML(ex){
   var w=_fitWorkout,k=_fw2P,h,t;
   if(!w||!k||_fw2Pi!==w.currentEx)return '';
-  t={tgt:_t('היעד לתרגיל'),gear:_t('הרכבת המשקל'),rest:_t('זמן מנוחה'),note:_t('הערה על התרגיל'),photo:_t('הוסף תמונה לאימון')}[k];
+  t={tgt:_t('היעד לתרגיל'),gear:_t('הרכבת המשקל'),rest:_t('זמן מנוחה'),note:exIsMachine(ex.name)?_t('הערה על המכשיר'):_t('הערה על התרגיל'),photo:_t('הוסף תמונה לאימון')}[k];
   if(!t)return '';
   h='<div class="fw-now fw2-pane"><div class="fw2-ph"><b>'+esc(t)+'</b><button class="fw2-pc" onclick="fw2Pane(\'\')">'+esc(_t('סגור'))+'</button></div>';
   if(k==='tgt'){
@@ -40736,6 +40780,12 @@ function fw2PaneHTML(ex){
   }
   else if(k==='gear')h+=exGearBoxHTML(ex);
   else if(k==='rest')h+=restWheelVHTML()+'<button class="fw-rb go fx-go" onclick="restGo()">'+_t('התחל')+'</button>';
+  else if(k==='note'&&exIsMachine(ex.name)){
+    var mp=exPicGet(ex.name);
+    h+='<div class="fw2-mn"><textarea class="fx-note" maxlength="200" placeholder="'+esc(_t('חור 4 מלמעלה, מושב 3…'))+'" oninput="fw2NoteIn(this.value)">'+esc(exNoteGet(ex.name))+'</textarea><div class="fw2-mw">'+
+      (mp?photoImg(mp,'alt="" onclick="photoOpen(\''+esc(mp)+'\')"')+'<button onclick="fw2PicDrop()" aria-label="'+esc(_t('הסר תמונה'))+'"></button>'
+         :'<label><i style="background-image:url('+liveBase()+'assets/rf-cam.webp)" aria-hidden="true"></i>'+esc(_t('הוסף תמונה'))+'<input type="file" accept="image/*" onchange="fw2PicAdd(this)" style="display:none"></label>')+'</div></div>';
+  }
   else if(k==='note')h+='<textarea class="fx-note" maxlength="200" placeholder="'+_t('מושב 4, רגליים על הקו השלישי…')+'" '+
      'oninput="fw2NoteIn(this.value)">'+esc(exNoteGet(ex.name))+'</textarea>';
   else if(k==='photo')h+=fitPhotoBlockHTML(w.photo,'fitLivePhoto','fitLiveClearPhoto');
@@ -40762,7 +40812,7 @@ function fw2Menu(){
   }
   R.push([_t('היעד לתרגיל'),_t('{n} סטים',{n:ex.targetSets})+' × '+_t('{n} חזרות',{n:ex.targetReps}),'fw2Pane(\'tgt\')']);
   R.push([_t('זמן מנוחה'),'','fw2Pane(\'rest\')']);
-  R.push([_t('הערה על התרגיל'),'','fw2Pane(\'note\')']);
+  R.push([exIsMachine(ex.name)?_t('הערה על המכשיר'):_t('הערה על התרגיל'),'','fw2Pane(\'note\')']);
   /* effort is no longer a switch here: its wheel is always on the set */
   R.push([_t('סטופר'),'','ckOpen(\'sw\')']);
   R.push([_t('הסר תרגיל'),'','wxRemove('+i+')',1]);
