@@ -13627,8 +13627,10 @@ html body .toast{inset-inline-end:auto;left:50%;transform:translateX(-50%);botto
      used as it is; with none, a sample one lives under its own prefix. "Has a profile" is doorDone()'s own list. */
   var TM=DEMO?null:/[?&]try=([a-z]+)/i.exec(location.search),TRY=false;
   if(TM){
-    TRY=true;
-    for(var ti=0;ti<raw.length;ti++){var tk=raw.key(ti)||'';
+    /* the made-up watch writes runs, so it never touches a profile that is here: always the sample one, new each time */
+    var TW=/^watch$/i.test(TM[1]);TRY=true;
+    if(TW)for(var tj=raw.length-1;tj>=0;tj--)if((raw.key(tj)||'').indexOf('try:')===0)raw.removeItem(raw.key(tj));
+    for(var ti=0;!TW&&ti<raw.length;ti++){var tk=raw.key(ti)||'';
       if(/^(dev:)?(app_onboarded|greet_name|home_areas|sum_reminder|profile_v1|targets_v1|day_|dplan_|sum_\d)/.test(tk)){TRY=false;break;}}
     window.__TRY__={go:TM[1].toLowerCase(),sample:TRY};
     document.addEventListener('DOMContentLoaded',function(){var s=document.getElementById('splash');if(s)s.remove();});
