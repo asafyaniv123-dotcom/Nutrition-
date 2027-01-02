@@ -63,10 +63,10 @@ async function consent(lang, locale) {
   await p.locator('#aic .rf-ghost').click(); await p.waitForTimeout(300);
   ok(T + 'no: nothing leaves', n() === 0 && (await p.evaluate(() => window.__r)) === 451, seen);
   await call('week'); await p.waitForTimeout(200); ok(T + 'no: the app’s own calls stay silent', !(await p.$('#aic')) && n() === 0);
-  await call('coach'); await p.waitForTimeout(200); ok(T + 'no: asking by hand asks again', !!(await p.$('#aic')));
-  await p.locator('#aic .olp-cta').click(); await p.waitForTimeout(400); ok(T + 'yes: the waiting call goes through', n() === 1 && (await p.evaluate(() => window.__r)) === 200, seen);
+  await call('coach'); await p.waitForTimeout(200); ok(T + 'no: asking by hand offers it again', !!(await p.$('#aic, #aic-s')));
+  await p.locator('#aic .olp-cta, #aic-s .undo-b').click(); await p.waitForTimeout(400); ok(T + 'yes: the waiting call goes through', n() === 1 && (await p.evaluate(() => window.__r)) === 200, seen);
   await call('coach'); await p.waitForTimeout(300); ok(T + 'yes is remembered', !(await p.$('#aic')) && n() === 2);
-  await p.evaluate(() => aicSet(false)); await call('coach'); await p.waitForTimeout(200); ok(T + 'switched off in settings, it asks', !!(await p.$('#aic')));
+  await p.evaluate(() => aicSet(false)); await call('coach'); await p.waitForTimeout(200); ok(T + 'switched off in settings, it offers', !!(await p.$('#aic, #aic-s')));
   ok(T + 'no page errors', !errs.length, errs); await c.close();
 }
 /* every model route the server has is asked about, and gated */
