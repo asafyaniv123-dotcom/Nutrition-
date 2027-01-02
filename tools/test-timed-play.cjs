@@ -11,11 +11,11 @@ const { chromium } = require('playwright');
       Object.defineProperty(window, 'speechSynthesis', { value: S, configurable: true }); window.SpeechSynthesisUtterance = function (t) { this.text = t; };
     }, l);
     await p.route(/exdemo\/.*mp4/, async (r) => { await new Promise((z) => setTimeout(z, 6000)); await r.continue().catch(() => {}); });   // six seconds a clip
-    await p.goto(url); await p.waitForSelector('.tmz-go', { timeout: 20000 }); await p.evaluate(() => tmzStart()); await p.waitForTimeout(7000);
+    await p.goto(url); await p.waitForSelector('.tmz-go', { timeout: 20000 }); await p.evaluate(async (l) => { if (l !== 'he') { langSet(l); await new Promise((z) => setTimeout(z, 4000)); } if (appLang() !== l) throw Error('language'); tmzStart(); }, l); await p.waitForTimeout(7000);
     const N = await p.evaluate(() => { _voiceBuf = {}; window.sndCtx = () => null; return _wtPlan.names.length; }), seen = [];
     for (const i of [0, 2, Math.floor(N / 2), N - 3]) {   // the last ten seconds of an exercise, then its rest
       await p.evaluate((i) => { _wtFrom = Date.now() - gtIvStart(_wtPlan, i) - 12000; wtTick(); }, i); await p.waitForTimeout(13000);
-      const r = await p.evaluate((i) => { _wtFrom = Date.now() - gtIvStart(_wtPlan, i) - (wtWork(_wtPlan, i) - 8) * 1000; wtTick(); return new Promise((z) => setTimeout(() => { const w = document.getElementById('gt-pip'), v = w.querySelector('video'); z([w.classList.contains('on'), v.readyState, v.videoWidth]); }, 1500)); }, i);
+      const r = await p.evaluate((i) => { _wtFrom = Date.now() - gtIvStart(_wtPlan, i) - (wtWork(_wtPlan, i) - 8) * 1000; wtTick(); return new Promise((z) => setTimeout(() => { const w = document.getElementById('gt-nxt'), v = w.querySelector('video'); z([v.offsetWidth > 20 && w.innerText.trim().length > 3, v.readyState, v.videoWidth]); }, 1500)); }, i);
       seen.push(r); if (!r[0] || r[1] < 2) { bad++; console.log(l, 'window', i, r); }
       if (png && i === 2) await p.screenshot({ path: png.replace('.png', '-' + l + '.png') });
       await p.waitForTimeout(7500);
