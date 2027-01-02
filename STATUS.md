@@ -354,3 +354,10 @@ BOSU (`tools/patches/bosu-tag.mjs`, `tools/lang-bosu.mjs`).
 - Shown once to everybody, new or not: `privacy_ok` holds the version of the text answered ('1'), `ai_ok` the AI answer. A real change of the text: raise PRV_V. After a no: a thin bar, no window.
 - site/privacy/index.html says the same, except Apple Health, which enters with the watch work.
 - In dev the same day: the light while speaking sits on the seat (PR 85).
+
+## The morning routine, "הבוקר שלי" (2 Jan 2027) - IN DEV, not stable (Asaf's card 31 Dec: dev only, after the release)
+- Patch `tools/patches/morning.mjs` (leave out of a release: `--reverse`), texts `tools/add-keys-morning.mjs`, test `tools/test-morning.mjs`, icon `assets/mrg-note.webp`.
+- Try: `?try=morning` (the flow), `?try=morningset` (the setup). The setup's place: a row in settings, under "הבריאות שלך"; outside dev it shows only in the phone app, where the message can arrive.
+- Keys: `morning_cfg`, `morning_log` ({day:{s:1-5,p:'w'|'b'}}). The writing goes under the day's own journal page.
+- Opens only from its message. Not built, needs Asaf's yes: opening it by itself when the app is first opened that morning.
+- The message itself was tested against a stub only; the real one needs a TestFlight build, so after a release.
