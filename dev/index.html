@@ -33088,7 +33088,9 @@ var ST_SIDES={x268:1,x272:1,x273:1,x274:1,x275:1,x278:1,x280:1,x281:1,x282:1,x28
 /* the exercises worked one side at a time (31 Dec). Logged by hand a set is whatever she makes it; on the clock nobody stops to
    turn, so half of the interval belongs to each side and the screen says when */
 var EX_SIDES={};
-'25 38 44 49 84 92 101 102 110 119 120 136 144 145 146 152 155 165 166 169 171 172 175 179 201 202 205 206 207 230 234 240 253 255 260 263 301 302 304 305 321 323 342 347 360 361 369 381 387 388 404 405 407 408 415 419 420 421 422 423 440 442 450 453 454 457 464 466 467 468 471 472 474 477 479 484 485 486 488 489 501 502 504 507 512 516 518 520 521 524 526 257 306 310 311 324 350'
+('25 38 44 49 84 92 101 102 110 119 120 136 144 145 146 152 155 165 166 169 171 172 175 179 201 202 205 206 207 230 234 240 253 255 260 263 301 302 304 305 321 323 342 347 360 361 369 381 387 388 404 405 407 408 415 419 420 421 422 423 440 442 450 453 454 457 464 466 467 468 471 472 474 477 479 484 485 486 488 489 501 502 504 507 512 516 518 520 521 524 526 257 306 310 311 324 350 '+
+/* their demo shows one side only, whatever the words say (every demo looked at, 2 Jan 2027) */
+'81 141 142 143 161 168 197 208 209 229 231 346 359 362 363 366 368 371 372 373 375 459 460 528')
   .split(' ').forEach(function(n){EX_SIDES['x'+n]=1;});
 function exOneSide(e){return !!e&&!!(ST_SIDES[e.id]||EX_SIDES[e.id]);}
 var ST_ROUTINES=[
@@ -33180,6 +33182,21 @@ function stRestLabel(at){
   if(i<0||i+1>=n.length)return wtPhaseLabel('rest');
   return n[i+1]===n[i]?_t('החלפת צד'):_t('למתיחה הבאה');
 }
+/* A CLIP IS FETCHED BEFORE ITS TURN (2 Jan 2027). The window of what comes next asked for its file ten seconds before the end,
+   and on a weak signal it stood there empty. Now the exercise running and the next three are held in the phone ahead of time. */
+var _gtClip={};
+function gtClip(src){var c=_gtClip[src];return c&&c.u||src;}
+function gtClipsAhead(at){
+  var p=_wtPlan,i,e,n=0,go=Math.max(0,at.ex);
+  for(i=go;i<p.names.length&&n<4;i++){
+    e=exByName(p.names[i]);if(!e||!EX_DEMO[exDemoId(e)])continue;n++;
+    (function(src){
+      var c=_gtClip[src];if(c&&(c.u||c.t>Date.now()))return;
+      c=_gtClip[src]={t:Date.now()+15000};   // not here in 15 seconds: asked for again
+      fetch(src).then(function(r){return r.ok?r.blob():null;}).then(function(b){if(b&&!c.u)c.u=URL.createObjectURL(b);_gtClip[src].u=_gtClip[src].u||c.u;}).catch(function(){});
+    })(stVidSrc(e));
+  }
+}
 function stVidSet(at){
   var v=document.getElementById('wt-vid'),K=_wtPlan.names.length,i,e,src;
   if(!v||!K)return;
@@ -33194,7 +33211,7 @@ function stVidSet(at){
   if(v.parentNode&&v.parentNode.classList)v.parentNode.classList.toggle('nod',!src);
   /* muted as a property too: a phone plays a video by itself only when it is
      muted, and markup written through innerHTML is not every engine's word */
-  if(src){v.muted=true;v.defaultMuted=true;v.playsInline=true;v.src=src;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});}
+  if(src){v.muted=true;v.defaultMuted=true;v.playsInline=true;v.src=gtClip(src);var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});}
   else{v.removeAttribute('src');v.load();}
 }
 function stListHTML(ids){
@@ -33401,9 +33418,13 @@ function gtPipSet(at){
   var w=document.getElementById('gt-pip'),p=_wtPlan;if(!w||!p)return;
   var K=p.names.length,on=at.phase==='work'&&at.ex+1<K&&at.left<=10&&wtWork(p,at.idx)>=15,
       e=on?exByName(p.names[at.ex+1]):null,src=(e&&EX_DEMO[exDemoId(e)])?stVidSrc(e):'',v=w.querySelector('video');
-  if(!src)on=false;
-  if(on&&v.getAttribute('data-s')!==src){v.setAttribute('data-s',src);v.muted=true;v.defaultMuted=true;v.playsInline=true;v.src=src;}
-  if(on&&v.paused){var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});}
+  gtClipsAhead(at);
+  if(on&&src&&v.getAttribute('data-s')!==src){v.setAttribute('data-s',src);v.muted=true;v.defaultMuted=true;v.playsInline=true;v.preload='auto';
+    v.onloadedmetadata=function(){try{v.currentTime=.05;}catch(e){}};   // a phone saving its battery does not play by itself: the first picture is there all the same
+    v.src=gtClip(src);}
+  if(on&&src&&v.paused){var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});}
+  /* an empty window says nothing: it opens once there is a picture in it */
+  if(!src||v.getAttribute('data-s')!==src||v.readyState<2)on=false;
   w.classList.toggle('on',on);
 }
 function gtTx(id,s){var el=document.getElementById(id);if(el&&el.textContent!==s)el.textContent=s;}
@@ -33446,55 +33467,7 @@ function gtAudNext(){
   if(m!=='all')try{if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(e){}
   gtTx('gt-snd',gtAudLabel(m));
 }
-/* ── THE NEXT ONE, ALOUD ──
-   At every rest: "Rest. Next exercise: Barbell Bench Press", in the reader's
-   own language. The coach's four words stay English by decision (see THE
-   VOICE); this sentence carries a NAME, and a name read in the wrong language
-   is not a name - so it is read by a voice for her language or not at all.
-   A phone with no such voice stays quiet, and the screen still says it. */
-var GT_TTS_LANG={he:'he-IL',en:'en-US',de:'de-DE',es:'es-ES',fr:'fr-FR',it:'it-IT',pt:'pt-BR',ja:'ja-JP','zh-Hans':'zh-CN','zh-Hant':'zh-TW',ar:'ar-SA'};
-function gtVoiceFor(tag){
-  try{
-    var v=window.speechSynthesis.getVoices()||[],pre=tag.split('-')[0].toLowerCase(),best=null,bs=-1e9,i,s,l,n;
-    for(i=0;i<v.length;i++){
-      l=String(v[i].lang||'').replace('_','-').toLowerCase();
-      if(l.split('-')[0]!==pre)continue;
-      n=v[i].name||'';s=0;
-      if(l===tag.toLowerCase())s+=20;
-      /* Traditional Chinese is read from Taiwan or Hong Kong, not the mainland */
-      if(tag==='zh-TW'&&/-(tw|hk)/.test(l))s+=15;
-      if(/natural|online|google|premium|enhanced|neural/i.test(n))s+=30;
-      if(WT_VOICE_BAD.test(n))s-=50;
-      if(v[i]['default'])s+=3;
-      if(s>bs){bs=s;best=v[i];}
-    }
-    return best;
-  }catch(e){return null;}
-}
-function gtSpeak(line){
-  if(!line||gtAud()!=='all')return;
-  if(typeof sndOn==='function'&&!sndOn())return;
-  try{
-    var S=window.speechSynthesis;
-    if(!S||!window.SpeechSynthesisUtterance)return;
-    var tag=GT_TTS_LANG[appLang()]||'en-US',v=gtVoiceFor(tag);
-    if(!v)return;
-    if(S.speaking||S.pending)S.cancel();
-    var u=new SpeechSynthesisUtterance(line);
-    u.lang=v.lang||tag;u.voice=v;u.rate=1;u.pitch=1;
-    S.speak(u);
-  }catch(e){}
-}
-function gtSayNext(){
-  var p=_wtPlan,at,i,e;
-  if(!p)return;
-  at=wtAt((_wtPaused||Date.now())-_wtFrom);
-  if(!at)return;
-  i=at.idx+1;
-  if(i>=p.names.length)return;
-  e=exByName(p.names[i]);
-  gtSpeak(_t('מנוחה. התרגיל הבא: {name}',{name:e?exTitle(e):exLabel(p.names[i])}));
-}
+/* Nothing is read aloud here in any language (Asaf, 2 Jan 2027): the only voice is the coach's four English words, see THE VOICE */
 /* ── THE END OF IT ──
    The clock closes onto a summary: how long, how many exercises and sets,
    what they were - and the two things that come next, writing it into the
@@ -38418,10 +38391,7 @@ function wtPhaseSound(phase){
      followed by a work phase, and "Rest" into the next round is a lie. */
   if(phase==='rest'){
     wtSound('rest');
-    /* ON THE CLOCK the rest names what comes next, in her own language: the
-       word stays on the screen, and the sentence takes the English clip's place */
-    if(_wtPlan&&_wtPlan.kind==='follow'){_wtCueWord=WT_SAY.rest;_wtCueUntil=Date.now()+1800;gtSayNext();}
-    else wtCue('rest');
+    wtCue('rest');
     return;
   }
   if(phase==='done'){wtSound('done');_wtCueWord='';_wtCueUntil=0;}
