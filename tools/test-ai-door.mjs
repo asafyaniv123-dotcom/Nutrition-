@@ -56,7 +56,7 @@ const SIGNED = { app_onboarded: '1', greet_name: 'אסף', app_lang: 'he', home_
   await p.locator('#door .dr-btn').click(); await p.waitForTimeout(600); s = await st(); ok(T + 'yes, and the app is there', !(await p.$('#door')) && s.ok === '1' && !(await p.evaluate(() => document.body.classList.contains('mod-door'))), s);
   for (const a of AREAS) { await ai(a); await p.waitForTimeout(150); s = await st(); ok(T + '/' + a + ' asks nothing', s.r === 200 && !s.win && !s.bar, s); }
   await p.evaluate(() => { aicSet(false); }); await ai('coach'); await p.waitForTimeout(200); s = await st(); ok(T + 'off in settings: the bar, no window', s.bar && !s.win, s);
-  await p.evaluate(() => { _aicSay(false); document.body.insertAdjacentHTML('beforeend', '<div id="tst">' + aicSetRow() + '</div>'); }); ok(T + 'settings says off', /כבוי/.test(await p.locator('#tst').innerText())); await p.evaluate(() => { document.querySelector('#tst button').onclick(); document.getElementById('tst').remove(); });
+  await p.evaluate(() => { _aicSay(false); document.body.insertAdjacentHTML('beforeend', '<div id="tst">' + aicSetRow() + '</div>'); }); ok(T + 'settings says off', /כבוי/.test(await p.locator('#tst').innerText())); await p.evaluate(() => { document.querySelector('#tst button').onclick(); document.getElementById('tst').remove(); openAreas(); aioOpen(); document.querySelector('#settings-view [role=switch]').click(); closeAreas(); });
   await ai('coach'); await p.waitForTimeout(200); s = await st(); ok(T + 'on in settings: works, no question', s.r === 200 && !s.bar && !s.win, s);
   ok(T + 'no page errors', !errs.length, errs); await c.close();
 }
