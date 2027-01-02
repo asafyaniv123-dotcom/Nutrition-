@@ -142,6 +142,8 @@ const ALLOW = new Set([
   /* המשך the NOUN - a continuation, not an instruction. */
   'המשך יום טוב','שיהיה המשך יום מצוין',
   'כאב בגב תחתון בדדליפט או סקוואט: עצור לגמרי. אלה התרגילים שבהם המשך פוגע.',
+  /* runs from the watch (2 Jan): the app reading, and the connection working */
+  'קורא עכשיו…', 'החיבור עובד באפליקציה לאייפון. לדפדפן אפל לא נותנת גישה.',
   'חושב…',                                                     /* the app thinking */
   'חושב מהחלבון שהמוצר מצהיר עליו ומהערך ל־100 גרם — לא הערכה.',/* the app thinking */
   'מחפש','מחפש…','מחפש גם לפי המשמעות…',                        /* the app searching */
