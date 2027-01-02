@@ -18547,6 +18547,8 @@ function hkPlugin(){
   if(window.__HK_TRY)return window.__HK_TRY;   // dev: a made-up watch, for ?try=watch
   try{var C=window.Capacitor;return C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.Health||null;}catch(e){return null;}
 }
+/* is there a way in from here? Only the iPhone app that carries the plugin; dev always, to look at it */
+function hkHere(){return !!(hkPlugin()||window.__DEV__);}
 function hkLoad(){try{return JSON.parse(localStorage.getItem(HK_KEY)||'{}')||{};}catch(e){return {};}}
 function hkSave(o){try{localStorage.setItem(HK_KEY,JSON.stringify(o));}catch(e){}}
 function hkOffs(){try{return JSON.parse(localStorage.getItem(HK_OFF)||'{}')||{};}catch(e){return {};}}
@@ -32360,6 +32362,7 @@ function renderFitSteps(){
   h+='<button onclick="saveStepsManual()" style="background:var(--cta-fill);border:none;border-radius:10px;padding:0 20px;font-size:13px;font-weight:700;cursor:pointer;color:var(--white);flex-shrink:0">'+_t('שמור')+'</button>';
   h+='</div></div>';
 
+  if(hkHere()||linked){
   h+='<div class="card"><div class="cttl">'+_t('מקור הנתונים')+'</div>';
   h+='<button onclick="hkSetup(\'steps\')" style="width:100%;display:flex;align-items:center;gap:12px;background:'+(linked?'linear-gradient(135deg,var(--green-50),var(--green-100))':'var(--panel)')+';border:none;border-radius:14px;padding:13px 14px;cursor:pointer;text-align:start;font-family:inherit">';
   h+='<div style="width:38px;height:38px;border-radius:13px;background:var(--card);display:flex;align-items:center;justify-content:center;color:'+(linked?'var(--green-700)':'var(--muted)')+';flex-shrink:0">';
@@ -32370,6 +32373,7 @@ function renderFitSteps(){
   h+='</div><div style="font-size:15px;color:var(--chev);flex-shrink:0">&#8250;</div></button>';
   h+='<button onclick="syncStepsNow()" style="width:100%;background:var(--surface);border:none;border-radius:12px;padding:10px;font-size:11.5px;font-weight:700;cursor:pointer;color:var(--muted);margin-top:8px;font-family:inherit">'+_t('סנכרן עכשיו')+'</button>';
   h+='</div>';
+  }
   h+='</div>';
   document.getElementById('content').innerHTML=h;
 }
@@ -43232,7 +43236,7 @@ function flgToggle(k){_flgOpen[k]=!_flgOpen[k];var y=window.scrollY;renderFitnes
 function renderFitHistory(){
   var log=loadWorkoutLog(),h='<div class="wsm flg">',M=[],i,k,m,shown=0;
   k=localStorage.getItem('fit_log')||'';if(k!==_flgS){_flgS=k;_flgC={};}
-  if(!hkLoad().on&&!/Android/i.test(navigator.userAgent))h+='<button class="hk-new hk-go" onclick="hkSetup(\'history\')"><span class="wsh-a" style="background-image:url('+liveBase()+'assets/fit/sum/dish.webp)" aria-hidden="true"><img class="f" src="'+liveBase()+'assets/fit/trd-run.webp" alt=""></span><span><b>'+_t('לחבר שעון')+'</b><small>'+_t('ריצות והליכות נכנסות לבד')+'</small></span><em>&#8250;</em></button>';
+  if(hkHere()&&!hkLoad().on&&!/Android/i.test(navigator.userAgent))h+='<button class="hk-new hk-go" onclick="hkSetup(\'history\')"><span class="wsh-a" style="background-image:url('+liveBase()+'assets/fit/sum/dish.webp)" aria-hidden="true"><img class="f" src="'+liveBase()+'assets/fit/trd-run.webp" alt=""></span><span><b>'+_t('לחבר שעון')+'</b><small>'+_t('ריצות והליכות נכנסות לבד')+'</small></span><em>&#8250;</em></button>';
   h+='<div class="ws-s flg-t">'+(log.length?'':'<div class="ws-dish" style="background-image:url('+liveBase()+'assets/fit/sum/dish.webp)"><div class="ws-mip" id="ws-mip"></div></div>')+flgWeeks(log)+flgNums(log)+'</div>';
   for(i=log.length-1;i>=0;i--){k=appDayOf(log[i].date).slice(0,7);m=M[M.length-1];if(!m||m.k!==k)M.push(m={k:k,L:[]});m.L.push(i);}
   /* the newest months stand open until there is a screenful or two; an older one is a line that opens */
