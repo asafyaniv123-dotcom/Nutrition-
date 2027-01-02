@@ -86,5 +86,38 @@ async function many(can) {
   await p.waitForFunction(() => !_clAdd.on); ok(await p.evaluate(() => loadCloset().map((x) => x.cat).join()) === 'top,bottom,shoes' && (can || !st.sent), can ? 'one tap finished it' : 'with no such server nothing is sent, and a tap per garment does it');
   await p.locator('.cn-go').click(); ok(await p.locator('#cn-look [data-cat]').count() === 3, 'and they become a look'); await c.close();
 }
-await Promise.all([firstDay(), full(), many(1), many(0), dressDay()]);
+/* Asaf's first try with a real garment (2 Jan): one picture from the phone, then more, one after the other */
+async function oneByOne() {
+  const { c, p, file, n, pic } = await open(); const tab = (k) => p.locator('.cn-tb [data-tab=' + k + ']').click();
+  const kind = async (k, num) => { await p.waitForSelector('.cn-kinds', { timeout: 40000 }); await p.locator('.cn-kinds button', { hasText: k }).click(); await p.waitForFunction((x) => loadCloset().filter((g) => g.cat).length === x && !_clAdd.on, num); await p.waitForTimeout(200); };
+  await p.setInputFiles('.cn-two input[multiple]', [await file('top', '#a03020')]); await kind('חולצה', 1);
+  ok(await p.locator('#cn-look [data-ex]').count() === 2 && await p.locator('.cn-two input[multiple]').count() === 1 && await p.locator('.cn-tb').count() === 1, 'one picture from the phone lands in the look, and more can be added right there');
+  await tab('items'); await p.setInputFiles('label.cn-go input', [await file('top', '#205030')]); await kind('חולצה', 2);
+  ok(await p.locator('.cn-grid .cn-c').count() === 2 && await p.locator('label.cn-go input[multiple]').count() === 1, 'one more from the clothes stays in the clothes, with the button still there');
+  const two = async (ks, num) => { for (const k of ks.slice(0, -1)) { await p.waitForSelector('.cn-kinds', { timeout: 40000 }); await p.locator('.cn-kinds button', { hasText: k }).click(); await p.waitForTimeout(300); } await kind(ks[ks.length - 1], num); };
+  await p.setInputFiles('label.cn-go input', [await file('top', '#706020'), await file('top', '#333333')]); await two(['חולצה', 'חולצה'], 4);
+  ok(await p.locator('label.cn-go').innerText() === 'להוסיף עוד בגדים', 'shirts alone are no look yet, so the next step is another garment');
+  await p.setInputFiles('label.cn-go input', [await file('bottom', '#203a80')]); await kind('מכנסיים', 5);
+  ok(await p.locator('.cn-grid .cn-c').count() === 3 && await p.locator('.cn-go').innerText() === 'להרכיב מהם לוק' && await p.locator('.cn-two input[multiple]').count() === 1, 'the ones before stay on the page; now a look is possible, and so is another garment');
+  await p.locator('.cn-go').click(); ok(await p.locator('#cn-look [data-cat]').count() === 2 && await p.locator('#cn-look [data-ex]').count() === 0 && await n() === 5, 'five garments, a look, nothing lost');
+  await tab('items'); await p.setInputFiles('label.cn-go input', [{ name: 'l.png', mimeType: 'image/png', buffer: Buffer.from((await pic('top', '#0a2a20')).split(',')[1], 'base64') }]); await kind('חולצה', 6);
+  ok(await p.evaluate(async () => { const s = await photoGet(loadCloset()[5].ref), i = new Image(); await new Promise((r) => { i.onload = r; i.src = s; }); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return s.startsWith('data:image/png') && g.getImageData(2, c.height - 2, 1, 1).data[3] === 0; }), 'a garment already lifted off its background stays clear');
+  /* only shirts: still asked for trousers, and every shirt can be seen */
+  await p.evaluate(() => { saveCloset(loadCloset().filter((g) => g.cat === 'top')); closetNowSet({}); closetTab('day'); }); ok(await p.locator('label.cn-go').innerText() === 'לצלם את המכנסיים', 'a closet of shirts asks for trousers');
+  await tab('items'); ok(await p.locator('.cn-grid .cn-c').count() === 5, 'and shows its shirts'); await c.close();
+}
+async function sizes() {
+  const { c, p } = await open();
+  const S = await p.evaluate(async () => {
+    const draw = (R, dot) => { const c = document.createElement('canvas'); c.width = 400; c.height = 500; const g = c.getContext('2d'); g.fillStyle = '#254'; R.forEach((r) => g.fillRect(...r)); if (dot) g.fillRect(200, 480, 5, 5); return c; };
+    const hood = [[150, 20, 90, 110], [110, 100, 180, 260], [60, 130, 50, 220], [290, 130, 50, 220]], tee = [[120, 60, 160, 220], [60, 60, 280, 70]], jean = [[140, 20, 120, 80], [130, 100, 60, 360], [210, 100, 60, 360]], shorts = [[120, 60, 160, 70], [110, 130, 80, 90], [210, 130, 80, 90]], shoes = [[60, 200, 120, 200], [220, 200, 120, 200]];
+    const size = async (k, cv) => { const i = new Image(); await new Promise((r) => { i.onload = r; i.src = cv.toDataURL(); }); const z = lookSize(k, lookInk(i)); return [z.w, z.h]; };
+    const spk = draw(hood, true), before = draw(shoes), px = (cv) => { const d = cv.getContext('2d').getImageData(0, 0, 400, 500).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }, n0 = px(before); const gone = bgSpecks(spk); bgSpecks(before);
+    return { h: await size('top', draw(hood)), hd: await size('top', draw(hood, true)), t: await size('top', draw(tee)), j: await size('bottom', draw(jean)), s: await size('bottom', draw(shorts)), gone, pair: px(before) === n0 };
+  });
+  ok(S.gone === 25 && S.pair, 'a crumb beside the garment goes, the second shoe stays', S); ok(Math.abs(S.h[1] - S.hd[1]) < 1, 'a crumb already stored does not change the size');
+  ok(S.h[1] > S.t[1] + 15 && S.h[1] < 110 && S.t[1] > 45 && S.t[1] < 77, 'a hoodie is longer than a T-shirt, by its hood', S); ok(S.j[1] > 95 && S.s[1] < 60 && S.j[1] > S.h[1] * .95, 'jeans are long and shorts are short', S); await c.close();
+}
+const only = process.env.ONLY;
+if (!only) await Promise.all([firstDay(), full(), many(1), many(0), dressDay()]); await Promise.all([oneByOne(), sizes()]);
 await b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);

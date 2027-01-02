@@ -1,4 +1,4 @@
-# python -I finish-loop.py <result.mp4> <loop.mp4> --cut=first,count [--fps=22] [--chin=x0,y0,x1,y1 --head=x0,y0,x1,y1 --ref=N --open=right|left] [--black=r,g,b [--dark=x0,y0,x1,y1]] [--feather=px]
+# python -I finish-loop.py <result.mp4> <loop.mp4> --cut=first,count [--fps=22] [--chin=x0,y0,x1,y1 --head=x0,y0,x1,y1 --ref=N --open=right|left] [--black=r,g,b [--dark=x0,y0,x1,y1] [--grey=1]] [--feather=px]
 #   --frames=0-20,22,24,30-96:2 : the exact list of the result's frames to play, in order (inside --cut); a few frames left out beside the join turn one jump
 #   into a short speed-up. join_vs_neighbours up to 1 = the join is no bigger than the movement on its two sides.
 #   --view=x0,width : the part of a wide result to show, instead of everything bright (a second rack post far to the side).
@@ -39,7 +39,9 @@ for i in seq:
         w = 10; sb = [chin[2] + 2, chin[1], chin[2] + 2 + w, chin[3] - 4] if o.get('open', 'right') == 'right' else [chin[0] - 2 - w, chin[1], chin[0] - 2, chin[3] - 4]
         sm = np.zeros((H, W), np.uint8); cv2.fillConvexPoly(sm, np.round(poly(i, sb)).astype(np.int32), 1); v = np.median(F[i][sm > 0], axis=0); g = g * (1 - mk[..., None]) + v * mk[..., None]
     if black:
-        k = np.array(black[::-1], np.float32); r_ = g[..., 2].copy(); g = np.clip((g - k) * 255 / (255 - k), 0, 255)
+        k = np.array(black[::-1], np.float32); r_ = g[..., 2].copy(); g = np.clip((g - k) * 255 / (255 - k), 0, 255); o_ = F[i].astype(np.float32)
+        if 'grey' in o:   # grey equipment (blue at least as strong as red) keeps its own colour; only the tinted background goes to black
+            q_ = cv2.GaussianBlur((np.clip((o_[..., 0] - o_[..., 2] + 18) / 8, 0, 1) * np.clip((o_.max(2) - 20) / 8, 0, 1)), (0, 0), .8)[..., None]; g = g * (1 - q_) + o_ * q_
         if dark:   # what was DARKER than the tinted background (a black strap) would vanish with it: it becomes the same dark grey as other straps
             m_ = np.zeros((H, W), np.float32); d0, d1, d2, d3 = dark; m_[d1:d3, d0:d2] = np.clip((k[2] - cv2.GaussianBlur(r_, (0, 0), .8)[d1:d3, d0:d2]) / k[2] * 1.9 - .55, 0, 1); g += m_[..., None] * np.array([74, 68, 66], np.float32)
     if px: y = np.arange(H, dtype=np.float32); f_ = np.clip(np.minimum(y / px, (H - 1 - y) / px), 0, 1); g = g * (f_ * f_ * (3 - 2 * f_))[:, None, None]
