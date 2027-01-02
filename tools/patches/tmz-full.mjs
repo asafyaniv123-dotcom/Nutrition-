@@ -13,6 +13,12 @@ const PAIRS = [
 .tmzp-brk{margin:0 0 14px;text-align:center;font-size:14px;font-weight:700;color:var(--nu-muted)}
 .tmzp-say{margin:0 4px 6px;font-size:14px;font-weight:700;color:var(--nu-muted)}
 `],
+  [`  treadmill:function(){enterModule('fitness');setTimeout(trdOpen,420);},
+`,
+   `  treadmill:function(){enterModule('fitness');setTimeout(trdOpen,420);},
+  /* an hour on the clock, built and shown before it starts, with her own level and equipment */
+  hour:     function(){enterModule('fitness');setTimeout(function(){var s=tmzLoad();s.min=60;tmzSave(s);tmzGo();},420);},
+`],
   [`function stCooldown(exs){
 `,
    `function stCooldown(exs,max){
