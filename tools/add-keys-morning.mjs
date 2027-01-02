@@ -22,7 +22,7 @@ const A = {
     'Quelques minutes pour toi', 'De quoi as-tu envie ce matin ?', 'Ce qui te passe par la tête', 'Lentement, au calme', 'Comme hier', 'Inspire lentement', 'Expire lentement', 'Terminer maintenant',
     'Qu’as-tu en tête ?', 'Enregistré dans ton journal', 'J’ai fini d’écrire', 'Programme', 'Rien à heure fixe aujourd’hui.', 'C’est parti'],
   it: ['Il mio mattino', 'Un messaggio e qualche minuto prima della giornata', 'A che ora ti dico buongiorno?', 'Ora', 'Cosa ci sarà nel tuo mattino?', 'Come hai dormito', 'Scrivere', 'Respirare', 'Il programma di oggi', 'Attiva', 'Salva', 'Disattiva il messaggio del mattino',
-    'Oggi è {date}. Cominciamo questa giornata.', 'Come hai dormito?', 'Male', 'Non benissimo', 'Così così', 'Bene', 'Benissimo', 'Salta, vai alla giornata',
+    'Oggi è {date}. Cominciamo questa giornata.', 'Come hai dormito?', 'Male', 'Poco bene', 'Così così', 'Bene', 'Alla grande', 'Salta, vai alla giornata',
     'Qualche minuto per te', 'Cosa ti va stamattina?', 'Quello che ti passa per la testa', 'Piano e in silenzio', 'Come ieri', 'Inspira lentamente', 'Espira lentamente', 'Finisci ora',
     'Cosa hai in mente?', 'Salvato nel tuo diario', 'Ho finito di scrivere', 'Programma', 'Oggi niente a un’ora fissa.', 'Si comincia'],
   pt: ['Minha manhã', 'Uma mensagem e alguns minutos antes do dia', 'A que horas digo bom dia?', 'Horário', 'O que vai ter na sua manhã?', 'Como você dormiu', 'Escrever', 'Respirar', 'A agenda de hoje', 'Ativar', 'Salvar', 'Desativar a mensagem da manhã',
