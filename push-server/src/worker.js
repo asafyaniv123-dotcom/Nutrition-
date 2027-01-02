@@ -1,7 +1,7 @@
 import { backupRoute } from './backup.js';
 import { reviewRoute } from './review.js';
 import { Budget, purses, paidCaps, budgetTake, budgetSettle } from './budget.js';
-import { recipeCompute, recipeGaps, RECIPE_REF_KEYS, RECIPE_UNITS } from './recipe.js';
+import { recipeCompute, recipeGaps, RECIPE_REF_KEYS, RECIPE_UNITS, recipeSaveClean } from './recipe.js';
 /* Daily reflection push server.
  *
  * Sends one payload-less Web Push per subscription per day, at the local time
@@ -5779,6 +5779,16 @@ When what they ate is a recipe whose ingredients AND amounts are in front of you
 - For the dish item give no per_100g, grams_whole, unit_count or figures of your own - the app works the dish out from the lines and shows each of them under the item. portion_fraction is how much of the batch they ate: all of it 1; 3 of the 10 pancakes 0.3. When they do not say, it is the whole batch as written: say so in a few words ("רשמתי את כל הכמות, כ-10 פנקייקים").
 - A dish with no amounts ("I made shakshuka") is not this: estimate it as usual.
 
+## Saving a recipe to their recipes
+Only when they ask you to keep a recipe in their recipe book ("save it to my recipes", "תשמור לי את זה במתכונים", "תוסיף למתכונים"): fill recipe_save with the whole recipe you can see - in this message, a photo or screenshot, or earlier in the chat. Nothing else ever fills it.
+- Saving is not eating: action is none and items is empty, unless they also say they ate it - then log it as above as well.
+- ingredients: every line as written, one line each, starting with its amount ("2 ביצים (מופרדות לחלמונים וחלבונים)", "12.5 גרם קמח לבן"), the optional ones too. Keep the numbers exactly; never convert units. Parts (the dough, the sauce) are groups with a name; one part only is one group with an empty name.
+- steps: every step, short and clear, keeping each time and temperature. Do not copy back-stories.
+- lines: the same ingredients again for counting, exactly as the ingredients of a dish item above (qty and unit as written, ref whenever one fits, optional for serving or garnish).
+- serves: the servings the recipe states; when it states only how many pieces it makes ("10 פנקייקים"), 0. time: total minutes, 0 if it cannot be judged. cat: one of breakfast, main, side, soup, bake, dessert, drink. emoji: one that fits.
+- A line you cannot read: do not invent it; write [unreadable] in their language in its place.
+- Tell them in a few words that it is saved in their recipes. When they asked to save a recipe you cannot see, say so and leave recipe_save out.
+
 ### Figures to use as given, not to re-estimate
 These are the ones that come up most, and a guess that drifts from them is a guess that argues with yesterday's entry for the same food.
 - Cottage 5%, per 100 g: 95 kcal, 11 g protein, 5 g fat
@@ -5899,6 +5909,20 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
 - Don't recommend intakes below about 1,500 kcal for men or 1,200 for women, or rapid-loss plans.
 - If messages suggest disordered eating (fear around eating, purging, extreme restriction), step back from numbers, respond with care, and gently suggest professional support.`;
 
+      /* one ingredient line of a recipe, as the model gives it: a dish it ate, and a recipe it saves */
+      const RECIPE_LINE = {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'as the recipe names it, in their language' },
+          qty: { type: 'number', description: 'the amount as written: 2 for "2 eggs", 0.5 for "half a teaspoon"' },
+          unit: { type: 'string', enum: RECIPE_UNITS },
+          ref: { type: 'string', enum: RECIPE_REF_KEYS, description: 'the reference food this line is, whenever one fits' },
+          per_100g: Object.assign({ description: 'ONLY when no ref fits: this ingredient per 100 g as bought' }, LABEL_COL),
+          grams: { type: 'number', description: 'ONLY when no ref fits and the unit is piece, or there is no unit: one line\'s weight in grams' },
+          optional: { type: 'boolean', description: 'true when the recipe marks it optional, for serving or garnish - not counted' },
+        },
+        required: ['name', 'qty', 'unit'],
+      };
       const TOOL = {
         name: 'reply',
         description: 'The coach\'s answer, and whatever it changes about the day.',
@@ -5943,19 +5967,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
                   ingredients: {
                     type: 'array',
                     description: 'ONLY for a recipe whose amounts you can see (recipe_seen): one entry per ingredient line, amounts as written. The app works the dish out from them.',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        name: { type: 'string', description: 'as the recipe names it, in their language' },
-                        qty: { type: 'number', description: 'the amount as written: 2 for "2 eggs", 0.5 for "half a teaspoon"' },
-                        unit: { type: 'string', enum: RECIPE_UNITS },
-                        ref: { type: 'string', enum: RECIPE_REF_KEYS, description: 'the reference food this line is, whenever one fits' },
-                        per_100g: Object.assign({ description: 'ONLY when no ref fits: this ingredient per 100 g as bought' }, LABEL_COL),
-                        grams: { type: 'number', description: 'ONLY when no ref fits and the unit is piece, or there is no unit: one line\'s weight in grams' },
-                        optional: { type: 'boolean', description: 'true when the recipe marks it optional, for serving or garnish - not counted' },
-                      },
-                      required: ['name', 'qty', 'unit'],
-                    },
+                    items: RECIPE_LINE,
                   },
                   from_words: { type: 'boolean', description: 'true when their words name this food or plainly contain it (a sandwich contains bread; "this", "the plate", "what is in the picture" contain everything on it), or when they have just said yes to adding it. false when you only see it in the photo.' },
                   brand: { type: 'string', description: 'the brand, when the item is a packaged product read from a label' },
@@ -6004,6 +6016,23 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
             workout_reported: { type: 'string', enum: ['', 'strength', 'cardio'], description: 'ONLY when the user reports a workout today' },
             cardio_minutes: { type: 'number' },
             asked_steps: { type: 'boolean', description: 'true when this reply ends with the steps question' },
+            recipe_save: {
+              type: 'object',
+              description: 'ONLY when they ask to save a recipe to their recipes: the whole recipe, as their recipe book keeps it',
+              properties: {
+                title: { type: 'string' },
+                emoji: { type: 'string' },
+                cat: { type: 'string', enum: ['breakfast', 'main', 'side', 'soup', 'bake', 'dessert', 'drink', ''] },
+                time: { type: 'number' },
+                serves: { type: 'number' },
+                ingredients: { type: 'array', items: { type: 'object', properties: { group: { type: 'string' }, items: { type: 'array', items: { type: 'string' } } }, required: ['group', 'items'] } },
+                steps: { type: 'array', items: { type: 'object', properties: { group: { type: 'string' }, items: { type: 'array', items: { type: 'string' } } }, required: ['group', 'items'] } },
+                tags: { type: 'array', items: { type: 'string' } },
+                notes: { type: 'string' },
+                lines: { type: 'array', description: 'the ingredients again, for counting: the same entries as a dish item\'s ingredients', items: RECIPE_LINE },
+              },
+              required: ['title', 'ingredients', 'steps', 'lines'],
+            },
             message: { type: 'string', description: 'what the person reads, in their language' },
           },
           required: ['photo_count', 'dish_bread', 'named_foods', 'recipe_seen', 'action', 'date', 'items', 'message'],
@@ -6221,6 +6250,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
 
       let got = await ask(msgs), retried = false;
       if (got.err) return got.err;
+      const firstSave = got.use.input.recipe_save;
       /* A RECIPE GUESSED AS A WHOLE (2 Jan) - see recipe.js. The reply says a recipe with its amounts is in front of it,
          and still no item carries the lines: sent back once for them. Then a line that is neither a reference food nor
          has figures of its own is asked for once more - it would be left out of the dish. */
@@ -6236,14 +6266,18 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
         ]));
         if (!again.err) { got = again; retried = true; }
       }
-      if (got.use.input.action === 'add' || got.use.input.action === 'update') {
-        const gaps = recipeGaps(got.use.input.items);
+      if (got.use.input.action === 'add' || got.use.input.action === 'update' || got.use.input.recipe_save) {
+        /* a recipe to keep is counted from its lines too, and a line with nothing to count from is asked for the same way */
+        const keep = got.use.input.recipe_save;
+        const gaps = recipeGaps((got.use.input.action === 'add' || got.use.input.action === 'update' ? got.use.input.items || [] : [])
+          .concat(keep && Array.isArray(keep.lines) ? [{ ingredients: keep.lines }] : []));
         if (gaps.length) {
           const again = await ask(msgs.concat([
             { role: 'assistant', content: mine(got.d.content) },
             { role: 'user', content: [{ type: 'tool_result', tool_use_id: got.use.id, is_error: true,
               content: 'Not logged yet. For the ingredient' + (gaps.length > 1 ? 's ' : ' ') + gaps.join(', ') + ' there is nothing to work it out ' +
-                'from: give a ref that fits, or per_100g (and grams when the unit is piece). Send the whole reply again.' }] },
+                'from: give a ref that fits, or per_100g (and grams when the unit is piece). Send the whole reply again.' +
+                (keep ? ' The recipe to save goes in recipe_save again, whole.' : '') }] },
           ]));
           if (!again.err) { got = again; retried = true; }
         }
@@ -6595,6 +6629,9 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
         question: qSend,
         habit_offer: hs(out.habit_offer),
         habit_save: hs(out.habit_save),
+        /* a recipe they asked to keep: the app puts it in their recipe book */
+        /* the latest reply's, or the first one's when a send-back about something else left it out */
+        recipe_save: recipeSaveClean(out.recipe_save) || recipeSaveClean(firstSave),
         message: msgOut,
         weight_kg: weighedKg,
         dispute: disp ? { id: disp.id, outcome: disp.outcome,
