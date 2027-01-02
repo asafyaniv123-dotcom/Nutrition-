@@ -1102,6 +1102,58 @@ function coachNoFigures(items) {
 const COACH_BREAD = /לחם|לחמני|באגט|בגט|בגאט|טוסט|פיתה|פיתות|לאפה|בייגל|קרואסון|ציאבט|טורטי|bread|\broll\b|\bbuns?\b|toast|baguette|\bpita|bagel|croissant|tortilla|brot|brötchen|semmel|\bpain\b|\bpane\b|\bpão\b/i;
 const COACH_BREAD_SAID = new RegExp(COACH_BREAD.source + '|כריך|כריכ|סנדוויץ|סנדביץ|sandwich|\\bwrap|panino|bocadillo|sándwich|サンド|パン|面包|麵包|三明治|خبز|ساندويش', 'i');
 /* the bread items, when there are words and a photo and the words name none */
+/* A FILLED BREAD IS THE DISH (2 Jan). A photo of two filled baguettes with "it had only tuna and lettuce" was logged as
+   30 g of lettuce: the baguette was only asked about, and the tuna was dropped because its name said "in the baguette".
+   dish_bread is the model's reading that the photo is a filled bread whose filling they named; that bread is theirs. */
+const COACH_FIN = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
+/* words of a name, for matching one inside the other. Hebrew final letters are read as their ordinary forms:
+   לחם ends in ם and לחמנייה has מ. Two letters are enough in Chinese and Japanese. */
+function coachToks(s) {
+  return String(s || '').toLowerCase().replace(/[ךםןףץ]/g, (c) => COACH_FIN[c]).split(/[\s/(),.\-–]+/)
+    .filter((w) => w.length >= 3 || (w && /[\u3040-\u30ff\u4e00-\u9fff]/.test(w)));
+}
+function coachMeets(a, b) {
+  const B = coachToks(b);
+  return coachToks(a).some((x) => B.some((y) => x.includes(y) || y.includes(x)));
+}
+const coachNames = (a) => (Array.isArray(a) ? a : []).slice(0, 15).map((x) => String(x || '').slice(0, 60)).filter((x) => x.trim());
+/* is this item the bread of a filled dish? */
+function coachDishBread(it, dish) {
+  return !!dish && !!it && (coachMeets(it.name, dish) || (COACH_BREAD.test(dish) && COACH_BREAD.test(String(it.name || ''))));
+}
+/* What their words named, or what holds it, and no item carries. Another name for the same food (קפה, אספרסו) is no
+   loss: a name without an item counts only when there is no item left over that it could be. */
+function coachLost(named, dish, items) {
+  const its = (Array.isArray(items) ? items : []).filter((it) => it && !it.same_as);
+  const rest = its.filter((it) => !coachDishBread(it, dish));
+  const gone = coachNames(named).filter((n) => !its.some((it) => coachMeets(it.name, n)) && !(dish && coachMeets(n, dish)));
+  const spare = rest.filter((it) => !coachNames(named).some((n) => coachMeets(it.name, n))).length;
+  return (gone.length > spare ? gone : []).concat(dish && rest.length === its.length ? [dish] : []);
+}
+/* EARLIER DAYS (2 Jan). "כמו אתמול" with a photo of a bun was answered with a question: the request carried today's
+   log only. Yesterday is always sent now, more days when the words look back. Each row has a ref; an item that gives
+   one in same_as is that row again, its figures copied here and not estimated a second time. */
+function coachEarlier(a) {
+  const n = (v, hi) => { const x = Number(v); return isFinite(x) && x > 0 ? Math.min(hi, Math.round(x * 10) / 10) : 0; };
+  const s = (v, len) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, len);
+  return (Array.isArray(a) ? a : []).slice(0, 7).filter((d) => d && /^\d{4}-\d{2}-\d{2}$/.test(String(d.date || '')) && Array.isArray(d.items))
+    .map((d, i) => ({ date: d.date, rows: d.items.slice(0, 30).map((x, k) => ({ ref: 'e' + (i + 1) + '.' + (k + 1),
+      name: s(x && x.name, 120), quantity: s(x && x.quantity, 80), meal: s(x && x.meal, 12), time: s(x && x.time, 5), g: n(x && x.g, 5000),
+      calories: n(x && x.calories, 20000), protein: n(x && x.protein, 2000), carbs: n(x && x.carbs, 4000), fat: n(x && x.fat, 2000) })).filter((x) => x.name) }))
+    .filter((d) => d.rows.length);
+}
+function coachSameAs(items, earlier) {
+  for (const it of Array.isArray(items) ? items : []) {
+    if (!it || typeof it !== 'object' || !it.same_as) continue;
+    let w = null;
+    for (const d of earlier) w = w || d.rows.find((x) => x.ref === String(it.same_as)) || null;
+    if (!w) { delete it.same_as; continue; }
+    const f = coachFraction(it);
+    for (const k of ['label', 'product_id', 'per_100g', 'approx_g', 'portions', 'unit_count', 'kcal_per_unit']) delete it[k];
+    Object.assign(it, { id: '', name: w.name, quantity: f === 1 ? w.quantity : it.quantity || w.quantity, grams_whole: w.g, portion_fraction: f,
+      calories: w.calories, protein: w.protein, carbs: w.carbs, fat: w.fat, from_words: true });
+  }
+}
 function coachBreadUnsaid(message, items) {
   if (COACH_BREAD_SAID.test(String(message || ''))) return [];
   /* the bread WORD, not the item's name: the name of a merged item also
@@ -1109,7 +1161,7 @@ function coachBreadUnsaid(message, items) {
      is dropped at the end */
   const out = [];
   for (const it of Array.isArray(items) ? items : []) {
-    const m = it && !it.product_id && COACH_BREAD.exec(String(it.name || ''));
+    const m = it && !it.product_id && !it.same_as && COACH_BREAD.exec(String(it.name || ''));
     if (m && out.indexOf(m[0]) < 0) out.push(m[0]);
   }
   return out;
@@ -1537,7 +1589,7 @@ function tgMember(m) {
 // Exported for the test harness; unused by the Worker runtime itself.
 export { Budget, signJWT, localNow, toMin, subKey, b64url,
          toGeminiTools, toGeminiContents, fromGeminiContent, geminiCallId, nameFromCallId,
-         stripGemSig, cleanEst, labelClean, labelCompute, labelItem, coachBuckets, actCtxClean, activityBonus, weighCtxClean, weighResult, weighScrub, routeClean, scheduleClean, scheduleBoard, coachTotals, coachEditOnly, coachStaleUpdates, coachFreeKey, coachShareMissed, coachFraction, approxGrams, coachWholeG, coachNoFigures, coachBreadUnsaid, corrClean, coachMacrosShort, tgCode, tgPlan, tgMember };
+         stripGemSig, cleanEst, labelClean, labelCompute, labelItem, coachBuckets, actCtxClean, activityBonus, weighCtxClean, weighResult, weighScrub, routeClean, scheduleClean, scheduleBoard, coachTotals, coachEditOnly, coachStaleUpdates, coachFreeKey, coachShareMissed, coachFraction, approxGrams, coachWholeG, coachNoFigures, coachBreadUnsaid, coachLost, coachEarlier, coachSameAs, corrClean, coachMacrosShort, tgCode, tgPlan, tgMember };
 
 /* The request handler. Its first line is the meter: every model call below
    goes through it, see meterFetch. */
@@ -5603,6 +5655,7 @@ async function routeRequest(req, env, ctx, M) {
         type: String((c && c.type) || '').slice(0, 12), before: String((c && c.before) || '').slice(0, 120),
         after: String((c && c.after) || '').slice(0, 120), said: String((c && c.said) || '').slice(0, 200) }));
       const products = coachProducts(b && b.products);
+      const earlier = coachEarlier(b && b.earlier);
       /* ten, as the app allows (COACH_PICS_MAX) - four was too few for a meal of packages */
       const images = Array.isArray(b && b.images) ? b.images.slice(0, 10) : [];
       if (!message && !images.length) return json({ error: 'nothing to read' }, 400);
@@ -5697,6 +5750,8 @@ When they say they ate it ("אכלתי"), it is eaten: action is add, even if it
 - Shared table: when they say what share was theirs ("אכלתי שליש מכל צלחת", "חלקנו פיצה", "half"), every item it applies to keeps the WHOLE dish - grams_whole and its figures - and gets portion_fraction (a third is 0.33, half 0.5, a quarter 0.25). When a table was shared and the share is not said, ask.
 - "The ones I sent you", "from the photos", "של כל אחד", "מכל נקניק": the photos of THIS message are what they mean, and they are in front of you - never ask them to send one again. When their words say "each" or "מכל" about what is in the photos, log ONE item per distinct product you see there (two packages of cold cuts are two items, each with its own brand), not one item for the kind.
 - Compare the photo with their words. If you clearly see a food or a drink in the photo that the text does not mention (bread under a topping, a sauce, oil, a side dish, a drink at their place - alcohol counts: a glass of beer, ouzo or wine), ask about it in one short line at the end of the message, in their language ("רואה בתמונה גם פרוסת לחם, להוסיף?"). Do NOT log that food until they confirm; log the rest as usual. When the next message says yes, log it then. Only what you clearly see on what they ate - never ask about something hidden, merely likely, or standing elsewhere on the table. Every item says whether it came from their words (from_words); the app does not log an item that is only in the photo.
+- A FILLED dish is different: a sandwich, baguette, pita, wrap, burger or filled roll in the photo, and their words name only what is in it ("היה בזה רק טונה וחסה"). The bread that holds it is most of the meal and they plainly ate it: put its name in dish_bread and log it as an item of its own, as many as are in the photo, without asking, and say in a few words that you counted it ("ספרתי גם את שני הבגטים"). Each filling is its own item, named by the food alone ("טונה", not "טונה בבגט"). An open slice under a topping is not that: ask, as above. If they say they left the bread, dish_bread is empty and it is not logged.
+- Every food their words say they ate gets an item. Never write that you logged something that has no item.
 - For every item that is not from a label, not one of THEIR PRODUCTS and not counted in pieces, give per_100g (what this food is per 100 g: kcal, protein, carbs, fat - the reference values, as for the food in general), grams_whole (the weight of the whole dish or portion as served) and portion_fraction (how much of it they ate). The app works out grams eaten = grams_whole x portion_fraction and the item from that, so they must describe the same food. Leave calories, protein, carbs and fat OUT of such an item - the app computes them; give those four only for an item that has no per_100g, no label and is not one of THEIR PRODUCTS. Never write the eaten weight or the eaten calories yourself.
 - Ask at most ONE follow-up, and only about something that changes the numbers a lot (oil, dressing, milk in coffee, portion size, whether they finished). Log with your best assumption anyway, and offer to update.
 - If the user challenges a number, re-check it honestly. If you were wrong, say so and fix it.
@@ -5734,6 +5789,13 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
 - Tempura/fried/crunchy roll: 60-80 kcal
 - Nigiri: 40-60 kcal
 - Sashimi: 25-40 kcal
+
+## Like an earlier meal
+- EARLIER DAYS in the state lists what they logged before today, each row with a ref. "כמו אתמול", "אותו דבר כמו ביום שני", "הרגיל שלי" mean those rows. Find the day they said, then the meal: the one they named, and when they named none, the one that fits the time now - "כמו אתמול" at 08:16 is yesterday's breakfast. A photo helps to choose between rows.
+- Log each row of that meal as a new item (action add) with same_as = its ref, portion_fraction 1 (or the share they said), and meal set to that meal. The app copies the figures: do not estimate it again, and do not ask whether that is what they ate - they have just said so. Say which meal you took, so that they can correct you ("רשמתי כמו ארוחת הבוקר של אתמול: לחמנייה וקפה").
+- "Like yesterday but without the cheese": leave that row out. What they add or change is an ordinary item.
+- When the photo plainly shows another food, or nothing logged fits, log what is in the photo and say in a few words that you did not find it in yesterday's log; with no photo, ask in one short line what it was.
+- A ref is only for same_as. Rows of earlier days are never updated or deleted from here.
 
 ## Consulting
 - Fit every suggestion to what remains today: give calories and protein for each option, and prefer lean protein when protein is behind.
@@ -5829,7 +5891,10 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
                reading of the photo against the words, not a defence of a
                list already made - asked per item, the bread under the salami
                was marked "from their words" two times in three */
-            not_in_words: { type: 'array', items: { type: 'string' }, description: 'When there is a photo AND words: every food or drink you see on what they ate that their words do not name or plainly contain (bread under a topping, a spread, a sauce, a side, a drink at their place - alcohol too: a glass of beer, ouzo or wine). A sandwich contains its bread; "this" or "the plate" contains everything. Empty when there is no photo, no words, or nothing unsaid.' },
+            not_in_words: { type: 'array', items: { type: 'string' }, description: 'When there is a photo AND words: every food or drink you see on what they ate that their words do not name or plainly contain (bread under a topping, a spread, a sauce, a side, a drink at their place - alcohol too: a glass of beer, ouzo or wine). A sandwich contains its bread, and so does a filled dish (see dish_bread); "this" or "the plate" contains everything. Empty when there is no photo, no words, or nothing unsaid.' },
+            /* with these two the code can tell a food that was lost on the way from one that was never said */
+            dish_bread: { type: 'string', description: 'When the photo shows a FILLED bread (sandwich, baguette, pita, wrap, burger, filled roll) and their words name only the filling: the name of that bread. Empty otherwise, for an open slice under a topping, and when they say they did not eat the bread.' },
+            named_foods: { type: 'array', items: { type: 'string' }, description: 'When there is a photo AND words: every food and drink their words say they ate, each by its name alone. Empty when there is no photo, or when the words name no food ("like yesterday", "my breakfast").' },
             action: { type: 'string', enum: ['add', 'update', 'delete', 'none'] },
             date: { type: 'string', description: 'YYYY-MM-DD, the day these rows belong to' },
             items: {
@@ -5850,6 +5915,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
                   approx_g: { type: 'number', description: 'ONLY for one of THEIR PRODUCTS: the grams eaten. Every other item gives grams_whole and portion_fraction instead.' },
                   per_100g: Object.assign({ description: 'what this food is per 100 g, for an item NOT from a label and not counted in pieces; the app multiplies by grams_whole x portion_fraction' }, LABEL_COL),
                   product_id: { type: 'string', description: 'the id of one of THEIR PRODUCTS, when this item is that product' },
+                  same_as: { type: 'string', description: 'the ref of a row in EARLIER DAYS, when they say they ate that again. The app copies its figures.' },
                   from_words: { type: 'boolean', description: 'true when their words name this food or plainly contain it (a sandwich contains bread; "this", "the plate", "what is in the picture" contain everything on it), or when they have just said yes to adding it. false when you only see it in the photo.' },
                   brand: { type: 'string', description: 'the brand, when the item is a packaged product read from a label' },
                   unit_count: { type: 'number', description: 'pieces in ONE portion, for food that comes in pieces' },
@@ -5899,7 +5965,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
             asked_steps: { type: 'boolean', description: 'true when this reply ends with the steps question' },
             message: { type: 'string', description: 'what the person reads, in their language' },
           },
-          required: ['photo_count', 'action', 'date', 'items', 'message'],
+          required: ['photo_count', 'dish_bread', 'named_foods', 'action', 'date', 'items', 'message'],
         },
       };
 
@@ -5912,6 +5978,8 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
         'Targets: ' + JSON.stringify(targets) + (phase ? '   phase: ' + phase : '') + '\n' +
         'Already logged today: ' + JSON.stringify(logged) + '\n' +
         'Left of each target: ' + JSON.stringify(left) + '\n' +
+        (earlier.length ? 'EARLIER DAYS (for same_as only, never an id to update): ' + JSON.stringify(earlier.map((d) => ({ date: d.date,
+          rows: d.rows.map((x) => ({ ref: x.ref, name: x.name, quantity: x.quantity, meal: x.meal, time: x.time, kcal: x.calories })) }))) + '\n' : '') +
         'Recent morning weigh-ins: ' + (wctx && wctx.hidden ? 'hidden by the user - never mention a weight'
           : weights.length ? JSON.stringify(weights) : 'none recorded') + '\n' +
         'THEIR PRODUCTS (saved from labels they sent; per 100 g): ' + (products.length ? JSON.stringify(products) : 'none yet') + '\n' +
@@ -6050,6 +6118,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
         }
         const u0 = ((dd && dd.content) || []).find((c) => c && c.type === 'tool_use' && c.name === 'reply');
         if (!u0 || !u0.input) return { err: json({ error: 'no answer' }, 502) };
+        coachSameAs(u0.input.items, earlier);
         coachUseGrams(u0.input.items, products, images.length > 0);
         return { d: dd, use: u0 };
       };
@@ -6101,7 +6170,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
          it was; it can never put a wrong number in her log. */
       const act0 = got.use.input.action;
       if (act0 === 'add' || act0 === 'update') {
-        const short = coachMacrosShort((got.use.input.items || []).map(coachTotals));
+        const short = coachMacrosShort((got.use.input.items || []).filter((it) => it && !it.same_as).map(coachTotals));
         /* probeRetry walks the send-back with a reply that was fine, so the
            path can be seen working against the live API - the only place it
            can run. It changes no figure; it costs one more call. */
@@ -6174,31 +6243,39 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
          a photo with no words is the meal itself. */
       /* an item is "only seen" when it says so, or when its name meets a
          food the reply listed in not_in_words - one word inside the other,
-         so לחם finds לחמנייה and פרוסת לחם. Hebrew final letters are read
-         as their ordinary forms first: לחם ends in ם and לחמנייה has מ. */
-      const FIN = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
-      const toks = (s) => String(s || '').toLowerCase().replace(/[ךםןףץ]/g, (c) => FIN[c])
-        .split(/[\s/(),.\-–]+/).filter((w) => w.length >= 3);
-      const seenOnly = (it, unsaid) => !!it && (it.from_words === false ||
-        toks(it.name).some((a) => (Array.isArray(unsaid) ? unsaid : []).some((u) => toks(u).some((b) => a.includes(b) || b.includes(a)))));
-      const askSeen = images.length > 0 && !!message && !editId && !dispute;
+         so לחם finds לחמנייה and פרוסת לחם - see coachToks. */
+      const seenOnly = (it, unsaid) => !!it && !it.same_as && !coachDishBread(it, dish) && (it.from_words === false ||
+        (Array.isArray(unsaid) ? unsaid : []).some((u) => coachMeets(it.name, u)));
+      /* read from every version of the reply: a rewritten one that leaves them out does not change what was said */
+      let dish = '', named = [];
+      const readSaid = () => {
+        const q = got.use.input;
+        dish = String(q.dish_bread || '').trim().slice(0, 60) || dish;
+        named = named.length ? named : coachNames(q.named_foods);
+      };
+      readSaid();
+      /* words that name no food at all ("like yesterday", "my breakfast"): then the photo is the meal, as with no words */
+      const noFood = Array.isArray(got.use.input.named_foods) && !named.length && !dish && !(got.use.input.items || []).some((it) => it && it.from_words === true);
+      const askSeen = images.length > 0 && !!message && !editId && !dispute && !noFood;
+      const told = [];   // foods the message has already been told are not logged
       /* what any version of the reply said it only saw - a rewritten reply
          that drops the list does not thereby make the bread said */
       let unsaidAll = [];
       if (askSeen && got.use.input.action === 'add') {
         /* what the model listed, and any bread it did not - see coachBreadUnsaid */
         const un0 = (Array.isArray(got.use.input.not_in_words) ? got.use.input.not_in_words.slice(0, 10) : [])
-          .concat(coachBreadUnsaid(message, got.use.input.items));
+          .concat(coachBreadUnsaid(message, got.use.input.items)).filter((u) => !coachDishBread({ name: u }, dish));
         unsaidAll = un0.slice(0);
         const seen = (got.use.input.items || []).filter((it) => seenOnly(it, un0)).map((it) => String(it.name || '').slice(0, 60));
         /* the words alone are enough only when every such item is one the
            model itself marked as seen; one caught by its name may be merged
            with food they did say, and only the whole reply can split it */
         const pure = (got.use.input.items || []).filter((it) => seenOnly(it, un0)).every((it) => it.from_words === false);
-        if (seen.length && pure)
-          await sayAgain('The app does not log ' + seen.join(', ') + ' - only in the photo, not in their words. Write the message again with the say tool: ' +
+        if (seen.length && pure) {
+          if (await sayAgain('The app does not log ' + seen.join(', ') + ' - only in the photo, not in their words. Write the message again with the say tool: ' +
             'about the rest only, ending with one short line in their language asking whether to add ' + (seen.length > 1 ? 'them' : 'it') +
-            ' (like "רואה בתמונה גם פרוסת לחם, להוסיף?"). Do not say it was logged.');
+            ' (like "רואה בתמונה גם פרוסת לחם, להוסיף?"). Do not say it was logged.')) told.push(...seen);
+        }
         else if (seen.length) {
           const again = await ask(msgs.concat([
             { role: 'assistant', content: got.d.content },
@@ -6212,6 +6289,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
             got = again;
             const un1 = got.use.input.not_in_words;
             if (Array.isArray(un1)) unsaidAll = unsaidAll.concat(un1.slice(0, 10));
+            readSaid();
           }
         }
       }
@@ -6225,6 +6303,31 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
               '(a third is 0.33, half 0.5, a quarter 0.25, twice 2). An item the share truly does not apply to keeps 1.' }] },
         ]));
         if (!again.err) got = again;
+      }
+      /* SAID AND LOST (2 Jan) - see coachLost. What will really be logged is worked out first, by the same rule as at the
+         end; a food they named that is not in it is asked for once more, and the message may claim only what is there.
+         An item is kept when its name holds a food they named, whatever else it holds: "tuna in a baguette" is the tuna. */
+      const dropped = (it) => askSeen && seenOnly(it, unsaidAll) && !(it.from_words === true && named.some((n) => coachMeets(it.name, n)));
+      if (askSeen && got.use.input.action === 'add') {
+        const kept = () => (Array.isArray(got.use.input.items) ? got.use.input.items : []).filter((it) => it && !dropped(it));
+        let lost = coachLost(named, dish, kept());
+        if (lost.length) {
+          const again = await ask(msgs.concat([
+            { role: 'assistant', content: got.d.content },
+            { role: 'user', content: [{ type: 'tool_result', tool_use_id: got.use.id, is_error: true,
+              content: 'Not logged yet. No item for ' + lost.join(', ') + ', and it is part of what they ate. Send the whole reply again with every item: ' +
+                'each food its own item, named by the food alone, from_words true' + (dish ? ', and the bread that holds it (' + dish + ') too' : '') +
+                '. What is only in the photo stays out and is asked about.' }] },
+          ]));
+          if (!again.err && again.use.input.action === 'add') { got = again; readSaid(); lost = coachLost(named, dish, kept()); }
+        }
+        const out0 = (got.use.input.items || []).filter((it) => it && dropped(it)).map((it) => String(it.name || '').slice(0, 60))
+          .filter((x) => told.indexOf(x) < 0).concat(lost);
+        if (out0.length) {
+          const in0 = kept().map((it) => String(it.name || '').slice(0, 60));
+          await sayAgain('The app logs ' + (in0.length ? 'ONLY ' + in0.join(', ') : 'NOTHING') + '. Not logged: ' + out0.join(', ') +
+            '. Write the message again with the say tool: say only what is really logged, and ask in one short line whether to add the rest.');
+        }
       }
       /* THE FIGURES OF A SHARE. With a fraction the code's numbers are not
          the ones the model had in front of it, and a reply that says "2,590
@@ -6295,7 +6398,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
          chose, and this one is written into a day of her food. */
       const at = /^\d{4}-\d{2}-\d{2}$/.test(String(out.date || '')) ? out.date : day;
       /* and whatever is still only seen after the send-back is not logged */
-      let items = (Array.isArray(out.items) ? out.items : []).filter((it) => !(askSeen && out.action === 'add' && seenOnly(it, unsaidAll)))
+      let items = (Array.isArray(out.items) ? out.items : []).filter((it) => it && !(out.action === 'add' && dropped(it)))
         .slice(0, 30).map((it) => ({
         id: String(it.id || '').slice(0, 40) || ('c' + Math.random().toString(36).slice(2, 8)),
         name: String(it.name || '').slice(0, 120),
