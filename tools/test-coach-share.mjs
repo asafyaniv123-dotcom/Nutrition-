@@ -7,6 +7,8 @@
  *   node tools/test-coach-share.mjs [worker.js]
  */
 import { pathToFileURL } from 'url';
+/* which tool the coach asked for: forced (Sonnet 5) or named in words at the end (the 5.6 models) */
+const toolOf = (q) => (q.tool_choice && q.tool_choice.name) || ((JSON.stringify((q.messages.at(-1) || {}).content || '').match(/Answer by calling the (\w+) tool/) || [])[1]) || 'reply';
 
 const workerPath = process.argv[2] || new URL('../push-server/src/worker.js', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
 const W = await import(pathToFileURL(workerPath).href);
@@ -81,8 +83,8 @@ const tot = j.items.reduce((s, x) => s + x.calories, 0);
 ok(j.action === 'add' && j.items.length === 4 && Math.abs(tot - 1060) <= 25, 'four rows, about 1,060 kcal - got ' + tot);
 ok(j.items[2].approx_g === 149 && j.items[2].whole_g === 450, 'the steak row carries ≈149 g of 450 g');
 ok(j.message === FINAL.message, 'the message is the one written from the figures');
-ok(sent[2].tool_choice.name === 'say' && sent[0].tool_choice.name === 'reply' && sent[1].tool_choice.name === 'reply',
-  'the figures ask for the words alone (say); the share not given asks for the whole reply - got ' + sent.map((x) => x.tool_choice.name).join(','));
+ok(toolOf(sent[2]) === 'say' && toolOf(sent[0]) === 'reply' && toolOf(sent[1]) === 'reply',
+  'the figures ask for the words alone (say); the share not given asks for the whole reply - got ' + sent.map(toolOf).join(','));
 ok(sent.every((x) => x.tools.map((t) => t.name).join() === 'reply,say'), 'both tools on every call, so the cached prefix never changes');
 
 /* a message that states no figures has nothing to correct: no rewrite, the app shows the total */
@@ -111,12 +113,12 @@ const EGG = { id: 'e', name: 'ביצה', quantity: '1', grams_whole: 50, per_100
 j = await coach({ message: 'אכלתי ביצה', images: PIC }, [
   { action: 'add', not_in_words: ['לחמנייה'], items: [EGG, { id: 'r', name: 'לחמנייה', quantity: '1', grams_whole: 60, per_100g: P(270, 9, 50, 3), from_words: false }] },
   { message: 'רשמתי ביצה. רואה בתמונה גם לחמנייה, להוסיף?' }]);
-ok(sent.length === 2 && sent[1].tool_choice.name === 'say', 'an item the model marked as seen: the words alone - ' + sent.map((x) => x.tool_choice.name).join(','));
+ok(sent.length === 2 && toolOf(sent[1]) === 'say', 'an item the model marked as seen: the words alone - ' + sent.map(toolOf).join(','));
 ok(j.items.length === 1 && j.items[0].id === 'e' && /להוסיף/.test(j.message), 'the roll is not logged, the egg is, and the message asks');
 j = await coach({ message: 'אכלתי ביצה וגבינה', images: PIC }, [
   { action: 'add', not_in_words: ['לחמנייה'], items: [{ id: 'm', name: 'לחמנייה עם ביצה וגבינה', quantity: '1', grams_whole: 160, per_100g: P(250, 12, 25, 11), from_words: true }] },
   { action: 'add', not_in_words: ['לחמנייה'], items: [EGG, { id: 'c', name: 'גבינה מגוררת', quantity: '20 ג', grams_whole: 20, per_100g: P(350, 25, 2, 27), from_words: true }], message: 'רשמתי ביצה וגבינה. רואה גם לחמנייה, להוסיף?' }]);
-ok(sent.length === 2 && sent[1].tool_choice.name === 'reply', 'a merged item caught by its name: the whole reply, to split it - ' + sent.map((x) => x.tool_choice.name).join(','));
+ok(sent.length === 2 && toolOf(sent[1]) === 'reply', 'a merged item caught by its name: the whole reply, to split it - ' + sent.map(toolOf).join(','));
 ok(j.items.map((x) => x.id).join() === 'e,c', 'the egg and the cheese kept, the roll asked about - got ' + j.items.map((x) => x.id).join());
 
 /* bread the model never flagged: one merged item, from_words true, no not_in_words (live, 4 Nov) */
@@ -127,8 +129,8 @@ ok(!B('אכלתי סלמי', [{ name: 'סלמי' }, { name: 'גבינה צהוב
 j = await coach({ message: 'אכלתי ביצה וגבינה מגורדת', images: PIC }, [
   { action: 'add', items: [{ id: 'm', name: 'לחמנייה עם ביצה וגבינה מגורדת', quantity: '1', grams_whole: 160, per_100g: P(250, 12, 25, 11), from_words: true }] },
   { action: 'add', items: [EGG, { id: 'c', name: 'גבינה מגוררת', quantity: '20 ג', grams_whole: 20, per_100g: P(350, 25, 2, 27), from_words: true }], message: 'רשמתי ביצה וגבינה. רואה גם לחמנייה, להוסיף?' }]);
-ok(sent.length === 2 && sent[1].tool_choice.name === 'reply' && /לחמני/.test(JSON.stringify(sent[1].messages.at(-1))),
-  'an unflagged merged roll: sent back whole, to be split - ' + sent.map((x) => x.tool_choice.name).join(','));
+ok(sent.length === 2 && toolOf(sent[1]) === 'reply' && /לחמני/.test(JSON.stringify(sent[1].messages.at(-1))),
+  'an unflagged merged roll: sent back whole, to be split - ' + sent.map(toolOf).join(','));
 ok(j.items.map((x) => x.id).join() === 'e,c', 'the egg and the cheese stay after the split, the roll is not logged - got ' + j.items.map((x) => x.id).join());
 
 /* cut off at max_tokens: four product photos met the ceiling on 4 Nov, and the half reply

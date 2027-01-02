@@ -29,7 +29,9 @@ export function callUsd(c) {
   if (!c.i && !c.o) return STREAM;
   const p = PRICE[c.m] || DEAR, cr = c.cr || 0, cw = c.cw || 0, cw1h = Math.min(cw, c.cw1h || 0);
   /* a write for an hour is twice the input price, for five minutes 1.25 times */
-  return ((c.i - cr - cw) * p[0] + cr * p[0] * 0.1 + (cw - cw1h) * p[0] * 1.25 + cw1h * p[0] * 2 + c.o * p[1]) / 1e6;
+  /* a cache read is a tenth of the input price, a twentieth on the 5.6 models */
+  const rd = /-5-6$/.test(String(c.m || '')) ? 0.05 : 0.1;
+  return ((c.i - cr - cw) * p[0] + cr * p[0] * rd + (cw - cw1h) * p[0] * 1.25 + cw1h * p[0] * 2 + c.o * p[1]) / 1e6;
 }
 
 const usd = (v, d) => { const n = Number(v); return v !== undefined && v !== '' && n >= 0 ? n : d; };

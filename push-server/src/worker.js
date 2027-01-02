@@ -6098,8 +6098,18 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
       const calls = [];
       /* ANOTHER MODEL, FOR A TEST (2 Jan 2027): only a run that carries ADMIN_KEY may ask for one, so nobody else can make the
          app spend on a dearer model. tools/test-coach-models-live.mjs compares them on meals whose figures are known. */
-      const TEST_MODEL = adminOk(req, env) && ['claude-sonnet-5-6', 'claude-opus-5-6'].includes(String((b && b.model_test) || '')) ? String(b.model_test) : '';
+      const TEST_MODEL = adminOk(req, env) && ['claude-sonnet-5', 'claude-sonnet-5-6', 'claude-opus-5-6'].includes(String((b && b.model_test) || '')) ? String(b.model_test) : '';
       const TEST_EFFORT = ['low', 'medium', 'high'].includes(String((b && b.effort_test) || '')) ? String(b.effort_test) : 'medium';
+      /* SONNET 5.6 AT LOW EFFORT (2 Jan 2027): on 9 meals with known figures it scored 9 of 9, like Sonnet 5 and Opus 5.6,
+         at 1.2 cents a log against 1.3 and 2.4. It thinks before it answers, and cannot be made to call a tool - it is
+         told which one in words (see mk). Sonnet 5 is still there for a test. */
+      const MODEL = TEST_MODEL || 'claude-sonnet-5-6';
+      const FORCED = MODEL === 'claude-sonnet-5';
+      const EFFORT = TEST_MODEL ? TEST_EFFORT : 'low';
+      /* what a send-back shows the model of its own reply. The code changes the reply after it arrives (coachSameAs,
+         coachUseGrams, new words), and a thinking block sent back under a changed reply is refused. Sonnet 5 sent none;
+         without them the send-back reads exactly as it did then. */
+      const mine = (c) => (c || []).filter((x) => x && x.type !== 'thinking' && x.type !== 'redacted_thinking');
       /* THE WORDS ALONE. When the items are settled in code and only the
          message has to change, the reply is asked for through this tool - a
          hundred tokens instead of the whole reply again (4 Nov: that was
@@ -6117,8 +6127,8 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
         const mk = messages.map((m, k) => {
           if (k !== messages.length - 1) return m;
           const content = (Array.isArray(m.content) ? m.content : [{ type: 'text', text: String(m.content || '') }]).map((x) => Object.assign({}, x));
-          /* a model that cannot be told which tool to use (TEST_MODEL) is asked in words, after everything else */
-          if (TEST_MODEL) content.push({ type: 'text', text: 'Answer by calling the ' + tool + ' tool.' });
+          /* a model that cannot be told which tool to use is asked in words, after everything else */
+          if (!FORCED) content.push({ type: 'text', text: 'Answer by calling the ' + tool + ' tool.' });
           content[content.length - 1].cache_control = { type: 'ephemeral' };
           return { role: m.role, content };
         });
@@ -6132,16 +6142,19 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
               'Content-Type': 'application/json',
               'x-api-key': env.AI_KEY,
               'anthropic-version': '2023-06-01',
+              ...(FORCED ? {} : { 'anthropic-beta': 'server-side-fallback-2026-07-01' }),
             },
             body: JSON.stringify({
               /* Sonnet: it is looking at plates and reading labels, not
                  matching a word against a table. */
-              model: TEST_MODEL || 'claude-sonnet-5',
+              model: MODEL,
+              /* when the model declines, the API tries another one instead of returning nothing */
+              ...(FORCED ? {} : { fallbacks: 'default' }),
               /* 1,600 was the ceiling until four product photos and a list of
                  seven met it (4 Nov): the reply stopped mid-way. It is paid
                  by what is written, not by the ceiling. A model that thinks first needs room for the thinking too. */
-              max_tokens: TEST_MODEL ? 16000 : 4000,
-              ...(TEST_MODEL ? { output_config: { effort: TEST_EFFORT } } : {}),
+              max_tokens: FORCED ? 4000 : 16000,
+              ...(FORCED ? {} : { output_config: { effort: EFFORT } }),
               /* CACHED (3 Nov): the tool and these instructions are the same
                  bytes on every turn - about 84% of the app's whole spend went
                  on sending them again. Marked, they are read back at a tenth
@@ -6156,7 +6169,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
                 .concat(SYS_HEALTH ? [{ type: 'text', text: SYS_HEALTH }] : []),
               tools: [TOOL, SAY],
               /* the 5.5 and later models refuse a forced tool; they are told which one in words (see mk) */
-              tool_choice: TEST_MODEL ? { type: 'auto' } : { type: 'tool', name: tool },
+              tool_choice: FORCED ? { type: 'tool', name: tool } : { type: 'auto' },
               messages: mk,
             }),
           });
@@ -6174,12 +6187,13 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
         calls.push({ why, ms: Date.now() - t0, in: us.input_tokens || 0, out: us.output_tokens || 0,
           /* what the cache did, so a test can say what the turn cost */
           cr: us.cache_read_input_tokens || 0, cw: us.cache_creation_input_tokens || 0,
-          cw1h: (us.cache_creation && us.cache_creation.ephemeral_1h_input_tokens) || 0, model: TEST_MODEL || 'claude-sonnet-5' });
+          cw1h: (us.cache_creation && us.cache_creation.ephemeral_1h_input_tokens) || 0, model: (dd && dd.model) || MODEL });
         /* a test may ask to see what was written - the turn's own data, nobody else's */
         if (b && b.debugCalls === 1) { const tu = ((dd && dd.content) || []).find((c) => c && c.type === 'tool_use'); calls[calls.length - 1].input = tu && tu.input; }
         /* cut off: whatever the tool input holds is half a reply, and it
            arrived as "nothing to log" with an empty message */
         if (dd && dd.stop_reason === 'max_tokens') return { err: json({ error: 'the answer was cut off' }, 502) };
+        if (dd && dd.stop_reason === 'refusal') return { err: json({ error: 'no answer' }, 502) };
         if (tool === 'say') {
           const sv = ((dd && dd.content) || []).find((c) => c && c.type === 'tool_use' && c.input && typeof c.input.message === 'string');
           return sv ? { say: sv.input } : { err: json({ error: 'no answer' }, 502) };
@@ -6196,7 +6210,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
          words stand as they were. */
       const sayAgain = async (content) => {
         const sv = await ask(msgs.concat([
-          { role: 'assistant', content: got.d.content },
+          { role: 'assistant', content: mine(got.d.content) },
           { role: 'user', content: [{ type: 'tool_result', tool_use_id: got.use.id, content }] },
         ]), 'say');
         if (sv.err || !sv.say) return false;
@@ -6213,7 +6227,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
       if ((got.use.input.action === 'add' || got.use.input.action === 'update') && got.use.input.recipe_seen === true &&
           !(got.use.input.items || []).some((it) => it && recipeCompute(it))) {
         const again = await ask(msgs.concat([
-          { role: 'assistant', content: got.d.content },
+          { role: 'assistant', content: mine(got.d.content) },
           { role: 'user', content: [{ type: 'tool_result', tool_use_id: got.use.id, is_error: true,
             content: 'Not logged yet. You say the recipe and its amounts are in front of you, but no item carries ingredients, so the dish ' +
               'would be a guess. Send the whole reply again with the dish as one item whose ingredients are the recipe\'s lines, qty and unit ' +
@@ -6226,7 +6240,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
         const gaps = recipeGaps(got.use.input.items);
         if (gaps.length) {
           const again = await ask(msgs.concat([
-            { role: 'assistant', content: got.d.content },
+            { role: 'assistant', content: mine(got.d.content) },
             { role: 'user', content: [{ type: 'tool_result', tool_use_id: got.use.id, is_error: true,
               content: 'Not logged yet. For the ingredient' + (gaps.length > 1 ? 's ' : ' ') + gaps.join(', ') + ' there is nothing to work it out ' +
                 'from: give a ref that fits, or per_100g (and grams when the unit is piece). Send the whole reply again.' }] },
@@ -6273,7 +6287,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
           short.push(String(got.use.input.items[0].name || 'an item'));
         if (short.length) {
           const again = await ask(msgs.concat([
-            { role: 'assistant', content: got.d.content },
+            { role: 'assistant', content: mine(got.d.content) },
             { role: 'user', content: [{ type: 'tool_result', tool_use_id: got.use.id, is_error: true,
               content: 'Not logged yet. For ' + short.join(', ') + ' the calories are not explained by the ' +
                 'protein, carbs and fat you gave (4 kcal per gram of protein and of carbs, 9 per gram of ' +
@@ -6288,7 +6302,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
         const odd = coachLabelOdd(got.use.input.items);
         if (odd.length) {
           const again = await ask(msgs.concat([
-            { role: 'assistant', content: got.d.content },
+            { role: 'assistant', content: mine(got.d.content) },
             { role: 'user', content: [{ type: 'tool_result', tool_use_id: got.use.id, is_error: true,
               content: 'Not logged yet. ' + odd.join('; ') + '. Look at the packet again and send the whole reply again: kcal, never kJ, every figure ' +
                 'from one column. If it really is printed so (alcohol, sweeteners, a lot of fibre), send it as it is.' }] },
@@ -6301,7 +6315,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
         const none = coachNoFigures(got.use.input.items);
         if (none.length) {
           const again = await ask(msgs.concat([
-            { role: 'assistant', content: got.d.content },
+            { role: 'assistant', content: mine(got.d.content) },
             { role: 'user', content: [{ type: 'tool_result', tool_use_id: got.use.id, is_error: true,
               content: 'Not logged yet. For ' + none.join(', ') + ' there is nothing to work the figures out from. Send the whole reply again, ' +
                 'giving every such item per_100g and grams_whole (or, if neither fits, its calories, protein, carbs and fat).' }] },
@@ -6317,7 +6331,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
         if (stale.length) {
           const names = logged.filter((x) => stale.indexOf(String(x.id)) >= 0).map((x) => '"' + String(x.name || '').slice(0, 60) + '"' + (x.time ? ' (logged at ' + x.time + ')' : ''));
           const again = await ask(msgs.concat([
-            { role: 'assistant', content: got.d.content },
+            { role: 'assistant', content: mine(got.d.content) },
             { role: 'user', content: [{ type: 'tool_result', tool_use_id: got.use.id, is_error: true,
               content: 'Not logged. ' + names.join(', ') + ' was logged more than an hour ago, and their words are not a correction of it: ' +
                 'this is a NEW eating. Send the whole reply again with action add and a NEW item (a new id) for only what they ate now; ' +
@@ -6373,7 +6387,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
         }
         else if (seen.length) {
           const again = await ask(msgs.concat([
-            { role: 'assistant', content: got.d.content },
+            { role: 'assistant', content: mine(got.d.content) },
             { role: 'user', content: [{ type: 'tool_result', tool_use_id: got.use.id, is_error: true,
               content: 'Not logged yet. ' + seen.join(', ') + ' - only in the photo, not in their words. Send the whole reply again ' +
                 'WITHOUT ' + (seen.length > 1 ? 'those foods' : 'that food') + ' - if one is part of an item they did name, split it out and keep the rest - ' +
@@ -6391,7 +6405,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
       /* A SHARE SAID BUT NOT GIVEN - see coachShareMissed. Once. */
       if (!editId && !dispute && got.use.input.action === 'add' && coachShareMissed(message, got.use.input.items)) {
         const again = await ask(msgs.concat([
-          { role: 'assistant', content: got.d.content },
+          { role: 'assistant', content: mine(got.d.content) },
           { role: 'user', content: [{ type: 'tool_result', tool_use_id: got.use.id, is_error: true,
             content: 'Not logged yet. Their words say they ate a share ("' + String(message).slice(0, 160) + '"), but every item has portion_fraction 1. ' +
               'Send the whole reply again: for every item the share applies to, keep grams_whole and the figures of the WHOLE dish and set portion_fraction ' +
@@ -6408,7 +6422,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
         let lost = coachLost(named, dish, kept());
         if (lost.length) {
           const again = await ask(msgs.concat([
-            { role: 'assistant', content: got.d.content },
+            { role: 'assistant', content: mine(got.d.content) },
             { role: 'user', content: [{ type: 'tool_result', tool_use_id: got.use.id, is_error: true,
               content: 'Not logged yet. No item for ' + lost.join(', ') + ', and it is part of what they ate. Send the whole reply again with every item: ' +
                 'each food its own item, named by the food alone, from_words true' + (dish ? ', and the bread that holds it (' + dish + ') too' : '') +
@@ -6455,7 +6469,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
         /* the whole reply, not the words alone: a weigh-in carries no items,
            so it is short either way */
         const again = await ask(msgs.concat([
-          { role: 'assistant', content: got.d.content },
+          { role: 'assistant', content: mine(got.d.content) },
           { role: 'user', content: [{ type: 'tool_result', tool_use_id: got.use.id,
             content: 'The app recorded the weigh-in and worked out (in code - use these, do not recompute): ' +
               JSON.stringify(fig) + '. Send the reply again: the weigh-in reply under the Weigh-ins rules, ' +
@@ -6480,7 +6494,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
           target_today_kcal: actx.target + now.kcal, left_today_kcal: Math.round(actx.left + now.kcal - was.kcal),
           capped: now.capped };
         const again = await ask(msgs.concat([
-          { role: 'assistant', content: got.d.content },
+          { role: 'assistant', content: mine(got.d.content) },
           { role: 'user', content: [{ type: 'tool_result', tool_use_id: got.use.id,
             content: 'The app recorded the activity and worked out (in code - use these, do not recompute): ' +
               JSON.stringify(fig) + '. Send the reply again under the Activity rules, keeping any food from the same message.' }] },
