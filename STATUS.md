@@ -14,6 +14,10 @@
 
 ---
 
+## שוחרר ליציב 2.1.2027, 10:30 (PR 91, 0f6a81ad)
+- הכול: dev ויציב זהים ב-d076008f, באישור של אסף בכרטיס ליד הרשימה המלאה. כל "לא ביציב" בהמשך הקובץ על דבר שנכנס ל-dev לפני כן כבר לא נכון.
+- מחכה: בנייה ב-Codemagic מ-main ובדיקת הכתבה ב-TestFlight ("לזכור", חמש שניות שקט באמצע). חזרה אחורה: revert ל-PR 91.
+
 ## קישורי ניסיון - כל "תנסה את זה" לאסף נשלח כך (28.12)
 `https://asafyaniv123-dotcom.github.io/Nutrition-/dev/?try=<מסך>` פותח את המסך מיד, בלי מסך כניסה, בלי הרשמה ובלי שאלות והדרכות. רק ב-dev.
 - מסכים: `home` `endofday` `remember` (לזכור) `vlog` `summary` (שבועי) `journal` `nutrition` `recipes` `profile` `fitness` `treadmill` `workout` `timer` `weights` `history` `steps` `plan` `day` `week` `people` `hobbies` `insights` `closet` `me` `say` (תכנון בדיבור) `talk` (המסך האחרון של סיכום אימון, עם "נדבר על האימון"). `summaryfirst` (המסך הראשון של אותו סיכום). מסך חדש: שורה ב-`TRY_ROUTES`.
