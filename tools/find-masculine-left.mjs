@@ -133,6 +133,11 @@ const reFind = s => RE.exec(s) || REF.exec(s);
    not ship, but nothing here would have said so. An allowance should name the
    word it excuses; that is a change to make before this list grows further. */
 const ALLOW = new Set([
+  /* the privacy text: nouns and what happens to them, nobody is told to do anything */
+  "זה כולל: מה שכתבת או אמרת על אוכל, תמונות של אוכל ותוויות, בקשות במסך הבית ובתכנון, הקלטות קול, האימונים והשיחה עליהם, תמונות של בגדים בארון, סיכום השבוע והתשובות של מיפ. חלק מזה נשלח מעצמו, למשל כדי להכין את סיכום השבוע.",
+  "הגיבוי מוצפן עוד בטלפון, ונשמר מוצפן אצל Cloudflare. המפתח שלו שמור בשרת שלנו, כדי שהכול יחזור בטלפון חדש. טכנית אנחנו יכולים לפתוח אותו, ואנחנו לא עושים את זה. אפשר למחוק את הגיבוי בהגדרות.",
+  "חיפוש אוכל וברקוד: נשלחים ל־Open Food Facts.",
+  "תיקון של אוכל שנרשם לא נכון: נשמר 90 יום, כדי לשפר את הזיהוי.",
   /* the closet (31 Dec): the subject is the look or the background, not her */
   'הלוק הזה כבר שמור', 'הרקע יורד לבד. בפעם הראשונה זה לוקח קצת יותר זמן.', 'לוק ששומרים מחכה כאן, ויכול לחזור בבוקר אחר.',
   /* ספר the NOUN. The fifth key holding that word - ספר לי מה יש לך בשבוע -
