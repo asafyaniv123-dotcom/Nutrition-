@@ -50,7 +50,7 @@ ok(it && it.protein === 4.8, 'and 4.8 g protein (was 8) - got ' + (it && it.prot
 ok(it && it.approx_g === 40, 'still about 40 g');
 ok(it && it.label && it.label.per_100g.kcal === 95, 'the label kept on the row is her product');
 ok(it && it.product_id === 'p1' && it.brand === 'Milram', 'the row says which product it was');
-const st = sent[0] && sent[0].messages.at(-1).content.at(-1).text;
+const st = sent[0] && sent[0].messages.at(-1).content.map((x) => x.text || '').join('\n');
 ok(st && st.includes('THEIR PRODUCTS') && st.includes('Milram'), 'the products reach the model in the state');
 
 /* 2. surimi, no label: per 100 g and grams, multiplied here */

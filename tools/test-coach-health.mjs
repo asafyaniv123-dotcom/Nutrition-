@@ -7,6 +7,8 @@
  *   node tools/test-coach-health.mjs [worker.js]
  */
 import { pathToFileURL } from 'url';
+/* which tool the coach asked for: forced (Sonnet 5) or named in words at the end (the 5.6 models) */
+const toolOf = (q) => (q.tool_choice && q.tool_choice.name) || ((JSON.stringify((q.messages.at(-1) || {}).content || '').match(/Answer by calling the (\w+) tool/) || [])[1]) || 'reply';
 const here = (p) => new URL(p, import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
 const worker = (await import(pathToFileURL(process.argv[2] || here('../push-server/src/worker.js')).href)).default;
 const kv = new Map();
@@ -24,7 +26,7 @@ async function coach(body, replies) {
     if (String(url).includes('wsearch.nlm.nih.gov')) return new Response(MLP_XML, { status: 200 });
     if (!String(url).includes('api.anthropic.com')) return new Response('', { status: 404 });
     const q = JSON.parse(init.body); sent.push(q);
-    const tool = q.tool_choice.name;
+    const tool = toolOf(q);
     const input = tool === 'say' ? { message: 'x' } : Object.assign({ photo_count: '', dish_bread: '', named_foods: [], recipe_seen: false,
       action: 'none', date: '2027-01-02', items: [], message: 'x' }, structuredClone(replies[Math.min(n++, replies.length - 1)]));
     return new Response(JSON.stringify({ content: [{ type: 'tool_use', id: 't' + n, name: tool, input }] }), { status: 200 });

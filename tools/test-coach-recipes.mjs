@@ -11,6 +11,8 @@
 import fs from 'fs';
 import vm from 'vm';
 import { pathToFileURL } from 'url';
+/* which tool the coach asked for: forced (Sonnet 5) or named in words at the end (the 5.6 models) */
+const toolOf = (q) => (q.tool_choice && q.tool_choice.name) || ((JSON.stringify((q.messages.at(-1) || {}).content || '').match(/Answer by calling the (\w+) tool/) || [])[1]) || 'reply';
 const here = (p) => new URL(p, import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
 const W = await import(pathToFileURL(process.argv[2] || here('../push-server/src/worker.js')).href);
 const worker = W.default;
@@ -24,7 +26,7 @@ async function coach(body, replies) {
   let n = 0; const told = [];
   globalThis.fetch = async (url, init) => {
     if (!String(url).includes('api.anthropic.com')) return new Response('', { status: 404 });
-    const q = JSON.parse(init.body), tool = q.tool_choice.name, last = q.messages.at(-1).content;
+    const q = JSON.parse(init.body), tool = toolOf(q), last = q.messages.at(-1).content;
     told.push(Array.isArray(last) ? last.map((x) => x.text || x.content || '').join(' ') : String(last));
     const input = tool === 'say' ? { message: 'SAID AGAIN' }
       : Object.assign({ photo_count: '', dish_bread: '', named_foods: [], action: 'add', date: '2027-01-02', message: 'רשמתי' },

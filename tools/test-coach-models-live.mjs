@@ -16,7 +16,7 @@ import fs from 'node:fs';
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const HOST = arg('host', 'https://nutrition-push.nutrition-push.workers.dev');
 const BUDGET = Number(arg('budget', '3'));
-const MODELS = arg('models', 'claude-sonnet-5').split(',').map((x) => { const [m, e] = x.split(':'); return { m, e: e || '' }; });
+const MODELS = arg('models', 'claude-sonnet-5-6:low').split(',').map((x) => { const [m, e] = x.split(':'); return { m, e: e || '' }; });
 const PANCAKE = arg('pancake', '');
 
 /* $ per million: input, output, cache read. A write is 1.25 x input for five minutes, 2 x for an hour. */
@@ -57,7 +57,7 @@ outer: for (const { m, e } of MODELS) {
     if (img === '') continue;   // the screenshot was not given
     if (spent + worst(m) > BUDGET) { console.log('STOP: the next meal could take the run past $' + BUDGET + ' (spent $' + spent.toFixed(3) + ')'); break outer; }
     const body = Object.assign({}, BASE, { message: msg, uid: 'models-test-' + m.replace(/\W/g, '') },
-      m === 'claude-sonnet-5' ? {} : { model_test: m, effort_test: e || 'medium' },
+      { model_test: m, effort_test: e || 'medium' },
       img ? { images: [{ mime: 'image/jpeg', data: fs.readFileSync(img).toString('base64') }] } : {});
     let j = null;
     try {
