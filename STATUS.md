@@ -338,7 +338,8 @@ BOSU (`tools/patches/bosu-tag.mjs`, `tools/lang-bosu.mjs`).
   מהאתר של Google AI Edge.
 - **כלי בדיקה בדפדפן:** בריפו, `tools/sheets/browser/` (שימוש בשורה 1 של כל קובץ). צריך playwright-core (משתנה `PW_CORE`) ו-Chrome.
 
-## One yes to the AI, at the start (2 Jan 2027, profit thread) - READY, NOT IN DEV, waits for Asaf's yes
-- Version 2 (Asaf: the whole privacy text in one scroll, one approval): `node tools/patches/ai-door.mjs`, test `tools/test-ai-door.mjs` (also test-one-plan, test-first-run-same). Undo: `--reverse`. Shown once to everybody, new or not: `privacy_ok` holds the text's version, `ai_ok` the AI answer.
-- After his yes, before dev: the text in the 10 languages and he-x (add-keys-ai-door.mjs has only two keys), and the same additions in site/privacy/index.html.
+## The privacy text and the one approval, at the start (2 Jan 2027, profit thread) - IN DEV (Asaf's card 08:31), not stable
+- Patch `tools/patches/ai-door.mjs`, texts `tools/ai-door-texts.json`, test `tools/test-ai-door.mjs` (also test-one-plan, test-first-run-same). To leave it out of a release: `--reverse`.
+- Shown once to everybody, new or not: `privacy_ok` holds the version of the text answered ('1'), `ai_ok` the AI answer. A real change of the text: raise PRV_V. After a no: a thin bar, no window.
+- site/privacy/index.html says the same, except Apple Health, which enters with the watch work.
 - In dev the same day: the light while speaking sits on the seat (PR 85).
