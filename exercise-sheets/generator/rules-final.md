@@ -50,3 +50,8 @@ The source of the first draft is his notebook (docs/fitness-catalogue.md, pp. 13
   (bench, step or chair); x22, x117 'מתקן מקבילים', x23 + 'פלטה'; x55 'סמית׳'; x147 'כלוב'; x156 'מכונה'; x194, x264 'גלגל בטן';
   x203 + 'קטלבל'; x372 + 'משקולות יד'; x219 'חבל קפיצה'. The tag is 'מתקן מקבילים', not 'מקבילים', because 'מקבילים' is
   already an exercise's name (x22) and one key has one meaning.
+
+## 2 Jan 2027: the 26 no longer caps a timed workout (waits for his yes before dev)
+Asaf asked for 60 minutes and got 33: "26 sets is mostly said of gym work with a weight that takes you close to failure". From 35
+minutes the length now comes from the minutes. Rules 6 and 8 stay per muscle, 12 with the halves (the core up to 9 direct in a calm circuit), rule 9 and
+rule 4 are eased in the calm circuits (light cardio, core, arms or an opening move, hips, an opening move), jumps only in circuit A.

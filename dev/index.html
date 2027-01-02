@@ -1821,6 +1821,8 @@ html[dir=ltr] .gt-pip{transform-origin:top left}
 .tmzp-again{display:block;width:100%;margin-top:24px}
 .tmzp-sum{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}
 .tmzp-eff{grid-column:1/-1;margin:2px 6px 0;font-size:14px;font-weight:700;color:var(--nu-ink);text-align:center}
+.tmzp-brk{margin:0 0 14px;text-align:center;font-size:14px;font-weight:700;color:var(--nu-muted)}
+.tmzp-say{margin:0 4px 6px;font-size:14px;font-weight:700;color:var(--nu-muted)}
 .tmzp-notes{padding:12px 16px;margin-bottom:14px}
 .tmzp-notes p{margin:4px 0;font-size:14.5px;font-weight:700;color:var(--nu-ink);line-height:1.4}
 .tmzp-out{padding:12px 16px;margin-bottom:14px}
@@ -33208,7 +33210,7 @@ function stListHTML(ids){
    After a strength session, the stretches for what it worked: the muscles
    weighed by the sets each got, the heaviest first, one stretch for each -
    its own if there is one, one that reaches it as a second muscle if not. */
-function stCooldown(exs){
+function stCooldown(exs,max){
   var w={},order=[],all=exShown(),out=[],used={},i,j,e,m,n,shin=0;
   for(i=0;i<exs.length;i++){
     e=exByName(exs[i].name);
@@ -33232,7 +33234,7 @@ function stCooldown(exs){
     }
     return false;
   }
-  for(i=0;i<order.length&&out.length<4;i++){
+  for(i=0;i<order.length&&out.length<(max||4);i++){
     m=order[i];
     if(take(function(x){return x.m[0]===m;}))continue;
     if(take(function(x){return (x.m2||[]).indexOf(m)>=0;}))continue;
@@ -34102,7 +34104,7 @@ var TMZ_EQ=[['mat',['מזרן']],['db',['משקולות יד']],['kb',['קטלב
 /* tagged body weight, and still needs the thing in the hands */
 var TMZ_NEED={x219:'rope'};   // i18n-exempt: an exercise id and a stored key
 /* the warm-up, gentlest first; the cardio of wave 1 joins this list as its demos land */
-var TMZ_WARM=['x131','x162','x70','x229','x219','x195'];   // i18n-exempt: exercise ids
+var TMZ_WARM=['x131','x162','x70','x229','x373','x219','x195'];   // i18n-exempt: exercise ids
 var TMZ_PACE={easy:[30,30,90],mid:[40,20,60],hard:[45,15,50]};   // i18n-exempt: stored keys; work, rest, and the rest between rounds (his rules, 19 Dec)
 var TMZ_LV={'מתחיל':0,'בינוני':1,'מתקדם':2},TMZ_LVMAX={easy:0,mid:1,hard:2};   // i18n-exempt: the library's level values, compared
 var TMZ_GRP={'ארבע ראשי':'leg','ירך אחורית':'leg','ישבן':'leg','מקרבים':'leg','מרחיקים':'leg','שוקיים':'leg',   // i18n-exempt: stored muscles, compared
@@ -34209,20 +34211,33 @@ var TMZ_LAST={};
 function tmzGear(e){return (e.q||[]).some(function(t){return t!=='משקל גוף'&&t!=='מזרן';});}   // i18n-exempt: equipment tags, compared
 /* a jump that is a squat: the legs station and the aerobic one at once */
 function tmzJump(e){return e.pt==='cardio'&&TMZ_GRP[tmzPrim(e)]==='leg'&&/סקוואט|קפיצה לרוחק|קפיצה לקופסה|לאנג/.test(e.n||'');}   // i18n-exempt: the library's names, matched
-function tmzAdd(cnt,e,R){var m=tmzMus(e);cnt.d[m[0]]=(cnt.d[m[0]]||0)+R;for(var i=1;i<m.length;i++)cnt.h[m[i]]=(cnt.h[m[i]]||0)+R/2;}
+/* A LONG WORKOUT (2 Jan 2027). Asaf asked for 60 minutes and was given 33: his 26 sets are for lifting close to failure, and a
+   timed workout is not that. So from 35 minutes the length comes from the minutes, and the limits are the ones that hold for
+   it: each muscle (rules 6 and 8, 12 with the halves so that both circuits keep all five stations; the core, which is held and not loaded, up to 9), and the jumps, which stay in the first circuit only. After two full-body circuits comes a
+   calm one: light cardio, core, arms (or a second opening move), the sides of the hips, and a movement that opens the joints. Then the warm-up and
+   the stretches grow, and there is time to drink between the circuits. */
+var TMZ_LOW={x354:1,x355:1,x446:1},TMZ_MOB=['x340','x341','x377','x374','x343','x430'];   // i18n-exempt: exercise ids; light cardio, and stretches that move
+var TMZ_CALM=[['low'],['soft'],['arms'],['hip'],['mob']];   // i18n-exempt: stored keys
+function tmzShapes(){
+  var o=[];
+  [[3,2],[3,3]].forEach(function(F){[[],[2],[3],[3,2],[3,3],[3,3,2],[3,3,3]].forEach(function(C){o.push({r:F.concat(C),f:F.length});});});
+  return o;
+}
+function tmzAdd(cnt,e,R){if(e.st||TMZ_LOW[e.id])return;var m=tmzMus(e);cnt.d[m[0]]=(cnt.d[m[0]]||0)+R;for(var i=1;i<m.length;i++)cnt.h[m[i]]=(cnt.h[m[i]]||0)+R/2;}
 /* rules 6 and 8: 6 direct sets a muscle at most, 11 with the halves; a small muscle never more than the largest large one */
-function tmzFit(cnt,e,R){
+function tmzFit(cnt,e,R,calm){
   var c={d:JSON.parse(JSON.stringify(cnt.d)),h:JSON.parse(JSON.stringify(cnt.h))},k,big=0;
   for(k in cnt.d)if(TMZ_BIG[k]&&cnt.d[k]>big)big=cnt.d[k];
   tmzAdd(c,e,R);
-  var p=tmzPrim(e);if(TMZ_SMALL[p]&&c.d[p]>big)return false;
-  for(k in c.d)if(c.d[k]>6||c.d[k]+(c.h[k]||0)>11)return false;
-  for(k in c.h)if((c.d[k]||0)+c.h[k]>11)return false;
+  if(e.st||TMZ_LOW[e.id])return true;
+  var p=tmzPrim(e),M=tmzMus(e),soft=calm===2||(calm&&TMZ_GRP[p]==='core');if(TMZ_SMALL[p]&&!soft&&c.d[p]>big)return false;
+  if(c.d[p]>(soft?9:6))return false;
+  for(k=0;k<M.length;k++)if((c.d[M[k]]||0)+(c.h[M[k]]||0)>(cnt.max||11)&&!(soft&&TMZ_GRP[M[k]]==='core'))return false;
   return true;
 }
 /* the counts of a pick, one station left out (the one being swapped) */
 function tmzCount(p,cc,kk){
-  var cnt={d:{},h:{}};
+  var cnt={d:{},h:{},max:p.brk?12:11};
   p.circ.forEach(function(C,c){C.st.forEach(function(e,k){if(c!==cc||k!==kk)tmzAdd(cnt,e,C.R);});});
   return cnt;
 }
@@ -34234,6 +34249,13 @@ function tmzEst(s,Rs,W,Cn){
 }
 /* may e stand where old stands: the same slot, the same jump, the same nearest-pull */
 function tmzSame(p,kind,e){
+  if(kind==='mob')return !!e.st;
+  if(e.st)return false;
+  if(kind==='soft')return e.lv!=='מתקדם'&&e.id!=='x195'&&e.id!=='x487'&&tmzSame(p,'core',e);   // i18n-exempt: a library level, compared; the climbers and the bear crawl are not calm
+  if(kind==='low')return !!TMZ_LOW[e.id];
+  if(kind==='hip')return e.pt==='isolation'&&TMZ_GRP[tmzPrim(e)]==='leg';
+  if(kind==='arms')return e.pt==='isolation'&&/^pu/.test(TMZ_GRP[tmzPrim(e)]||'')&&e.id!=='x376';
+  if(e.pt==='isolation')return false;
   if(kind==='pullalt')return TMZ_GRP[tmzPrim(e)]==='pull'&&!!TMZ_BIG[tmzPrim(e)]&&e.pt!=='pull'&&e.pt!=='cardio';
   if(kind==='legsjump')return tmzJump(e);
   if(kind==='hingeback')return e.pt==='hinge'&&tmzPrim(e)==='זוקפי גב';   // i18n-exempt: a stored muscle, compared
@@ -34243,6 +34265,19 @@ function tmzSame(p,kind,e){
   return !!S&&S[1].indexOf(e.pt)>=0&&e.pt!=='cardio'&&TMZ_GRP[tmzPrim(e)]===S[2];
 }
 function tmzPick(s){
+  if(s.min<35||(s.grp&&s.grp.length))return tmzPickOne(s);
+  /* the shapes nearest to the minutes first; the first that fills them, with every station, is the workout */
+  var T=s.min*60,best=null,L=tmzShapes().map(function(x){return {x:x,d:Math.abs(tmzEst(s,x.r,5,5)+(x.r.length-1)*60-T)+Math.max(0,x.r.length-3)*60};}).sort(function(a,b){return a.d-b.d;});
+  for(var i=0;i<14;i++){
+    var p=tmzPickOne(s,L[i<4?0:Math.floor(i/2)-1].x);   /* the nearest shape gets four shuffles, the next ones two */if(!p)continue;
+    p.off=Math.abs(tmzPlan(p).secs-T)+p.gap*120;
+    if(!best||p.off<best.off)best=p;
+    if(best.off<=60)break;
+  }
+  if(best){TMZ_LAST={};best.circ.forEach(function(C){C.st.forEach(function(x){TMZ_LAST[x.id]=1;});});}
+  return best;
+}
+function tmzPickOne(s,sh){
   if(s.grp&&s.grp.length){
     var o=tmzPickGrp(s);
     return o?{work:o.work,rest:o.rest,rr:o.rest,warm:o.warm,cool:o.cool,circ:[{st:o.main,R:o.R}],alt:o.alt,notes:[],out:[]}:null;
@@ -34264,21 +34299,26 @@ function tmzPick(s){
   var W=s.min<=15?2:s.min<=25?3:4,Cn=s.min<=15?2:s.min<=30?3:4,warm=[],used={},notes=[];
   for(i=0;i<TMZ_WARM.length&&warm.length<W;i++){e=all.filter(function(x){return x.id===TMZ_WARM[i];})[0];if(e){warm.push(e);used[exDemoId(e)]=1;}}
   W=warm.length;
+  /* a long workout: the gentle moves that open the joints, for its calm circuit */
+  var mob=[];
+  if(sh){Cn=5;mob=exAll().filter(function(x){return TMZ_MOB.indexOf(x.id)>=0&&EX_DEMO[exDemoId(x)]&&!lim[x.id]&&(x.q||[]).every(function(t){return ok[t];});});
+    var mk=hlAdjust(mob.map(function(x){return {name:x.n};})).exs.map(function(x){return x.name;});mob=mob.filter(function(x){return mk.indexOf(x.n)>=0;});}
   /* rules 2 and 8: how many circuits and rounds, from the minutes */
   var T=s.min*60,Rs;
-  if(s.min>=30){Rs=[3,2];if(tmzEst(s,Rs,W,Cn)<T-300)notes.push(_t('האימון נגמר לפני הזמן שבחרת: יותר מ-26 סטים באימון אחד כבר לא מוסיפים.'));}
+  if(sh)Rs=sh.r;
+  else if(s.min>=30)Rs=[3,2];
   else if(tmzEst(s,[4],W,Cn)<=T+120)Rs=[4];
   else if(tmzEst(s,[3],W,Cn)<=T+120)Rs=[3];
   else{Rs=[2];notes.push(_t('באימון קצר: 2 סבבים במקום 3, כדי שכל התחנות ייכנסו.'));}
   /* rule 11: the level caps the exercise; rule 9: compound only, the isolation and the mobility stay out of the circuits */
-  var lv=TMZ_LVOK[s.lvl],cand=all.filter(function(e){return lv[e.lv||'בינוני']&&e.pt!=='isolation'&&e.pt!=='mobility';}),cnt,circ,miss,best=null,used0=JSON.stringify(used),att,gap;   // i18n-exempt: a library level, compared
+  var lv=TMZ_LVOK[s.lvl],cand=all.filter(function(e){return lv[e.lv||'בינוני']&&(sh||e.pt!=='isolation')&&e.pt!=='mobility';}).concat(mob),cnt,circ,miss,best=null,used0=JSON.stringify(used),att,gap;   // i18n-exempt: a library level, compared
   /* the caps of rule 8 can leave a station empty when the first picks were heavy on one muscle (glutes, the abs); so the pick is
      tried again with a new shuffle, up to 12 times, and the one with the fewest empty stations is kept */
-  for(att=0;att<12;att++){
-  cand=tmzShuffle(cand);cnt={d:{},h:{}};circ=[];miss={};used=JSON.parse(used0);gap=0;
+  for(att=0;att<(sh?40:12);att++){
+  cand=tmzShuffle(cand);cnt={d:{},h:{},max:sh?12:11};circ=[];miss={};used=JSON.parse(used0);gap=0;
   for(var c=0;c<Rs.length;c++){
     var R=Rs[c],st=[],sl=[];
-    TMZ_SLOT.forEach(function(S){
+    (sh&&c>=sh.f?TMZ_CALM:TMZ_SLOT).forEach(function(S){
       var want=S[0],kind=want,pick=null,k,Lc;
       function take(f){Lc=cand.filter(function(x){return !used[exDemoId(x)]&&f(x);});
         /* what the last build did NOT use first (rule 12: with one kettlebell exercise per station, 'what she brought first' alone
@@ -34286,21 +34326,26 @@ function tmzPick(s){
            ones, large before small (rule 9) and a horizontal push - the chest - before a vertical one. tmzFit still guards rules 6 and 8 */
         Lc.sort(function(a,b){var la=TMZ_LAST[a.id]?1:0,lb=TMZ_LAST[b.id]?1:0,ka=tmzGear(a),kb=tmzGear(b);if(la!==lb)return la-lb;if(ka!==kb)return ka?-1:1;if(ka)return 0;
           return (TMZ_SMALL[tmzPrim(a)]?1:0)-(TMZ_SMALL[tmzPrim(b)]?1:0)||(want==='push'?(a.pt==='push-h'?0:1)-(b.pt==='push-h'?0:1):0);});
-        for(k=0;k<Lc.length;k++)if(tmzFit(cnt,Lc[k],R))return Lc[k];return null;}
-      if(want==='legs'&&s.lvl!=='easy'){kind='legsjump';pick=take(tmzJump);   /* rule 4, by his answer: the jump is the aerobic station */
+        for(k=0;k<Lc.length;k++)if(tmzFit(cnt,Lc[k],R,sh&&c>=sh.f))return Lc[k];return null;}
+      if(want==='legs'&&s.lvl!=='easy'&&!(sh&&c)){kind='legsjump';pick=take(tmzJump);   /* rule 4, by his answer: the jump is the aerobic station */
         if(!pick){kind='legs';pick=take(function(x){return tmzSame(null,'legs',x);});if(pick)miss.jump=1;}}
       else if(want==='hinge'){   /* a hinge led by the lower back (the back-extension bench) is the hinge station too; its circuit is re-ordered below */
         pick=take(function(x){return tmzSame(null,'hinge',x)||tmzSame(null,'hingeback',x);});if(pick&&tmzSame(null,'hingeback',pick))kind='hingeback';}
       else pick=take(function(x){return tmzSame(null,want,x);});
+      if(!pick&&want==='arms'){kind='mob';pick=take(function(x){return tmzSame(null,'mob',x);});}
+      if(!pick&&sh&&want==='hinge'){kind='hip';pick=take(function(x){return tmzSame(null,'hip',x);});gap+=.3;}
       if(!pick&&want==='pull'){pick=take(function(x){return tmzSame(null,'pullalt',x);});if(pick){kind='pullalt';miss.pullalt=pick;}}   /* rule 3: the nearest pull */
-      if(!pick){miss[want]=1;return;}
+      if(!pick&&sh&&want==='pull'){kind='mob';pick=take(function(x){return tmzSame(null,'mob',x);});gap+=.3;}
+      /* a very long workout: a light move she already did, rather than an empty station */
+      if(!pick&&sh&&c>sh.f){kind=want==='arms'?'mob':want;k=cand.filter(function(x){return st.indexOf(x)<0&&warm.indexOf(x)<0&&tmzSame(null,kind,x)&&tmzFit(cnt,x,R,2);});pick=k[0]||null;}
+      if(!pick){if(!sh||c<sh.f)miss[want]=1;else gap++;return;}
       used[exDemoId(pick)]=1;tmzAdd(cnt,pick,R);st.push(pick);sl.push(kind);
     });
     /* rule 10 with a back-led hinge: legs, pull, push, hinge, core - the two back stations never meet, nor do the two leg ones */
     if(sl.indexOf('hingeback')>=0){var ORD=['legs','legsjump','pull','pullalt','push','hingeback','core'],ix=st.map(function(x,i){return i;});
       ix.sort(function(a,b){return ORD.indexOf(sl[a])-ORD.indexOf(sl[b]);});st=ix.map(function(i){return st[i];});sl=ix.map(function(i){return sl[i];});}
-    if(st.length<2)gap=99;
-    circ.push({st:st,R:R,sl:sl});
+    if(st.length<2)gap+=sh?9:99;
+    circ.push({st:st,R:R,sl:sl,calm:sh&&c>=sh.f?1:0});
   }
   gap+=Object.keys(miss).filter(function(k){return k!=='pullalt';}).length;
   if(!best||gap<best.gap)best={gap:gap,cnt:cnt,circ:circ,miss:miss,used:used};
@@ -34308,7 +34353,7 @@ function tmzPick(s){
   }
   if(best.gap>=99)return null;
   cnt=best.cnt;circ=best.circ;miss=best.miss;used=best.used;
-  TMZ_LAST={};circ.forEach(function(C){C.st.forEach(function(x){TMZ_LAST[x.id]=1;});});
+  if(!sh)TMZ_LAST={};if(!sh)circ.forEach(function(C){C.st.forEach(function(x){TMZ_LAST[x.id]=1;});});
   if(miss.pullalt)notes.push(_t('עם הציוד שבחרת אין תרגיל משיכה, ולכן במקומו {name}, שעובד על הגב. גומייה תאפשר חתירה.',{name:exLabel(miss.pullalt.n)}));
   if(miss.pull&&!miss.pullalt)notes.push(_t('עם הציוד שבחרת אין תרגיל משיכה וגם לא תרגיל גב, ולכן המחזור בלי משיכה. גומייה תאפשר חתירה.'));
   if(miss.jump)notes.push(_t('לא נמצאה קפיצה שמתאימה לך, ולכן במחזור אין תחנה אירובית.'));
@@ -34318,10 +34363,21 @@ function tmzPick(s){
   if(miss.core)notes.push(_t('עם הציוד שבחרת אין תרגיל ליבה, ולכן המחזור בלי התחנה הזאת.'));
   /* the stretches: for what worked, as the summary offers them (rule 1) */
   var mainAll=[];circ.forEach(function(C){C.st.forEach(function(x){mainAll.push({name:x.n,sets:new Array(C.R)});});});
-  var stc=stCooldown(mainAll),cool=[],altC=[];
-  for(i=0;i<stc.length;i++){e=exAll().filter(function(x){return x.id===stc[i];})[0];if(!e||!EX_DEMO[exDemoId(e)]||(e.q||[]).some(function(t){return !ok[t];}))continue;if(cool.length<Cn)cool.push(e);else altC.push(e);}
+  var stc=stCooldown(mainAll,sh?10:4),cool=[],altC=[];
+  for(i=0;i<stc.length;i++){e=exAll().filter(function(x){return x.id===stc[i];})[0];if(!e||(sh&&used[exDemoId(e)])||!EX_DEMO[exDemoId(e)]||(e.q||[]).some(function(t){return !ok[t];}))continue;if(cool.length<Cn)cool.push(e);else altC.push(e);}
   var altW=all.filter(function(x){return TMZ_WARM.indexOf(x.id)>=0&&warm.indexOf(x)<0;});
-  var p={work:work,rest:rest,rr:rr,warm:warm,cool:cool,circ:circ,cand:cand,alt:{w:altW,c:altC},notes:notes,out:out,lvl:s.lvl};
+  var p={work:work,rest:rest,rr:rr,warm:warm,cool:cool,circ:circ,cand:cand,alt:{w:altW,c:altC},notes:notes,out:out,lvl:s.lvl,gap:best.gap};
+  if(sh){
+    /* what is left of the minutes: one more gentle move, a few more stretches, and a longer break between the circuits */
+    p.brk=Math.max(rr,90);altW=altW.filter(function(x){return !used[exDemoId(x)]&&lv[x.lv||'בינוני'];});   // i18n-exempt: a library level, compared
+    altC=altC.filter(function(x){return !used[exDemoId(x)];});
+    var left=T-tmzPlan(p).secs;
+    while(left>=work/2&&(p.cool.length<8&&altC.length||p.warm.length<6&&altW.length)){
+      if(p.warm.length<6&&altW.length&&(p.warm.length<=p.cool.length||!altC.length||p.cool.length>=8))p.warm.push(altW.shift());else p.cool.push(altC.shift());
+      left-=work;
+    }
+    p.brk=Math.max(rr,Math.min(150,p.brk+Math.round(left/(circ.length-1)/10)*10));
+  }
   if(s.min<30&&tmzPlan(p).secs>T+120)notes.push(_t('האימון יוצא ארוך מהזמן שבחרת: זה הקצר ביותר שמכיל את כל התחנות.'));
   return p;
 }
@@ -34375,7 +34431,7 @@ function tmzPlan(p){
   var names=[],part=[],setn=[],exi=[],rt=[],et=[],adj={},cut=-rest*1000,ex=0;
   p.warm.forEach(function(e){adj[names.length]=cut;names.push(e.n);part.push('w');setn.push(1);exi.push(0);rt.push(1);et.push(1);});
   for(c=0;c<p.circ.length;c++){var C=p.circ[c];ex+=C.st.length;
-    for(r=1;r<=C.R;r++){C.st.forEach(function(e,k){names.push(e.n);part.push('m');setn.push(r);exi.push(k);rt.push(C.R);et.push(C.st.length);});
+    for(r=1;r<=C.R;r++){if(c&&r===1&&p.brk)adj[names.length-1]=(p.brk-rest)*1000;C.st.forEach(function(e,k){names.push(e.n);part.push('m');setn.push(r);exi.push(k);rt.push(C.R);et.push(C.st.length);});
       if(rr!==rest)adj[names.length-1]=(rr-rest)*1000;}}
   delete adj[names.length-1];   /* the last round runs into the stretches on the ordinary rest */
   p.cool.forEach(function(e){adj[names.length]=cut;names.push(e.n);part.push('c');setn.push(1);exi.push(0);rt.push(1);et.push(1);});
@@ -34415,7 +34471,7 @@ function tmzSwap(part,k,c){
     if(p.cand){
       var kind=C.sl[k],cnt=tmzCount(p,c,k),A=p.cand;
       for(i=0;i<A.length;i++){var e=A[i];
-        if(used[exDemoId(e)]||!tmzSame(p,kind,e)||!tmzFit(cnt,e,C.R))continue;
+        if(used[exDemoId(e)]||!tmzSame(p,kind,e)||!tmzFit(cnt,e,C.R,C.calm))continue;
         C.st[k]=e;A.splice(i,1);A.push(e);var o=A.indexOf(old);if(o>=0){A.splice(o,1);A.push(old);}
         return done();
       }
@@ -34444,9 +34500,9 @@ function renderFitTmzPrev(){
      '<div><small>'+_t('סבבים')+'</small><b>'+esc(rounds)+'</b></div>'+
      (p.lvl?'<p class="tmzp-eff">'+esc(tmzEffort(p.lvl))+'</p>':'')+'</div>';
   if(p.notes&&p.notes.length)h+='<div class="tmz-card tmzp-notes">'+p.notes.map(function(x){return '<p>'+esc(x)+'</p>';}).join('')+'</div>';
-  function sec(title,sub,L,part,c){
+  function sec(title,sub,L,part,c,say){
     if(!L.length)return '';
-    var o='<div class="tmz-card tmzp-sec"><div class="tmzp-h"><b>'+esc(title)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</div>',sw=esc(_t('להחליף תרגיל'));
+    var o='<div class="tmz-card tmzp-sec"><div class="tmzp-h"><b>'+esc(title)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</div>'+(say?'<p class="tmzp-say">'+esc(say)+'</p>':''),sw=esc(_t('להחליף תרגיל'));
     L.forEach(function(e,k){
       o+='<div class="tmzp-r"><video class="tmzp-v" src="'+stVidSrc(e)+'" muted loop playsinline autoplay preload="metadata"></video>'+
          '<span class="tmzp-n">'+esc(exLabel(e.n))+'</span>'+
@@ -34457,8 +34513,9 @@ function renderFitTmzPrev(){
   }
   h+=sec(_t('חימום'),'',p.warm,'w');
   p.circ.forEach(function(C,c){
-    var t=p.circ.length<2?_t('האימון המרכזי'):c===0?_t('מחזור א׳'):_t('מחזור ב׳');
-    h+=sec(t,C.R>1?_t('{n} סבבים',{n:C.R}):'',C.st,'m',c);
+    var t=p.circ.length<2?_t('האימון המרכזי'):[_t('מחזור א׳'),_t('מחזור ב׳'),_t('מחזור ג׳'),_t('מחזור ד׳'),_t('מחזור ה׳')][c];
+    if(c&&p.brk)h+='<p class="tmzp-brk">'+esc(_t('הפסקה ומים, {n} שניות',{n:p.brk}))+'</p>';
+    h+=sec(t,C.R>1?_t('{n} סבבים',{n:C.R}):'',C.st,'m',c,C.calm?_t('רגוע יותר: ליבה, ירכיים ותנועה'):'');
   });
   h+=sec(_t('שחרור|סוף אימון'),'',p.cool,'c');
   if(p.out&&p.out.length){
