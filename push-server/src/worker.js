@@ -708,7 +708,9 @@ async function meterFetch(u, init, M) {
          cr and cw say how much of it was read from the cache (about a tenth
          of the price) and written to it (a quarter more) */
       if (a) { c.i = (a.input_tokens || 0) + (a.cache_creation_input_tokens || 0) + (a.cache_read_input_tokens || 0); c.o = a.output_tokens || 0;
-        c.cr = a.cache_read_input_tokens || 0; c.cw = a.cache_creation_input_tokens || 0; }
+        c.cr = a.cache_read_input_tokens || 0; c.cw = a.cache_creation_input_tokens || 0;
+        /* an hour's entry costs twice the input price to write, not 1.25 times */
+        c.cw1h = (a.cache_creation && a.cache_creation.ephemeral_1h_input_tokens) || 0; }
       if (g) { c.i = g.promptTokenCount || 0; c.o = (g.candidatesTokenCount || 0) + (g.thoughtsTokenCount || 0); }
     }).catch(() => {}));
   } else {
@@ -727,7 +729,7 @@ async function meterSave(env, M) {
   let rec = {};
   try { rec = JSON.parse((await env.SUBS.get(key)) || '{}') || {}; } catch { rec = {}; }
   const add = (o, c) => { o.n = (o.n || 0) + 1; o.i = (o.i || 0) + c.i; o.o = (o.o || 0) + c.o; if (c.e) o.f = (o.f || 0) + 1;
-    if (c.cr) o.cr = (o.cr || 0) + c.cr; if (c.cw) o.cw = (o.cw || 0) + c.cw; };
+    if (c.cr) o.cr = (o.cr || 0) + c.cr; if (c.cw) o.cw = (o.cw || 0) + c.cw; if (c.cw1h) o.cw1h = (o.cw1h || 0) + c.cw1h; };
   rec.t = rec.t || {}; rec.m = rec.m || {}; rec.e = rec.e || {}; rec.u = rec.u || {};
   for (const c of M.calls) {
     add(rec.t, c);
@@ -5833,7 +5835,6 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
 
 ## Weight
 - Weight: judge by the weekly average. Explain water swings (salt, carbs, alcohol, travel) and never react to a single day.
-- Weight: judge by the weekly average. Explain water swings (salt, carbs, alcohol, travel) and never react to a single day.
 
 ## Tone and format
 - Hebrew, short, mobile-friendly. Lead with the answer.
@@ -6088,10 +6089,17 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
       /* One request, as a function, so a reply can be sent back once. */
       const MLP = medline.length ? '\n\n## Reference: MedlinePlus (U.S. National Library of Medicine)\nUse this as your factual basis on these conditions. When your answer relies on it, name the source as MedlinePlus and give the link once, at the end. Do not quote it at length; explain in the user\'s language.\n' +
         medline.map((m) => '### ' + m.title + ' (' + m.url + ')\n' + m.summary).join('\n\n') : '';
-      const SYS = health.length ? SYSTEM + MLP + '\n\n## Health conditions the user chose to share\n' + health.join(', ') +
-        '.\nTake them into account, following mainstream guidance from recognised medical bodies. You are NOT a doctor: never diagnose, never advise on medication or doses, and if they describe warning signs (for myasthenia: weakness in breathing, swallowing or vision; for diabetes: symptoms of a low) tell them to stop and contact their doctor. Whenever your reply touches their health or one of these conditions, end it with one short line, in their language, saying that you are not a doctor, that this is general information and not medical advice, and that they should check with their own doctor.' : SYSTEM;
+      /* THE SHARED PART AND HER PART (2 Jan 2027). SYSTEM and the tools are the same bytes for every person, so they are one
+         cache entry that every turn of every user reads; the health part was glued onto the end of it, which gave each set of
+         conditions an entry of its own to write. It is a second block now, after the breakpoint. */
+      const SYS_HEALTH = !health.length ? '' : MLP + '\n\n## Health conditions the user chose to share\n' + health.join(', ') +
+        '.\nTake them into account, following mainstream guidance from recognised medical bodies. You are NOT a doctor: never diagnose, never advise on medication or doses, and if they describe warning signs (for myasthenia: weakness in breathing, swallowing or vision; for diabetes: symptoms of a low) tell them to stop and contact their doctor. Whenever your reply touches their health or one of these conditions, end it with one short line, in their language, saying that you are not a doctor, that this is general information and not medical advice, and that they should check with their own doctor.' ;
       /* every model call this turn: ms, tokens, and the start of what sent it */
       const calls = [];
+      /* ANOTHER MODEL, FOR A TEST (2 Jan 2027): only a run that carries ADMIN_KEY may ask for one, so nobody else can make the
+         app spend on a dearer model. tools/test-coach-models-live.mjs compares them on meals whose figures are known. */
+      const TEST_MODEL = adminOk(req, env) && ['claude-sonnet-5-6', 'claude-opus-5-6'].includes(String((b && b.model_test) || '')) ? String(b.model_test) : '';
+      const TEST_EFFORT = ['low', 'medium', 'high'].includes(String((b && b.effort_test) || '')) ? String(b.effort_test) : 'medium';
       /* THE WORDS ALONE. When the items are settled in code and only the
          message has to change, the reply is asked for through this tool - a
          hundred tokens instead of the whole reply again (4 Nov: that was
@@ -6104,6 +6112,16 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
       const ask = async (messages, tool) => {
         tool = tool || 'reply';
         let r;
+        /* the tail is cached too, for five minutes: a send-back, and the next message a minute later, start with the same
+           state and history, and were paying for all of it again. One marker, on the last block of the last message. */
+        const mk = messages.map((m, k) => {
+          if (k !== messages.length - 1) return m;
+          const content = (Array.isArray(m.content) ? m.content : [{ type: 'text', text: String(m.content || '') }]).map((x) => Object.assign({}, x));
+          /* a model that cannot be told which tool to use (TEST_MODEL) is asked in words, after everything else */
+          if (TEST_MODEL) content.push({ type: 'text', text: 'Answer by calling the ' + tool + ' tool.' });
+          content[content.length - 1].cache_control = { type: 'ephemeral' };
+          return { role: m.role, content };
+        });
         const t0 = Date.now();
         const last = messages[messages.length - 1], lc = last && Array.isArray(last.content) && last.content[0];
         const why = lc && lc.type === 'tool_result' ? String(lc.content || '').slice(0, 40) : 'first';
@@ -6118,22 +6136,28 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
             body: JSON.stringify({
               /* Sonnet: it is looking at plates and reading labels, not
                  matching a word against a table. */
-              model: 'claude-sonnet-5',
+              model: TEST_MODEL || 'claude-sonnet-5',
               /* 1,600 was the ceiling until four product photos and a list of
                  seven met it (4 Nov): the reply stopped mid-way. It is paid
-                 by what is written, not by the ceiling. */
-              max_tokens: 4000,
+                 by what is written, not by the ceiling. A model that thinks first needs room for the thinking too. */
+              max_tokens: TEST_MODEL ? 16000 : 4000,
+              ...(TEST_MODEL ? { output_config: { effort: TEST_EFFORT } } : {}),
               /* CACHED (3 Nov): the tool and these instructions are the same
                  bytes on every turn - about 84% of the app's whole spend went
                  on sending them again. Marked, they are read back at a tenth
                  of the price for five minutes after each use, which covers a
                  meal told in several messages and every send-back below.
-                 Nothing that changes per turn may go into SYS, or every turn
-                 writes a new entry and none is ever read. */
-              system: [{ type: 'text', text: SYS, cache_control: { type: 'ephemeral' } }],
+                 Nothing that changes per turn or per person may go into SYSTEM, or every turn
+                 writes a new entry and none is ever read.
+                 FOR AN HOUR (2 Jan 2027): meals are hours apart and the app has few users yet, so the five-minute entry had
+                 usually expired and every log wrote it again at 1.25 times the price. An hour's entry costs twice to write
+                 and is read by every turn of every user in that hour. */
+              system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral', ttl: '1h' } }]
+                .concat(SYS_HEALTH ? [{ type: 'text', text: SYS_HEALTH }] : []),
               tools: [TOOL, SAY],
-              tool_choice: { type: 'tool', name: tool },
-              messages,
+              /* the 5.5 and later models refuse a forced tool; they are told which one in words (see mk) */
+              tool_choice: TEST_MODEL ? { type: 'auto' } : { type: 'tool', name: tool },
+              messages: mk,
             }),
           });
         } catch {
@@ -6146,7 +6170,11 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
         }
         let dd;
         try { dd = await r.json(); } catch { return { err: json({ error: 'unreadable answer' }, 502) }; }
-        calls.push({ why, ms: Date.now() - t0, in: (dd.usage && dd.usage.input_tokens) || 0, out: (dd.usage && dd.usage.output_tokens) || 0 });
+        const us = (dd && dd.usage) || {};
+        calls.push({ why, ms: Date.now() - t0, in: us.input_tokens || 0, out: us.output_tokens || 0,
+          /* what the cache did, so a test can say what the turn cost */
+          cr: us.cache_read_input_tokens || 0, cw: us.cache_creation_input_tokens || 0,
+          cw1h: (us.cache_creation && us.cache_creation.ephemeral_1h_input_tokens) || 0, model: TEST_MODEL || 'claude-sonnet-5' });
         /* a test may ask to see what was written - the turn's own data, nobody else's */
         if (b && b.debugCalls === 1) { const tu = ((dd && dd.content) || []).find((c) => c && c.type === 'tool_use'); calls[calls.length - 1].input = tu && tu.input; }
         /* cut off: whatever the tool input holds is half a reply, and it
