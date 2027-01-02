@@ -4166,5 +4166,13 @@ export const EN = {
       'Catch the ball as it bounces, or pick it up from the floor, and bring it back overhead. That is one rep.'],
   m: ['Throwing with the arms alone instead of letting the abs and hips lead.',
       'Rounding the back when you bend to pick up the ball.',
-      'Keeping your face over the ball: a bouncy one can come back up fast.'] }
+      'Keeping your face over the ball: a bouncy one can come back up fast.'] },
+  'סקוואט עם משקולת בכל יד': {
+  s: ['Stand with your feet about shoulder-width apart, a dumbbell in each hand, arms hanging straight at your sides.',
+      'Brace your abs, lift your chest and lower under control, as if sitting down between your heels.',
+      'Keep going into a deep squat as long as your back stays flat and your heels stay down. The dumbbells stay beside your legs.',
+      'Push through the middle of your feet and stand back up tall.'],
+  m: ['Heels lifting off the floor on the way down.',
+      'Knees caving in on the way up.',
+      'Letting the dumbbells pull your shoulders and chest forward.'] }
 };
