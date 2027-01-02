@@ -105,7 +105,8 @@ ok(sent.length === 1 && j.items.length === 2, 'words and no photo: nothing is "s
 /* the live failure: bread marked from_words true, but listed in not_in_words first */
 const BRD2 = Object.assign({}, BRD, { name: 'לחמנייה/באגט', from_words: true });
 j = await coach({ message: 'אכלתי ביצה וגבינה', images: PIC }, [SAL, BRD2], { not_in_words: ['פרוסת לחם'] });
-ok(sent.length === 2 && j.items.length === 1 && j.items[0].name === 'סלמי', 'calls ' + sent.length + ' items ' + j.items.map((x) => x.name) + ' - not_in_words finds לחמנייה/באגט by לחם: sent back, and not logged');
+/* the third call is the words alone: the reply still claimed the bread it was told to leave out */
+ok(sent.length === 3 && j.items.length === 1 && j.items[0].name === 'סלמי', 'calls ' + sent.length + ' items ' + j.items.map((x) => x.name) + ' - not_in_words finds לחמנייה/באגט by לחם: sent back, and not logged');
 j = await coach({ message: 'אכלתי סלמי', images: PIC }, [SAL], { not_in_words: ['פרוסת לחם'], question: 'רואה בתמונה גם פרוסת לחם, להוסיף?' });
 ok(/פרוסת לחם, להוסיף\?/.test(j.message), 'a question written only into question reaches the message: ' + JSON.stringify(j.message));
 j = await coach({ message: 'אכלתי סלמי', images: PIC }, [SAL], { message: 'רשמתי. גם לחם?', question: 'רואה בתמונה גם פרוסת לחם, להוסיף?' });

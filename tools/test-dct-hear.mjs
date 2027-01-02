@@ -38,15 +38,17 @@ async function run(name, plan, o, fn) {
     r.fulfill({ json: { text: o.empty ? '' : says[Math.min(2, got.length - 1 - (o.status ? o.fails || 0 : 0))] } });
   });
   const p = await c.newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e)));
+  let said = ''; p.on('console', (m) => { if (m.text().startsWith('dictation: ')) said = m.text().slice(11); });
   await p.goto(url + '?try=remember'); await p.waitForSelector('#rfm-mic'); await p.waitForTimeout(1200);
   await p.evaluate(() => document.getElementById('rfm').scrollIntoView({ block: 'center' }));
   const u = { p, got, val: () => p.$eval('#rfm-in', (e) => e.value), on: () => p.evaluate(() => !!document.querySelector('#rfm-mic.on')),
-    strip: () => p.evaluate(() => (document.querySelector('.dct-live:not(.dct-dbg)') || {}).textContent || ''),
-    dbg: () => p.evaluate(() => (document.querySelector('.dct-dbg') || {}).textContent || ''),
+    strip: () => p.evaluate(() => (document.querySelector('.dct-live') || {}).textContent || ''),
+    dbg: () => said,   // what it did goes to the console; on the screen it must never be (2 Jan)
     bars: () => p.evaluate(() => Math.max(0, ...[].map.call(document.querySelectorAll('.dct-bars u'), (x) => x.offsetHeight))),
     shot: (n) => shots && p.screenshot({ path: `${shots}/${name}-${n}.png` }) };
   console.log('— ' + name); if (!o.ask) await p.evaluate(() => aicSet(true));
   await p.locator('#rfm-mic').tap(); if (o.ask) { ok('the AI is asked about before the microphone opens', await p.locator('#aic .olp-cta').count() === 1 && !await u.on()); await p.locator('#aic .olp-cta').tap(); } await fn(u);
+  ok('nothing technical on the screen', !/recogniser|speechstart|meter |parts \d/.test(await p.evaluate(() => document.body.innerText)) && !await p.locator('.dct-dbg').count());
   ok('no page errors', !errs.length, errs[0] || ''); await b.close(); fs.unlinkSync(f);
 }
 if (shots) fs.mkdirSync(shots, { recursive: true });
