@@ -21502,13 +21502,13 @@ function actCfg(){
 function actSetCfg(k,v){var p=loadProfile();p[k]=v;saveProfile(p);renderProfile();}
 /* what today holds: steps, a strength workout, minutes of cardio */
 /* What was read from Health goes to an AI only after the one screen that names it (privacy_ok) was approved together with the AI
-   itself (ai_ok). Someone who said yes to the older window was never told about Health, so that yes alone is not enough. */
-function hkAI(){try{return aicOk()&&!!localStorage.getItem('privacy_ok');}catch(e){return false;}}
+   itself (ai_ok). Someone who said yes to the older window was never told about Health, so that yes alone is not enough. That screen
+   names runs, distances and steps: a walk, a ride or a swim (e) stays out until its words say so too. */
+function hkAI(e){try{return (!e||e.hk.kind==='run')&&aicOk()&&!!localStorage.getItem('privacy_ok');}catch(e){return false;}}
 /* say: what may be told to the coach */
 function actState(d,say){
-  say=say&&!hkAI();
-  var a=actLoad(d),strength=!!a.strength,cardio=+a.cardio_min||0,w=workoutsOn(d),i,j,q,n=say&&(loadSteps(d)||{}).src==='health'?0:stepsOf(d);
-  if(say)w=w.filter(function(e){return !(e.hk&&e.type);});
+  var a=actLoad(d),strength=!!a.strength,cardio=+a.cardio_min||0,w=workoutsOn(d),i,j,q,n=say&&!hkAI()&&(loadSteps(d)||{}).src==='health'?0:stepsOf(d);
+  if(say)w=w.filter(function(e){return !(e.hk&&e.type)||hkAI(e);});
   w.forEach(function(e){if(e.hk)n-=e.hk.steps||0;});   // a run is paid for by its minutes, so its own steps are not paid for again
   for(i=0;i<w.length;i++)for(j=0;j<(w[i].exercises||[]).length;j++){
     var ex=w[i].exercises[j],st=ex.sets||[];
@@ -42119,7 +42119,7 @@ function ftkSend(){
 }
 /* what Mip is told: this workout, in the reader's own units, and the advice the screens already gave */
 function ftkFacts(e){
-  if(e.hk&&e.type&&!hkAI())return {name:e.name,hard_1_to_5:+e.hard||null,felt_1_to_5:+e.feel||null,note:e.note||'',exercises:[]};   // its numbers came from Health
+  if(e.hk&&e.type&&!hkAI(e))return {name:e.name,hard_1_to_5:+e.hard||null,felt_1_to_5:+e.feel||null,note:e.note||'',exercises:[]};   // its numbers came from Health
   var d=function(w){return Math.round(toDisplayWeight(w)*10)/10;},log=loadWorkoutLog().filter(function(w){return w.date<e.date;}),aims=ftkAims(e).map(function(o){return o.i;});
   return {name:e.name,minutes:+e.duration||0,hard_1_to_5:+e.hard||null,felt_1_to_5:+e.feel||null,note:e.note||'',distance_m:Math.round(fitMetres(e))||0,
     exercises:(e.exercises||[]).slice(0,20).map(function(x,i){
@@ -63044,7 +63044,7 @@ var HCH_READ={
   get_fitness:function(){
     var t=todayStr(),wp=loadWeekPlan(),week=[],i,pl=plannedWorkoutFor(t);
     for(i=0;i<7;i++){var e=wp['w0d'+i];week.push(e&&e.type&&e.type!=='rest'?(e.label||e.type):null);}
-    var log=loadWorkoutLog().filter(function(w){return !(w.hk&&w.type)||hkAI();}).slice(-8).map(function(w){var m=w.hk?Math.round(fitMetres(w)):0;return {date:appDayOf(w.date),name:w.name,
+    var log=loadWorkoutLog().filter(function(w){return !(w.hk&&w.type)||hkAI(w);}).slice(-8).map(function(w){var m=w.hk?Math.round(fitMetres(w)):0;return {date:appDayOf(w.date),name:w.name,
       minutes:+w.duration||undefined,distance_m:m||undefined,
       exercises:(w.exercises||[]).map(function(x){return {name:x.name,sets:(x.sets||[]).map(function(s){return {weight_kg:s.weight,reps:s.reps};})};})};});
     return {today:t,planned_today:pl?pl.label:null,week_plan_sun_to_sat:week,

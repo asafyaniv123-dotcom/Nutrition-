@@ -33,6 +33,7 @@ const { chromium } = require('playwright'), path = require('path'), out = proces
     localStorage.setItem('ai_ok', '1'); ok('an older yes is not enough', actCtx(d) === null && !hkAI());
     localStorage.setItem('privacy_ok', '1'); ok('after the full screen it is told', actCtx(d).cardio_min === 63 && actCtx(d).steps === 5380 && JSON.stringify(ftkFacts(L[0])).indexOf('11020') > 0, [actCtx(d), ftkFacts(L[0])]);
     ok('the chat about the week too', JSON.stringify(HCH_READ.get_fitness().recent_workouts).indexOf('"distance_m":11020') > 0, HCH_READ.get_fitness().recent_workouts);
+    { const R = go([], [W('r', 'cycle', noon, 3600, 25000)]); ok('a ride stays out', R.length === 1 && !HCH_READ.get_fitness().recent_workouts.length && actState(d, 1).cardio_min === 0 && JSON.stringify(ftkFacts(R[0])).indexOf('25000') < 0, actState(d, 1)); saveWorkoutLog(L); }
     localStorage.setItem('ai_ok', '0'); ok('switched off, it stops', actCtx(d) === null && JSON.stringify(ftkFacts(L[0])).indexOf('11020') < 0 && !HCH_READ.get_fitness().recent_workouts.length); localStorage.removeItem('ai_ok'); localStorage.removeItem('privacy_ok');
     saveSteps(d, 20000, 'manual'); hkSteps({ [d]: 15000 }); ok('a higher number by hand stays', stepsOf(d) === 20000);
     localStorage.removeItem('steps_' + d); saveWorkoutLog([]); return T;
