@@ -1,4 +1,4 @@
-// test-ai-door.mjs [url] [shots-dir] - the yes to the AI, given once: a new person (yes / no), somebody already here who never answered,
+// test-ai-door.mjs [url] [shots-dir] - the yes to the AI, given once: a new person (yes / no), somebody already here 
 // and the switch in settings, with calls from nutrition, fitness and the closet. Serve the repo first: python3 -m http.server 8123 &
 // Not covered: a real phone, and the sign-in with Apple or Google in front of it (its return is called directly).
 import { createRequire } from 'module';
@@ -21,13 +21,13 @@ async function open(lang, set, h = 844) {
   return { p, c, errs, ai, sent, st, shot };
 }
 const AREAS = ['coach', 'vision', 'fitcmd', 'talk', 'garment', 'route', 'act'];
-for (const lang of ['he', 'en', 'ar', 'de', 'ja', 'fr']) {
+for (const lang of (process.env.LANGS || 'he,en,ar,de,ja,fr').split(',')) {
   const { p, c, errs, ai, sent, st, shot } = await open(lang, {}, lang === 'de' ? 667 : 844), T = lang + ' new: ';
   const steps = await p.evaluate(() => _doorSteps); ok(T + 'one step, before the name, and only one', steps.filter((x) => x === 'ai').length === 1 && steps.indexOf('ai') === steps.indexOf('name') - 1, steps);
   await p.evaluate(() => { _doorStep = _doorSteps.indexOf('ai'); doorPaint(); }); await p.waitForTimeout(1500);
   if (lang === 'he') { await p.evaluate(() => { _doorStep = 1; doorPaint(); }); await p.waitForTimeout(500); await p.locator('#door .dr-btn').click(); if ((await st()).step.includes('acct')) await p.evaluate(() => doorNext()); await p.waitForTimeout(1500); }
-  const g = await p.evaluate(() => { const q = (s) => document.querySelector('#door ' + s), b = q('.dr-body'), l = q('.dr-later').getBoundingClientRect(), r = [...document.querySelectorAll('.dr-ai>div')].at(-1).getBoundingClientRect(); return { scroll: b.scrollHeight - b.clientHeight, bottom: l.bottom, h: innerHeight, side: document.documentElement.scrollWidth - innerWidth, gap: q('.dr-ai-l').getBoundingClientRect().top - r.bottom, t: q('.dr-step').innerText }; });
-  ok(T + 'everything fits with no scrolling', g.scroll <= 1 && g.bottom <= g.h && g.side <= 0 && g.gap >= 0, g); ok(T + 'both companies are named', /Anthropic \(Claude\)/.test(g.t) && /Google \(Gemini\)/.test(g.t));
+  const g = await p.evaluate(() => { const q = (s) => document.querySelector('#door ' + s), v = q('.prv'), a = q('.prv-k').getBoundingClientRect(); v.scrollTop = 9e9; const end = v.lastElementChild.getBoundingClientRect().bottom; const o = { long: v.scrollHeight > v.clientHeight, bottom: q('.dr-later').getBoundingClientRect().bottom, h: innerHeight, side: Math.max(v.scrollWidth - v.clientWidth, document.documentElement.scrollWidth - innerWidth), end, k: a.top, t: q('.dr-step').textContent }; v.scrollTop = 0; return o; });
+  ok(T + 'the text scrolls to its end, the answer stays on screen, nothing sideways', g.long && g.bottom <= g.h && g.side <= 0 && g.end <= g.k, g); ok(T + 'both companies are named', /Anthropic \(Claude\)/.test(g.t) && /Google \(Gemini\)/.test(g.t));
   await shot('door-' + lang);
   if (lang === 'en' || lang === 'he') {
     const yes = lang === 'he';
@@ -48,7 +48,7 @@ for (const lang of ['he', 'en', 'ar', 'de', 'ja', 'fr']) {
   ok(T + 'no page errors', !errs.length, errs); await c.close();
 }
 const SIGNED = { app_onboarded: '1', greet_name: 'אסף', app_lang: 'he', home_tour_done: '1' };
-{ // already here, never answered
+{ // already here
   const { p, c, errs, ai, st, shot } = await open('he', SIGNED), T = 'already here: ';
   let s = await st(); const acct = await p.evaluate(() => bkaLive() && !bkaSess());
   if (acct) { ok(T + 'the sign-in comes first', /at-acct/.test(s.step), s); await p.evaluate(() => bkaGateClose()); await p.waitForTimeout(900); s = await st(); }
@@ -62,7 +62,7 @@ const SIGNED = { app_onboarded: '1', greet_name: 'אסף', app_lang: 'he', home_
 }
 { // the gate without a sign-in keeps what was opened under it
   const { p, c, errs, st } = await open('he', { ...SIGNED, ai_ok: '1' }), T = 'gate: ';
-  await p.evaluate(() => { const d = document.getElementById('door'); if (d) d.remove(); _dr.gate = 0; enterModule('fitness'); localStorage.removeItem('ai_ok'); aicGate(); }); await p.waitForTimeout(600);
+  await p.evaluate(() => { const d = document.getElementById('door'); if (d) d.remove(); _dr.gate = 0; enterModule('fitness'); localStorage.removeItem('ai_ok'); localStorage.removeItem('privacy_ok'); aicGate(); }); await p.waitForTimeout(600);
   await p.locator('#door .dr-later').click(); await p.waitForTimeout(300); const s = await st();
   ok(T + 'the area under it is still open, and the no is kept', s.ok === '0' && !(await p.$('#door')) && await p.evaluate(() => document.body.classList.contains('mod-fitness')), s);
   ok(T + 'no page errors', !errs.length, errs); await c.close();
