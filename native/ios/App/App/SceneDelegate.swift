@@ -2,6 +2,7 @@ import UIKit
 import Capacitor
 import Speech
 import AVFoundation
+import HealthKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -30,6 +31,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 class AppBridgeViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(DictationPlugin())
+        bridge?.registerPluginInstance(HealthPlugin())
     }
 }
 
@@ -168,5 +170,142 @@ public class DictationPlugin: CAPPlugin, CAPBridgedPlugin {
         task?.cancel()
         task = nil
         request = nil
+    }
+}
+
+/* RUNS AND STEPS FROM THE WATCH (2 Jan 2027). Reads Apple Health, where an Apple Watch, a Garmin and a Fitbit all leave
+   their workouts, and writes nothing to it. The page (hkSync in index.html) calls connect() once, which is when Apple asks
+   the person, and then read({from}) each time the app comes to the front. Apple never tells an app that reading was refused:
+   a refusal and an empty Health look the same, so an empty answer is an answer, not an error. Android's Health Connect can
+   stand behind the same three calls one day. */
+@objc(HealthPlugin)
+public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "HealthPlugin"
+    public let jsName = "Health"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "available", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "connect", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "read", returnType: CAPPluginReturnPromise)
+    ]
+    private let store = HKHealthStore()
+
+    private static let steps = HKQuantityType.quantityType(forIdentifier: .stepCount)!
+    private static let onFoot = HKQuantityType.quantityType(forIdentifier: .distanceWalkingRunning)!
+    private static let onBike = HKQuantityType.quantityType(forIdentifier: .distanceCycling)!
+    private static let inWater = HKQuantityType.quantityType(forIdentifier: .distanceSwimming)!
+
+    /* the page's own words for a workout; any other kind is left where it is */
+    private static func kind(_ t: HKWorkoutActivityType) -> String? {
+        switch t {
+        case .running: return "run"
+        case .walking, .hiking: return "walk"
+        case .cycling: return "cycle"
+        case .swimming: return "swim"
+        default: return nil
+        }
+    }
+    private static func distance(_ k: String) -> HKQuantityType {
+        return k == "cycle" ? onBike : k == "swim" ? inWater : onFoot
+    }
+
+    @objc func available(_ call: CAPPluginCall) {
+        call.resolve(["available": HKHealthStore.isHealthDataAvailable()])
+    }
+
+    @objc func connect(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable() else { call.reject("No Health on this device", "unavailable"); return }
+        let read: Set<HKObjectType> = [HKObjectType.workoutType(), HealthPlugin.steps, HealthPlugin.onFoot, HealthPlugin.onBike, HealthPlugin.inWater]
+        DispatchQueue.main.async {
+            self.store.requestAuthorization(toShare: nil, read: read) { ok, error in
+                DispatchQueue.main.async {
+                    if ok { call.resolve() } else { call.reject(error?.localizedDescription ?? "Not connected", "failed") }
+                }
+            }
+        }
+    }
+
+    /* from: milliseconds. Answers {steps: {"2027-01-02": 8412}, workouts: [{id, kind, start, end, secs, dist, steps, source}]} */
+    @objc func read(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable() else { call.reject("No Health on this device", "unavailable"); return }
+        let now = Date()
+        let from = Date(timeIntervalSince1970: (call.getDouble("from") ?? (now.timeIntervalSince1970 - 30 * 86400) * 1000) / 1000)
+        // every answer is gathered on this one queue, so no two of them write at once
+        let box = DispatchQueue(label: "olimei.health")
+        let group = DispatchGroup()
+        var days: [String: Int] = [:]
+        var rows: [[String: Any]] = []
+        var failed: Error?
+
+        /* steps, by the app's day, which ends at 04:00. A statistics query, because it counts the phone and the watch
+           in the same pocket once; adding the samples up would count them twice. */
+        let cal = Calendar.current
+        let anchor = cal.date(bySettingHour: 4, minute: 0, second: 0, of: from) ?? from
+        let name = DateFormatter()
+        name.calendar = Calendar(identifier: .gregorian)
+        name.locale = Locale(identifier: "en_US_POSIX")
+        name.dateFormat = "yyyy-MM-dd"
+        group.enter()
+        let sq = HKStatisticsCollectionQuery(quantityType: HealthPlugin.steps,
+                                             quantitySamplePredicate: HKQuery.predicateForSamples(withStart: anchor, end: now, options: .strictStartDate),
+                                             options: .cumulativeSum, anchorDate: anchor, intervalComponents: DateComponents(day: 1))
+        sq.initialResultsHandler = { _, result, error in
+            box.async {
+                if let error = error { failed = error }
+                result?.enumerateStatistics(from: anchor, to: now) { stat, _ in
+                    let n = Int((stat.sumQuantity()?.doubleValue(for: .count()) ?? 0).rounded())
+                    if n > 0 { days[name.string(from: stat.startDate)] = n }
+                }
+                group.leave()
+            }
+        }
+        store.execute(sq)
+
+        group.enter()
+        let wq = HKSampleQuery(sampleType: HKObjectType.workoutType(),
+                               predicate: HKQuery.predicateForSamples(withStart: from, end: now, options: .strictStartDate),
+                               limit: HKObjectQueryNoLimit,
+                               sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: true)]) { _, samples, error in
+            box.async {
+                if let error = error { failed = error }
+                for w in (samples as? [HKWorkout]) ?? [] {
+                    guard let k = HealthPlugin.kind(w.workoutActivityType) else { continue }
+                    let type = HealthPlugin.distance(k)
+                    var own = w.totalDistance?.doubleValue(for: .meter()) ?? 0
+                    if own <= 0, #available(iOS 16.0, *) { own = w.statistics(for: type)?.sumQuantity()?.doubleValue(for: .meter()) ?? 0 }
+                    group.enter()
+                    self.sum(HealthPlugin.steps, .count(), w, k == "run" || k == "walk") { stepsInside in
+                        // a watch that wrote a workout with no distance of its own: what was measured while it ran
+                        self.sum(type, .meter(), w, own <= 0) { measured in
+                            box.async {
+                                rows.append(["id": w.uuid.uuidString, "kind": k,
+                                             "start": w.startDate.timeIntervalSince1970 * 1000, "end": w.endDate.timeIntervalSince1970 * 1000,
+                                             "secs": w.duration.rounded(), "dist": (own > 0 ? own : measured).rounded(),
+                                             "steps": stepsInside.rounded(), "source": w.sourceRevision.source.name])
+                                group.leave()
+                            }
+                        }
+                    }
+                }
+                group.leave()
+            }
+        }
+        store.execute(wq)
+
+        group.notify(queue: box) {
+            // Health is sealed while the phone is locked: that is a "not now", and the next opening asks again
+            if let failed = failed, days.isEmpty, rows.isEmpty { call.reject(failed.localizedDescription, "unreadable"); return }
+            rows.sort { ($0["end"] as? Double ?? 0) < ($1["end"] as? Double ?? 0) }
+            call.resolve(["steps": days, "workouts": rows])
+        }
+    }
+
+    private func sum(_ type: HKQuantityType, _ unit: HKUnit, _ w: HKWorkout, _ wanted: Bool, _ done: @escaping (Double) -> Void) {
+        guard wanted else { done(0); return }
+        let q = HKStatisticsQuery(quantityType: type,
+                                  quantitySamplePredicate: HKQuery.predicateForSamples(withStart: w.startDate, end: w.endDate, options: .strictStartDate),
+                                  options: .cumulativeSum) { _, stat, _ in
+            done(stat?.sumQuantity()?.doubleValue(for: unit) ?? 0)
+        }
+        store.execute(q)
     }
 }

@@ -35,6 +35,10 @@ workflows:
         # went green, so the failure only surfaced two steps later as "requires a provisioning profile"
         script: |
           set -e
+          # Apple Health is a right of the app id. Asked for only when it is missing: turning it on retires the old
+          # profile, and the next line then makes a new one that carries it
+          APP_ID=$(app-store-connect bundle-ids list --bundle-id-identifier "com.asafyaniv.betterme" --strict-match-identifier --json | python3 -c "import json,sys;print(json.load(sys.stdin)[0]['id'])")
+          app-store-connect bundle-ids capabilities "$APP_ID" --json | grep -q '"HEALTHKIT"' || app-store-connect bundle-ids enable-capabilities "$APP_ID" --capability HealthKit
           keychain initialize
           app-store-connect fetch-signing-files "com.asafyaniv.betterme" --type IOS_APP_STORE --create
           keychain add-certificates
