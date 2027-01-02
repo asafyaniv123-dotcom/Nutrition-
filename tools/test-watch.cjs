@@ -1,6 +1,6 @@
 // node tools/test-watch.cjs [out dir] [language] - what comes in from Apple Health, with a made-up watch (?try=watch's shapes): one run is one
 // entry whichever way it was also written, a deleted one stays deleted, the day's energy is counted once, and nothing of it reaches
-// the AI. With an out dir it also takes the pictures. Needs: python3 -m http.server 8123 in the repo.
+// the AI before the full privacy screen was approved. With an out dir it also takes the pictures. Needs: python3 -m http.server 8123 in the repo.
 const { chromium } = require('playwright'), path = require('path'), out = process.argv[2], lang = process.argv[3] || 'he';
 (async () => {
   const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: out ? 2 : 1, locale: 'he-IL', timezoneId: 'Asia/Jerusalem' });
@@ -30,6 +30,10 @@ const { chromium } = require('playwright'), path = require('path'), out = proces
     L = go([], [W('w', 'walk', noon, 300, 400)]); ok('a short walk is steps', L.length === 0);
     const d = appDayOf(run.end); L = go([], [run]); localStorage.removeItem('steps_' + d); hkSteps({ [d]: 14380 });
     ok('energy once', actState(d).steps === 5380 && actState(d).cardio_min === 63, actState(d)); ok('not to the coach', actCtx(d) === null, actCtx(d)); ok('not to the chat', JSON.stringify(ftkFacts(L[0])).indexOf('11020') < 0);
+    localStorage.setItem('ai_ok', '1'); ok('an older yes is not enough', actCtx(d) === null && !hkAI());
+    localStorage.setItem('privacy_ok', '1'); ok('after the full screen it is told', actCtx(d).cardio_min === 63 && actCtx(d).steps === 5380 && JSON.stringify(ftkFacts(L[0])).indexOf('11020') > 0, [actCtx(d), ftkFacts(L[0])]);
+    ok('the chat about the week too', JSON.stringify(HCH_READ.get_fitness().recent_workouts).indexOf('"distance_m":11020') > 0, HCH_READ.get_fitness().recent_workouts);
+    localStorage.setItem('ai_ok', '0'); ok('switched off, it stops', actCtx(d) === null && JSON.stringify(ftkFacts(L[0])).indexOf('11020') < 0 && !HCH_READ.get_fitness().recent_workouts.length); localStorage.removeItem('ai_ok'); localStorage.removeItem('privacy_ok');
     saveSteps(d, 20000, 'manual'); hkSteps({ [d]: 15000 }); ok('a higher number by hand stays', stepsOf(d) === 20000);
     localStorage.removeItem('steps_' + d); saveWorkoutLog([]); return T;
   });

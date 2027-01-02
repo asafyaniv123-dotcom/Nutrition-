@@ -21501,8 +21501,12 @@ function actCfg(){
 }
 function actSetCfg(k,v){var p=loadProfile();p[k]=v;saveProfile(p);renderProfile();}
 /* what today holds: steps, a strength workout, minutes of cardio */
-/* say: what may be told to the coach - nothing that was read from Health */
+/* What was read from Health goes to an AI only after the one screen that names it (privacy_ok) was approved together with the AI
+   itself (ai_ok). Someone who said yes to the older window was never told about Health, so that yes alone is not enough. */
+function hkAI(){try{return aicOk()&&!!localStorage.getItem('privacy_ok');}catch(e){return false;}}
+/* say: what may be told to the coach */
 function actState(d,say){
+  say=say&&!hkAI();
   var a=actLoad(d),strength=!!a.strength,cardio=+a.cardio_min||0,w=workoutsOn(d),i,j,q,n=say&&(loadSteps(d)||{}).src==='health'?0:stepsOf(d);
   if(say)w=w.filter(function(e){return !(e.hk&&e.type);});
   w.forEach(function(e){if(e.hk)n-=e.hk.steps||0;});   // a run is paid for by its minutes, so its own steps are not paid for again
@@ -32013,7 +32017,7 @@ function renderFitStepsSetup(){
   h+='<div class="ws-s hk-t">'+dish+'<h3>'+(on?_t('Apple Health מחובר'):_t('הריצות מהשעון נכנסות לבד'))+'</h3>'+
     '<p>'+(on?(o.last?esc(_t('התעדכן {ago}',{ago:stepsAgo(o.last)})):_t('קורא עכשיו…')):_t('השעון שומר כל אימון ב־Apple Health, אפליקציית הבריאות של האייפון. מחברים אותה פעם אחת, וכל ריצה, הליכה, רכיבה או שחייה מופיעה כאן, יחד עם הצעדים.'))+'</p>'+
     (P?'<button class="ws-fin" onclick="'+(on?'hkSync(1)':'healthConnect()')+'">'+(on?_t('לעדכן עכשיו'):_t('לחבר את Apple Health'))+'</button>':'<p class="hk-web">'+_t('החיבור עובד באפליקציה לאייפון. לדפדפן אפל לא נותנת גישה.')+'</p>')+
-    (on?'':'<small>'+_t('האפליקציה רק קוראת. המרחק, הקצב והצעדים לא נשלחים ל־AI.')+'</small>')+'</div>';
+    (on?'':'<small>'+(hkAI()?_t('האפליקציה רק קוראת. המרחק, הקצב והצעדים נשלחים ל־AI רק כדי לענות לך.'):_t('האפליקציה רק קוראת. המרחק, הקצב והצעדים לא נשלחים ל־AI.'))+'</small>')+'</div>';
   if(on){
     for(i=L.length-1;i>=0&&R.length<4;i--)if(L[i].hk)R.push(flgRow(L[i],i));
     h+='<div class="ws-s flg-m"><div class="ws-h">'+_t('הגיעו מהשעון')+'</div>'+(R.length?R.join(''):'<p class="hk-no">'+_t('עוד לא הגיע אימון. אם כבר היה אחד, באפליקציית הבריאות נכנסים לשיתוף, לאפליקציות ול־Olimei, ומפעילים הכול.')+'</p>')+'</div>';
@@ -42115,7 +42119,7 @@ function ftkSend(){
 }
 /* what Mip is told: this workout, in the reader's own units, and the advice the screens already gave */
 function ftkFacts(e){
-  if(e.hk&&e.type)return {name:e.name,hard_1_to_5:+e.hard||null,felt_1_to_5:+e.feel||null,note:e.note||'',exercises:[]};   // its numbers came from Health
+  if(e.hk&&e.type&&!hkAI())return {name:e.name,hard_1_to_5:+e.hard||null,felt_1_to_5:+e.feel||null,note:e.note||'',exercises:[]};   // its numbers came from Health
   var d=function(w){return Math.round(toDisplayWeight(w)*10)/10;},log=loadWorkoutLog().filter(function(w){return w.date<e.date;}),aims=ftkAims(e).map(function(o){return o.i;});
   return {name:e.name,minutes:+e.duration||0,hard_1_to_5:+e.hard||null,felt_1_to_5:+e.feel||null,note:e.note||'',distance_m:Math.round(fitMetres(e))||0,
     exercises:(e.exercises||[]).slice(0,20).map(function(x,i){
@@ -57535,7 +57539,7 @@ function wkFetch(from){
     var r=rows[i],m=r.day.meals||[],k=0,pr=0,c=0,ft=0,j;
     for(j=0;j<m.length;j++){k+=m[j].kcal||0;pr+=m[j].p||0;c+=m[j].c||0;ft+=m[j].f||0;}
     days.push({d:r.date,kcal:Math.round(k),p:Math.round(pr),c:Math.round(c),f:Math.round(ft),
-      trained:!!trainedOn(r.date,r.sum),rating:(r.sum&&r.sum.dayRating)||null,steps:(loadSteps(r.date)||{}).src==='health'?0:r.steps||0});
+      trained:!!trainedOn(r.date,r.sum),rating:(r.sum&&r.sum.dayRating)||null,steps:(loadSteps(r.date)||{}).src==='health'&&!hkAI()?0:r.steps||0});
   }
   fetch(SYNC_SERVER+'/week'+meterQ(),{
     method:'POST',headers:{'Content-Type':'application/json'},
@@ -63040,7 +63044,8 @@ var HCH_READ={
   get_fitness:function(){
     var t=todayStr(),wp=loadWeekPlan(),week=[],i,pl=plannedWorkoutFor(t);
     for(i=0;i<7;i++){var e=wp['w0d'+i];week.push(e&&e.type&&e.type!=='rest'?(e.label||e.type):null);}
-    var log=loadWorkoutLog().filter(function(w){return !(w.hk&&w.type);}).slice(-8).map(function(w){return {date:appDayOf(w.date),name:w.name,
+    var log=loadWorkoutLog().filter(function(w){return !(w.hk&&w.type)||hkAI();}).slice(-8).map(function(w){var m=w.hk?Math.round(fitMetres(w)):0;return {date:appDayOf(w.date),name:w.name,
+      minutes:+w.duration||undefined,distance_m:m||undefined,
       exercises:(w.exercises||[]).map(function(x){return {name:x.name,sets:(x.sets||[]).map(function(s){return {weight_kg:s.weight,reps:s.reps};})};})};});
     return {today:t,planned_today:pl?pl.label:null,week_plan_sun_to_sat:week,
       programs:loadTemplates().map(function(p){return {name:p.name,exercises:(p.exercises||[]).map(function(x){return x.name;})};}),
