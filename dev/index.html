@@ -20586,6 +20586,7 @@ function coachPost(d,text,pics,rec,ed){
     corrFromReply(j,snap,ed,text,pics.length>0);
     if(j.habit_offer)fhOfferedAdd(j.habit_offer);
     if(j.habit_save&&fhAdd(j.habit_save))showToast(_t('נשמר בהרגלים שלי'));
+    if(j.recipe_save&&coachRecipeSave(j.recipe_save))showToast(_t('נשמר במתכונים שלי'));
     var rec2=loadCoach(d);
     /* a weigh-in: the worker read the weight out of her words and did the
        arithmetic; here it is recorded, and her own message is marked so a
@@ -45376,6 +45377,22 @@ function rbxPut(rec){
   var a=loadRecipes(),i;
   for(i=0;i<a.length;i++)if(a[i].id===rec.id){a[i]=rec;saveRecipes(a);return;}
   a.push(rec);saveRecipes(a);
+}
+/* A RECIPE THE COACH WAS ASKED TO KEEP (2 Jan 2027, Asaf): the server sends it in the book's own shape, with the
+   whole batch counted from its lines. It goes in as a new recipe; the same one sent twice is kept once. Returns
+   the recipe, or null when there was nothing to keep. */
+function coachRecipeSave(rs){
+  if(!rs||!rs.title||!Array.isArray(rs.ingredients)||!rs.ingredients.length)return null;
+  var grp=function(g){return (Array.isArray(g)?g:[]).map(function(x){return {group:String((x&&x.group)||''),items:(x&&Array.isArray(x.items)?x.items:[]).map(String)};}).filter(function(x){return x.items.length;});};
+  var rec={id:rbxId(),title:String(rs.title),emoji:String(rs.emoji||''),cat:RBX_CATS.indexOf(rs.cat)>=0?rs.cat:'',
+    time:+rs.time||0,timeText:'',serves:+rs.serves||0,servesText:'',ingredients:grp(rs.ingredients),steps:grp(rs.steps),
+    tags:Array.isArray(rs.tags)?rs.tags.map(String):[],notes:String(rs.notes||''),source:'',fav:false,created:Date.now(),photo:''};
+  var same=loadRecipes().filter(function(r){return r&&r.title===rec.title&&rbxText(r.ingredients)===rbxText(rec.ingredients);})[0];
+  if(same)return same;
+  /* counted once, on the server: kept with the fingerprint of the lines it was counted from, as the book keeps its own */
+  if(rs.nutri&&+rs.nutri.kcal>0)rec.nutri={sig:rbxSig(rec),kcal:Math.round(+rs.nutri.kcal),p:+rs.nutri.p||0,c:+rs.nutri.c||0,f:+rs.nutri.f||0};
+  rbxPut(rec);
+  return rec;
 }
 
 /* TWO EXAMPLES, while the box is empty. They are never stored - drawn from
