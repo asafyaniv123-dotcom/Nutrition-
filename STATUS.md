@@ -344,6 +344,8 @@ BOSU (`tools/patches/bosu-tag.mjs`, `tools/lang-bosu.mjs`).
 
 ## The privacy text and the one approval, at the start (2 Jan 2027, profit thread) - IN DEV (Asaf's card 08:31), not stable
 - Patch `tools/patches/ai-door.mjs`, texts `tools/ai-door-texts.json`, test `tools/test-ai-door.mjs` (also test-one-plan, test-first-run-same). To leave it out of a release: `--reverse`.
+- **One approval only (Asaf's card 09:56):** no going on without the AI; `tools/patches/one-approval.mjs` on top of ai-door (reverse it first). Whoever turned the AI off before stays off. The switch stays in settings, and the screen says so.
+- **After the release (Asaf's card 09:57):** the app without the AI, for whoever turns it off: a row in the home menu, food search / barcode / own values, the home line asks where to put it. Pictures: project files `product-strategy/no-ai/`. Not built; when it is in, the sentence about food logging on the privacy screen and on the site goes back.
 - Shown once to everybody, new or not: `privacy_ok` holds the version of the text answered ('1'), `ai_ok` the AI answer. A real change of the text: raise PRV_V. After a no: a thin bar, no window.
 - site/privacy/index.html says the same, except Apple Health, which enters with the watch work.
 - In dev the same day: the light while speaking sits on the seat (PR 85).

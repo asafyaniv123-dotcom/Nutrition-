@@ -1,4 +1,4 @@
-// test-ai-door.mjs [url] [shots-dir] - the yes to the AI, given once: a new person (yes / no), somebody already here 
+// test-ai-door.mjs [url] [shots-dir] - the yes to the AI, given once: a new person (one answer, yes), somebody already here 
 // and the switch in settings, with calls from nutrition, fitness and the closet. Serve the repo first: python3 -m http.server 8123 &
 // Not covered: a real phone, and the sign-in with Apple or Google in front of it (its return is called directly).
 import { createRequire } from 'module';
@@ -26,21 +26,21 @@ for (const lang of (process.env.LANGS || 'he,en,ar,de,ja,fr').split(',')) {
   const steps = await p.evaluate(() => _doorSteps); ok(T + 'one step, before the name, and only one', steps.filter((x) => x === 'ai').length === 1 && steps.indexOf('ai') === steps.indexOf('name') - 1, steps);
   await p.evaluate(() => { _doorStep = _doorSteps.indexOf('ai'); doorPaint(); }); await p.waitForTimeout(1500);
   if (lang === 'he') { await p.evaluate(() => { _doorStep = 1; doorPaint(); }); await p.waitForTimeout(500); await p.locator('#door .dr-btn').click(); if ((await st()).step.includes('acct')) await p.evaluate(() => doorNext()); await p.waitForTimeout(1500); }
-  const g = await p.evaluate(() => { const q = (s) => document.querySelector('#door ' + s), v = q('.prv'), a = q('.prv-k').getBoundingClientRect(); v.scrollTop = 9e9; const end = v.lastElementChild.getBoundingClientRect().bottom; const o = { long: v.scrollHeight > v.clientHeight, bottom: q('.dr-later').getBoundingClientRect().bottom, h: innerHeight, side: Math.max(v.scrollWidth - v.clientWidth, document.documentElement.scrollWidth - innerWidth), end, k: a.top, t: q('.dr-step').textContent }; v.scrollTop = 0; return o; });
+  const g = await p.evaluate(() => { const q = (s) => document.querySelector('#door ' + s), v = q('.prv'), a = q('.prv-k').getBoundingClientRect(); v.scrollTop = 9e9; const end = v.lastElementChild.getBoundingClientRect().bottom; const o = { long: v.scrollHeight > v.clientHeight, bottom: q('.dr-btn').getBoundingClientRect().bottom, h: innerHeight, side: Math.max(v.scrollWidth - v.clientWidth, document.documentElement.scrollWidth - innerWidth), end, k: a.top, t: q('.dr-step').textContent }; v.scrollTop = 0; return o; });
   ok(T + 'the text scrolls to its end, the answer stays on screen, nothing sideways', g.long && g.bottom <= g.h && g.side <= 0 && g.end <= g.k, g); ok(T + 'both companies are named', /Anthropic \(Claude\)/.test(g.t) && /Google \(Gemini\)/.test(g.t));
   await shot('door-' + lang);
   if (lang === 'en' || lang === 'he') {
     const yes = lang === 'he';
-    await p.locator(yes ? '#door .dr-btn' : '#door .dr-later').click(); await p.waitForTimeout(700);
-    let s = await st(); ok(T + (yes ? 'yes' : 'no') + ' leads on to the name', s.step.includes('at-name') && s.ok === (yes ? '1' : '0'), s);
+    ok(T + 'one answer, no way on without it', await p.evaluate(() => document.querySelectorAll('#door .dr-btn,#door .dr-later').length) === 1); await p.locator('#door .dr-btn').click(); await p.waitForTimeout(700);
+    let s = await st(); ok(T + 'yes leads on to the name', s.step.includes('at-name') && s.ok === '1', s); if (!yes) await p.evaluate(() => aicSet(false));   // off in settings, later
     await p.evaluate(() => { doorFinish(); localStorage.setItem('home_tour_done', '1'); }); await p.reload(); await p.waitForTimeout(3600);
     ok(T + 'the next opening does not ask it again', !/at-ai/.test((await st()).step || '')); await p.evaluate(() => { const d = document.getElementById('door'); if (d) d.remove(); _dr.gate = 0; document.body.classList.remove('mod-door'); });
     if (yes) for (const a of AREAS) { await ai(a); await p.waitForTimeout(150); s = await st(); ok(T + 'after the yes, /' + a + ' just works', s.r === 200 && !s.win && !s.bar, s); }
     else {
-      await ai('garment'); await p.waitForTimeout(150); s = await st(); ok(T + 'after the no, the app’s own calls are silent', s.r === 451 && !s.bar && !s.win && !sent('garment'), s);
-      await ai('coach'); await p.waitForTimeout(300); s = await st(); ok(T + 'after the no, no window: a thin bar, and nothing has left', s.bar && !s.win && !sent('coach'), s);
+      await ai('garment'); await p.waitForTimeout(150); s = await st(); ok(T + 'switched off, the app’s own calls are silent', s.r === 451 && !s.bar && !s.win && !sent('garment'), s);
+      await ai('coach'); await p.waitForTimeout(300); s = await st(); ok(T + 'switched off, no window: a thin bar, and nothing has left', s.bar && !s.win && !sent('coach'), s);
       await shot('off-' + lang);
-      await p.waitForTimeout(7000); s = await st(); ok(T + 'left alone it goes, and it is still a no', !s.bar && s.ok === '0' && s.r === 451 && !sent('coach'), s);
+      await p.waitForTimeout(7000); s = await st(); ok(T + 'left alone it goes, and it is still off', !s.bar && s.ok === '0' && s.r === 451 && !sent('coach'), s);
       await ai('talk'); await p.waitForTimeout(200); await p.locator('#aic-s .undo-b').click(); await p.waitForTimeout(400); s = await st(); ok(T + 'turned on: the same request goes on', s.ok === '1' && s.r === 200 && !s.bar && sent('talk') === 1, s);
       for (const a of AREAS) { await ai(a); await p.waitForTimeout(150); s = await st(); ok(T + 'and then /' + a + ' asks nothing', s.r === 200 && !s.win && !s.bar, s); }
     }
@@ -63,8 +63,8 @@ const SIGNED = { app_onboarded: '1', greet_name: 'אסף', app_lang: 'he', home_
 { // the gate without a sign-in keeps what was opened under it
   const { p, c, errs, st } = await open('he', { ...SIGNED, ai_ok: '1' }), T = 'gate: ';
   await p.evaluate(() => { const d = document.getElementById('door'); if (d) d.remove(); _dr.gate = 0; enterModule('fitness'); localStorage.removeItem('ai_ok'); localStorage.removeItem('privacy_ok'); aicGate(); }); await p.waitForTimeout(600);
-  await p.locator('#door .dr-later').click(); await p.waitForTimeout(300); const s = await st();
-  ok(T + 'the area under it is still open, and the no is kept', s.ok === '0' && !(await p.$('#door')) && await p.evaluate(() => document.body.classList.contains('mod-fitness')), s);
+  await p.locator('#door .dr-btn').click(); await p.waitForTimeout(300); const s = await st();
+  ok(T + 'the area under it is still open, and the yes is kept', s.ok === '1' && !(await p.$('#door')) && await p.evaluate(() => document.body.classList.contains('mod-fitness')), s);
   ok(T + 'no page errors', !errs.length, errs); await c.close();
 }
 await b.close(); console.log(bad ? bad + ' FAILED' : 'all good'); process.exit(bad ? 1 : 0);
