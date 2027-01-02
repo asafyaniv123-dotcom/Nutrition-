@@ -60,6 +60,14 @@ const CASES = [
   ['half of a saved cup is a half, not a quarter', { message: 'גביע', products: [GO] }, [row(undefined, { product_id: 'g', approx_g: 62, portion_fraction: 0.5 })], 32, 5, 1],
   ['a saved product with no grams is one unit of it', { message: 'חטיף', products: [BAR] }, [row(undefined, { product_id: 'p' })], 200, 10, 1],
   ['two units of a saved product', { message: 'חטיף', products: [BAR] }, [row(undefined, { product_id: 'p', portion_fraction: 2 })], 400, 20, 1],
+  /* 2 Jan: protein pancakes from a recipe with every amount written, logged as 612 kcal and 46 g protein - one figure for
+     the dish. Its lines now decide; the rest of the recipe cases are in test-coach-recipes.mjs */
+  ['a recipe with its amounts is counted line by line', { message: 'עשיתי את המתכון הזה ואכלתי אותו' }, [row(undefined, { ingredients: [
+    { name: 'ביצים', qty: 2, unit: 'piece', ref: 'egg' }, { name: 'קמח', qty: 12.5, unit: 'g', ref: 'wheat_flour_white' },
+    { name: 'אבקת חלבון', qty: 12.5, unit: 'g', ref: 'whey_protein_powder' }, { name: 'אבקת אפייה', qty: 1, unit: 'tsp', ref: 'baking_powder' },
+    { name: 'חלב 3%', qty: 25, unit: 'ml', ref: 'milk_3pct' }, { name: 'וניל', qty: 0.5, unit: 'tsp', ref: 'vanilla_extract' },
+    { name: 'לימון', qty: 0.5, unit: 'tsp', ref: 'lemon_juice' }, { name: 'תחליף סוכר', qty: 25, unit: 'g', ref: 'sweetener_zero_kcal' },
+    { name: 'סירופ מייפל', qty: 1, unit: 'tbsp', ref: 'maple_syrup', optional: true }] })], 261, 24.5, 1],
 ];
 let bad = 0, count = 0;
 const ok = (c, what) => { count++; if (!c) bad++; console.log((c ? '  ok   ' : '  FAIL ') + what); };

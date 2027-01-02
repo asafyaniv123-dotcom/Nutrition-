@@ -1079,6 +1079,10 @@ summary.who-hd::after{content:"";width:7px;height:7px;flex-shrink:0;align-self:c
 .co-its{align-self:flex-start;max-width:88%;display:flex;flex-direction:column;gap:4px;margin:-3px 0 2px;padding:0 6px;font-size:12.5px;line-height:1.45;color:var(--nu-muted,#6d675e)}
 .co-it b{color:var(--nu-ink,#4a453f);font-weight:700}
 .co-it-v{white-space:nowrap}
+.co-pts{margin:2px 0 0;font-size:12px}
+.co-pts summary{cursor:pointer;color:var(--nu-ink,#4a453f);font-weight:600}
+.co-pt{padding-inline-start:12px}
+.co-pt-x{font-style:italic}
 .co-it-sum{margin-top:2px;padding-top:5px;border-top:1px solid var(--nu-line,rgba(120,100,80,.16));color:var(--nu-ink,#4a453f);font-weight:700}
 .co-a{align-self:flex-start;max-width:88%;background:#f3f1ed;border-radius:15px 15px 15px 4px;
   padding:11px 14px;font-size:14px;line-height:1.75;color:var(--nu-ink,#4a453f);
@@ -20146,6 +20150,25 @@ function myProdLearn(items){
   });
   if(hit)try{localStorage.setItem(MYPROD_KEY,JSON.stringify(a.slice(0,60)));}catch(e){}
 }
+/* A RECIPE'S LINES as the server worked them out: name, grams, kcal, protein, and x for a line not counted (1: optional
+   or for serving, 2: nothing to work it out from). Kept short and bounded - it is written into her day. */
+function coachPartsOk(a){
+  if(!Array.isArray(a)||!a.length)return undefined;
+  var out=[],i,q,n;
+  for(i=0;i<a.length&&out.length<40;i++){q=a[i]||{};n=String(q.n||'').slice(0,60);if(!n)continue;
+    out.push({n:n,g:Math.max(0,Math.round(+q.g||0)),k:Math.max(0,Math.round(+q.k||0)),p:Math.max(0,Math.round((+q.p||0)*10)/10),x:q.x===1||q.x===2?q.x:0});}
+  return out.length?out:undefined;
+}
+/* the lines under a recipe row: what each came to, and what was not counted */
+function coachPartsHTML(m){
+  if(!m||!m.parts||!m.parts.length)return '';
+  var h='<details class="co-pts"><summary>'+_t('לפי הרכיבים')+'</summary>',i,q;
+  for(i=0;i<m.parts.length;i++){q=m.parts[i];
+    h+=q.x?'<div class="co-pt co-pt-x">'+_t('לא נספר: {n}',{n:esc(q.n)})+'</div>'
+      :'<div class="co-pt">'+esc(q.n)+(q.g>0?' <span class="co-it-g">('+'\u2248'+fmtGrams(q.g)+')</span>':'')+
+       ' <span class="co-it-v">\u00b7 '+_t('{n} קק"ל',{n:q.k})+', '+_t('{n} גרם חלבון',{n:q.p})+'</span></div>';}
+  return h+'</details>';
+}
 function coachApply(j,onDate){
   if(!j||j.action==='none'||!j.items||!j.items.length)return [];
   var d=onDate||j.date||todayStr(),day=loadDay(d),i,q,added=[],moved=[],updated=[];
@@ -20158,6 +20181,8 @@ function coachApply(j,onDate){
       day.meals.push({id:q.id,src:'coach',name:q.name,amount:q.quantity,
         kcal:q.calories,p:q.protein,c:q.carbs,f:q.fat,note:q.assumption||'',g:q.approx_g>0?q.approx_g:undefined,
         gw:q.whole_g>0?q.whole_g:undefined,
+        /* a recipe's own lines (2 Jan), shown under the row so each amount can be checked */
+        parts:coachPartsOk(q.parts),
         na:q.sodium_level||'',rest:q.restaurant?1:0,label:q.label||undefined,
         kind:coachMealOk(q.meal)||_coachKind,time:fmtTime(),at:Date.now()});
       added.push(q.id);}
@@ -20175,7 +20200,9 @@ function coachApply(j,onDate){
            would let a slot change quietly restate the food. */
         if(u.name!==undefined&&u.name!=='')day.meals[i].name=u.name;
         if(u.quantity!==undefined&&u.quantity!=='')day.meals[i].amount=u.quantity;
-        if(typeof u.calories==='number')day.meals[i].kcal=u.calories;
+        if(typeof u.calories==='number'){day.meals[i].kcal=u.calories;
+          /* new figures are new lines, or none: a recipe breakdown that no longer adds up to the row is worse than none */
+          day.meals[i].parts=coachPartsOk(u.parts);}
         if(typeof u.protein==='number')day.meals[i].p=u.protein;
         if(typeof u.carbs==='number')day.meals[i].c=u.carbs;
         if(typeof u.fat==='number')day.meals[i].f=u.fat;
@@ -20229,7 +20256,7 @@ function coachItemsHTML(ids,d,was){
        /* a share of a dish says what it was a share of: "≈149 of ≈450 g" */
        (m.g>0?' <span class="co-it-g">('+(m.gw>0?_t('≈{a} מתוך ≈{b}',{a:fmtGrams(Math.round(m.g)),b:fmtGrams(Math.round(m.gw))})
          :'\u2248'+fmtGrams(Math.round(m.g)))+')</span>':'')+
-       ' <span class="co-it-v">\u00b7 '+_t('{n} קק"ל',{n:Math.round(m.kcal||0)})+(w&&dk?' ('+(dk>0?'+':'\u2212')+_t('{n} קק"ל',{n:Math.abs(dk)})+')':'')+', '+_t('{n} גרם חלבון',{n:Math.round(m.p||0)})+'</span></div>';
+       ' <span class="co-it-v">\u00b7 '+_t('{n} קק"ל',{n:Math.round(m.kcal||0)})+(w&&dk?' ('+(dk>0?'+':'\u2212')+_t('{n} קק"ל',{n:Math.abs(dk)})+')':'')+', '+_t('{n} גרם חלבון',{n:Math.round(m.p||0)})+'</span>'+coachPartsHTML(m)+'</div>';
     break;}
   /* the meal as one line, from the rows above it - with one row it would only repeat it */
   if(n>=2)h+='<div class="co-it co-it-sum">'+_t('סה״כ הארוחה: {v}',{v:[_t('{n} קק"ל',{n:T.k}),_t('{n} גרם חלבון',{n:T.p}),

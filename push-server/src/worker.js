@@ -1,6 +1,7 @@
 import { backupRoute } from './backup.js';
 import { reviewRoute } from './review.js';
 import { Budget, purses, paidCaps, budgetTake, budgetSettle } from './budget.js';
+import { recipeCompute, recipeGaps, RECIPE_REF_KEYS, RECIPE_UNITS } from './recipe.js';
 /* Daily reflection push server.
  *
  * Sends one payload-less Web Push per subscription per day, at the local time
@@ -951,6 +952,13 @@ function coachTotals(it) {
      third, half, twice) and it is applied on every path; portions is what
      the same thing was called before, and is still read. */
   const portions = num(it && it.portion_fraction, 20) || num(it && it.portions, 20) || 1;
+  /* A RECIPE WITH ITS AMOUNTS (2 Jan) - see recipe.js. Its lines decide, ahead of every guess about the dish as a
+     whole: per 100 g of "pancakes" times a weight was 612 kcal for a batch whose amounts come to 261. */
+  const R = recipeCompute(it);
+  if (R) {
+    const q = (x) => Math.round(x * portions * 10) / 10;
+    return { calories: Math.round(R.kcal * portions), protein: q(R.p), carbs: q(R.c), fat: q(R.f), portions, units: 0 };
+  }
   const units = num(it && it.unit_count, 200), ku = num(it && it.kcal_per_unit, 3000);
   /* GRAMS TIMES PER 100 G (3 Nov). Surimi came back as 36 g = 60 kcal and
      cottage as 40 g = 65 kcal - a weight and a calorie figure the model
@@ -1060,7 +1068,9 @@ function approxGrams(it) {
   const L = labelClean(it && it.label);
   if (L && L.portion_g) return Math.round(L.portion_g);
   if (L && L.fraction && L.package_g) return Math.round(L.fraction * L.package_g);
-  const f = coachFraction(it), w = Number(it && it.grams_whole);
+  const f = coachFraction(it), R = recipeCompute(it);
+  if (R) return Math.min(5000, Math.round(R.grams * f));
+  const w = Number(it && it.grams_whole);
   if (isFinite(w) && w > 0 && w <= 10000) return Math.min(5000, Math.round(w * f));
   const g = Number(it && it.approx_g);
   return isFinite(g) && g > 0 && g < 5000 ? Math.min(5000, Math.round(g * f)) : 0;
@@ -1074,6 +1084,8 @@ function coachFraction(it) {
 function coachWholeG(it) {
   const f = coachFraction(it);
   if (f === 1 || labelClean(it && it.label)) return 0;
+  const R = recipeCompute(it);
+  if (R) return Math.round(R.grams);
   const w = Number(it && it.grams_whole) || Number(it && it.approx_g);
   return isFinite(w) && w > 0 && w <= 10000 ? Math.round(w) : 0;
 }
@@ -1149,7 +1161,7 @@ function coachSameAs(items, earlier) {
     for (const d of earlier) w = w || d.rows.find((x) => x.ref === String(it.same_as)) || null;
     if (!w) { delete it.same_as; continue; }
     const f = coachFraction(it);
-    for (const k of ['label', 'product_id', 'per_100g', 'approx_g', 'portions', 'unit_count', 'kcal_per_unit']) delete it[k];
+    for (const k of ['label', 'product_id', 'per_100g', 'approx_g', 'portions', 'unit_count', 'kcal_per_unit', 'ingredients']) delete it[k];
     Object.assign(it, { id: '', name: w.name, quantity: f === 1 ? w.quantity : it.quantity || w.quantity, grams_whole: w.g, portion_fraction: f,
       calories: w.calories, protein: w.protein, carbs: w.carbs, fat: w.fat, from_words: true });
   }
@@ -1589,7 +1601,7 @@ function tgMember(m) {
 // Exported for the test harness; unused by the Worker runtime itself.
 export { Budget, signJWT, localNow, toMin, subKey, b64url,
          toGeminiTools, toGeminiContents, fromGeminiContent, geminiCallId, nameFromCallId,
-         stripGemSig, cleanEst, labelClean, labelCompute, labelItem, coachBuckets, actCtxClean, activityBonus, weighCtxClean, weighResult, weighScrub, routeClean, scheduleClean, scheduleBoard, coachTotals, coachEditOnly, coachStaleUpdates, coachFreeKey, coachShareMissed, coachFraction, approxGrams, coachWholeG, coachNoFigures, coachBreadUnsaid, coachLost, coachEarlier, coachSameAs, corrClean, coachMacrosShort, tgCode, tgPlan, tgMember };
+         stripGemSig, cleanEst, labelClean, labelCompute, labelItem, coachBuckets, actCtxClean, activityBonus, weighCtxClean, weighResult, weighScrub, routeClean, scheduleClean, scheduleBoard, coachTotals, recipeCompute, coachEditOnly, coachStaleUpdates, coachFreeKey, coachShareMissed, coachFraction, approxGrams, coachWholeG, coachNoFigures, coachBreadUnsaid, coachLost, coachEarlier, coachSameAs, corrClean, coachMacrosShort, tgCode, tgPlan, tgMember };
 
 /* The request handler. Its first line is the meter: every model call below
    goes through it, see meterFetch. */
@@ -5756,6 +5768,15 @@ When they say they ate it ("אכלתי"), it is eaten: action is add, even if it
 - Ask at most ONE follow-up, and only about something that changes the numbers a lot (oil, dressing, milk in coffee, portion size, whether they finished). Log with your best assumption anyway, and offer to update.
 - If the user challenges a number, re-check it honestly. If you were wrong, say so and fix it.
 
+## A recipe they made
+When what they ate is a recipe whose ingredients AND amounts are in front of you - in this message, in a photo or screenshot, or earlier in the chat ("I made this recipe", "עשיתי את המתכון הזה") - the amounts are the food. Never estimate such a dish as a whole, from memory of what that kind of dish usually is.
+- Set recipe_seen, and log the dish as ONE item with ingredients: one entry per ingredient line of the recipe, in its order, named as the recipe names it, with qty and unit exactly as written - g, ml, tsp, tbsp, cup, piece or pinch ("כפית שטוחה" is tsp 1, "חצי כפית" tsp 0.5, "2 ביצים" piece 2, "25 מ\"ל" ml 25). Do not convert them yourself; the app does.
+- ref: the reference food the line is, whenever one fits (egg for whole eggs - "2 eggs, separated" are still 2 whole eggs, one line; wheat_flour_white; whey_protein_powder for protein powder; milk_3pct; sweetener_zero_kcal for a sugar substitute whose kind is not said; ...). Only when none fits, give per_100g for that ingredient as bought, and grams when its unit is piece or it has no unit.
+- optional true for every line the recipe marks as optional, for serving or for garnish ("לא חובה", "להגשה", "לקישוט", "optional", "to serve"): it is listed and NOT counted. Say in a few words that you did not count it and that they can tell you if they used it. Count it only when they say they used it.
+- A line that offers a choice ("25 גרם תחליף סוכר (או כל סוכר שאתם רוצים)"): the first option named, and when the options differ a lot in calories (a substitute or sugar), ask in question which one they used.
+- For the dish item give no per_100g, grams_whole, unit_count or figures of your own - the app works the dish out from the lines and shows each of them under the item. portion_fraction is how much of the batch they ate: all of it 1; 3 of the 10 pancakes 0.3. When they do not say, it is the whole batch as written: say so in a few words ("רשמתי את כל הכמות, כ-10 פנקייקים").
+- A dish with no amounts ("I made shakshuka") is not this: estimate it as usual.
+
 ### Figures to use as given, not to re-estimate
 These are the ones that come up most, and a guess that drifts from them is a guess that argues with yesterday's entry for the same food.
 - Cottage 5%, per 100 g: 95 kcal, 11 g protein, 5 g fat
@@ -5780,7 +5801,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
 
 ### How to fill the numbers
 - calories, protein, carbs and fat are for the WHOLE portion as served - the whole plate, before their share. portion_fraction says how much of it was eaten (1 if not said; 0.5 for half, 0.33 for a third, 2 for twice). The app multiplies - never multiply yourself, and never state a total of your own: the app sends you its figures when they matter.
-- Food that comes in pieces (sushi, dumplings, cookies, eggs, slices): also give unit_count (pieces in one portion) and the per-piece figures (kcal_per_unit, protein_per_unit, carbs_per_unit, fat_per_unit). The app then computes the totals from them.
+- Food that comes in pieces (sushi, dumplings, cookies, eggs, slices) - eaten as they are, not made from a recipe in front of you: also give unit_count (pieces in one portion) and the per-piece figures (kcal_per_unit, protein_per_unit, carbs_per_unit, fat_per_unit). The app then computes the totals from them.
 - quantity describes everything that was eaten, for example "14 יחידות (7 × 2)" or "שליש מנה".
 
 ### Sushi reference (per piece)
@@ -5799,7 +5820,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
 
 ## Consulting
 - Fit every suggestion to what remains today: give calories and protein for each option, and prefer lean protein when protein is behind.
-- Recipes: give totals and per-serving values. Log only when they say they ate it.
+- Recipes: give totals and per-serving values, worked out from the amounts in the recipe, ingredient by ingredient - not from what such a dish usually has. Log only when they say they ate it (see A recipe they made).
 - Cooking problems: explain the cause and the fix in a few practical steps.
 - Menus: rank the best 2–4 choices for their remaining targets, say what to skip and why, and give one ordering tip (for example, sauce on the side).
 
@@ -5895,6 +5916,8 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
             /* with these two the code can tell a food that was lost on the way from one that was never said */
             dish_bread: { type: 'string', description: 'When the photo shows a FILLED bread (sandwich, baguette, pita, wrap, burger, filled roll) and their words name only the filling: the name of that bread. Empty otherwise, for an open slice under a topping, and when they say they did not eat the bread.' },
             named_foods: { type: 'array', items: { type: 'string' }, description: 'When there is a photo AND words: every food and drink their words say they ate, each by its name alone. Empty when there is no photo, or when the words name no food ("like yesterday", "my breakfast").' },
+            /* before the items, like the two above: a reading of what is in front of it, not a defence of a list */
+            recipe_seen: { type: 'boolean', description: 'true when what they ate is a recipe whose ingredients and amounts you can see - in this message, a photo or earlier in the chat. Its item then carries ingredients.' },
             action: { type: 'string', enum: ['add', 'update', 'delete', 'none'] },
             date: { type: 'string', description: 'YYYY-MM-DD, the day these rows belong to' },
             items: {
@@ -5916,6 +5939,23 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
                   per_100g: Object.assign({ description: 'what this food is per 100 g, for an item NOT from a label and not counted in pieces; the app multiplies by grams_whole x portion_fraction' }, LABEL_COL),
                   product_id: { type: 'string', description: 'the id of one of THEIR PRODUCTS, when this item is that product' },
                   same_as: { type: 'string', description: 'the ref of a row in EARLIER DAYS, when they say they ate that again. The app copies its figures.' },
+                  ingredients: {
+                    type: 'array',
+                    description: 'ONLY for a recipe whose amounts you can see (recipe_seen): one entry per ingredient line, amounts as written. The app works the dish out from them.',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        name: { type: 'string', description: 'as the recipe names it, in their language' },
+                        qty: { type: 'number', description: 'the amount as written: 2 for "2 eggs", 0.5 for "half a teaspoon"' },
+                        unit: { type: 'string', enum: RECIPE_UNITS },
+                        ref: { type: 'string', enum: RECIPE_REF_KEYS, description: 'the reference food this line is, whenever one fits' },
+                        per_100g: Object.assign({ description: 'ONLY when no ref fits: this ingredient per 100 g as bought' }, LABEL_COL),
+                        grams: { type: 'number', description: 'ONLY when no ref fits and the unit is piece, or there is no unit: one line\'s weight in grams' },
+                        optional: { type: 'boolean', description: 'true when the recipe marks it optional, for serving or garnish - not counted' },
+                      },
+                      required: ['name', 'qty', 'unit'],
+                    },
+                  },
                   from_words: { type: 'boolean', description: 'true when their words name this food or plainly contain it (a sandwich contains bread; "this", "the plate", "what is in the picture" contain everything on it), or when they have just said yes to adding it. false when you only see it in the photo.' },
                   brand: { type: 'string', description: 'the brand, when the item is a packaged product read from a label' },
                   unit_count: { type: 'number', description: 'pieces in ONE portion, for food that comes in pieces' },
@@ -5965,7 +6005,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
             asked_steps: { type: 'boolean', description: 'true when this reply ends with the steps question' },
             message: { type: 'string', description: 'what the person reads, in their language' },
           },
-          required: ['photo_count', 'dish_bread', 'named_foods', 'action', 'date', 'items', 'message'],
+          required: ['photo_count', 'dish_bread', 'named_foods', 'recipe_seen', 'action', 'date', 'items', 'message'],
         },
       };
 
@@ -6139,6 +6179,33 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
 
       let got = await ask(msgs), retried = false;
       if (got.err) return got.err;
+      /* A RECIPE GUESSED AS A WHOLE (2 Jan) - see recipe.js. The reply says a recipe with its amounts is in front of it,
+         and still no item carries the lines: sent back once for them. Then a line that is neither a reference food nor
+         has figures of its own is asked for once more - it would be left out of the dish. */
+      if ((got.use.input.action === 'add' || got.use.input.action === 'update') && got.use.input.recipe_seen === true &&
+          !(got.use.input.items || []).some((it) => it && recipeCompute(it))) {
+        const again = await ask(msgs.concat([
+          { role: 'assistant', content: got.d.content },
+          { role: 'user', content: [{ type: 'tool_result', tool_use_id: got.use.id, is_error: true,
+            content: 'Not logged yet. You say the recipe and its amounts are in front of you, but no item carries ingredients, so the dish ' +
+              'would be a guess. Send the whole reply again with the dish as one item whose ingredients are the recipe\'s lines, qty and unit ' +
+              'as written, a ref for each where one fits, optional true for what is optional or for serving - no per_100g, grams_whole or ' +
+              'figures for the dish itself (see A recipe they made).' }] },
+        ]));
+        if (!again.err) { got = again; retried = true; }
+      }
+      if (got.use.input.action === 'add' || got.use.input.action === 'update') {
+        const gaps = recipeGaps(got.use.input.items);
+        if (gaps.length) {
+          const again = await ask(msgs.concat([
+            { role: 'assistant', content: got.d.content },
+            { role: 'user', content: [{ type: 'tool_result', tool_use_id: got.use.id, is_error: true,
+              content: 'Not logged yet. For the ingredient' + (gaps.length > 1 ? 's ' : ' ') + gaps.join(', ') + ' there is nothing to work it out ' +
+                'from: give a ref that fits, or per_100g (and grams when the unit is piece). Send the whole reply again.' }] },
+          ]));
+          if (!again.err) { got = again; retried = true; }
+        }
+      }
       /* THE LABEL, IN CODE. A bag of chips was logged at 225 kcal - the per
          100 g column halved - with 10 g of protein - the per-bag column
          halved: two columns in one item. The model now only copies the
@@ -6335,7 +6402,8 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
          words. So the reply is written once more from what the code worked
          out - only when some item was a share. */
       if ((got.use.input.action === 'add' || got.use.input.action === 'update') &&
-          (got.use.input.items || []).some((it) => it && coachFraction(it) !== 1 && !labelClean(it.label)) &&
+          /* and a recipe: the model never saw the figures the lines come to */
+          (got.use.input.items || []).some((it) => it && ((coachFraction(it) !== 1 && !labelClean(it.label)) || recipeCompute(it))) &&
           /* told to state no figures, it usually states none - then there is
              nothing to correct, and the app shows the total under it */
           COACH_KCAL_SAID.test(String(got.use.input.message || ''))) {
@@ -6345,7 +6413,7 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
           return '"' + String(it.name || '').slice(0, 60) + '": ' + t.calories + ' kcal, ' + t.protein + ' g protein' +
             (coachWholeG(it) ? ' (' + approxGrams(it) + ' g of ' + coachWholeG(it) + ' g, x ' + coachFraction(it) + ')' : '');
         });
-        await sayAgain('The app worked out the items with their share (in code - use these figures, do not recompute): ' + fig.join('; ') +
+        await sayAgain('The app worked out the items - their share, or a recipe from its lines (in code - use these figures, do not recompute): ' + fig.join('; ') +
           '. Together: ' + tk + ' kcal. Write the message again with the say tool, using these figures.');
       }
       /* A WEIGH-IN. The model only noticed the number; the arithmetic is
@@ -6408,6 +6476,8 @@ Scale them by the amount actually eaten. If a label in a photo, or one of THEIR 
         approx_g: approxGrams(it),
         /* the whole it was a share of, for "≈150 of ≈450 g" beside the row */
         whole_g: coachWholeG(it),
+        /* a recipe's lines, as the app shows them under the row: what each weighs and comes to, and which were not counted */
+        ...(recipeCompute(it) ? { parts: recipeCompute(it).parts } : {}),
         brand: String(it.brand || '').replace(/\s+/g, ' ').trim().slice(0, 40),
         product_id: String(it.product_id || '').slice(0, 24),
         assumption: String(it.assumption || '').slice(0, 200),
