@@ -116,3 +116,29 @@ export function recipeGaps(items) {
   }
   return out;
 }
+
+/* A RECIPE TO KEEP (2 Jan 2027). Asaf: when someone sends a recipe and asks the coach to keep it, it goes into their
+   recipe book. The model writes it in the book's own shape; this keeps only that shape, at sane lengths, and counts
+   the whole batch from the lines the way a dish is counted. null when there is nothing to keep. */
+const RBX_CATS = ['breakfast', 'main', 'side', 'soup', 'bake', 'dessert', 'drink'];
+const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+const groups = (g) => (Array.isArray(g) ? g : []).slice(0, 12).map((x) => ({
+  group: str(x && x.group, 80),
+  items: (Array.isArray(x && x.items) ? x.items : []).map((t) => str(t, 400)).filter(Boolean).slice(0, 60),
+})).filter((x) => x.items.length);
+export function recipeSaveClean(rs) {
+  if (!rs || typeof rs !== 'object') return null;
+  const title = str(rs.title, 120), ingredients = groups(rs.ingredients), steps = groups(rs.steps);
+  if (!title || !ingredients.length) return null;
+  const num = (v, hi) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(hi, Math.round(n)) : 0; };
+  const R = recipeCompute({ ingredients: rs.lines });
+  return {
+    title, emoji: str(rs.emoji, 8), cat: RBX_CATS.indexOf(rs.cat) >= 0 ? rs.cat : '',
+    time: num(rs.time, 1440), serves: num(rs.serves, 100), ingredients, steps,
+    tags: (Array.isArray(rs.tags) ? rs.tags : []).map((t) => str(t, 30)).filter(Boolean).slice(0, 3),
+    notes: str(rs.notes, 1500),
+    /* the whole batch; the book divides by serves when it shows a serving */
+    nutri: R ? { kcal: Math.round(R.kcal), p: r1(R.p), c: r1(R.c), f: r1(R.f) } : null,
+    parts: R ? R.parts : [],
+  };
+}
