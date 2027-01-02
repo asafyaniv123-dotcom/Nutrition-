@@ -328,3 +328,8 @@ BOSU (`tools/patches/bosu-tag.mjs`, `tools/lang-bosu.mjs`).
   pillow onnxruntime rapidocr-onnxruntime yt-dlp`. מודל התנוחה `$TEMP/mp/pose.task` = MediaPipe Pose Landmarker (heavy),
   מהאתר של Google AI Edge.
 - **כלי בדיקה בדפדפן:** בריפו, `tools/sheets/browser/` (שימוש בשורה 1 של כל קובץ). צריך playwright-core (משתנה `PW_CORE`) ו-Chrome.
+
+## One yes to the AI, at the start (2 Jan 2027, profit thread) - READY, NOT IN DEV, waits for Asaf's yes
+- `node tools/patches/ai-door.mjs && node tools/add-keys-ai-door.mjs && node tools/build-lang-template.mjs`, test `tools/test-ai-door.mjs` (also test-one-plan, test-first-run-same). Undo: `--reverse`.
+- One step in the first run after the language and sign-in; somebody already here who never answered gets it once; after a no there is a thin bar instead of a window. `ai_ok` is unchanged.
+- In dev the same day: the light while speaking sits on the seat (PR 85).

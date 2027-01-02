@@ -1,0 +1,27 @@
+/* The one consent screen at the start (2 Jan): its texts in every language. Safe to run again. */
+import fs from 'node:fs';
+const L = ['en', 'de', 'es', 'fr', 'it', 'pt', 'ja', 'zh-Hans', 'zh-Hant', 'ar'];
+const T = `הפרטיות שלך, באישור אחד|Your privacy, in one OK|Deine Privatsphäre, einmal bestätigt|Tu privacidad, en un solo permiso|Ta vie privée, en un seul accord|La tua privacy, in un solo consenso|Sua privacidade, em uma só autorização|プライバシーの同意は一度だけ|隐私，只需同意一次|隱私，只需同意一次|خصوصيتك، بموافقة واحدة
+פעם אחת לתזונה, לכושר, לארון ולכל השאר.|Once, for nutrition, fitness, the closet and everything else.|Einmal für Ernährung, Fitness, Kleiderschrank und alles andere.|Una vez para nutrición, fitness, el armario y todo lo demás.|Une fois pour la nutrition, le sport, la garde-robe et tout le reste.|Una volta per alimentazione, fitness, armadio e tutto il resto.|Uma vez para nutrição, treino, guarda-roupa e todo o resto.|食事、フィットネス、クローゼットなど、すべてまとめて一度で。|一次同意，适用于饮食、健身、衣橱和其他所有功能。|一次同意，適用於飲食、健身、衣櫥和其他所有功能。|مرة واحدة للتغذية واللياقة والخزانة وكل ما عداها.
+היומן האישי שלך|Your journal|Dein Tagebuch|Tu diario|Ton journal|Il tuo diario|Seu diário|あなたの日記|你的日记|你的日記|يومياتك
+נשמר בטלפון, והגיבוי שלו מוצפן.|Stays on your phone, and its backup is encrypted.|Bleibt auf deinem Handy, das Backup ist verschlüsselt.|Se guarda en tu teléfono, y su copia de seguridad va cifrada.|Reste sur ton téléphone, et sa sauvegarde est chiffrée.|Resta sul tuo telefono e il suo backup è cifrato.|Fica no seu celular, e o backup é criptografado.|スマホに保存され、バックアップは暗号化されます。|保存在你的手机里，备份经过加密。|保存在你的手機裡，備份經過加密。|تُحفظ على هاتفك، ونسختها الاحتياطية مشفّرة.
+נשמר בטלפון שלך.|Stays on your phone.|Bleibt auf deinem Handy.|Se guarda en tu teléfono.|Reste sur ton téléphone.|Resta sul tuo telefono.|Fica no seu celular.|スマホに保存されます。|保存在你的手机里。|保存在你的手機裡。|تُحفظ على هاتفك.
+מה נשלח ל־AI|What is sent to the AI|Was an die KI geht|Qué se envía a la IA|Ce qui est envoyé à l’IA|Cosa viene inviato all’IA|O que é enviado à IA|AIに送られるもの|发送给 AI 的内容|傳送給 AI 的內容|ما يُرسَل إلى الذكاء الاصطناعي
+מה שכתבת, אמרת או צילמת, והפרטים מהיומן שהתשובה צריכה.|What you write, say or photograph, and the journal details the answer needs.|Was du schreibst, sagst oder fotografierst, und die Tagebuchdaten, die die Antwort braucht.|Lo que escribes, dices o fotografías, y los datos del diario que la respuesta necesita.|Ce que tu écris, dis ou photographies, et les détails du journal utiles à la réponse.|Ciò che scrivi, dici o fotografi, e i dati del diario che servono alla risposta.|O que você escreve, fala ou fotografa, e os dados do diário de que a resposta precisa.|書いたこと、話したこと、撮った写真と、答えに必要な日記の情報。|你写下、说出或拍下的内容，以及回答所需的日记信息。|你寫下、說出或拍下的內容，以及回答所需的日記資訊。|ما تكتبه أو تقوله أو تصوّره، وتفاصيل اليوميات التي تحتاجها الإجابة.
+מי מקבל את זה|Who receives it|Wer es erhält|Quién lo recibe|Qui le reçoit|Chi lo riceve|Quem recebe|送り先|谁会收到|誰會收到|من يستلمه
+{a} ו־{b}, רק כדי לענות לך. השרת שלנו לא שומר את התוכן.|{a} and {b}, only to answer you. Our server doesn’t keep the content.|{a} und {b}, nur um dir zu antworten. Unser Server speichert den Inhalt nicht.|{a} y {b}, solo para responderte. Nuestro servidor no guarda el contenido.|{a} et {b}, uniquement pour te répondre. Notre serveur ne garde pas le contenu.|{a} e {b}, solo per risponderti. Il nostro server non conserva il contenuto.|{a} e {b}, só para responder a você. Nosso servidor não guarda o conteúdo.|{a}と{b}。答えるためだけに使われ、私たちのサーバーに内容は残りません。|{a} 和 {b}，仅用于回答你。我们的服务器不保存内容。|{a} 和 {b}，僅用於回答你。我們的伺服器不保存內容。|{a} و{b}، للإجابة عليك فقط. خادمنا لا يحتفظ بالمحتوى.
+אפשר לשנות בכל רגע בהגדרות.|You can change this any time in settings.|Du kannst das jederzeit in den Einstellungen ändern.|Puedes cambiarlo cuando quieras en los ajustes.|Tu peux changer d’avis à tout moment dans les réglages.|Puoi cambiare idea in qualsiasi momento nelle impostazioni.|Você pode mudar isso quando quiser nos ajustes.|設定でいつでも変更できます。|可以随时在设置中更改。|可以隨時在設定中更改。|يمكنك تغيير ذلك في أي وقت من الإعدادات.
+מקובל עליי, להמשיך|I agree, continue|Einverstanden, weiter|Acepto, continuar|D’accord, continuer|Accetto, continua|Aceito, continuar|同意して続ける|同意并继续|同意並繼續|أوافق، متابعة
+להמשיך בלי AI|Continue without AI|Ohne KI weiter|Continuar sin IA|Continuer sans IA|Continua senza IA|Continuar sem IA|AIなしで続ける|不使用 AI 继续|不使用 AI 繼續|المتابعة بدون ذكاء اصطناعي
+ה־AI כבוי|The AI is off|Die KI ist aus|La IA está desactivada|L’IA est désactivée|L’IA è disattivata|A IA está desligada|AIはオフです|AI 已关闭|AI 已關閉|الذكاء الاصطناعي متوقف
+להדליק|Turn on|Einschalten|Activar|Activer|Attiva|Ligar|オンにする|开启|開啟|تشغيل`.split('\n').map((r) => r.split('|'));
+L.forEach((l, i) => {
+  const f = 'data/lang/' + l + '.json', d = JSON.parse(fs.readFileSync(f, 'utf8'));
+  for (const r of T) { if (r.length !== 11) throw new Error(r.length + ': ' + r[0]); if (!(r[0] in d)) d[r[0]] = r[i + 1]; }
+  fs.writeFileSync(f, JSON.stringify(d, null, 2) + '\n');
+});
+const X = { 'הפרטיות שלך, באישור אחד': 'הפרטיות שלכם, באישור אחד', 'היומן האישי שלך': 'היומן האישי שלכם', 'נשמר בטלפון שלך.': 'נשמר בטלפון שלכם.',
+  'מה שכתבת, אמרת או צילמת, והפרטים מהיומן שהתשובה צריכה.': 'מה שכתבתם, אמרתם או צילמתם, והפרטים מהיומן שהתשובה צריכה.',
+  '{a} ו־{b}, רק כדי לענות לך. השרת שלנו לא שומר את התוכן.': '{a} ו־{b}, רק כדי לענות לכם. השרת שלנו לא שומר את התוכן.' };
+const f = 'data/he-x.json', raw = fs.readFileSync(f, 'utf8'), d = JSON.parse(raw), ind = /^\{\r?\n( *)/.exec(raw);
+fs.writeFileSync(f, JSON.stringify({ ...d, ...X }, null, ind ? ind[1].length : 0) + (raw.endsWith('\n') ? '\n' : ''));

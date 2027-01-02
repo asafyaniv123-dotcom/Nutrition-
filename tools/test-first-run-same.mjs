@@ -22,6 +22,8 @@ async function walk(path, lang, hour, drop) {
     if (drop) await p.evaluate(() => { document.querySelectorAll('#door .dr-chip').forEach((e) => { if (/'hobbies'/.test(e.getAttribute('onclick') || '')) e.remove(); }); });
     out.screens.push(await p.evaluate(() => document.getElementById('door').innerText.replace(/\s+/g, ' ').trim()));
   }
+  // the one consent screen (Asaf, 2 Jan) is dev's alone until it is released; everything around it must stay the same
+  const ai = out.steps.indexOf('ai'); if (ai >= 0) { out.steps.splice(ai, 1); out.screens.splice(ai, 1); }
   await c.close(); return out;
 }
 for (const lang of ['he', 'en', 'ar', 'de', 'ja']) for (const hour of ['09', '21']) {
