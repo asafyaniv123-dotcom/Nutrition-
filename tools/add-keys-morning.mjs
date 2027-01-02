@@ -1,0 +1,53 @@
+/* The morning routine (2 Jan 2027) in every language, and the two other ways Hebrew can say it. Run once: node tools/add-keys-morning.mjs */
+import fs from 'fs';
+const K = ['הבוקר שלי', 'הודעה אחת, וכמה דקות לפני היום', 'מתי להגיד לך בוקר טוב?', 'שעה|בוקר', 'מה יהיה בבוקר?', 'איך ישנת', 'כתיבה|בוקר', 'נשימות', 'הלו"ז של היום', 'להפעיל', 'לשמור', 'לכבות את הודעת הבוקר',
+  'היום {date}. בוא נתחיל את היום הזה.', 'איך ישנת?', 'גרוע|שינה', 'לא משהו|שינה', 'בסדר|שינה', 'טוב|שינה', 'מצוין|שינה', 'לדלג, ישר ליום',
+  'כמה דקות בשבילך', 'מה בא לך הבוקר?', 'מה שעולה בראש', 'לאט ובשקט', 'כמו אתמול', 'לשאוף לאט', 'לנשוף לאט', 'לסיים עכשיו',
+  'מה בראש שלך?', 'נשמר ביומן שלך', 'סיימתי לכתוב', 'הלו"ז|היום', 'אין היום שעות קבועות.', 'יאללה, מתחילים'];
+const A = {
+  en: ['My morning', 'One message, and a few minutes before the day', 'When should I say good morning?', 'Time', 'What goes into your morning?', 'How you slept', 'Writing', 'Breathing', 'Today’s schedule', 'Turn on', 'Save', 'Turn off the morning message',
+    'It’s {date}. Let’s start this day.', 'How did you sleep?', 'Badly', 'Not great', 'Okay', 'Well', 'Great', 'Skip to my day',
+    'A few minutes for you', 'What do you feel like this morning?', 'Whatever comes to mind', 'Slow and quiet', 'Like yesterday', 'Breathe in slowly', 'Breathe out slowly', 'Finish now',
+    'What’s on your mind?', 'Saved in your journal', 'Done writing', 'Schedule', 'Nothing has a set time today.', 'Let’s go'],
+  de: ['Mein Morgen', 'Eine Nachricht und ein paar Minuten vor dem Tag', 'Wann soll ich dir guten Morgen sagen?', 'Uhrzeit', 'Was gehört zu deinem Morgen?', 'Dein Schlaf', 'Schreiben', 'Atmen', 'Der Plan für heute', 'Einschalten', 'Speichern', 'Morgennachricht ausschalten',
+    'Heute ist {date}. Lass uns in diesen Tag starten.', 'Wie hast du geschlafen?', 'Schlecht', 'Nicht so gut', 'Okay', 'Gut', 'Super', 'Direkt zum Tag',
+    'Ein paar Minuten für dich', 'Wonach ist dir heute Morgen?', 'Was dir gerade einfällt', 'Langsam und ruhig', 'Wie gestern', 'Langsam einatmen', 'Langsam ausatmen', 'Jetzt beenden',
+    'Was geht dir durch den Kopf?', 'In deinem Tagebuch gespeichert', 'Fertig geschrieben', 'Termine', 'Heute steht nichts zu einer festen Uhrzeit an.', 'Los geht’s'],
+  es: ['Mi mañana', 'Un mensaje y unos minutos antes del día', '¿A qué hora te doy los buenos días?', 'Hora', '¿Qué habrá en tu mañana?', 'Cómo dormiste', 'Escribir', 'Respirar', 'La agenda de hoy', 'Activar', 'Guardar', 'Desactivar el mensaje de la mañana',
+    'Hoy es {date}. Vamos a empezar este día.', '¿Cómo dormiste?', 'Mal', 'No muy bien', 'Normal', 'Bien', 'Genial', 'Saltar e ir a mi día',
+    'Unos minutos para ti', '¿Qué te apetece esta mañana?', 'Lo que te venga a la mente', 'Despacio y en calma', 'Como ayer', 'Inhala despacio', 'Exhala despacio', 'Terminar ahora',
+    '¿Qué tienes en mente?', 'Se guarda en tu diario', 'Terminé de escribir', 'Agenda', 'Hoy no hay nada con hora fija.', '¡Vamos!'],
+  fr: ['Mon matin', 'Un message, et quelques minutes avant la journée', 'À quelle heure te dire bonjour ?', 'Heure', 'Qu’y aura-t-il dans ton matin ?', 'Ton sommeil', 'Écrire', 'Respirer', 'Le programme du jour', 'Activer', 'Enregistrer', 'Désactiver le message du matin',
+    'Nous sommes {date}. Commençons cette journée.', 'Tu as bien dormi ?', 'Mal', 'Pas terrible', 'Ça va', 'Bien', 'Très bien', 'Passer, direct à ma journée',
+    'Quelques minutes pour toi', 'De quoi as-tu envie ce matin ?', 'Ce qui te passe par la tête', 'Lentement, au calme', 'Comme hier', 'Inspire lentement', 'Expire lentement', 'Terminer maintenant',
+    'Qu’as-tu en tête ?', 'Enregistré dans ton journal', 'J’ai fini d’écrire', 'Programme', 'Rien à heure fixe aujourd’hui.', 'C’est parti'],
+  it: ['Il mio mattino', 'Un messaggio e qualche minuto prima della giornata', 'A che ora ti dico buongiorno?', 'Ora', 'Cosa ci sarà nel tuo mattino?', 'Come hai dormito', 'Scrivere', 'Respirare', 'Il programma di oggi', 'Attiva', 'Salva', 'Disattiva il messaggio del mattino',
+    'Oggi è {date}. Cominciamo questa giornata.', 'Come hai dormito?', 'Male', 'Non benissimo', 'Così così', 'Bene', 'Benissimo', 'Salta, vai alla giornata',
+    'Qualche minuto per te', 'Cosa ti va stamattina?', 'Quello che ti passa per la testa', 'Piano e in silenzio', 'Come ieri', 'Inspira lentamente', 'Espira lentamente', 'Finisci ora',
+    'Cosa hai in mente?', 'Salvato nel tuo diario', 'Ho finito di scrivere', 'Programma', 'Oggi niente a un’ora fissa.', 'Si comincia'],
+  pt: ['Minha manhã', 'Uma mensagem e alguns minutos antes do dia', 'A que horas digo bom dia?', 'Horário', 'O que vai ter na sua manhã?', 'Como você dormiu', 'Escrever', 'Respirar', 'A agenda de hoje', 'Ativar', 'Salvar', 'Desativar a mensagem da manhã',
+    'Hoje é {date}. Vamos começar este dia.', 'Como você dormiu?', 'Mal', 'Não muito bem', 'Mais ou menos', 'Bem', 'Muito bem', 'Pular, direto para o dia',
+    'Alguns minutos para você', 'O que você quer fazer nesta manhã?', 'O que vier à cabeça', 'Devagar e em silêncio', 'Como ontem', 'Inspire devagar', 'Expire devagar', 'Terminar agora',
+    'O que está na sua cabeça?', 'Salvo no seu diário', 'Terminei de escrever', 'Agenda', 'Nada com hora marcada hoje.', 'Vamos lá'],
+  ja: ['わたしの朝', 'メッセージひとつと、一日の前の数分', '何時に「おはよう」を届けますか？', '時刻', '朝にすること', '眠りの記録', '書く', '呼吸', '今日の予定', 'オンにする', '保存', '朝のメッセージをオフにする',
+    '今日は{date}。一日をはじめましょう。', 'よく眠れましたか？', '眠れなかった', 'いまひとつ', 'ふつう', 'よく眠れた', 'ぐっすり', 'スキップして今日の予定へ',
+    'あなたのための数分', '今朝は何をしますか？', '頭に浮かんだことを', 'ゆっくり、静かに', '昨日と同じ', 'ゆっくり吸って', 'ゆっくり吐いて', 'ここで終える',
+    'いま、何を考えていますか？', '日記に保存されます', '書き終えた', '予定', '今日は時間の決まった予定がありません。', 'さあ、はじめよう'],
+  'zh-Hans': ['我的早晨', '一条消息，和一天开始前的几分钟', '几点跟你说早上好？', '时间', '早晨要做些什么？', '睡得怎样', '书写', '呼吸', '今天的日程', '开启', '保存', '关闭早晨消息',
+    '今天是{date}。开始这一天吧。', '昨晚睡得怎么样？', '很差', '不太好', '一般', '不错', '很好', '跳过，直接看今天',
+    '留给自己的几分钟', '今天早上想做什么？', '想到什么写什么', '慢慢地，静静地', '和昨天一样', '慢慢吸气', '慢慢呼气', '现在结束',
+    '你在想什么？', '保存在你的日记里', '写完了', '日程', '今天没有固定时间的安排。', '出发吧'],
+  'zh-Hant': ['我的早晨', '一則訊息，和一天開始前的幾分鐘', '幾點跟你說早安？', '時間', '早晨要做些什麼？', '睡得如何', '書寫', '呼吸', '今天的行程', '開啟', '儲存', '關閉早晨訊息',
+    '今天是{date}。開始這一天吧。', '昨晚睡得怎麼樣？', '很差', '不太好', '普通', '不錯', '很好', '跳過，直接看今天',
+    '留給自己的幾分鐘', '今天早上想做什麼？', '想到什麼寫什麼', '慢慢地，靜靜地', '和昨天一樣', '慢慢吸氣', '慢慢吐氣', '現在結束',
+    '你在想什麼？', '儲存在你的日記裡', '寫完了', '行程', '今天沒有固定時間的安排。', '出發吧'],
+  ar: ['صباحي', 'رسالة واحدة وبضع دقائق قبل اليوم', 'متى أقول لك صباح الخير؟', 'الوقت', 'ماذا سيكون في صباحك؟', 'كيف كان نومك', 'كتابة', 'تنفّس', 'جدول اليوم', 'تشغيل', 'حفظ', 'إيقاف رسالة الصباح',
+    'اليوم {date}. لنبدأ هذا اليوم.', 'كيف كان نومك؟', 'سيّئ', 'ليس جيدًا', 'عادي', 'جيد', 'ممتاز', 'تخطٍّ إلى يومي',
+    'بضع دقائق لك', 'ما الذي يناسبك هذا الصباح؟', 'ما يخطر في البال', 'ببطء وهدوء', 'مثل الأمس', 'شهيق ببطء', 'زفير ببطء', 'إنهاء الآن',
+    'ماذا يدور في بالك؟', 'يُحفظ في يومياتك', 'انتهيت من الكتابة', 'المواعيد', 'لا مواعيد محددة اليوم.', 'هيا نبدأ'],
+};
+const put = (f, o) => { const d = JSON.parse(fs.readFileSync(f, 'utf8')); Object.assign(d, o); fs.writeFileSync(f, JSON.stringify(d, null, 2) + '\n'); };
+for (const [l, v] of Object.entries(A)) { if (v.length !== K.length) throw new Error(l + ' ' + v.length + '/' + K.length); put('data/lang/' + l + '.json', Object.fromEntries(K.map((k, i) => [k, v[i]]))); }
+put('data/he-f.json', { 'היום {date}. בוא נתחיל את היום הזה.': 'היום {date}. בואי נתחיל את היום הזה.' });
+put('data/he-x.json', { 'היום {date}. בוא נתחיל את היום הזה.': 'היום {date}. בואו נתחיל את היום הזה.', 'מתי להגיד לך בוקר טוב?': 'מתי להגיד לכם בוקר טוב?', 'איך ישנת': 'איך ישנתם', 'איך ישנת?': 'איך ישנתם?',
+  'כמה דקות בשבילך': 'כמה דקות בשבילכם', 'מה בא לך הבוקר?': 'מה בא לכם הבוקר?', 'מה בראש שלך?': 'מה בראש שלכם?', 'נשמר ביומן שלך': 'נשמר ביומן שלכם' });

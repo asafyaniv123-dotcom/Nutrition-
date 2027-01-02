@@ -143,7 +143,7 @@ function whDay(d){if(d)_wh.d=d;whPaint();}
 function whStep(d){var p=_wh.h.split(':'),m=((+p[0]*60+ +p[1]+d*30)%1440+1440)%1440;_wh.h=hcmdTwo(Math.floor(m/60))+':'+hcmdTwo(m%60);whPaint();}
 function whLen(d){_wh.len=Math.max(15,Math.min(720,_wh.len+d*(_wh.len+(d<0?-1:0)<60?15:30)));whPaint();}
 function whHTML(go,no){
-  var t=todayStr(),m=dayShift(1),o=_wh.d!==t&&_wh.d!==m,c=function(on,x,d){return '<button class="'+(on?'on':'')+'" aria-pressed="'+on+'" onclick="whDay(\''+d+'\')">'+x+'</button>';},
+  var t=todayStr(),m=dayShift(1),o=_wh.d!==t&&_wh.d!==m,c=function(on,x,d){return '<button class="'+(on?'on':'')+'" aria-pressed="'+on+'" onclick="whDay(\''+d+'\')">'+x.charAt(0).toUpperCase()+x.slice(1)+'</button>';},
     s=function(fn,mid){return '<span class="nf-s"><button onclick="'+fn+'(1)" aria-label="'+_t('עוד|כמות')+'">+</button>'+mid+'<button onclick="'+fn+'(-1)" aria-label="'+_t('פחות|כמות')+'">&minus;</button></span>';};
   return '<div class="nf"><h4>'+_t('מתי?|משימה')+'</h4><div class="nf-c">'+c(_wh.d===t,_t('היום'),t)+c(_wh.d===m,_t('מחר'),m)+
     '<label class="'+(o?'on':'')+'">'+(o?esc(fmtDate(_wh.d)):_t('תאריך אחר'))+'<input type="date" min="'+t+'" value="'+_wh.d+'" onchange="whDay(this.value)" aria-label="'+_t('תאריך אחר')+'"></label></div>'+

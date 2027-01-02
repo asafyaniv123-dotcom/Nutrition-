@@ -32,6 +32,7 @@
 
 - 31.12, fit-log.mjs - ב-dev, אושר על ידי אסף 10:46 (kept-summary-walk.cjs בודק שאימון שמור נפתח בסיכום שנראה ביום שלו): רשימת האימונים ב"מעקב" בעיצוב הסיכומים (כדורים לשבועות, ממצא אחד לאימון, חודשים מתקפלים). מחליפה את לוח חמשת השבועות (fitRhythmHTML, נשארה בקוד בלי שימוש). תמונות: fitness/log-1..3.
 - 31.12, stretch-last.mjs - ב-dev, אושר על ידי אסף 10:26: המתיחות עברו למסך האחרון של הסיכום, אחרי השאלות, ולידן "למסך הבית"; "סיים" בסוף המתיחות חוזר לבית. אימון שנפתח מ"מעקב, אימונים" מוצג בסיכום החדש (_fsq.old). הפריסה הישנה (‎!q) ב-renderFitSummary וב-renderFitEnd כבר לא נגישה וממתינה לניקוי. תמונות: fitness/end-1..2, saved-1..3.
+- 2.1.2027, שעון וריצות (Apple Health) - **המסכים ב-dev מ-2.1, לא ב-stable. הצד של האייפון עוד לא ב-main.** הוא בקומיט f4e314ad (native, codemagic.yaml, ios-compile.yml, native-plist.mjs, הפריט בדף הפרטיות), ונכנס אחרי ה-build של Codemagic שרץ עכשיו. המעטפת: HealthPlugin ב-SceneDelegate.swift (קריאה בלבד), נבנה ב-GitHub (ios-compile.yml), לא נוסה על טלפון. הדף: hkSync/hkTake, בדיקה: `node tools/test-watch.cjs`, דוגמה: `?try=watch`. אחרי אישור: 11 שפות, ואז dev - ורק אחרי שהשחרור הנוכחי יצא.
 - 31.12, stretch-ends.mjs - ב-dev, אושר על ידי אסף 10:26: מסך שמראה את המתיחות לפני שהשעון מתחיל, ומסך סיום שחוזר לסיכום. טבטה, EMOM, AMRAP ואינטרוולים לא נעצרים יותר על 0:00. אחרי הרמת עקבים מוצעת מתיחת שוקיים ולא קדמת השוק. תמונות: fitness/stretch-1..2.
 - 31.12, both-sides.mjs - ב-dev (אסף ביקש), לא ביציב: (א) הרכבת המוט הוסרה - השורה מתחת למשקל, השורה בתפריט והחלון. מוסתר ולא נמחק: הקוד של הציור (plateVisualHTML ומה שמתחתיו) כבר לא נפתח משום מקום ואפשר לנקות אותו. שום חישוב לא השתמש במשקל המוט. (ב) כל מתיחה של צד אחד רצה לשני הצדדים (ST_SIDES), ובאימון על שעון תרגיל של צד אחד מתחלף באמצע הזמן (EX_SIDES). בדיקה: tools/test-both-sides.mjs. תרגיל חדש של צד אחד צריך להיכנס לאחת הרשימות.
 - 31.12, machine-note.mjs - ב-dev (אסף אישר בכרטיס 08:29), לא ביציב: ההערה של תרגיל על מכשיר היא על המכשיר, עם תמונה אחת אם רוצים, ליד שם התרגיל. התמונה במאגר התמונות שבטלפון, המפתח ב-fit_expics. רישום לפי חור במקום ק"ג לא נבנה.
@@ -353,3 +354,10 @@ BOSU (`tools/patches/bosu-tag.mjs`, `tools/lang-bosu.mjs`).
 - Shown once to everybody, new or not: `privacy_ok` holds the version of the text answered ('1'), `ai_ok` the AI answer. A real change of the text: raise PRV_V. After a no: a thin bar, no window.
 - site/privacy/index.html says the same, except Apple Health, which enters with the watch work.
 - In dev the same day: the light while speaking sits on the seat (PR 85).
+
+## The morning routine, "הבוקר שלי" (2 Jan 2027) - IN DEV, not stable (Asaf's card 31 Dec: dev only, after the release)
+- Patch `tools/patches/morning.mjs` (leave out of a release: `--reverse`), texts `tools/add-keys-morning.mjs`, test `tools/test-morning.mjs`, icon `assets/mrg-note.webp`.
+- Try: `?try=morning` (the flow), `?try=morningset` (the setup). The setup's place: a row in settings, under "הבריאות שלך"; outside dev it shows only in the phone app, where the message can arrive.
+- Keys: `morning_cfg`, `morning_log` ({day:{s:1-5,p:'w'|'b'}}). The writing goes under the day's own journal page.
+- Opens only from its message. Not built, needs Asaf's yes: opening it by itself when the app is first opened that morning.
+- The message itself was tested against a stub only; the real one needs a TestFlight build, so after a release.

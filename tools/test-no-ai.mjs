@@ -8,11 +8,12 @@ const url = process.argv[2] || 'http://localhost:8123/dev/index.html', shots = p
 if (shots) fs.mkdirSync(shots, { recursive: true });
 const b = await chromium.launch(); let bad = 0;
 const ok = (n, v, x) => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, v ? '' : JSON.stringify(x)); };
-const AI = /\/(coach|vision|fitcmd|talk|garment|route|act|stt|week|letter|plan|nutri|parts|label|hear|say)/;
+const PLAIN = /^\/(off|ping|err|health|pro)$/; // food and barcode tables, counters, errors: no AI behind them
 for (const lang of (process.env.LANGS || 'he,en,ar,de').split(',')) {
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: shots ? 3 : 1, locale: lang, timezoneId: 'Asia/Jerusalem', isMobile: true, hasTouch: true, serviceWorkers: 'block' }), seen = [];
   await c.route((u) => !/localhost/.test(u.host), (r) => { const u = new URL(r.request().url());
     if (shots && /^fonts\.g/.test(u.host)) return r.continue();
+    if (/openfoodfacts/.test(u.host) && /729000/.test(u.pathname)) return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ status: 1, product: { product_name: 'Test bar', nutriments: { 'energy-kcal_100g': 400, proteins_100g: 20, carbohydrates_100g: 40, fat_100g: 10 } } }) });
     if (!/workers\.dev$/.test(u.host)) return r.abort();
     seen.push(u.pathname); return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: '{}' }); });
   const p = await c.newPage(), errs = [], T = lang + ': '; p.on('pageerror', (e) => errs.push(e.message));
@@ -36,6 +37,7 @@ for (const lang of (process.env.LANGS || 'he,en,ar,de').split(',')) {
   if (n) { await p.locator('.nf-r').first().click(); await p.waitForTimeout(600); await p.locator('.nf-s button').first().click(); await shot('5-amount'); await p.locator('.nf .nf-c').last().locator('button').nth(2).click(); await p.locator('.nf-go').click(); await p.waitForTimeout(400); const m = await last(); ok(T + 'logged', m && m.kcal > 0 && m.kind === 'dinner' && m.amount, m); }
   await p.locator('.nf-b button').nth(1).click(); await p.locator('.nf-go').click(); ok(T + 'own values: a name is needed', (await p.evaluate(() => document.activeElement.id)) === 'nf-on');
   await p.locator('#nf-on').fill('Soup "x" <b>'); await p.locator('#nf-ok').fill('210'); await p.locator('#nf-op').fill('8'); await p.locator('.nf .nf-c button').nth(1).click(); await shot('5b-own'); await p.locator('.nf-go').click(); await p.waitForTimeout(400); let m = await last(); ok(T + 'own values logged', m && m.kcal === 210 && m.p === 8 && m.kind === 'lunch', m);
+  await p.locator('.nf-b button').first().click(); await p.locator('#scan-code').fill('7290001234567'); await p.locator('.scan-go').click(); await p.waitForTimeout(900); await p.locator('.nf-go').click(); await p.waitForTimeout(400); m = await last(); ok(T + 'barcode logged', m && m.name === 'Test bar' && m.kcal === 400 && m.p === 20, m);
   await p.evaluate(() => kindToChat('snack')); await p.waitForTimeout(500); ok(T + 'a meal pressed opens the search for it', await p.evaluate(() => document.activeElement.id === 'nf-q' && addKind() === 'snack'));
   await p.evaluate(() => { beemHelpOpen(); }); await p.waitForTimeout(700); ok(T + 'Mip shows the area', await p.evaluate(() => !!document.getElementById('tour'))); await shot('8-tour'); await p.evaluate(() => { const t = document.getElementById('tour'); if (t) t.remove(); });
   // home
@@ -49,6 +51,6 @@ for (const lang of (process.env.LANGS || 'he,en,ar,de').split(',')) {
   await p.evaluate(() => { goHome(); enterModule('planning'); }); await p.waitForTimeout(1200); await p.evaluate(() => { const g = document.getElementById('gc-sheet'); if (g) g.remove(); }); const ps = await p.locator('#psay-in').count();
   if (ps) { await p.locator('#psay-in').fill(say + ' 2'); await p.evaluate(() => psayGo()); await p.waitForTimeout(400); await p.locator('#psay .nf').scrollIntoViewIfNeeded(); await shot('9-plan'); await p.locator('#psay .aio-t').first().click(); await p.locator('#psay .aio-t').first().click(); await p.locator('#psay .nf-go').click(); await p.waitForTimeout(500); ok(T + 'planning saved', await p.evaluate((s) => Array.from({ length: localStorage.length }, (_, i) => localStorage.getItem(localStorage.key(i))).join().includes(s), say + ' 2')); await shot('9b-saved'); } else ok(T + 'planning line is there', false);
   for (const mod of ['fitness', 'closet', 'people', 'endofday']) { await p.evaluate((x) => { goHome(); enterModule(x); }, mod); await p.waitForTimeout(700); await shot('z-' + mod); }
-  ok(T + 'nothing sent to the AI', !seen.some((x) => AI.test(x)), seen); console.log('   server calls:', [...new Set(seen)].join(' ') || 'none'); ok(T + 'no errors', !errs.length, errs); await c.close();
+  ok(T + 'nothing sent to the AI', !seen.some((x) => !PLAIN.test(x)), seen); console.log('   server calls:', [...new Set(seen)].join(' ') || 'none'); ok(T + 'no errors', !errs.length, errs); await c.close();
 }
 await b.close(); console.log(bad ? bad + ' failed' : 'all good'); process.exit(bad ? 1 : 0);
