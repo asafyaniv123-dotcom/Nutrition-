@@ -3362,8 +3362,7 @@ body.bg-busy .er-auto::after{content:"";display:inline-block;width:1.2em;text-al
 .cn-c.on i{box-shadow:inset 3px 4px 8px var(--nu-shade),inset -3px -3px 7px var(--nu-lit)}
 .cn-c.wait img{opacity:.4}.cn-c.wait em{color:var(--nu-muted)}
 .cn-tag{display:block;width:max-content;margin:-4px auto 8px;padding:5px 16px;border-radius:14px;font-size:14px;line-height:1.3;font-weight:800;color:var(--nu-ink);background:linear-gradient(#fbeedd,#f3dfc6)}
-/* on this stage the hem lies over the waistband, and what is only drawn there goes pale but not see-through */
-.cn-ex [data-cat=top]{z-index:2}.cn-ex [data-cat=shoes],.cn-ex [data-cat=hat],.cn-ex [data-cat=jewel]{z-index:3}
+/* what is only drawn there goes pale but not see-through */
 .cn-ex .part [data-ex]{filter:contrast(.24) brightness(1.4)}
 .cn-ex+.cn-p{margin:16px 0 0}
 .cn-looks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px}
@@ -35197,13 +35196,44 @@ function bgSmartMask(sess,can){
     return out;
   });
 }
+/* WHAT IS NOT JOINED TO THE GARMENT. A crumb on the floor survives both cuts, and one dark dot under a hoodie (Asaf's own first
+   garment, 2 Jan) makes the picture taller than the garment and the garment smaller in the look. Pieces under 2% of the biggest
+   one go; the other shoe, or the other earring, is far above that. Returns each pixel's keep, or null when there is nothing to drop. */
+function bgPieces(on,W,H){
+  var N=W*H,id=new Int32Array(N),size=[0],st=[],i,p,x,y,dx,dy,q,n=0,big=0;
+  for(i=0;i<N;i++){
+    if(!on[i]||id[i])continue;
+    id[i]=++n;size[n]=0;st.push(i);
+    while(st.length){
+      p=st.pop();size[n]++;x=p%W;y=(p-x)/W;
+      for(dy=-1;dy<=1;dy++)for(dx=-1;dx<=1;dx++){
+        if(x+dx<0||x+dx>=W||y+dy<0||y+dy>=H)continue;
+        q=p+dy*W+dx;if(on[q]&&!id[q]){id[q]=n;st.push(q);}
+      }
+    }
+    if(size[n]>big)big=size[n];
+  }
+  if(n<2)return null;
+  for(i=0;i<N;i++)if(on[i]&&size[id[i]]<big*0.02)on[i]=0;
+  return on;
+}
+function bgSpecks(can){
+  var g=can.getContext('2d'),im=g.getImageData(0,0,can.width,can.height),d=im.data,N=can.width*can.height,on=new Uint8Array(N),i,out=0;
+  for(i=0;i<N;i++)on[i]=d[i*4+3]>10?1:0;
+  if(!bgPieces(on,can.width,can.height))return 0;
+  for(i=0;i<N;i++)if(!on[i]&&d[i*4+3]){d[i*4+3]=0;out++;}
+  g.putImageData(im,0,0);
+  return out;
+}
 /* The one door all three callers use. cb(result) with bgCut's shape - or
    null when there was nothing to find - always exactly once. */
 function bgCutAsync(can,cb,quiet){
   if(_bgBusy){if(quiet)setTimeout(function(){bgCutAsync(can,cb,quiet);},300);return;}   // a batch waits its turn
   _bgBusy=true;if(!quiet)document.body.classList.add('bg-busy');
   if(!quiet)showToast(_bgReady?_t('מסיר רקע…'):_t('מכין את הכלי להסרת רקע — רק בפעם הראשונה…'));
-  var fin=function(r){_bgBusy=false;document.body.classList.remove('bg-busy');cb(r);};
+  var fin=function(r){_bgBusy=false;document.body.classList.remove('bg-busy');
+    if(r&&r.now<r.was*0.97)r.now-=bgSpecks(can);            // a cut that found the floor; a picture left whole stays whole
+    cb(r);};
   bgSmartLoad().then(function(sess){return bgSmartMask(sess,can);}).then(function(A){
     var W=can.width,H=can.height,N=W*H,g=can.getContext('2d');
     var im=g.getImageData(0,0,W,H),d=im.data,fill=erBgMask(d,W,H),i,was=0,now=0,a,t;
@@ -35588,13 +35618,11 @@ function lookFit(o,maxW,maxH){
    trousers half the width of a shirt or three times its length. The picture
    is fitted INSIDE this box, so it can touch the sides but never leave. */
 var LOOK_BOX={hat:[38,38],top:[100,97],dress:[96,150],bottom:[78,127],
-              socks:[34,30],shoes:[84,60],jewel:[30,30]};
-/* The shoes were 66x47, narrower than the trouser hem above them, and they
-   read as a size too small for the body wearing them. A pair photographed
-   side by side is WIDER than the hem - feet splay outwards where the legs do
-   not - so 84 against the trousers' 78, and 60 tall so a boot has somewhere
-   to go. Everything else is unchanged: the slot only bounds the picture, and
-   the photograph is still fitted inside it. */
+              socks:[34,30],shoes:[70,52],jewel:[30,30]};
+var LOOK_CM=1.35;                                  // the slots' units in a centimetre: a 72 cm tee is 97 tall
+/* A shirt, trousers and a dress are sized by lookSize from their own outline; their slot here is only for a picture never measured.
+   The shoes were 84 wide against trousers that were always 78; beside trousers of their real width a pair is a little wider than
+   the two hems, and 70 is that. */
 /* How far each garment climbs back over the one above it, as a fraction of
    its own height. Read off the reference: the waistband disappears under the
    hem, and most of the boot is in front of the trouser leg. Composition
@@ -35641,17 +35669,71 @@ function lookInk(im){
   var g=c.getContext('2d'),d;
   g.drawImage(im,0,0,w,h);
   try{d=g.getImageData(0,0,w,h).data;}catch(e){return LOOK_FULL;}
-  var x0=w,y0=h,x1=-1,y1=-1,x,y;
-  for(y=0;y<h;y++)for(x=0;x<w;x++){
-    if(d[(y*w+x)*4+3]>10){
-      if(x<x0)x0=x; if(x>x1)x1=x;
-      if(y<y0)y0=y; if(y>y1)y1=y;
-    }
+  var x0=w,y0=h,x1=-1,y1=-1,x,y,on=new Uint8Array(w*h);
+  for(x=0;x<w*h;x++)on[x]=d[x*4+3]>10?1:0;
+  bgPieces(on,w,h);                               // a crumb is not part of its size
+  for(y=0;y<h;y++)for(x=0;x<w;x++)if(on[y*w+x]){
+    if(x<x0)x0=x; if(x>x1)x1=x;
+    if(y<y0)y0=y; if(y>y1)y1=y;
   }
   if(x1<0)return LOOK_FULL;                       // nothing opaque at all
   var bx=x0/w,by=y0/h,bw=(x1-x0+1)/w,bh=(y1-y0+1)/h;
   if(bw<0.02||bh<0.02)return LOOK_FULL;           // a sliver is a bad measurement
-  return {x:bx,y:by,w:bw,h:bh,a:(bw*W)/(bh*H)};
+  return {x:bx,y:by,w:bw,h:bh,a:(bw*W)/(bh*H),rows:lookRows(on,w,x0,y0,x1,y1)};
+}
+/* The outline as forty rows: [how wide the whole row is, how wide its middle piece is, where that piece's middle is], all as parts of
+   the garment's width. The middle piece is the body of a shirt without its sleeves, which is what two garments are compared by. */
+function lookRows(on,w,x0,y0,x1,y1){
+  var bw=x1-x0+1,bh=y1-y0+1,R=[],i,x,y,s,n,cx=0,all=0,runs,r,from;
+  for(y=y0;y<=y1;y++)for(x=x0;x<=x1;x++)if(on[y*w+x]){cx+=x;all++;}
+  cx=cx/all;
+  for(i=0;i<40;i++){
+    y=y0+Math.min(bh-1,Math.floor((i+0.5)/40*bh));runs=[];from=-1;s=0;
+    for(x=x0;x<=x1+1;x++){
+      n=x<=x1&&on[y*w+x];
+      if(n&&from<0)from=x;
+      if(!n&&from>=0){runs.push([from,x]);s+=x-from;from=-1;}
+    }
+    if(!runs.length){R.push([0,0,0.5]);continue;}
+    r=runs.slice().sort(function(a,b){
+      var d=function(q){return cx>=q[0]&&cx<=q[1]?0:Math.min(Math.abs(cx-q[0]),Math.abs(cx-q[1]));};
+      return d(a)-d(b);
+    })[0];
+    R.push([(runs[runs.length-1][1]-runs[0][0])/bw,(r[1]-r[0])/bw,((r[0]+r[1])/2-x0)/bw]);
+  }
+  return R;
+}
+/* HOW BIG IT REALLY IS, in centimetres, read off the outline (Asaf, 2 Jan: sizes that look right together). A photograph says nothing
+   about scale and its frame says less: a hoodie with its hood up and its sleeves down filled the same box as a T-shirt, and came out a
+   child's. So each kind is measured where a body would be - a shirt's trunk, a waistband - and given the size such a garment has, and
+   its length follows from its own shape within what people wear. Returns width, height and the body's middle, or null to use the box. */
+function lookSize(k,t){
+  var R=t.rows,a=t.a||1,i,m,w,c,body,len,mid=function(f,t2){
+    var L=R.slice(Math.round(f*40),Math.round(t2*40)).filter(function(r){return r[1]>0;}).sort(function(x,y){return x[1]-y[1];});
+    return L.length?L[Math.floor((L.length-1)/2)]:[1,1,0.5];
+  },slim=function(f,t2){
+    var L=R.slice(Math.round(f*40),Math.round(t2*40)).filter(function(r){return r[1]>0.2;}).sort(function(x,y){return x[1]-y[1];});
+    return L.length?L[Math.floor((L.length-1)*0.2)]:[1,1,0.5];
+  },fit=function(v,lo,hi){return Math.max(lo,Math.min(hi,v));};
+  if(t.cm)return {w:t.cm[0],h:t.cm[1],c:0.5};
+  if(!R)return null;
+  if(k==='top'){
+    m=slim(0.5,0.96);w=m[1]*a;c=m[2];                         // the trunk, in units of the picture's height
+    for(i=0;i<16&&R[i][0]<m[1]*0.8;i++);                       // above the shoulders: a hood, a collar
+    body=1-i/40;
+    if(m[1]>0.9)w=Math.min(w,0.78*body);                       // no gap at the sides: the sleeves lie on it, and the trunk is narrower
+    len=fit(51/w*body,i>4?66:46,74)/body;                     // with a hood it is a hoodie, and those are never short
+    if(w*len>64)len=64/w;
+  }else if(k==='bottom'){
+    m=mid(0.02,0.12);w=m[1]*a;c=m[2];
+    len=fit(44/w,36,106);
+    if(a*len>74)len=74/a;
+  }else if(k==='dress'){
+    m=slim(0.15,0.6);w=m[1]*a;c=m[2];
+    len=fit(42/w,82,130);
+    if(a*len>104)len=104/a;
+  }else return null;
+  return {w:a*len,h:len,c:c};
 }
 /* Resolves true when something was newly measured - i.e. when a caller that
    has already drawn should draw again. */
@@ -35697,7 +35779,9 @@ function lookLayout(o,scale){
     var w,hgt;
     if(a>W/H){w=W;hgt=W/a;}      // wide for its slot: the width stops it
     else{hgt=H;w=H*a;}           // tall for its slot: the height stops it
-    return {cat:cat.k,ref:item.ref,w:Math.round(w),h:Math.round(hgt),trim:t,
+    var z=lookSize(cat.k,t),mid=0.5;
+    if(z){w=z.w*LOOK_CM*scale;hgt=z.h*LOOK_CM*scale;mid=z.c;}
+    return {cat:cat.k,ref:item.ref,w:Math.round(w),h:Math.round(hgt),trim:t,mid:mid,
             ov:LOOK_OVERLAP[cat.k]||0};
   };
   var worn=[],side=[],ci,it;
@@ -35714,17 +35798,22 @@ function lookLayout(o,scale){
      between an outfit and a list, and it only works on cut-outs - overlap
      two rectangles of bedsheet and you get one bedsheet over another. */
   var colW=0,colH=0,sideW=0,sideH=0,i;
-  for(i=0;i<worn.length;i++)colW=Math.max(colW,worn[i].w);
+  /* they hang on one body, so it is the bodies that line up and not the frames: a sleeve out to one side moves nothing */
+  var left=0,right=0;
+  for(i=0;i<worn.length;i++){left=Math.max(left,worn[i].w*worn[i].mid);right=Math.max(right,worn[i].w*(1-worn[i].mid));}
+  colW=Math.round(left+right);
   for(i=0;i<side.length;i++){sideW=Math.max(sideW,side[i].w);sideH+=side[i].h+(i?GAP:0);}
 
   var items=[],y=0;
   for(i=0;i<worn.length;i++){
     if(i)y-=Math.round(worn[i].h*worn[i].ov);
-    items.push({cat:worn[i].cat,ref:worn[i].ref,x:Math.round((colW-worn[i].w)/2),y:y,
+    items.push({cat:worn[i].cat,ref:worn[i].ref,x:Math.round(left-worn[i].w*worn[i].mid),y:y,
                 w:worn[i].w,h:worn[i].h,trim:worn[i].trim});
     y+=worn[i].h;
   }
   colH=y;
+  /* drawn in the order they are put on: the hem falls over the waistband */
+  items.sort(function(a,b){return (b.cat==='bottom')-(a.cat==='bottom');});
   var sx=colW+(side.length?SIDE_GAP:0);
   var sideTop=Math.max(0,Math.round((colH-sideH)*0.20));
   y=sideTop;
@@ -35960,19 +36049,21 @@ function closetRecent(L){
 
 /* ── ADDING ── many pictures at once. The floor comes off by itself, on the phone, and the kind is recognised by the server
    when it can. A garment is stored before its kind is known (cat ''), so nothing is lost if the app closes half way. */
-function closetAddMany(input){closetTake(input,'');}
+/* a single picture needs no page of its own: the screen stays where it is and asks only what the garment is */
+function closetAddMany(input){closetTake(input,'',_closetView!=='add'&&input.files&&input.files.length===1);}
 /* first: from the opening screen, which stays where it is and asks the kind there */
 function closetTake(input,cat,first){
   var files=input.files?Array.prototype.slice.call(input.files,0,20):[],i;
   input.value='';
   if(!files.length)return;
-  if(!_clAdd||_clAdd.at>=_clAdd.q.length){closetAddFree();_clAdd={q:[],at:0};}
+  /* more from the adding screen joins what is already there */
+  if(!_clAdd||(_clAdd.at>=_clAdd.q.length&&_closetView!=='add')){closetAddFree();_clAdd={q:[],at:0,had:!closetIsFirst()};}   // had: a closet that already gives looks
+  _clAdd.later=false;
   for(i=0;i<files.length;i++){
     var u='';try{u=URL.createObjectURL(files[i]);}catch(e){}
     _clAdd.q.push({file:files[i],url:u,cat:cat,st:'wait',id:''});
   }
   _clAdd.first=!!first;
-  if(!_clAdd.on)_clAdd.had=!closetIsFirst();                 // a closet that already gives looks
   if(!cat&&!first)_closetView='add';
   renderCloset();closetTop();
   if(!_clAdd.on){_clAdd.on=true;closetAddNext();}
@@ -35991,7 +36082,9 @@ function closetAddNext(){
     c.width=Math.max(1,Math.round(W*k));c.height=Math.max(1,Math.round(H*k));
     c.getContext('2d').drawImage(im,0,0,c.width,c.height);
     var whole=document.createElement('canvas');whole.width=c.width;whole.height=c.height;whole.getContext('2d').drawImage(c,0,0);
-    bgCutAsync(c,function(r){
+    /* a garment the phone has already lifted off its background comes transparent, and painting it on a floor to cut again is a loss */
+    var ready=closetClear(c);
+    (ready?function(c,cb){bgSpecks(c);cb({was:100,now:50});}:bgCutAsync)(c,function(r){
       /* a cut that took nearly everything, or nothing, is no cut: the photograph stays as it was taken */
       var cut=!r||(r.now>r.was*0.06&&r.now<=r.was*0.97),src=cut?c:whole,box=cut?closetInkBox(c):{x:0,y:0,w:c.width,h:c.height};
       var m=Math.min(1,512/Math.max(box.w,box.h)),o=document.createElement('canvas');
@@ -36003,13 +36096,18 @@ function closetAddNext(){
         a.push(rec);saveCloset(a);j.id=rec.id;
         if(j.cat){j.st='done';closetPut(rec.id);step();return;}
         closetGuess(o,function(cat){
-          if(cat&&!(closetById(rec.id)||{cat:1}).cat){closetKindSave(rec.id,cat);if(_clAdd&&_clAdd.first)closetPut(rec.id);}
+          if(cat&&!(closetById(rec.id)||{cat:1}).cat){closetKindSave(rec.id,cat);if(_clAdd&&_clAdd.first&&!_clAdd.had)closetPut(rec.id);}
           j.st='done';step();
         });
       });
     },true);
   };
   im.src=j.url;
+}
+function closetClear(c){
+  var d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,n=0,i;
+  for(i=3;i<d.length;i+=4)if(d[i]<10)n++;
+  return n>d.length/4*0.05;
 }
 function closetInkBox(c){
   var w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data,x0=w,y0=h,x1=-1,y1=-1,x,y;
@@ -36057,7 +36155,12 @@ function closetAddHTML(){
     else h+=closetCell(it,it.cat?closetCat(it.cat).one:_t('מה זה?'));
   });
   h+='</div>';
-  if(!busy)h+='<button class="cn-go" onclick="closetAddDone()">'+(A.had?_t('סיימתי'):_t('להרכיב מהם לוק'))+'</button>';
+  if(!busy){
+    /* until there is enough for a look, the next step is another garment */
+    var ready=A.had||closetCore(),more='<input type="file" accept="image/*" multiple onchange="closetAddMany(this)">';
+    if(ready)h+='<button class="cn-go" onclick="closetAddDone()">'+(A.had?_t('סיימתי'):_t('להרכיב מהם לוק'))+'</button><div class="cn-two"><label>'+more+_t('להוסיף עוד בגדים')+'</label></div>';
+    else h+='<label class="cn-go">'+more+_t('להוסיף עוד בגדים')+'</label><div class="cn-two"><button onclick="closetAddDone()">'+_t('סיימתי')+'</button></div>';
+  }
   else h+='<button class="cn-quiet" onclick="_closetView=&quot;home&quot;;renderCloset()">'+_t('להמשיך בלי לחכות')+'</button>';
   return h;
 }
@@ -36102,7 +36205,7 @@ function closetTapItem(id){
 function closetKindSet(cat){
   var p=_clPan;if(!p)return;
   closetKindSave(p.id,cat);
-  if(_clAdd&&_clAdd.first)closetPut(p.id);
+  if(_clAdd&&_clAdd.first&&!_clAdd.had)closetPut(p.id);
   if(p.back)_clPan={t:'item',id:p.id};else closetPanClose();
   if(p.run&&_clAdd)closetAddPaint();else renderCloset();
   closetPanPaint();
@@ -36208,16 +36311,17 @@ function closetPanPaint(){
 
 /* ── THE FIRST TIME ── an example look, and every garment of their own takes the place of the one drawn there */
 var CLOSET_EX={};
-[['top',1.133],['bottom',0.495],['shoes',1.325]].forEach(function(e){
+[['top',1.133,[78,69]],['bottom',0.495,[51,103]],['shoes',1.325]].forEach(function(e){
   var ref=liveBase()+'assets/closet/ex-'+e[0]+'.webp';
   CLOSET_EX['ex-'+e[0]]={id:'ex-'+e[0],cat:e[0],ref:ref};
-  LOOK_TRIM[ref]={x:0,y:0,w:1,h:1,a:e[1]};                   // cut to its ink already, so there is nothing to measure
+  LOOK_TRIM[ref]={x:0,y:0,w:1,h:1,a:e[1],cm:e[2]};                   // cut to its ink already, so there is nothing to measure
 });
+/* enough for a look: a dress, or a shirt and trousers */
+function closetCore(){return !!(closetOf('dress').length||(closetOf('top').length&&closetOf('bottom').length));}
 function closetIsFirst(){
-  var a=loadCloset(),has={},done='';
-  a.forEach(function(x){has[x.cat]=1;});
+  var done='';
   try{done=localStorage.getItem(CLOSET_DONE)||'';}catch(e){}
-  return !done&&a.length<3&&!(has.shoes&&(has.dress||(has.top&&has.bottom)));
+  return !closetCore()||(!done&&loadCloset().length<3&&!closetOf('shoes').length);
 }
 function closetFirstHTML(){
   var a=loadCloset(),own={},o={},last=null,odd=null,next='',h='',A=_clAdd,j=A&&A.q[A.at],bad=A&&!j&&A.q.length&&A.q[A.q.length-1].st==='bad';
@@ -36226,7 +36330,7 @@ function closetFirstHTML(){
   (o.dress?['shoes']:['top','bottom','shoes']).forEach(function(k){if(!o[k]){o[k]='ex-'+k;if(!next)next=k;}});
   /* a dress is still possible: nothing says yet that a shirt comes next */
   if(next==='top'&&!own.bottom)next='';
-  var core=o.dress||(own.top&&own.bottom),look={items:o},H=Math.max(170,Math.min(340,window.innerHeight-(!last?522:core?540:492)));
+  var core=o.dress||(own.top&&own.bottom),look={items:o},H=Math.max(170,Math.min(340,window.innerHeight-(!a.length?522:core?608:560)));
   h+='<div class="cn-stage cn-ex"><div class="cn-day">'+(j?_t('רגע…'):!last?_t('כאן יחכה לך לוק לכל יום'):last.cat==='top'?_t('החולצה שלך כבר פה'):last.cat==='bottom'?_t('המכנסיים שלך כבר פה')
     :last.cat==='dress'?_t('השמלה שלך כבר פה'):last.cat==='shoes'?_t('הנעליים שלך כבר פה'):_t('הבגד שלך כבר פה'))+'</div>'+
     (last?'':'<span class="cn-tag">'+_t('דוגמה')+'</span>')+
@@ -36288,12 +36392,12 @@ function closetLooksHTML(){
 function closetTab(t){_clTab=t;renderCloset();closetTop();}
 /* three short screens: today's look, the clothes, the saved looks */
 function closetHomeHTML(){
-  var N=closetNow(),any=Object.keys(N.items).length,tab=_clTab==='day'&&!any?'items':_clTab;
+  var tab=_clTab;
   var h='<div class="cn-tb" role="tablist">'+[['day',_t('היום')],['items',_t('הבגדים')],['looks',_t('הלוקים')]].map(function(x){
     return '<button role="tab" data-tab="'+x[0]+'" aria-selected="'+(tab===x[0])+'" class="'+(tab===x[0]?'on':'')+'" onclick="closetTab(&quot;'+x[0]+'&quot;)">'+x[1]+'</button>';}).join('')+'</div>';
   if(_clAdd&&_clAdd.at<_clAdd.q.length&&tab!=='looks')h+='<button class="cn-quiet run" onclick="_closetView=&quot;add&quot;;renderCloset()">'+
     _t('{n} מתוך {total} כבר בארון',{n:_clAdd.q.filter(function(j){return j.st==='done';}).length,total:_clAdd.q.length})+'</button>';
-  if(tab==='day')return h+closetDayHTML(N);
+  if(tab==='day')return h+(closetIsFirst()?closetFirstHTML():closetDayHTML(closetNow()));
   if(tab==='looks')return h+closetLooksHTML();
   return h+'<label class="cn-go add">'+_t('+ להוסיף בגדים')+'<input type="file" accept="image/*" multiple onchange="closetAddMany(this)"></label>'+closetItemsHTML();
 }
@@ -36311,7 +36415,7 @@ function renderCloset(){
   document.getElementById('hdr-title').textContent=''+_t('הארון שלי')+'';
   if(_closetView==='add'&&!_clAdd)_closetView='home';
   var el=document.getElementById('content');
-  el.innerHTML='<div class="cn">'+(_closetView==='add'?closetAddHTML():closetIsFirst()?closetFirstHTML():closetHomeHTML())+'</div>';
+  el.innerHTML='<div class="cn">'+(_closetView==='add'?closetAddHTML():!loadCloset().length?closetFirstHTML():closetHomeHTML())+'</div>';
   hydratePhotos();
   /* anything never measured is drawn on its frame this once, measured, and drawn again on its ink */
   var refs=loadCloset().map(function(it){return it.ref;});
