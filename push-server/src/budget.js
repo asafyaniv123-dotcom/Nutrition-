@@ -27,8 +27,9 @@ const STREAM = 0.02;
 export function callUsd(c) {
   if (c.e) return 0;
   if (!c.i && !c.o) return STREAM;
-  const p = PRICE[c.m] || DEAR, cr = c.cr || 0, cw = c.cw || 0;
-  return ((c.i - cr - cw) * p[0] + cr * p[0] * 0.1 + cw * p[0] * 1.25 + c.o * p[1]) / 1e6;
+  const p = PRICE[c.m] || DEAR, cr = c.cr || 0, cw = c.cw || 0, cw1h = Math.min(cw, c.cw1h || 0);
+  /* a write for an hour is twice the input price, for five minutes 1.25 times */
+  return ((c.i - cr - cw) * p[0] + cr * p[0] * 0.1 + (cw - cw1h) * p[0] * 1.25 + cw1h * p[0] * 2 + c.o * p[1]) / 1e6;
 }
 
 const usd = (v, d) => { const n = Number(v); return v !== undefined && v !== '' && n >= 0 ? n : d; };
